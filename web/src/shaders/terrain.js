@@ -75,7 +75,7 @@ void main(){
   if(F.pv){a=F.rr;pa=fm;u=0.;A=normalize(X*(F.f.x-F.sz.x*.5)+Y*(F.f.y-F.sz.y*.5));if(hu(id,14)<.35&&F.f.x>F.sz.x*.5)slot=(slot+5)&15;ed=1e3;}
   else if(gTram>0.&&riser<.5&&min(u,len-u)<11.){float t=a;a=min(u,len-u);u=t;float w=pa;pa=pu;pu=w;A=ay?Y:X;} // headland: the tractor turns, rows run across
   int si=${SLOT0}+slot*${SLOTN};vec3 pc=pf(F.sys,si),p1=pf(F.sys,si+1),p2=pf(F.sys,si+2),mm=pf(F.sys,10);pc*=pc;mm*=mm;float mcov=pf(F.sys,11).x,cov=p1.x,wat=p1.y,row=p1.z*p1.z*12.,hp=p2.x*p2.x*6.,till=p2.y,crown=p2.z*15.94;
-  vec3 mean=mm+soil*(1.-mcov);float v1=hu(id,3),v2=hu(id,9);pc*=.84+.32*v1;pc.r*=.92+.16*v2;vec3 bare=soil*(.9+.2*v2)*mix(1.,.80,till*(1.-dry*.6)); // fresh tilth is damp and dark
+  soil*=mix(.82,1.,dry*.4);vec3 mean=mm+soil*(1.-mcov);float v1=hu(id,3),v2=hu(id,9);pc*=.84+.32*v1;pc.r*=.92+.16*v2;vec3 bare=soil*(.9+.2*v2)*mix(1.,.80,till*(1.-dry*.6)); // fresh tilth is damp and dark
   float gz=nz.r*.5+nb.r*.5;cov=sat(cov+(gz-.5)*.7*cov*(1.-cov)*2.);pc*=.90+.2*nz.b;bare*=.86+.28*mix(nb.a,nz.g,.5); // patchy growth, damp hollows
   float ts=smoothstep(.22,.05,pa*.35);if(gTram>0.&&!F.pv){float pw=abs(fract(a/(gTram*.6666))*2.-1.);pc*=1.+.07*(smoothstep(.45,.55,pw)-.5)*smoothstep(6.,1.5,pa);bare*=1.+.10*(smoothstep(.45,.55,pw)-.5)*smoothstep(6.,1.5,pa);} // up and down passes
   // rows, filtered to nothing once a pixel spans one
@@ -98,7 +98,7 @@ void main(){
   // farmyards and villages
   if(F.yard>.01){float g0=gPlan==2?27.:24.;vec2 hc=floor(F.h/g0),hd=F.h-(hc+.5)*g0;uint h=hs(int(F.ph),int(hc.x),int(hc.y),gPlan==2?40:int(F.id));bool bigY=gPlan==1&&gHr>40.;float hr=gPlan==2?step(hu(h,1),.72*F.yard):step(-1.,hc.x)*step(hc.x,0.)*step(-1.,hc.y)*step(hc.y,0.)*step(hu(h,1),hc.x==0.&&hc.y==0.?1.:bigY?.7:.35);vec2 hz=bigY&&hc.x!=0.?vec2(7.5,14.):gHr<30.?vec2(3.,4.):vec2(4.5,6.2);
    vec3 yc=mix(soil*1.05,vec3(.075,.115,.035),.55*(1.-dry)+.2*(nz.g-.5));yc=mix(yc,vec3(.045,.075,.022),smoothstep(.5,.62,nz.b)*.7*(1.-dry*.5));vec3 rf=mix(vec3(.34,.16,.10),vec3(.30,.29,.28),step(.55,hu(h,3)+dry*.2))*(.8+.4*hu(h,6));
-   vec2 ov=sat3(vec3((hz-abs(hd))/fm+.5,0.)).xy;float roof=ov.x*ov.y*hr*smoothstep(uTreeFar*2.,uTreeFar*2.8,dist);yc=mix(yc,rf,roof);yc=mix(yc,gTC*(1.-gTWat)+soil*gTWat,(gPlan==2?cover1(min(g0*.5-abs(hd.x)+step(.5,mod(hc.x,2.))*99.,g0*.5-abs(hd.y)+step(.5,mod(hc.y,3.))*99.),4.5,fm):0.));fc=mix(fc,yc,smoothstep(.2,.6,F.yard));open*=1.-F.yard;fn*=1.-F.yard;on=max(on,smoothstep(.25,.4,crop)*smoothstep(.2,.6,F.yard));yard=F.yard*on;}
+   vec2 ov=sat3(vec3((hz-abs(hd))/fm+.5,0.)).xy;float roof=ov.x*ov.y*hr*smoothstep(uTreeFar*.7,uTreeFar,dist);yc=mix(yc,rf,roof);yc=mix(yc,gTC*(1.-gTWat)+soil*gTWat,(gPlan==2?cover1(min(g0*.5-abs(hd.x)+step(.5,mod(hc.x,2.))*99.,g0*.5-abs(hd.y)+step(.5,mod(hc.y,3.))*99.),4.5,fm):0.));fc=mix(fc,yc,smoothstep(.2,.6,F.yard));open*=1.-F.yard;fn*=1.-F.yard;on=max(on,smoothstep(.25,.4,crop)*smoothstep(.2,.6,F.yard));yard=F.yard*on;}
   float bv=hu(F.bh,15),vb=1.-smoothstep(.3,1.2,fm/150.);fc=mix(mean*(1.+.16*(bv-.5)*vb),fc,vis); // too small to see: the exact average of the crop mix, with a whisper of block tone
   on*=(1.-rock)*(1.-.9*smoothstep(.45,.8,tree))*smoothstep(240000.,90000.,dist)*(1.-paved);
   if(live<.5){float ab=.30+.58*smoothstep(60000.,2500.,dist);vec3 far=mac*pow(clamp(fc/max(mean,vec3(.012)),.25,3.2),vec3(mix(.45,1.,smoothstep(90000.,9000.,dist)))),nr=fc*clamp(dot(mac,vec3(.3,.6,.1))/max(dot(mean,vec3(.3,.6,.1)),.02),.8,1.25);col=mix(col,mix(far,nr,ab),on);pond=open*on*vis;fcv=on;rock*=1.-on*.6;}
