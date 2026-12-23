@@ -1,8 +1,8 @@
 // Compile data/**/*.yaml into web/assets/earth.json: resolve inheritance, check every reference.
-import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { fileURLToPath } from 'node:url'; import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import yaml from 'js-yaml'; import { createHash } from 'node:crypto';
 import { checkFlora } from './check-flora.mjs';
-const D = new URL('../data/', import.meta.url).pathname, OUT = new URL('../web/assets/earth.json', import.meta.url).pathname;
+const D = fileURLToPath(new URL('../data/', import.meta.url)), OUT = fileURLToPath(new URL('../web/assets/earth.json', import.meta.url));
 const read = f => yaml.load(readFileSync(f, 'utf8'));import { merge, WALLS, FACADES } from '../web/src/kit.js';
 
 const errors = [], need = (ok, msg) => { if (!ok) errors.push(msg); return !!ok; };
@@ -64,11 +64,11 @@ for (const [id, f] of Object.entries(soc.facades)) need(WALLS.includes(f.wall) &
 { const seen = {}; for (const [id, k] of Object.entries(rawKits)) for (const c of [].concat(k.iso || [])) { need(!seen[c], `${c} claimed by ${seen[c]} and ${id}`); seen[c] = id; } }
 soc.countries = rawKits; // shipped as differences; web/src/kit.js resolves them
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
-tree.sources = read(D + 'sources.yaml'); { const O = JSON.parse(readFileSync(D + 'outlines.json', 'utf8')); for (const [id, r] of Object.entries(tree.sources.imagery_regional)) { r.id = id; r.rings = r.outline ? [r.outline] : O[r.area]; need(r.rings, `${id}: no outline for ${r.area}`); need(r.credit && r.licence && r.link, `${id}: needs credit, licence and link`); delete r.outline; } } const as = new URL('../web/assets/', import.meta.url).pathname; tree.build = createHash('sha1').update(['base.bin', 'people.bin', 'countries.bin', 'index.json', 'night.webp', ...[0, 1, 2, 3].map(i => `season_${i}.webp`), ...readdirSync(as + 'packs').sort().map(f => 'packs/' + f)].map(f => createHash('sha1').update(readFileSync(as + f)).digest('hex')).join()).digest('hex').slice(0, 10);
+const as = fileURLToPath(new URL('../web/assets/', import.meta.url)); tree.build = createHash('sha1').update(['base.bin', 'people.bin', 'countries.bin', 'index.json', 'night.webp', ...[0, 1, 2, 3].map(i => `season_${i}.webp`), ...readdirSync(as + 'packs').sort().map(f => 'packs/' + f)].map(f => createHash('sha1').update(readFileSync(as + f)).digest('hex')).join()).digest('hex').slice(0, 10);
 tree.climate_index = { codes: KG, biome: KG.map(c => byKG[c]) };
 writeFileSync(OUT, JSON.stringify(tree));
 let n = 0; for (const s of Object.values(tree.spheres)) for (const b of Object.values(s)) if (typeof b === 'object') n += Object.keys(b).length;
 console.log(`earth.json: ${Object.keys(tree.spheres).length} spheres, ${n} nodes, ${(JSON.stringify(tree).length / 1024).toFixed(1)} KB`);
 // one id for the whole program, so a browser can tell that an update has arrived (index.html)
-const W = new URL('../web/', import.meta.url).pathname, files = ['src/app.css', 'assets/earth.json', ...['src', 'src/shaders'].flatMap(d => readdirSync(W + d).filter(f => f.endsWith('.js')).sort().map(f => `${d}/${f}`))], hash = createHash('sha1'); for (const f of files) hash.update(readFileSync(W + f));
+const W = fileURLToPath(new URL('../web/', import.meta.url)), files = ['src/app.css', 'assets/earth.json', ...['src', 'src/shaders'].flatMap(d => readdirSync(W + d).filter(f => f.endsWith('.js')).sort().map(f => `${d}/${f}`))], hash = createHash('sha1'); for (const f of files) hash.update(readFileSync(W + f, 'utf8').replaceAll('\r\n', '\n')); // the same id on Windows and Linux
 writeFileSync(W + 'version.json', JSON.stringify({ id: hash.digest('hex').slice(0, 12), files }));

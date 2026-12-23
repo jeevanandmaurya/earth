@@ -22,17 +22,31 @@
   <button id="tilt" aria-label="Tilt view" title="Tilt view"><svg viewBox="0 0 24 24"><path d="M3 18h18M5 15l7-9 7 9"/></svg></button>
   <button id="walk" aria-label="Stand on the ground" title="Stand on the ground" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="1.8"/><path d="M9 21l3-6-1-6 4 3 3 1M11 9L8 12M12 15l4 6"/></svg></button>
   <button id="more" aria-label="Layers and data tree" title="Layers and data tree" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 4l9 5-9 5-9-5zM3 14l9 5 9-5"/></svg></button>
+  <button id="help" aria-label="Controls" title="Controls (?)" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.2 2.8c-.8.4-1.2 1-1.2 1.9v.6M12 18h.01"/></svg></button>
 </nav>
 <aside hidden id="panel"></aside>
 <section hidden id="here" aria-live="polite"></section>
 <div hidden id="stick" aria-hidden="true"><i></i></div>
+<section hidden id="keys" aria-label="Controls">
+  <button class="x" aria-label="Close">×</button><h2>Controls</h2>
+  <h3>Flying</h3>
+  <dl><dt>Drag</dt><dd>Move the map</dd><dt>Right-drag</dt><dd>Turn and tilt (or Shift + drag)</dd><dt>Scroll</dt><dd>Zoom to the cursor</dd><dt>Double-click</dt><dd>Fly there</dd><dt>W A S D</dt><dd>Move, Shift to go faster</dd><dt>Q E</dt><dd>Turn</dd><dt>R F</dt><dd>Tilt</dd><dt>+ −</dt><dd>Zoom</dd></dl>
+  <h3>On the ground</h3>
+  <dl><dt>W A S D</dt><dd>Walk, Shift to run</dd><dt>Click</dt><dd>Look with the mouse, Esc to stop</dd><dt>Drag</dt><dd>Look around</dd><dt>Scroll</dt><dd>Look closer</dd><dt>Esc</dt><dd>Back into the air</dd></dl>
+  <h3>Screen</h3>
+  <dl><dt>T</dt><dd>Date and time</dd><dt>H</dt><dd>Hide all buttons</dd><dt>N</dt><dd>Face north</dd><dt>/</dt><dd>Search</dd><dt>?</dt><dd>This list</dd></dl>
+</section>
+<p hidden id="hint" role="status"></p>
 <footer hidden id="bottom">
-  <div class="row"><button id="play" aria-label="Pause time"></button><output id="clock"></output><select id="rate" aria-label="Speed of time"><option value="1">Real time</option><option value="60">1 min/s</option><option value="3600">1 hour/s</option><option value="86400">1 day/s</option><option value="604800">1 week/s</option></select><button id="now">Now</button></div>
-  <label>Day <input id="day" type="range" min="0" max="364" step="1"></label>
-  <label>Hour <input id="hour" type="range" min="0" max="1439" step="1"></label>
-  <p id="info"></p>
-  <p id="credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © OpenMapTiles, <a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless by EOX</a> (Copernicus 2016, 2017), Terrain Tiles<span id="local"></span></p>
+  <div class="row"><button id="play" aria-label="Pause time" title="Pause or run time"></button><button id="clock" aria-expanded="false" aria-controls="more-time"><output></output><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></div>
+  <div hidden id="more-time">
+    <label>Day <input id="day" type="range" min="0" max="364" step="1"></label>
+    <label>Hour <input id="hour" type="range" min="0" max="1439" step="1"></label>
+    <div class="row"><select id="rate" aria-label="Speed of time"><option value="1">Real time</option><option value="60">1 min/s</option><option value="3600">1 hour/s</option><option value="86400">1 day/s</option><option value="604800">1 week/s</option></select><button id="now">Now</button></div>
+  </div>
 </footer>
+<p id="info"></p>
+<p id="credit">NASA Blue Marble, GEBCO, NOAA, Natural Earth</p>
 <script type="module">
 // Modules are cached for ten minutes by the host. After an update, refresh them all first so old and new files never mix.
 try { const v = await (await fetch('version.json', { cache: 'no-store' })).json(); if (localStorage.earthVersion !== v.id) { await Promise.all(v.files.map(f => fetch(f, { cache: 'reload' }))); localStorage.earthVersion = v.id; } } catch { /* offline or private mode */ }

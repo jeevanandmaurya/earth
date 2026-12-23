@@ -28,7 +28,7 @@ The GeoGuessr community pages [3, 4, 7, 8] are observations by players, not surv
 
 ## How a street is made
 
-1. Road lines come from OpenStreetMap tiles, or offline from Natural Earth highways and the invented town plan.
+1. Road lines come from Natural Earth highways and the invented town plan.
 2. Chunks of level 15 and deeper get ribbons that follow their own terrain mesh. The shader draws lines, patches, cracks, kerbs, crossings and lamp light from (across, along), so paint stays sharp at any distance.
 3. Junctions are found geometrically. Edge lines stop there; the lesser road gets a stop line and a stop or give-way sign on the side of approach.
 4. Furniture is placed by distance along the road, from a hash of the road, so neighbouring chunks agree.

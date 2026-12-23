@@ -13,7 +13,8 @@ open geodata --pipeline/--> base.bin, packs/*.bin -+--> worker.js x2-4 --chunks-
 - **shaders.js**: logarithmic depth (centimetres to space in one pass), three nested shadow maps, Rayleigh, Mie and ozone scattering, half-resolution volumetric clouds.
 - **plants.js**: grows meshes, bakes 8-sided pictures for distance, instanced drawing.
 - **settle.js**: street plans as a function of latitude and longitude, shared by the ground painter and the house builder.
-- **stream.js**: live tiles, persistent cache, failure handling. **mapdata.js**: vector tile reader, road and water painter, building meshes.
+- **controls.js**: mouse, touch and keyboard. Runs once per frame on `earth.on('move')`, before the picture is drawn; the ground point that was grabbed is kept under the cursor.
+- **store.js**: keeps the app's own map files on the device. **mapdata.js**: road and water painter and building meshes for vector map data. The app supplies none; `terrain.chunk()` still accepts measured height, pictures and outlines as reference input.
 - **sun.js**: sun, moon and sidereal time for any date.
 
 ## Static and dynamic

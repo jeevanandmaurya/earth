@@ -1,6 +1,8 @@
 # Earth
 
-A real-scale Earth in the browser: orbit to grass in one continuous zoom, running on real time. The app is about 50 MB and works on its own. Online, it also streams real terrain (about 30 m), Sentinel-2 imagery (10 m) and OpenStreetMap roads, water and buildings, and keeps them on the device. Everything finer is grown from a small YAML description of the planet.
+A real-scale Earth in the browser: orbit to grass in one continuous zoom, running on real time. Real data is the reference; what ships is about 50 MB of compressed data and the functions that grow everything else from it. Nothing is streamed: the app never contacts another site.
+
+**Goal:** anyone, person or program, dropped at a random place should be able to tell where on Earth it is. `tools/geoguess.mjs` measures that.
 
 **Status: 0.2, early.** Not a replacement for satellite imagery or Street View: fine detail is plausible, not photographed.
 
@@ -12,6 +14,16 @@ npm test
 ```
 
 Any static host works: serve the `web/` folder. A GitHub Pages workflow is included.
+
+## Controls
+
+| | Flying | On the ground |
+|---|---|---|
+| Mouse | drag moves, right-drag or Shift + drag turns and tilts, scroll zooms to the cursor, double-click flies there | click to look with the mouse (Esc frees it), or drag; scroll looks closer |
+| W A S D | move, Shift is faster | walk, Shift runs |
+| Q E / R F | turn / tilt | turn / look up and down |
+
+T shows or hides date and time, H hides all buttons, N faces north, / searches, ? lists the controls, Esc goes back. The code is `web/src/controls.js`.
 
 ## Use it as a game map
 
@@ -38,9 +50,7 @@ Everything in `data/` is editable YAML; `npm run data` checks and compiles it. A
 - [Engine](docs/ARCHITECTURE.md)
 - [Data, licences, known limits](docs/DATA.md)
 
-Live sources and the cache size are set in `data/sources.yaml`. `new Earth(canvas, { live: false })` or `?live=0` uses only the bundled maps.
-
-**Determinism:** with `live: false` every client computes identical ground. With live tiles, players match once the same tiles have loaded, so a multiplayer server should use one mode for collision.
+**Determinism:** every client computes identical ground, so a multiplayer server can use the same terrain for collision.
 
 URL options: `?lat=&lon=&range=&tilt=&heading=&t=2026-10-08T12:00Z&rate=&q=low|medium|high`
 
