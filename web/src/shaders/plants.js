@@ -46,7 +46,7 @@ vec3 autumn(vec3 c,float r,float h){float k=sat(uTurn*1.7-r*.75+(h-.5)*.35);c*=m
 void main(){vec3 g=normalize(vN),up=uUp;bool leaf=vM.x>.5;vec4 t=leaf?texture(uLeaf,vUV):texture(uBark,vUV);
  bool stalk=false;if(leaf){
 #ifdef BAKE
- if(t.a<.33)discard;
+ if(t.a<mix(.33,.10,sat(uBare)))discard;
 #else
  if(t.a<.5)discard;
 #endif
