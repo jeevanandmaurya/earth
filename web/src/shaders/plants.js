@@ -10,8 +10,8 @@ vec3 lightPlant(vec3 c,float leaf,vec3 n,float ao,float sh,vec3 V,vec3 up,float 
  vec3 thr=c*uThrough*uThroughK*back*(.55+1.5*fwd);
  float sky=(.60+.40*dot(n,up))*mix(ao,1.,.06);vec3 bounce=vec3(.055,.060,.035)*L*max(mu,0.)*(.5-.5*dot(n,up))*(.25+.75*ao);
  vec3 H=normalize(V+uSun);float spec=leaf*gloss*pow(sat(dot(n,H)),18.)*.055*sh*open;
- float in_=mix(.45,1.,open); // light that got past the sprays above
- return (c*front*mix(1.,.82,leaf)+thr)*L*sh*in_+c*(A*sky*mix(1.25,1.7,leaf)+bounce)+c*L*max(mu,0.)*vec3(.065,.066,.048)*mix(.5,1.,ao)+spec*L+c*vec3(.006,.0075,.01)*uMoonLit*smoothstep(.02,-.1,mu);}
+ float in_=mix(.60,1.,open); // light that got past the sprays above
+ return (c*front*mix(1.,.82,leaf)+thr)*L*sh*in_+c*(A*sky*mix(1.7,2.0,leaf)+bounce)+c*L*max(mu,0.)*vec3(.065,.066,.048)*mix(.5,1.,ao)+spec*L+c*vec3(.006,.0075,.01)*uMoonLit*smoothstep(.02,-.1,mu);}
 `;
 const INST = `layout(location=3)in vec4 iP;layout(location=4)in vec4 iR; // foot and height; yaw, tint, random, rank or dryness
 uniform mat4 uVP;uniform float uLog;uniform vec3 uUp;uniform vec3 uEast;uniform vec3 uNorth;uniform vec3 uBase;
@@ -30,6 +30,7 @@ void main(){vec3 b=uBase+iP.xyz;float H=iP.w,dist=length(b+uUp*H*.4),leaf=step(.
  vec3 mid=aPos-aOff.xyz,off=aOff.xyz;float w=girth(H,iR.z);
  float grow=mix(1.,min(sat((keep*1.12-aOff.w)/.12)*pow(keep,-.5),1.85),leaf)*go;
  mid.xy*=w;off.xy*=mix(pow(clamp(H/uAllo.x,.25,3.),uAllo.z),w,leaf);off*=grow;if(uFade>0.)mid.z*=mix(.0,1.,go);
+ if(leaf>.5&&uKeep<=0.&&uFade>=0.)off*=smoothstep(.35,2.2,length(b+uUp*mid.z*H+(uEast*(mid.x*cos(iR.x)-mid.y*sin(iR.x))+uNorth*(mid.x*sin(iR.x)+mid.y*cos(iR.x)))*H)); // never a leaf in the eye
  vec3 q=mid+off;float c=cos(iR.x),s=sin(iR.x);q.x*=iR.y>.5?1.:-1.;q.xy+=q.z*vec2(iR.y-.5,fract(iR.z*7.3)-.5)*.07;
  vec3 p=vec3(q.x*c-q.y*s,q.x*s+q.y*c,q.z)*H,nn=aNor;nn.x*=iR.y>.5?1.:-1.;vec3 n=vec3(nn.x*c-nn.y*s,nn.x*s+nn.y*c,nn.z);
  float gust=sin(uTime*.9+iP.x*.05+iP.y*.07)*.6+.4*sin(uTime*2.3+iP.y*.21+aPos.z*3.),fl=leaf*sin(uTime*5.+aMisc.z*40.+p.x*2.)*.02;
@@ -43,7 +44,13 @@ layout(location=1)out vec4 o1;uniform mat4 uFrame;
 uniform sampler2D uLeaf;uniform sampler2D uBark;uniform vec3 uLeafC;uniform vec3 uTurnC;uniform float uTurn;uniform float uFresh;uniform vec3 uBarkC;uniform float uBare;uniform vec3 uBloomC;uniform float uBloomK;uniform vec3 uUp;uniform float uSnowT;uniform float uMoss;
 vec3 autumn(vec3 c,float r,float h){float k=sat(uTurn*1.7-r*.75+(h-.5)*.35);c*=mix(vec3(1),uTurnC/uLeafC,k);return c*mix(vec3(1),vec3(1.35,1.18,.9),uFresh);}
 void main(){vec3 g=normalize(vN),up=uUp;bool leaf=vM.x>.5;vec4 t=leaf?texture(uLeaf,vUV):texture(uBark,vUV);
- bool stalk=false;if(leaf){if(t.a<.5)discard;stalk=t.r<.31;if(!stalk&&uBare>0.&&fract(vM.z*13.1+vR.z*3.+floor(vUV.x*5.)*.37+floor(vUV.y*5.)*.61)<uBare*1.02)discard;}
+ bool stalk=false;if(leaf){
+#ifdef BAKE
+ if(t.a<.33)discard;
+#else
+ if(t.a<.5)discard;
+#endif
+ stalk=t.r<.31;if(!stalk&&uBare>0.&&fract(vM.z*13.1+vR.z*3.+floor(vUV.x*5.)*.37+floor(vUV.y*5.)*.61)<uBare*1.02)discard;}
 #ifdef DEPTH
  o=vec4(1);
 #else
@@ -102,8 +109,8 @@ void main(){vec3 b=uBase+iP.xyz;float H=iP.w,dist=length(b),far=dist/uReach,keep
  float gust=sin(uTime*1.1+iP.x*.10+iP.y*.13)*.6+.4*sin(uTime*2.9+iP.y*.5+aMisc.z*6.);p.xy+=vec2(1.,.45)*gust*aPos.z*aPos.z*H*.13*uWindK*out_;
  vP=b+uEast*p.x+uNorth*p.y+uUp*p.z;float blend=smoothstep(.15,.80,far);vN=normalize(mix(uEast*n.x+uNorth*n.y+uUp*n.z,uUp,.35+.65*blend));
  vec3 leaf=mix(uLeafC,uDryC,sat(dry*1.1+(aMisc.z-.5)*.5));float tip=aPos.z;leaf*=mix(.75,1.25,aMisc.z)*mix(1.,clamp(dot(gc,vec3(.3,.6,.1))/max(dot(leaf,vec3(.3,.6,.1)),.01),.45,1.9),.75);
- vC=mix(gc*mix(.62,1.,blend),mix(leaf,gc*1.10,.30+.70*blend),smoothstep(.0,.55,tip+blend));if(aUV.x>1.5){int i=int(fract(iR.x*3.1)*2.99);vC=mix(gc,uFlowers[i],uFlowerK*(1.-blend*.6));if(uFlowerK<.03)p*=0.;}
- vC=mix(vC,vec3(.80,.84,.90),uSnowT*.85);vA=mix(mix(.42,1.,smoothstep(0.,.6,tip)),1.,blend);vT=(1.-blend)*tip;gl_Position=uVP*vec4(vP,1.);if(uLog>.5)gl_Position=logz(gl_Position);}`;
+ vC=mix(gc*mix(.86,1.,blend),mix(leaf,gc*1.10,.30+.70*blend),smoothstep(.0,.55,tip+blend));if(aUV.x>1.5){int i=int(fract(iR.x*3.1)*2.99);vC=mix(gc,uFlowers[i],uFlowerK*(1.-blend*.6));if(uFlowerK<.03)p*=0.;}
+ vC=mix(vC,vec3(.80,.84,.90),uSnowT*.85);vA=mix(mix(.72,1.15,smoothstep(0.,.6,tip)),1.,blend);vT=(1.-blend)*tip;gl_Position=uVP*vec4(vP,1.);if(uLog>.5)gl_Position=logz(gl_Position);}`;
 export const GRASS_FS = COMMON + LIGHT + `
 in vec3 vP;in vec3 vN;in vec3 vC;in float vA;in float vT;out vec4 o;uniform vec3 uUp;uniform vec3 uThrough;uniform float uThroughK;
 void main(){vec3 n=normalize(vN);float mu=dot(uUp,uSun),nl=max(dot(n,uSun),0.),sh=shadow(vP,uUp);vec3 V=normalize(-vP),L=sunLight(RE+.05,mu)*cloudShade(uUp,mu);
