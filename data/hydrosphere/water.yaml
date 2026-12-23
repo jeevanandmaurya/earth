@@ -1,10 +1,6 @@
 # Colour comes from absorption per metre: red dies first, so shallow water turns turquoise over sand.
-ocean:
-  absorption: [0.35, 0.062, 0.030]      # 1/m, clear sea water
-  scatter: [0.0010, 0.0070, 0.0150]     # upwelling colour of deep water
-  waves: { count: 5, longest_m: 90, height_m: 1.1, wind_scale: 0.12 }
+# The sea's own colour is regional: seas.yaml. This file keeps inland water.
 lake:
-  extends: ocean
   absorption: [0.42, 0.090, 0.075]
   scatter: [0.0030, 0.0120, 0.0140]
 river:

@@ -1,0 +1,36 @@
+# `water_types`: optical classes after Jerlov, clearest first. kd = loss of daylight per metre at (675, 550, 450) nm, measured
+# (Jerlov's table as reprinted by Williamson & Hollins). glow = share of light sent back up by deep water, (r, g, b), estimated.
+water_types:
+  - { name: I,   kd: [0.42, 0.063, 0.019],  glow: [0.0006, 0.0050, 0.0250] }   # blue desert of the gyres
+  - { name: IB,  kd: [0.435, 0.072, 0.036], glow: [0.0008, 0.0062, 0.0200] }
+  - { name: II,  kd: [0.465, 0.089, 0.068], glow: [0.0012, 0.0085, 0.0165] }
+  - { name: III, kd: [0.52, 0.120, 0.136],  glow: [0.0020, 0.0115, 0.0125] }   # productive open sea, blue-green
+  - { name: 1C,  kd: [0.51, 0.120, 0.250],  glow: [0.0040, 0.0190, 0.0135] }   # clear coast, green
+  - { name: 5C,  kd: [0.65, 0.300, 0.560],  glow: [0.0130, 0.0310, 0.0150] }   # grey-green shelf sea
+  - { name: 9C,  kd: [0.92, 0.580, 1.400],  glow: [0.0700, 0.0660, 0.0310] }   # river plume, brown
+# `places`: type 0..6 is an index into the list, averaged by weight (grammar in haze.yaml). Coast is added where land is near.
+places:
+  open_sea:     { type: 1.6, where: [ { weight: 0.35 } ] }
+  gyres:        { type: 0.0, where: [ { at: [-26, -112], spread: [13, 28], weight: 3 }, { at: [24, -160], spread: [9, 40], weight: 2 }, { at: [27, -58], spread: [8, 20], weight: 2 }, { at: [-24, -20], spread: [8, 18], weight: 2 }, { at: [-26, 78], spread: [9, 22], weight: 2 } ] }
+  reef_seas:    { type: 0.5, where: [ { at: [21, -78], spread: [6, 12], weight: 3 }, { at: [35, 20], spread: [5, 14], weight: 2.5 }, { at: [22, 38], spread: [7, 3], weight: 3 }, { at: [-17, 150], spread: [7, 6], weight: 3 }, { at: [4, 73], spread: [6, 4], weight: 3 }, { at: [-16, -150], spread: [8, 15], weight: 3 } ] }
+  upwelling:    { type: 3.7, where: [ { at: [-14, -78], spread: [9, 4], weight: 4 }, { at: [-23, 12], spread: [8, 3], weight: 4 }, { at: [36, -124], spread: [7, 3], weight: 3 }, { at: [20, -18.5], spread: [7, 3], weight: 4 }, { at: [18, 58], spread: [5, 4], months: [8.0, 2], weight: 4 }, { belt: [0, 2, 0], on: sea, weight: 0.4 } ] }
+  spring_bloom: { type: 3.4, where: [ { belt: [54, 9, 0], months: [5.6, 1.7], rest: 0.35, weight: 2 }, { belt: [-50, 7, 0], months: [12.0, 2], rest: 0.35, weight: 1.2 } ] }
+  polar_sea:    { type: 2.8, where: [ { belt: [74, 9, 0], weight: 1.2 }, { belt: [-66, 6, 0], weight: 1 } ] }
+  shelf_seas:   { type: 5.0, where: [ { at: [53.5, 4], spread: [2.5, 4], weight: 7 }, { at: [58, 20], spread: [6, 5], weight: 7 }, { at: [53.5, -4.5], spread: [2, 2], weight: 4 }, { at: [45, 35], spread: [3, 7], weight: 2 }, { at: [29, 50], spread: [4, 4], weight: 3 }, { at: [44, 51], spread: [4, 3], weight: 5 }, { at: [40, -69], spread: [2, 3], weight: 3 }, { at: [22, 118], spread: [5, 3], weight: 3 } ] }
+  river_plumes: { type: 6.0, where: [ { at: [36, 121], spread: [4, 2.5], weight: 9 }, { at: [38.5, 119], spread: [1.6, 1.6], weight: 9 }, { at: [31, 122], spread: [1.6, 1.3], weight: 9 }, { at: [2, -49], spread: [3, 2.2], weight: 9 }, { at: [21.3, 89.5], spread: [1, 2.5], weight: 9 }, { at: [29, -89.6], spread: [0.8, 1.6], weight: 9 }, { at: [-35, -57], spread: [1.2, 1.6], weight: 9 }, { at: [-6, 12], spread: [0.8, 0.8], weight: 8 }, { at: [15.5, 96], spread: [1.2, 1.6], weight: 8 }, { at: [6, -56], spread: [1.5, 5], weight: 7 } ] }
+coast: { type: 1.7, reach_deg: 1.6 }      # how far and how much nearby land greens the sea
+sand:                                     # colour of a shallow bed: white coral sand in warm clear seas, dark rock and weed in cold ones
+  { coral: [0.62, 0.58, 0.47], cold: [0.085, 0.085, 0.060], coral_above_c: 24, cold_below_c: 13 }
+# `sea_state`: significant wave height, metres, monthly mean. Peaks after Young (1999): 5.4 m Southern Ocean in August,
+# 5.2 m North Atlantic in January against 2.5 m in summer, 5 m in the Arabian Sea monsoon.
+sea_state:
+  usual:          { height_m: 1.7, where: [ { weight: 0.4 } ] }
+  doldrums:       { height_m: 1.2, where: [ { belt: [4, 7, 3], weight: 1 } ] }
+  trades:         { height_m: 2.1, where: [ { belt: [16, 6, 3], weight: 0.7 }, { belt: [-16, 7, 3], weight: 0.7 } ] }
+  roaring_forties: { height_m: 3.9, where: [ { belt: [-50, 8, 0], weight: 3 } ] }
+  southern_winter: { height_m: 5.4, where: [ { belt: [-49, 7, 0], months: [8.3, 2.6], weight: 3 } ] }
+  northern_summer: { height_m: 2.2, where: [ { belt: [48, 9, 0], months: [7.3, 3], weight: 2 } ] }
+  northern_winter: { height_m: 5.2, where: [ { belt: [50, 9, 0], months: [1.4, 2.4], weight: 3 } ] }
+  arabian_monsoon: { height_m: 4.8, where: [ { at: [14, 60], spread: [7, 7], months: [7.7, 1.2], weight: 5 } ] }
+  sheltered:      { height_m: 0.8, where: [ { at: [37, 16], spread: [5, 16], weight: 5 }, { at: [59, 20], spread: [5, 5], weight: 9 }, { at: [44, 35], spread: [3, 7], weight: 8 }, { at: [27, 51], spread: [4, 4], weight: 8 }, { at: [21, 38], spread: [8, 3], weight: 7 }, { at: [-3, 113], spread: [6, 14], weight: 4 }, { at: [24, -90], spread: [5, 7], weight: 3 }, { at: [16, -76], spread: [5, 8], weight: 1 } ] }
+waves: { swell_share: 0.45, whitecap: [3.84e-6, 3.41], foam_albedo: 0.55 }   # whitecap cover = a * wind^b (Monahan & O'Muircheartaigh 1980)

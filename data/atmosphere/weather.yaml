@@ -1,11 +1,6 @@
-# Clouds are a pure function of (position, time): the same instant always gives the same sky, so a
-# game server and every client agree without sending weather. `season_shift` moves belts with the sun.
-belts:
-  itcz:         { lat: 5,   width: 9,  cover: 0.30, season_shift: 7 }
-  subtropics_n: { lat: 25,  width: 9,  cover: -0.26, season_shift: 5 }
-  subtropics_s: { lat: -23, width: 10, cover: -0.24, season_shift: 5 }
-  storms_n:     { lat: 55,  width: 14, cover: 0.17, season_shift: 4 }
-  storms_s:     { lat: -57, width: 13, cover: 0.33, season_shift: 3 }
-winds:          { trades_ms: -7, westerlies_ms: 14, polar_ms: -4 }
-cyclones:       { count: 18, radius_km: [700, 1700], life_days: 6, lat: [28, 66], twist: 2.6 }
-layer:          { base_km: 1.4, top_km: 7.5, extinction: 9.0, wetness_over_dry_land: -0.16 }
+# Weather is a pure function of (position, time): the same instant always gives the same sky, so a
+# game server and every client agree without sending weather. Which clouds a place gets: clouds.yaml.
+winds:    { trades_ms: -7, westerlies_ms: 14, polar_ms: -4 }        # carry the pattern, eastward positive
+cyclones: { count: 18, radius_km: [700, 1700], life_days: 6, lat: [28, 66], twist: 2.6, top_km: 11 }
+cloud:    { extinction_per_km: 26, ice_height_km: 10.5, rain_extinction_per_km: 0.35 }
+morning_fog: { top_m: 130, extinction_per_km: 5.0, clears_hours_after_sunrise: 3.5 }
