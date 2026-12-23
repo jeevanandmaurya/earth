@@ -15,7 +15,7 @@ void main(){ivec2 ip=ivec2(gl_FragCoord.xy);vec4 v=uInv*vec4(vUV*2.-1.,-1.,1.);v
  if(uCloudOn>.5){cl=texture(uCloud,vUV);tc=textureLod(uCloudT,vUV,0.).r;if(tc>6e4)tc=1e9;if(cl.a>.998)tc=1e9;}
  if(!sky){vec2 n=vec2(textureSize(uShade,0)),f=vUV*n-.5,b=floor(f);f-=b;vec3 s=vec3(0);for(int i=0;i<4;i++){vec2 e=vec2(i&1,i>>1);vec4 x=texelFetch(uShade,ivec2(clamp(b+e,vec2(0),n-1.)),0);float w=(e.x>.5?f.x:1.-f.x)*(e.y>.5?f.y:1.-f.y)+.001;w*=exp(-abs(x.z-min(z,6e4))/(z*.02+.02))+1e-4;s+=vec3(x.xy,1.)*w;}s/=s.z;c*=mix(s.x,1.,.12)*s.y;}
  vec2 g=ray2(uCK,d,RE-.2);bool hitG=g.x>0.&&g.x<1e8;if(hitG&&!sky&&length(uCK)>RE+90.)tg=g.x;
- if(sky&&!hitG){float cs=dot(d,uSun);float disc=smoothstep(.999982,.9999895,cs);vec3 s3=(uSid*vec4(d,0.)).xyz;vec3 st=textureLod(uStars,geoUV(s3),0.).rgb;c+=st*st*.055;c+=disc*vec3(120.);
+ if(sky&&!hitG){float cs=dot(d,uSun);float disc=smoothstep(.999982,.9999895,cs);vec3 s3=(uSid*vec4(d,0.)).xyz;vec3 st=textureLod(uStars,geoUV(s3),0.).rgb;c+=st*sqrt(st)*.30;c+=disc*vec3(120.);
   float cm=dot(d,uMoon);if(cm>.99998){float x=acos(min(cm,1.))/.00452;if(x<1.){vec3 n=normalize(-uMoon*sqrt(1.-x*x)+(d-uMoon*cm)/.00452);float l=max(dot(n,uSun),0.);c=vec3(.55,.54,.51)*(l*1.1+.004)*(.75+.25*hash1(floor(n.xy*9.)));}}}
  // haze is regional: near, the camera's own air; far, what lies over the ground being looked at
  {float tm=hitG?min(g.x,tg):min(tg,60.);vec3 q=normalize(uCK+d*tm);vec4 l=textureLod(uLocS,geoUV(q),0.);float a=l.b*l.b*2.*uClear/uAod0;gHaze=mix(1.,clamp(a,.1,6.),max(uFarK,smoothstep(15.,250.,tm)*.8));gDust=mix(vec3(1),mix(vec3(1),vec3(1.08,1.03,.74),smoothstep(.45,.9,l.a)),uFarK);}
