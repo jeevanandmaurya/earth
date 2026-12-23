@@ -40,7 +40,7 @@ cedar:         # Cedrus: level shelves of foliage
   sag: 0.12
   upturn: 0.0
   bark: { color: [0.19, 0.155, 0.130], pattern: plates, tile_m: 0.9 }
-  leaf: { shape: needle, size_m: 0.05, color: [0.046, 0.072, 0.046], perBough: 9, hang: 0.15, bend: 0.02 }
+  leaf: { shape: needle, size_m: 0.05, color: [0.046, 0.072, 0.046], perBough: 11, hang: 0.15, bend: 0.02 }
 deodar:        { extends: cedar, height_m: [20, 46], crown: [0.10, 0.20], outline: cone, whorls: 22, rise: -0.05, sag: 0.35, leaf: { color: [0.056, 0.082, 0.056], hang: 0.4 } }
 hemlock_cedar: { extends: spruce, height_m: [25, 55], crown: [0.12, 0.13], outline: cone, trunk: 0.017, sag: 0.6, buttress: 0.2, bark: { color: [0.21, 0.135, 0.095], pattern: fibre, tile_m: 1.0 }, leaf: { shape: scale, size_m: 0.02, color: [0.044, 0.078, 0.028], hang: 0.8 } }
 sugi:          { extends: spruce, height_m: [18, 38], crown: [0.35, 0.10], outline: column, trunk: 0.013, sag: 0.3, bark: { color: [0.225, 0.130, 0.090], pattern: fibre, tile_m: 0.9 }, leaf: { shape: scale, size_m: 0.02, color: [0.038, 0.066, 0.028], hang: 0.3 } }

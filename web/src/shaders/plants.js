@@ -11,7 +11,7 @@ vec3 lightPlant(vec3 c,float leaf,vec3 n,float ao,float sh,vec3 V,vec3 up,float 
  float sky=(.60+.40*dot(n,up))*mix(ao,1.,.06);vec3 bounce=vec3(.055,.060,.035)*L*max(mu,0.)*(.5-.5*dot(n,up))*(.25+.75*ao);
  vec3 H=normalize(V+uSun);float spec=leaf*gloss*pow(sat(dot(n,H)),18.)*.055*sh*open;
  float in_=mix(.45,1.,open); // light that got past the sprays above
- return (c*front+thr)*L*sh*in_+c*(A*sky*1.25+bounce)+c*L*max(mu,0.)*.045*leaf*ao+spec*L+c*vec3(.006,.0075,.01)*uMoonLit*smoothstep(.02,-.1,mu);}
+ return (c*front*mix(1.,.82,leaf)+thr)*L*sh*in_+c*(A*sky*mix(1.25,1.7,leaf)+bounce)+c*L*max(mu,0.)*.045*leaf*ao+spec*L+c*vec3(.006,.0075,.01)*uMoonLit*smoothstep(.02,-.1,mu);}
 `;
 const INST = `layout(location=3)in vec4 iP;layout(location=4)in vec4 iR; // foot and height; yaw, tint, random, rank or dryness
 uniform mat4 uVP;uniform float uLog;uniform vec3 uUp;uniform vec3 uEast;uniform vec3 uNorth;uniform vec3 uBase;
@@ -56,7 +56,7 @@ void main(){vec3 g=normalize(vN),up=uUp;bool leaf=vM.x>.5;vec4 t=leaf?texture(uL
    c=autumn(c,vR.z,vM.z);
    #endif
    c=mix(c,uBloomC*(.7+.4*t.r),step(fract(vM.z*31.7+floor(vUV.x*4.)*.33+floor(vUV.y*4.)*.21),uBloomK));}}
- else{n=normalize(g+(T*s.x+B*s.y)*.9);c=uBarkC*(t.r*1.42)*(.80+.40*vM.z)*(.86+.28*vR.y);float moss=uMoss*smoothstep(.12,.0,vH)*smoothstep(.45,.75,t.a+.25);c=mix(c,vec3(.050,.066,.026),moss*.7);ao*=smoothstep(-.02,.035,vH)*.4+.6;ao*=.65+.35*t.a;}
+ else{n=normalize(g+(T*s.x+B*s.y)*.9);c=uBarkC*(t.r*1.42)*mix(vec3(.30,.27,.24),vec3(1.),smoothstep(.08,.5,vM.z))*(.86+.28*vR.y);float moss=uMoss*smoothstep(.12,.0,vH)*smoothstep(.45,.75,t.a+.25);c=mix(c,vec3(.050,.066,.026),moss*.7);ao*=smoothstep(-.02,.035,vH)*.4+.6;ao*=.65+.35*t.a;}
 #ifdef BAKE
  vec3 v=mat3(uFrame)*n;if(v.z<0.)v.z*=-1.;v=normalize(v);o=vec4(pow(c,vec3(1./2.2)),1.);o1=vec4(v.xy*.5+.5,leaf&&!stalk?1.:0.,ao);
 #else
