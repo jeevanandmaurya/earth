@@ -13,20 +13,38 @@ export class Store {
   async trim(c, keep = .8) { try { const e = await navigator.storage?.estimate?.(); if (keep === .8 && (!e || e.usage < Math.min(this.limit, e.quota * .6))) return; const k = await c.keys(); for (const q of k.slice(0, Math.ceil(k.length * (1 - keep)))) await c.delete(q); } catch { /* private mode */ } }
 }
 export class Stream {
-  constructor(src) { this.src = src; this.store = new Store(src.cache_mb); this.mem = new Map(); this.down = {}; this.cv = {}; }
+  constructor(src) { this.src = src; this.store = new Store(src.cache_mb); this.mem = new Map(); this.down = {}; this.cv = {}; this.areas = Object.values(src.imagery_regional || {}).map(r => ({ ...r, boxes: r.rings.map(q => [Math.min(...q.map(p => p[0])), Math.min(...q.map(p => p[1])), Math.max(...q.map(p => p[0])), Math.max(...q.map(p => p[1]))]) })); }
+  /** the national imagery that covers a point, if any */
+  area(lon, lat) { for (const r of this.areas) for (let k = 0; k < r.rings.length; k++) { const b = r.boxes[k]; if (lon < b[0] || lon > b[2] || lat < b[1] || lat > b[3]) continue; const q = r.rings[k]; let c = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) if ((q[i][1] > lat) !== (q[j][1] > lat) && lon < (q[j][0] - q[i][0]) * (lat - q[i][1]) / (q[j][1] - q[i][1]) + q[i][0]) c = !c; if (c) return r; } return null; }
+  /** best zoom to ask for: what is wanted, limited by what exists at this place */
+  async zooms(want, lon, lat, mx, my) { const s = this.src, r = this.area(lon, lat); let height = Math.min(want, s.terrain.max_zoom); const f = s.terrain_fine; if (f && want > f.min_zoom) { const n = 2 ** f.min_zoom, t = await this.tile('fine', f.min_zoom, Math.floor(mx * n), Math.floor(my * n)); if (t) height = Math.min(want, f.max_zoom + 1); } return { height, image: Math.min(want + 1, r ? r.max_zoom : s.imagery.max_zoom), area: r && want + 1 >= r.min_zoom ? r : null }; }
   async templates() { if (this.vec) return this.vec; return this.vec = (async () => { const key = 'earth-vector-url'; try { const r = await fetch(this.src.vector.tilejson, { signal: AbortSignal.timeout(9000) }), j = await r.json(); return j.tiles[0]; } catch { this.vec = null; return null; } })(); }
   /** decoded tile or null; remembers failures so a dead server does not stall the planet */
   tile(kind, z, x, y) {
     const n = 2 ** z; x = ((x % n) + n) % n; if (y < 0 || y >= n) return Promise.resolve(null); const k = `${kind}/${z}/${x}/${y}`; let t = this.mem.get(k); if (t) { this.mem.delete(k); this.mem.set(k, t); return t; }
     const d = this.down[kind]; if (d && d.n >= 5 && performance.now() < d.until) return Promise.resolve(null);
     t = this.load(kind, z, x, y).then(v => { this.down[kind] = null; return v; }).catch(e => { if (e.status === 404 || e.status === 403) return null; const f = this.down[kind] ||= { n: 0 }; f.n++; f.until = performance.now() + 15000; this.mem.delete(k); this.failed = (this.failed || 0) + 1; return undefined; });
-    this.mem.set(k, t); if (this.mem.size > 170) this.mem.delete(this.mem.keys().next().value); if (kind === 'vector') { const v = [...this.mem.keys()].filter(q => q[0] === 'v'); if (v.length > 12) this.mem.delete(v[0]); } return t;
+    this.mem.set(k, t); if (this.mem.size > 170) this.mem.delete(this.mem.keys().next().value); if (kind === 'vector' || kind === 'fine') { const v = [...this.mem.keys()].filter(q => q[0] === kind[0]); if (v.length > 12) this.mem.delete(v[0]); } return t;
+  }
+  async pixels(url, size = 256) { const r = await this.store.get(url), im = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), g = (this.cv[size] ||= new OffscreenCanvas(size, size).getContext('2d', { willReadFrequently: true })); g.clearRect(0, 0, size, size); g.drawImage(im, 0, 0, size, size); im.close(); return g.getImageData(0, 0, size, size).data; }
+  /** a quarter (or smaller part) of an ancestor tile, enlarged */
+  async enlarge(kind, z, x, y, top) { const k = z - top, m = 1 << k, t = await this.tile(kind, top, x >> k, y >> k); if (!t) return t; const ch = t.length / 65536, o = new t.constructor(t.length), ox = (x & (m - 1)) * 256 / m, oy = (y & (m - 1)) * 256 / m; for (let j = 0, i = 0; j < 256; j++) { const Y = Math.min(254.999, Math.max(0, oy + (j + .5) / m - .5)), b = Y | 0, v = Y - b; for (let q = 0; q < 256; q++) { const X = Math.min(254.999, Math.max(0, ox + (q + .5) / m - .5)), a = X | 0, u = X - a, p = (b * 256 + a) * ch; for (let c = 0; c < ch; c++, i++) o[i] = (t[p + c] * (1 - u) + t[p + ch + c] * u) * (1 - v) + (t[p + 256 * ch + c] * (1 - u) + t[p + 257 * ch + c] * u) * v; } } return o; }
+  async image(z, x, y) {
+    const n = 2 ** z, lon = (x + .5) / n * 360 - 180, lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + .5) / n))) / RAD, r = z >= 13 && this.area(lon, lat), top = this.src.imagery.max_zoom, base = () => z > top ? this.enlarge('imagery', z, x, y, top) : this.pixels(this.src.imagery.url.replace('{z}', z).replace('{x}', x).replace('{y}', y));
+    if (!r || z < r.min_zoom || (this.down[r.id]?.n >= 6 && performance.now() < this.down[r.id].until)) return base(); if (z > r.max_zoom) return this.enlarge('imagery', z, x, y, r.max_zoom);
+    let p; try { p = await this.pixels(r.url.replace('{z}', z).replace('{x}', x).replace('{-y}', n - 1 - y).replace('{y}', y)); this.down[r.id] = null; } catch (e) { if (!e.status || e.status >= 500 || e.status === 429) { const f = this.down[r.id] ||= { n: 0 }; f.n++; f.until = performance.now() + 60000; } return base(); }
+    let blank = 0; const void_ = i => p[i + 3] < 128 || (p[i] > 252 && p[i + 1] > 252 && p[i + 2] > 252) || p[i] + p[i + 1] + p[i + 2] < 3; for (let i = 0; i < p.length; i += 64) if (void_(i)) blank++; if (blank < 60) return p; // national maps stop at the border: fill the rest from the global mosaic
+    const b = await base(); if (b) for (let i = 0; i < p.length; i += 4) if (void_(i)) { p[i] = b[i]; p[i + 1] = b[i + 1]; p[i + 2] = b[i + 2]; p[i + 3] = 255; } return p;
+  }
+  async height(z, x, y) {
+    const f = this.src.terrain_fine, dec = (p, n) => { const h = new Float32Array(n * n); for (let i = 0; i < h.length; i++) h[i] = p[i * 4] * 256 + p[i * 4 + 1] + p[i * 4 + 2] / 256 - 32768; return h; };
+    if (f && z > f.min_zoom) { const t = z - 1 <= f.max_zoom ? await this.tile('fine', z - 1, x >> 1, y >> 1) : null; if (t) { const o = new Float32Array(65536), ox = (x & 1) * 256, oy = (y & 1) * 256; for (let j = 0; j < 256; j++) o.set(t.subarray((oy + j) * 512 + ox, (oy + j) * 512 + ox + 256), j * 256); return o; } if (z - 1 > f.min_zoom && await this.tile('fine', f.min_zoom, x >> (z - 1 - f.min_zoom + 1), y >> (z - 1 - f.min_zoom + 1))) return this.enlarge('terrain', z, x, y, z - 1); }
+    if (z > this.src.terrain.max_zoom) return this.enlarge('terrain', z, x, y, this.src.terrain.max_zoom); return dec(await this.pixels(this.src.terrain.url.replace('{z}', z).replace('{x}', x).replace('{y}', y)), 256);
   }
   async load(kind, z, x, y) {
-    const u = kind === 'vector' ? await this.templates() : this.src[kind].url; if (!u) throw Error('no source'); const r = await this.store.get(u.replace('{z}', z).replace('{x}', x).replace('{y}', y));
-    if (kind === 'vector') { const { MapTile } = await import('./mapdata.js'); return new MapTile(new Uint8Array(await r.arrayBuffer()), z, x, y); }
-    const im = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), g = (this.cv[kind] ||= new OffscreenCanvas(256, 256).getContext('2d', { willReadFrequently: true })); g.clearRect(0, 0, 256, 256); g.drawImage(im, 0, 0, 256, 256); im.close(); const p = g.getImageData(0, 0, 256, 256).data; if (kind === 'imagery') return p;
-    const h = new Float32Array(65536); for (let i = 0; i < 65536; i++) h[i] = p[i * 4] * 256 + p[i * 4 + 1] + p[i * 4 + 2] / 256 - 32768; return h;
+    if (kind === 'imagery') return this.image(z, x, y); if (kind === 'terrain') return this.height(z, x, y);
+    if (kind === 'fine') { const p = await this.pixels(this.src.terrain_fine.url.replace('{z}', z).replace('{x}', x).replace('{y}', y), 512), h = new Float32Array(262144); for (let i = 0; i < h.length; i++) h[i] = p[i * 4] * 256 + p[i * 4 + 1] + p[i * 4 + 2] / 256 - 32768; return h; }
+    const u = await this.templates(); if (!u) throw Error('no source'); const r = await this.store.get(u.replace('{z}', z).replace('{x}', x).replace('{y}', y)); const { MapTile } = await import('./mapdata.js'); return new MapTile(new Uint8Array(await r.arrayBuffer()), z, x, y);
   }
   /** stitch every tile under a mercator box into one raster. Missing tiles make it null. */
   async mosaic(kind, z, x0, y0, x1, y1) {
