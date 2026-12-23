@@ -57,6 +57,10 @@ export class Terrain {
   sand(n, s) { return s <= 0 ? 0 : clamp(s + noise(n[0] * 90, n[1] * 90, n[2] * 90) * .9 - .12, 0, 1); }
   formName(r, base, sand, ice, level) { if (level !== DRY && base < level) return 'sea_floor'; if (ice > .5) return 'ice_sheet'; if (sand > .45 && r < 40) return 'dunes'; let m = 'plain', d = 1e9; for (const [k, f] of Object.entries(this.lf)) if (f.relief) { const e = Math.abs(Math.log(Math.max(r, .5) / f.relief)); if (e < d) { d = e; m = k; } } return m; }
 
+  /** nearest real road or railway-free highway point in a tile: {lat, lon, heading} - where a street-level camera should stand */
+  road(tile, lat, lon) { if (!tile) return null; const c = Math.cos(lat * RAD); let best = 1e18, o = null; for (const r of tile.roads) { if (r.rail) continue; for (let i = 2; i < r.p.length; i += 2) { const ax = (r.p[i - 2] + tile.tx) * 7.5 - 180, ay = 90 - (r.p[i - 1] + tile.ty) * 7.5, bx = (r.p[i] + tile.tx) * 7.5 - 180, by = 90 - (r.p[i + 1] + tile.ty) * 7.5, ex = (bx - ax) * c, ey = by - ay, t = clamp(((lon - ax) * c * ex + (lat - ay) * ey) / (ex * ex + ey * ey || 1e-12), 0, 1), dx = (lon - ax) * c - ex * t, dy = lat - ay - ey * t, d = dx * dx + dy * dy; if (d < best) { best = d; o = { lat: ay + ey * t, lon: ax + (bx - ax) * t, heading: Math.atan2(ex, ey) * DEG, km: Math.sqrt(d) * 111.3 }; } } }
+    if (!o) return null; const w = .45, warp = (la, lo) => { const n = normal(la, lo), a = n[0] * A, b = n[1] * A, e = n[2] * A, N1 = (noise(a / 2600, b / 2600, e / 2600) * 330 + noise(a / 600, b / 600, e / 600) * 70) * w, N2 = (noise(a / 2600 + 9, b / 2600, e / 2600) * 330 + noise(a / 600, b / 600 + 9, e / 600) * 70) * w, q = dirFace(n) , m = A * Math.PI / 4; return faceDir(q[0], q[1] - N1 / m, q[2] - N2 / m); }; // undo the painter's wobble
+    const n = warp(o.lat, o.lon); o.lat = Math.asin(n[2]) * DEG; o.lon = Math.atan2(n[1], n[0]) * DEG; return o; }
   /** Build one quadtree chunk. tileAt(tx, ty) returns a decoded Tile or null. */
   chunk(f, l, x, y, tileAt) {
     const S = 2 / (1 << l), u0 = -1 + x * S, v0 = -1 + y * S, st = S / 128, cell = A * Math.PI / 2 / (1 << l) / 128, useTiles = l >= 4, tree = this.epoch.people;
@@ -83,18 +87,18 @@ export class Terrain {
       let h = base + (cell < L0 / 2 ? this.detail(n, rel0, relief, s, ice, cell) * (1 - .8 * urb) : 0), paint = 0; if (cell < 300 && rel0 > 5) h = this.terrace(h, n, dry * (1 - s), relief);
       if (rel0 < 0 && rel0 > -40) h = Math.min(h, level + 3);
       if (riv && riv.w[i] > 0) { // flat-bottomed channel cut into the smoothed valley
-        const w = riv.w[i], d = riv.d[i], half = w / 2; paint = clamp((half + cell * .5 - d) / cell, 0, 1) * clamp(w / cell, 0, 1);
+        const w = riv.w[i], d = riv.d[i], half = w / 2; paint = clamp((Math.max(half, cell * .45) + cell * .5 - d) / cell, 0, 1) * clamp(w / cell * 1.8, .3, 1);
         if (cell < w * .45 && rel0 > 1) { const surf = base - 1.2, dep = 1.5 + w * this.river, bed = surf - dep * (1 - (d / half) ** 2), t2_ = smooth(half * 1.02, half * 1.02 + w * 1.2 + 60, d); if (d < half * 1.25) level = surf; h = d < half ? bed : lerp(surf + .5 + (d - half) * .02, h, t2_); }
       }
       H[i] = h; W[i] = level === DRY ? 1000 : h - level;
       const pn = cell < 2500 ? noise(n[0] * 9000, n[1] * 9000, n[2] * 9000) + .5 * noise(n[0] * 41000, n[1] * 41000, n[2] * 41000) : 0;
-      const crop = cell < 6000 ? farm * smooth(45, 8, relief) * smooth(-.35, .15, pn + noise(n[0] * 700, n[1] * 700, n[2] * 700)) * (1 - urb) * tree : 0;
+      const ppl = this.people ? smooth(.12, .5, bilin(this.people, 720, 360, (lon + 180) * 2 - .5, (90 - lat) * 2 - .5, true) / 255) : 1; farm = clamp(farm * 1.9 * ppl, 0, 1); const crop = cell < 6000 ? farm * smooth(70, 12, relief) * smooth(-.55, -.1, pn + noise(n[0] * 700, n[1] * 700, n[2] * 700)) * (1 - urb) * tree : 0;
       cov *= smooth(8.5, 11.5, b.warmest(lat, lon, h) + this.epoch.temperature_c); let cc = cov * (1 - .85 * crop) * (1 - urb * .8); cc = clamp(cc + (cell < 2500 ? pn * 1.6 * Math.sqrt(Math.max(cov * (1 - cov), 0)) : 0), 0, 1);
       URB[i] = urb * 255; let paintC = null, pm = 0;
       if (painted && H[i] > level + .5 && (urb > .06 || (way && way.w[i] > 0))) { // streets, plots and highways are painted straight into the ground colour
         const seed = clamp((urb - .1) * 3.2, 0, 1); let R = .13, G = .125, Bc = .12;
         if (seed > 0) { const q = towns.street(lat, lon), s1 = q.d.s, rnd = (q.h & 255) / 255, built = seed > ((q.h >> 8) & 255) / 255; if (built || seed > .5) { const road = clamp(.5 - q.r / cell, 0, 1) * clamp(s1.street_m / cell, 0, 1), g = s1.green, k = clamp((g - .5 * rnd + (pn * .4)) * 1.6, 0, 1), bare = 1 - g; const yr = lerp(.21 + .07 * bare, .075, k), yg = lerp(.19 + .03 * bare, .112, k), yb = lerp(.165 - .03 * bare, .036, k), walk = clamp(1 - Math.abs(q.r - 1.4) / 1.6, 0, 1) * clamp(2.4 / cell, 0, 1); const rf = l < SCATTER ? s1.fill * .62 * clamp((q.r - 1) / 3, 0, 1) * (built ? 1 : 0) : 0, rc = s1.roofs[(q.h >>> 16) % 3], v = .75 + .5 * (((Math.floor(q.fx / s1.lot_m) * 37 + (q.h & 63)) % 16) / 16); R = lerp(lerp(lerp(yr, .28, walk), rc[0] * v, rf), .085, road); G = lerp(lerp(lerp(yg, .27, walk), rc[1] * v, rf), .085, road); Bc = lerp(lerp(lerp(yb, .255, walk), rc[2] * v, rf), .088, road); pm = 1; cc *= g * .35 * (q.r > 3 && Math.abs(q.fy - q.d.by / 2) < 5 ? 1.6 : .1); } }
-        if (way && way.w[i] > 0) { const e = way.w[i], d = way.d[i], rail = way.rail[i], c = clamp((e / 2 - d) / cell + .5, 0, 1) * clamp(e / cell, .25, 1), mid = e > 20 && cell < 5 && d < 1.6 ? .10 : 0, edge = cell < 2 && Math.abs(d - (e / 2 - 1.2)) < .5 ? .3 : 0; if (c > 0) { const v = rail ? .15 : .075; R = lerp(R, v + mid * .5 + edge, pm ? c : 1); G = lerp(G, v * (rail ? .85 : 1) + mid + edge, pm ? c : 1); Bc = lerp(Bc, v * (rail ? .72 : 1.05) + edge, pm ? c : 1); pm = Math.max(pm, c); cc *= 1 - c; } if (d < e / 2 + 5) cc = 0; }
+        if (way && way.w[i] > 0) { const e = way.w[i], d = way.d[i], rail = way.rail[i], c = clamp((e / 2 - d) / cell + .5, 0, 1) * clamp(e / cell, .25, 1); if (c > 0) { const v = rail ? .15 : .075; R = lerp(R, v, pm ? c : 1); G = lerp(G, v * (rail ? .85 : 1), pm ? c : 1); Bc = lerp(Bc, v * (rail ? .72 : 1.05), pm ? c : 1); pm = Math.max(pm, c); cc *= 1 - c; } if (d < e / 2 + 9) { cc = 0; URB[i] = 0; } }
         if (pm > 0) paintC = [R, G, Bc]; }
       veg[i * 4] = cc; veg[i * 4 + 1] = clamp(dry + pn * .15, 0, 1); veg[i * 4 + 2] = s; veg[i * 4 + 3] = crop; tiles[i] = [t, painted ? pm : urb, paint, paintC];
     }
@@ -149,7 +153,7 @@ export class Terrain {
   carve(f, u0, v0, st, cell, P, tiles, roads) {
     const d = new Float32Array(GB * GB).fill(1e9), w = new Float32Array(GB * GB), rail = roads ? new Uint8Array(GB * GB) : null, wa = roads ? .45 : 1; let warp = null, hit = false;
     for (const t of tiles) for (const r of roads ? t.roads : t.rivers) {
-      if (r.w < cell * (roads ? .2 : .35)) continue; const reach = roads ? r.w / 2 + 8 + cell + 180 : Math.max(r.w * 1.8 + 80, cell * 1.5) + 420, R = reach / cell; let px, py, ok = false;
+      if (r.w < cell * (roads ? .2 : .09)) continue; const reach = roads ? r.w / 2 + 8 + cell + 180 : Math.max(r.w * 1.8 + 80, cell * 1.5) + 420, R = reach / cell; let px, py, ok = false;
       for (let i = 0; i < r.p.length; i += 2) {
         const lon = (r.p[i] + t.tx) * 7.5 - 180, lat = 90 - (r.p[i + 1] + t.ty) * 7.5, q = dirFaceOn(f, normal(lat, lon)); if (!q) { ok = false; continue; }
         const x = (q[0] - u0) / st + 1, y = (q[1] - v0) / st + 1;
@@ -160,7 +164,7 @@ export class Terrain {
         px = x; py = y; ok = true;
       }
     }
-    if (hit && roads) for (let i = 0; i < d.length; i++) if (d[i] > w[i] / 2 + cell + 6) w[i] = 0; return hit ? { d, w, rail } : null;
+    if (hit && roads) for (let i = 0; i < d.length; i++) if (d[i] > w[i] / 2 + cell + 12) w[i] = 0; return hit ? { d, w, rail } : null;
   }
 }
 export const SCATTER = 14;

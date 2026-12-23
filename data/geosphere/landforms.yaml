@@ -13,7 +13,7 @@ lowland:   { relief: 25,  amplitude: 0.70, floor: 6.0,  hurst: 0.82, ridged: 0.1
 hills:     { relief: 90,  amplitude: 0.85, floor: 8.0,  hurst: 0.84, ridged: 0.35, erosion: 0.7, hetero: 0.45 }
 mountains: { relief: 260, amplitude: 0.85, floor: 10.0, hurst: 0.84, ridged: 0.60, erosion: 0.8, hetero: 0.55 }
 alpine:    { relief: 600, amplitude: 0.66, floor: 10.0, hurst: 0.83, ridged: 0.80, erosion: 0.8, hetero: 0.6 }
-canyon:    { override: dry cliffs, step_m: 64, strength: 0.85 }
+canyon:    { override: dry cliffs, step_m: 64, strength: 0.4 }
 dunes:     { override: sand, wavelength: 900, height: 42, secondary: 0.16, stretch: 0.72 }
 ice_sheet: { override: ice, damping: 0.12, sastrugi: 0.35 }
 sea_floor: { override: ocean, damping: 0.35 }

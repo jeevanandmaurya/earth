@@ -20,7 +20,7 @@ async function need(f, l, x, y) { // tiles under a chunk
 }
 async function run(q) {
   try {
-    if (q.query) { const { lat, lon } = q.query, tx = clamp((lon + 180) / 7.5 | 0, 0, 47), ty = clamp((90 - lat) / 7.5 | 0, 0, 23); postMessage({ id: q.id, point: terrain.point(lat, lon, await tile(tx, ty), q.query.cell) }); return; }
+    if (q.query) { const { lat, lon } = q.query, tx = clamp((lon + 180) / 7.5 | 0, 0, 47), ty = clamp((90 - lat) / 7.5 | 0, 0, 23); const T = await tile(tx, ty); if (q.query.road) { postMessage({ id: q.id, point: terrain.road(T, lat, lon) }); return; } postMessage({ id: q.id, point: terrain.point(lat, lon, T, q.query.cell) }); return; }
     const m = await need(q.f, q.l, q.x, q.y), t = performance.now(), r = terrain.chunk(q.f, q.l, q.x, q.y, (a, b) => m.get(a + '_' + b) || null);
     r.ms = performance.now() - t; postMessage({ id: q.id, chunk: r }, [r.pos.buffer, r.t0.buffer, r.t1.buffer, r.t2.buffer, ...(r.scatter ? Object.values(r.scatter.list).map(a => a.buffer) : [])]);
   } catch (e) { postMessage({ id: q.id, error: String(e.message || e) }); }
@@ -28,6 +28,6 @@ async function run(q) {
 async function pump() { while (busy < 3 && queue.length) { const q = queue.shift(); busy++; run(q).finally(() => { busy--; pump(); }); } }
 onmessage = async e => {
   const d = e.data;
-  if (d.init) { root = d.root; have = d.tiles; terrain = new Terrain(d.tree, new Base(d.base), d.places); Object.assign(terrain.epoch, d.epoch); postMessage({ ready: 1 }); return; }
+  if (d.init) { root = d.root; have = d.tiles; terrain = new Terrain(d.tree, new Base(d.base), d.places); terrain.people = d.people; Object.assign(terrain.epoch, d.epoch); postMessage({ ready: 1 }); return; }
   queue.push(d); pump();
 };
