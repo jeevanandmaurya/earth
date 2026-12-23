@@ -1,0 +1,12 @@
+# Time is an input, not a global. Every generator receives an epoch, so adding the past means adding a
+# node here (and, for deep time, its own base maps under assets/<maps>/) - not changing the engine.
+#   sea_level_m, temperature_c   offsets applied to the 2026 maps
+#   people    scales cities, farmland and night lights
+present:
+  title: "2026"
+  from: 2026-01-01T00:00:00Z
+  to: 2026-12-31T23:59:59Z
+  maps: assets
+  sea_level_m: 0
+  temperature_c: 0
+  people: 1

@@ -1,0 +1,5 @@
+# Scattering per kilometre at sea level, for (r, g, b) = (680, 550, 440) nm.
+rayleigh: { scatter: [0.005802, 0.013558, 0.033100], scale_height_km: 8.0 }
+aerosol:  { scatter: 0.003996, absorb: 0.000444, scale_height_km: 1.2, g: 0.80 }
+ozone:    { absorb: [0.000650, 0.001881, 0.000085], centre_km: 25, half_width_km: 15 }
+top_km: 100

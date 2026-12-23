@@ -1,0 +1,34 @@
+// Thin WebGL2 layer: programs, textures, targets.
+export function context(canvas) {
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+  if (!gl) throw Error('This browser has no WebGL2.'); gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear'); return gl;
+}
+const HEAD = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;precision highp sampler3D;precision highp sampler2DArray;precision highp sampler2DShadow;\n';
+export function program(gl, vs, fs, defs = '') {
+  const p = gl.createProgram(), sh = [];
+  for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const o = gl.createShader(t); gl.shaderSource(o, HEAD + defs + s); gl.compileShader(o); gl.attachShader(p, o); sh.push(o); }
+  gl.linkProgram(p); let u = null;
+  const done = () => { if (u) return u; if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { const e = sh.map(o => gl.getShaderInfoLog(o)).join('\n') + gl.getProgramInfoLog(p); throw Error('shader: ' + e); }
+    u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i), k = a.name.replace('[0]', ''); u[k] = { l: gl.getUniformLocation(p, a.name), t: a.type, n: a.size }; } return u; };
+  return { p, done, use(v) { const U = done(); gl.useProgram(p); let unit = 0; for (const k in U) { const { l, t } = U[k], x = v[k]; if (x === undefined || x === null) { if (SAMP.has(t)) { gl.activeTexture(gl.TEXTURE0 + unit); const d = dummy(gl, t); gl.bindTexture(d.target, d.tex); gl.uniform1i(l, unit++); } continue; }
+    switch (t) { case gl.FLOAT: x.length ? gl.uniform1fv(l, x) : gl.uniform1f(l, x); break; case gl.FLOAT_VEC2: gl.uniform2fv(l, x); break; case gl.FLOAT_VEC3: gl.uniform3fv(l, x); break; case gl.FLOAT_VEC4: gl.uniform4fv(l, x); break; case gl.INT: gl.uniform1i(l, x); break; case gl.FLOAT_MAT4: gl.uniformMatrix4fv(l, false, x); break;
+      default: gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(x.target, x.tex); gl.uniform1i(l, unit++); } } } };
+}
+const SAMP = new Set([0x8B5E, 0x8B5F, 0x8DC1, 0x8B62]), dummies = new WeakMap(); // sampler2D, 3D, 2DArray, 2DShadow: a sampler left unset still needs a texture of its own kind
+function dummy(gl, t) { let d = dummies.get(gl); if (!d) dummies.set(gl, d = {}); return d[t] ||= t === 0x8B62 ? texture(gl, { w: 1, h: 1, fmt: 'depth24', compare: true }) : texture(gl, { w: 1, h: 1, data: new Uint8Array(4), ...(t === 0x8B5F ? { depth3: 1 } : t === 0x8DC1 ? { layers: 1 } : {}) }); }
+const FMT = gl => ({ rgba8: [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE], srgb8: [gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE], rgba16f: [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT], rgba32f: [gl.RGBA32F, gl.RGBA, gl.FLOAT], r8: [gl.R8, gl.RED, gl.UNSIGNED_BYTE], rg8: [gl.RG8, gl.RG, gl.UNSIGNED_BYTE], depth: [gl.DEPTH_COMPONENT32F, gl.DEPTH_COMPONENT, gl.FLOAT], depth24: [gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT] });
+export function texture(gl, { w, h, layers = 0, depth3 = 0, fmt = 'rgba8', data = null, filter = 'linear', wrap = 'clamp', wrapT, mip = false, compare = false, levels }) {
+  const target = depth3 ? gl.TEXTURE_3D : layers ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, tex = gl.createTexture(), [i, f, t] = FMT(gl)[fmt], W = { clamp: gl.CLAMP_TO_EDGE, repeat: gl.REPEAT }; gl.bindTexture(target, tex);
+  const n = mip ? levels || Math.floor(Math.log2(Math.max(w, h))) + 1 : 1; gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  if (target === gl.TEXTURE_2D) { gl.texStorage2D(target, n, i, w, h); if (data) data.width ? gl.texSubImage2D(target, 0, 0, 0, f, t, data) : gl.texSubImage2D(target, 0, 0, 0, w, h, f, t, data); }
+  else { gl.texStorage3D(target, n, i, w, h, layers || depth3); if (data) gl.texSubImage3D(target, 0, 0, 0, 0, w, h, layers || depth3, f, t, data); }
+  const L = filter === 'linear'; gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, L ? gl.LINEAR : gl.NEAREST); gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : L ? gl.LINEAR : gl.NEAREST);
+  gl.texParameteri(target, gl.TEXTURE_WRAP_S, W[wrap]); gl.texParameteri(target, gl.TEXTURE_WRAP_T, W[wrapT || wrap]); if (depth3) gl.texParameteri(target, gl.TEXTURE_WRAP_R, W[wrap]);
+  if (compare) { gl.texParameteri(target, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(target, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL); }
+  if (mip && data) { gl.generateMipmap(target); const a = gl.getExtension('EXT_texture_filter_anisotropic'); if (a) gl.texParameterf(target, a.TEXTURE_MAX_ANISOTROPY_EXT, 4); }
+  return { target, tex, w, h, fmt: f, type: t };
+}
+export function target(gl, colors, depth) { const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); colors.forEach((c, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, c.tex, 0)); if (depth) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depth.tex, 0); gl.drawBuffers(colors.length ? colors.map((_, i) => gl.COLOR_ATTACHMENT0 + i) : [gl.NONE]);
+  const s = gl.checkFramebufferStatus(gl.FRAMEBUFFER); if (s !== gl.FRAMEBUFFER_COMPLETE) throw Error('framebuffer 0x' + s.toString(16)); const o = colors[0] || depth; return { fb, w: o.w, h: o.h, colors, depth, free() { gl.deleteFramebuffer(fb); colors.forEach(c => gl.deleteTexture(c.tex)); if (depth) gl.deleteTexture(depth.tex); } }; }
+export const bindTarget = (gl, t, w, h) => { gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.fb : null); gl.viewport(0, 0, t ? t.w : w, t ? t.h : h); };
+export const buffer = (gl, data, type = gl.ARRAY_BUFFER, usage = gl.STATIC_DRAW) => { const b = gl.createBuffer(); gl.bindBuffer(type, b); gl.bufferData(type, data, usage); return b; };

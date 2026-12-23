@@ -1,0 +1,4 @@
+node_modules/
+web/assets/tiles/
+*.so
+__pycache__/

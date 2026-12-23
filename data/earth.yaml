@@ -1,0 +1,12 @@
+# Root of the tree. Each sphere is a folder; each file is a branch; each top-level key in a file is a node.
+# Nodes may say `extends: <sibling>` to inherit every property they do not override.
+name: Earth
+figure: { a: 6378137.0, b: 6356752.314245, rotation_h: 23.9344696 }   # WGS84, metres
+spheres:
+  geosphere: { title: Rock and landforms, branches: [landforms, materials] }
+  hydrosphere: { title: Water, branches: [water] }
+  cryosphere: { title: Snow and ice, branches: [ice] }
+  atmosphere: { title: Air and weather, branches: [air, weather] }
+  biosphere: { title: Life, branches: [biomes, plants, regions] }
+  anthroposphere: { title: People, branches: [settlement] }
+  chronosphere: { title: Time, branches: [epochs] }

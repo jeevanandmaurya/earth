@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Earth</title>
+<meta name="claude:search" content="A real-scale, procedural 3D Earth that runs in the browser. Spin the globe, zoom from orbit to grass on the ground, change the date and time of day, search cities and mountains, walk around, and tap any point to see its climate, biome, landform and plants. Looks like a satellite globe on black; a virtual globe, planet simulator and open game map.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="src/app.css">
+</head>
+<body>
+<canvas id="view" aria-label="Interactive globe. Drag to move, scroll or pinch to zoom." tabindex="0"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<div id="load"><h1>Earth</h1><p id="msg">Fetching the planet</p><progress id="bar" max="1" value="0" aria-label="Loading"></progress></div>
+<header hidden id="top">
+  <input id="find" type="search" placeholder="Go to a city, mountain or 27.98, 86.92" aria-label="Search places" autocomplete="off">
+  <div id="hits" role="listbox"></div>
+</header>
+<nav hidden id="side">
+  <button id="north" aria-label="Face north" title="Face north"><svg viewBox="0 0 24 24"><path d="M12 3l5 18-5-4-5 4z"/></svg></button>
+  <button id="plus" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button id="minus" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  <button id="tilt" aria-label="Tilt view" title="Tilt view"><svg viewBox="0 0 24 24"><path d="M3 18h18M5 15l7-9 7 9"/></svg></button>
+  <button id="walk" aria-label="Stand on the ground" title="Stand on the ground" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="1.8"/><path d="M9 21l3-6-1-6 4 3 3 1M11 9L8 12M12 15l4 6"/></svg></button>
+  <button id="more" aria-label="Layers and data tree" title="Layers and data tree" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 4l9 5-9 5-9-5zM3 14l9 5 9-5"/></svg></button>
+</nav>
+<aside hidden id="panel"></aside>
+<section hidden id="here" aria-live="polite"></section>
+<div hidden id="stick" aria-hidden="true"><i></i></div>
+<footer hidden id="bottom">
+  <div class="row"><button id="play" aria-label="Pause time"></button><output id="clock"></output><select id="rate" aria-label="Speed of time"><option value="1">Real time</option><option value="60">1 min/s</option><option value="3600">1 hour/s</option><option value="86400">1 day/s</option><option value="604800">1 week/s</option></select><button id="now">Now</button></div>
+  <label>Day <input id="day" type="range" min="0" max="364" step="1"></label>
+  <label>Hour <input id="hour" type="range" min="0" max="1439" step="1"></label>
+  <p id="info"></p>
+</footer>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

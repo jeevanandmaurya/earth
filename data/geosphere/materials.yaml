@@ -1,0 +1,12 @@
+# Ground materials. Each becomes one layer of a texture array painted at start-up from this recipe.
+# albedo is linear reflectance (r, g, b). Broadband targets checked against published albedo tables
+# (fresh snow .8-.9, desert sand ~.4, green grass ~.25 incl. near infrared, soil ~.17, asphalt ~.04).
+#   pattern  which generator paints it     scale  features per tile      bump  normal strength
+grass:       { albedo: [0.065, 0.105, 0.028], pattern: blades,  scale: 26, bump: 0.9, contrast: 0.75, rough: 0.9 }
+dry_grass:   { albedo: [0.235, 0.190, 0.090], pattern: blades,  scale: 20, bump: 0.9, contrast: 0.70, rough: 0.95 }
+leaf_litter: { albedo: [0.085, 0.062, 0.036], pattern: litter,  scale: 18, bump: 1.0, contrast: 0.85, rough: 0.95 }
+soil:        { albedo: [0.170, 0.115, 0.070], pattern: clods,   scale: 10, bump: 0.8, contrast: 0.55, rough: 1.0 }
+sand:        { albedo: [0.460, 0.330, 0.190], pattern: ripples, scale: 14, bump: 0.5, contrast: 0.18, rough: 0.9 }
+rock:        { albedo: [0.210, 0.195, 0.175], pattern: strata,  scale: 7,  bump: 1.6, contrast: 0.70, rough: 0.8 }
+gravel:      { albedo: [0.230, 0.215, 0.195], pattern: stones,  scale: 16, bump: 1.4, contrast: 0.65, rough: 0.9 }
+snow:        { albedo: [0.820, 0.850, 0.900], pattern: drift,   scale: 4,  bump: 0.4, contrast: 0.06, rough: 0.5 }

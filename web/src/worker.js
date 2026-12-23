@@ -1,0 +1,33 @@
+// Chunk worker: fetches map packs on demand, runs the terrain function, hands typed arrays back.
+import { Base, Tile, unpack, gunzip } from './raster.js';
+import { Terrain } from './terrain.js';
+import { faceDir, DEG, clamp } from './math.js';
+let terrain, root, have; const tiles = new Map(), packs = new Map(), queue = []; let busy = 0;
+async function loadPack(k) { const r = await fetch(`${root}packs/${k}.bin`); if (!r.ok) throw Error(`pack ${k}: ${r.status}`); const out = new Map(); for (const e of unpack(new Uint8Array(await r.arrayBuffer()))) out.set(e.tx + '_' + e.ty, e); return out; }
+async function tile(tx, ty) {
+  if (have[ty * 48 + tx] !== '1') return null; const k = tx + '_' + ty; let t = tiles.get(k); if (t) { tiles.delete(k); tiles.set(k, t); return t; }
+  t = (async () => {
+    const pk = (tx / 3 | 0) + '_' + (ty / 3 | 0); if (!packs.has(pk)) packs.set(pk, loadPack(pk).catch(e => { packs.delete(pk); throw e; })); if (packs.size > 6) packs.delete(packs.keys().next().value);
+    const e = (await packs.get(pk)).get(k), o = new Tile(tx, ty, e.wave, await gunzip(e.rest), terrain.base);
+    try { const im = await createImageBitmap(new Blob([e.webp], { type: 'image/webp' })), c = new OffscreenCanvas(452, 452).getContext('2d', { willReadFrequently: true }); c.drawImage(im, 0, 0); o.color = c.getImageData(0, 0, 452, 452).data; } catch { /* no OffscreenCanvas: global colour is used instead */ }
+    return o;
+  })(); tiles.set(k, t); if (tiles.size > 24) tiles.delete(tiles.keys().next().value); t.catch(() => tiles.delete(k)); return t;
+}
+async function need(f, l, x, y) { // tiles under a chunk
+  const m = new Map(); if (l < 4) return m; const S = 2 / (1 << l), jobs = [];
+  for (let j = 0; j <= 8; j++) for (let i = 0; i <= 8; i++) for (const e of [-.02, .02]) { const n = faceDir(f, -1 + (x + i / 8 + e) * S, -1 + (y + j / 8 + e) * S), tx = clamp((Math.atan2(n[1], n[0]) * DEG + 180) / 7.5 | 0, 0, 47), ty = clamp((90 - Math.asin(n[2]) * DEG) / 7.5 | 0, 0, 23), k = tx + '_' + ty; if (!m.has(k)) { m.set(k, null); jobs.push(tile(tx, ty).then(t => m.set(k, t))); } }
+  await Promise.all(jobs); return m;
+}
+async function run(q) {
+  try {
+    if (q.query) { const { lat, lon } = q.query, tx = clamp((lon + 180) / 7.5 | 0, 0, 47), ty = clamp((90 - lat) / 7.5 | 0, 0, 23); postMessage({ id: q.id, point: terrain.point(lat, lon, await tile(tx, ty), q.query.cell) }); return; }
+    const m = await need(q.f, q.l, q.x, q.y), t = performance.now(), r = terrain.chunk(q.f, q.l, q.x, q.y, (a, b) => m.get(a + '_' + b) || null);
+    r.ms = performance.now() - t; postMessage({ id: q.id, chunk: r }, [r.pos.buffer, r.t0.buffer, r.t1.buffer, r.t2.buffer, ...(r.scatter ? Object.values(r.scatter.list).map(a => a.buffer) : [])]);
+  } catch (e) { postMessage({ id: q.id, error: String(e.message || e) }); }
+}
+async function pump() { while (busy < 3 && queue.length) { const q = queue.shift(); busy++; run(q).finally(() => { busy--; pump(); }); } }
+onmessage = async e => {
+  const d = e.data;
+  if (d.init) { root = d.root; have = d.tiles; terrain = new Terrain(d.tree, new Base(d.base), d.places); Object.assign(terrain.epoch, d.epoch); postMessage({ ready: 1 }); return; }
+  queue.push(d); pump();
+};

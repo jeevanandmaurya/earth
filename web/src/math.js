@@ -1,0 +1,36 @@
+// Planet maths. Everything geographic is double precision, metres, Earth-centred:
+// x -> (0N,0E), y -> (0N,90E), z -> north pole. Only camera-relative numbers go to the GPU.
+export const A = 6378137, B = 6356752.314245, A2 = A * A, B2 = B * B, RAD = Math.PI / 180, DEG = 180 / Math.PI;
+export const clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t;
+export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+export const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s], len = a => Math.hypot(a[0], a[1], a[2]);
+export const norm = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, scale = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export const normal = (lat, lon) => { const c = Math.cos(lat * RAD); return [c * Math.cos(lon * RAD), c * Math.sin(lon * RAD), Math.sin(lat * RAD)]; };
+/** surface normal + height above the WGS84 ellipsoid -> position */
+export function place(n, h = 0) { const w = 1 / Math.sqrt(A2 * (n[0] * n[0] + n[1] * n[1]) + B2 * n[2] * n[2]); return [n[0] * (A2 * w + h), n[1] * (A2 * w + h), n[2] * (B2 * w + h)]; }
+export const toECEF = (lat, lon, h = 0) => place(normal(lat, lon), h);
+export function toGeo(p) { // Bowring, a few iterations: sub-millimetre anywhere near the surface
+  const r = Math.hypot(p[0], p[1]), lon = Math.atan2(p[1], p[0]), e2 = 1 - B2 / A2; let lat = Math.atan2(p[2], r * (1 - e2)), h = 0;
+  for (let i = 0; i < 5; i++) { const s = Math.sin(lat), c = Math.cos(lat), N = A / Math.sqrt(1 - e2 * s * s); h = r * c + p[2] * s - A2 / N; lat = Math.atan2(p[2], r * (1 - e2 * N / (N + h))); }
+  return { lat: lat * DEG, lon: lon * DEG, h };
+}
+export function enu(lat, lon) { const u = normal(lat, lon), so = Math.sin(lon * RAD), co = Math.cos(lon * RAD), e = [-so, co, 0]; return { e, n: cross(u, e), u }; }
+// ---- cube sphere: 6 faces, equal-angle mapping, quadtree address (face, level, x, y)
+export const FACES = [ // [axis, right, up]
+  [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[0, 1, 0], [-1, 0, 0], [0, 0, 1]], [[-1, 0, 0], [0, -1, 0], [0, 0, 1]],
+  [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [0, 1, 0], [-1, 0, 0]], [[0, 0, -1], [0, 1, 0], [1, 0, 0]]];
+const Q = Math.PI / 4;
+export function faceDir(f, u, v) { // u, v in -1..1
+  const F = FACES[f], a = Math.tan(u * Q), b = Math.tan(v * Q), l = 1 / Math.sqrt(1 + a * a + b * b);
+  return [(F[0][0] + F[1][0] * a + F[2][0] * b) * l, (F[0][1] + F[1][1] * a + F[2][1] * b) * l, (F[0][2] + F[1][2] * a + F[2][2] * b) * l];
+}
+export function dirFace(d) { let f = 0, m = -2; for (let i = 0; i < 6; i++) { const k = dot(d, FACES[i][0]); if (k > m) { m = k; f = i; } } return [f, Math.atan(dot(d, FACES[f][1]) / m) / Q, Math.atan(dot(d, FACES[f][2]) / m) / Q]; }
+// ---- hashing: stable on every machine
+export const hash = (a, b = 0, c = 0, d = 0) => { let h = Math.imul(a | 0, 73856093) ^ Math.imul(b | 0, 19349663) ^ Math.imul(c | 0, 83492791) ^ Math.imul(d | 0, 1640531513); h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); h = Math.imul(h ^ (h >>> 12), 0x297a2d39); return (h ^ (h >>> 15)) >>> 0; };
+export const rng = seed => { let s = seed >>> 0 || 1; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+// ---- matrices (column major, float)
+export function perspective(fy, asp) { const f = 1 / Math.tan(fy / 2); return [f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, 0, -1, 0, 0, -1, 0]; } // depth is written logarithmically in the shader
+export const viewMatrix = (r, u, b) => [r[0], u[0], b[0], 0, r[1], u[1], b[1], 0, r[2], u[2], b[2], 0, 0, 0, 0, 1];
+export function mul(a, b) { const o = new Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) o[i * 4 + j] = a[j] * b[i * 4] + a[4 + j] * b[i * 4 + 1] + a[8 + j] * b[i * 4 + 2] + a[12 + j] * b[i * 4 + 3]; return o; }

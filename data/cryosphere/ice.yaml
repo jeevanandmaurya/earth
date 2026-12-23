@@ -1,0 +1,5 @@
+# Temperatures are monthly means at the actual ground height (sea-level field minus lapse).
+seasonal_snow: { full_below_c: -7, none_above_c: 1.5, max_slope: 0.62 }
+sea_ice:       { full_below_c: -14, none_above_c: -5, floe_m: 900, albedo: [0.62, 0.68, 0.74] }
+permanent_ice: { climate: [EF], albedo: [0.80, 0.85, 0.92] }
+lapse_c_per_km: 6.2

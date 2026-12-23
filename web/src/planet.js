@@ -1,0 +1,55 @@
+// Quadtree of terrain chunks: decides what to load, keeps it in a fixed GPU pool, draws all of it in one instanced call.
+import { faceDir, dirFace, place, sub, len, dot, norm, clamp, A, toGeo } from './math.js';
+import { texture, buffer } from './gl.js';
+import { SCATTER } from './terrain.js';
+export const mod = (v, m) => v - m * Math.floor(v / m);
+class Node { constructor(f, l, x, y, up) { this.f = f; this.l = l; this.x = x; this.y = y; this.up = up; const S = 2 / (1 << l), d = faceDir(f, -1 + (x + .5) * S, -1 + (y + .5) * S); this.c = place(d); this.size = A * Math.PI / 2 / (1 << l); this.r = this.size * .78 + (l < 5 ? 0 : 0); this.state = 0; this.used = 0; this.kids = null; this.born = 0; } }
+export class Planet {
+  constructor(gl, o) {
+    this.gl = gl; this.maxLevel = o.maxLevel; const L = this.layers = Math.min(o.pool, gl.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS)); this.free = [...Array(L).keys()].reverse();
+    this.pos = texture(gl, { w: 65, h: 65, layers: L, fmt: 'rgba32f', filter: 'nearest' }); this.t = [0, 1, 2].map(() => texture(gl, { w: 129, h: 129, layers: L }));
+    this.roots = [0, 1, 2, 3, 4, 5].map(f => new Node(f, 0, 0, 0, null)); this.ready = new Set(); this.jobs = new Map(); this.pending = []; this.frame = 0; this.stats = { chunks: 0, made: 0, ms: 0, waiting: 0 }; this.nid = 1; this.queries = new Map(); this.scatter = new Map(); this.onScatter = null; this.onDrop = null;
+    this.mesh(o.stride); this.workers = []; this.inst = new Float32Array(L * 14); this.ib = gl.createBuffer(); this.vao(); this.errors = 0;
+  }
+  mesh(s) { // 65x65 grid (or every s-th vertex) with a skirt
+    const n = 64 / s, v = [], ix = [], id = (i, j) => j * (n + 1) + i; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) v.push(i * s, j * s, 0); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = id(i, j), b = a + 1, c = a + n + 1, d = c + 1; (i + j) & 1 ? ix.push(a, b, c, b, d, c) : ix.push(a, b, d, a, d, c); }
+    const edge = (f) => { let p = -1; for (let i = 0; i <= n; i++) { const [a, b] = f(i), k = v.length / 3; v.push(a * s, b * s, 1); const t = id(a, b); if (i) ix.push(p[0], t, p[1], t, k, p[1]); p = [t, k]; } }; edge(i => [n - i, 0]); edge(i => [i, n]); edge(i => [0, i]); edge(i => [n, n - i]);
+    const gl = this.gl; this.vb = buffer(gl, new Float32Array(v)); this.eb = buffer(gl, new Uint16Array(ix), gl.ELEMENT_ARRAY_BUFFER); this.count = ix.length;
+  }
+  vao() { const gl = this.gl; this.va = gl.createVertexArray(); gl.bindVertexArray(this.va); gl.bindBuffer(gl.ARRAY_BUFFER, this.vb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.eb); gl.bindBuffer(gl.ARRAY_BUFFER, this.ib); gl.bufferData(gl.ARRAY_BUFFER, this.inst.byteLength, gl.DYNAMIC_DRAW); let o = 0; [4, 4, 3, 3].forEach((n, i) => { gl.enableVertexAttribArray(i + 1); gl.vertexAttribPointer(i + 1, n, gl.FLOAT, false, 56, o); gl.vertexAttribDivisor(i + 1, 1); o += n * 4; }); gl.bindVertexArray(null); }
+  start(n, init) { return Promise.all([...Array(n)].map(() => new Promise((ok, no) => { const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }); w.load = 0; w.onerror = e => no(Error('worker: ' + (e.message || 'failed to start'))); w.onmessage = e => { if (e.data.ready) { this.workers.push(w); ok(); } else this.receive(w, e.data); }; w.postMessage(init); }))); }
+  receive(w, m) { const j = this.jobs.get(m.id); this.jobs.delete(m.id); w.load--; if (!j) return; if (j.ok) { m.error ? j.no(Error(m.error)) : j.ok(m.point); return; } if (m.error) { this.errors++; this.lastError = m.error; j.state = 0; j.retry = performance.now() + 3000; return; } this.stats.ms += (m.chunk.ms - this.stats.ms) * .1; this.stats.made++; this.pending.push([j, m.chunk]); }
+  query(lat, lon, cell = 1.2) { return new Promise((ok, no) => { const w = this.workers[0], id = this.nid++; this.jobs.set(id, { ok, no }); w.load++; w.postMessage({ id, query: { lat, lon, cell } }); }); }
+  upload(n, r) { // into a free pool layer, evicting the least recently used chunk
+    const gl = this.gl; if (!this.free.length) { let o = null; for (const k of this.ready) if (k.l > 0 && (!o || k.used < o.used)) o = k; if (!o || o.used >= this.frame - 2) { n.state = 0; n.retry = performance.now() + 500; this.bias = Math.min(3, this.bias * 1.04); return; } this.drop(o); }
+    const L = n.layer = this.free.pop(); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.pos.tex); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, L, 65, 65, 1, gl.RGBA, gl.FLOAT, r.pos); [r.t0, r.t1, r.t2].forEach((d, i) => { gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.t[i].tex); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, L, 129, 129, 1, gl.RGBA, gl.UNSIGNED_BYTE, d); });
+    n.state = 2; n.c = r.center; n.r = r.radius; n.wet = r.minD < 0; n.pos = r.pos; n.t2 = r.t2; n.maxH = r.maxH; n.minH = r.minH; n.born = performance.now(); n.org = r.center.map(v => mod(v, 1024)); n.orb = r.center.map(v => mod(v, 262144)); n.used = this.frame; n.gen = this.stats.made; this.ready.add(n); if (r.scatter) { n.scatter = r.scatter; this.onScatter?.(n); }
+  }
+  drop(n) { this.ready.delete(n); this.free.push(n.layer); if (n.scatter) { this.onDrop?.(n); n.scatter = null; } n.state = 0; n.pos = n.t2 = null; }
+  kids(n) { return n.kids || (n.kids = [0, 1, 2, 3].map(i => new Node(n.f, n.l + 1, n.x * 2 + (i & 1), n.y * 2 + (i >> 1), n))); }
+  /** cam: {pos, planes, focal (px), height}, returns draw list */
+  update(cam, q) {
+    this.frame++; let t = performance.now(), k = 0; while (this.pending.length && k++ < q.uploads && performance.now() - t < 6) this.upload(...this.pending.shift());
+    const list = [], want = [], C = cam.pos, H0 = Math.max(cam.alt, 2), hz = Math.sqrt(H0 * (H0 + 2 * A)) + 340000, detail = q.detail * (this.bias ||= 1), F = this.frame;
+    const vis = (n, d) => { if (d - n.r > hz) return 0; for (const p of cam.planes) if (dot(p, sub(n.c, C)) < -n.r * 1.05 - 50) return d - n.r < q.shadow ? 1 : 0; return 2; };
+    const visit = (n, draw, deep) => {
+      const d = len(sub(n.c, C)), v = vis(n, d); n.used = F; if (!v && n.l > 0) return; const e = Math.max(d - n.r * .6, cam.height * .25, 1), px = n.size * cam.focal / e;
+      const split = n.l < this.maxLevel && (px > detail * (v === 1 ? 2.6 : 1) || n.l < 1 || (n.l < SCATTER && e < q.trees * (v === 1 ? .3 : 1)));
+      if (n.state === 0 && !(n.retry > t)) want.push([n, n.l * 1e4 + e / n.size]);
+      if (split && (n.state === 2 || deep < 3)) { const K = this.kids(n), all = K.every(c => c.state === 2 || (!vis(c, len(sub(c.c, C))))); const go = draw && all; if (n.state === 2 && draw && !all) list.push([n, d, v]); for (const c of K) visit(c, go, n.state === 2 ? 0 : deep + 1); }
+      else if (draw && n.state === 2) list.push([n, d, v]);
+    };
+    for (const r of this.roots) visit(r, true, 0);
+    want.sort((a, b) => a[1] - b[1]); for (const [n] of want) { let w = null; for (const k of this.workers) if (k.load < 3 && (!w || k.load < w.load)) w = k; if (!w || this.pending.length > 60) break; if (!this.free.length && n.l > 3 && !this.stale()) { this.bias = Math.min(3, this.bias * 1.01); break; } n.state = 1; const id = this.nid++; this.jobs.set(id, n); w.load++; w.postMessage({ id, f: n.f, l: n.l, x: n.x, y: n.y }); }
+    if (this.free.length > 40 && this.bias > 1) this.bias = Math.max(1, this.bias * .995); if (F % 240 === 0) this.prune(this.roots); this.stats.waiting = want.length + this.jobs.size; this.stats.chunks = list.length; list.sort((a, b) => a[1] - b[1]); this.list = list; return list;
+  }
+  stale() { for (const k of this.ready) if (k.l > 0 && k.used < this.frame - 2) return true; return false; }
+  prune(ns) { for (const n of ns) if (n.kids) { this.prune(n.kids); if (n.kids.every(k => k.state === 0 && !k.kids && k.used < this.frame - 200)) n.kids = null; } }
+  draw(C, pick) { const gl = this.gl, I = this.inst; let k = 0; const now = performance.now(); for (const [n, d, v] of this.list) { if (!pick(n, d, v)) continue; const o = k++ * 14, c = sub(n.c, C), ax = n.f < 4 ? n.f & 1 : 2; I[o] = c[0]; I[o + 1] = c[1]; I[o + 2] = c[2]; I[o + 3] = n.layer; I[o + 4] = n.size / 128; I[o + 5] = clamp((now - n.born) / 350, 0, 1); I[o + 6] = ax; I[o + 7] = n.l >= 4 ? 1 : 0; for (let i = 0; i < 3; i++) { I[o + 8 + i] = n.org[i]; I[o + 11 + i] = n.orb[i]; } }
+    if (!k) return 0; gl.bindVertexArray(this.va); gl.bindBuffer(gl.ARRAY_BUFFER, this.ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, I, 0, k * 14); gl.drawElementsInstanced(gl.TRIANGLES, this.count, gl.UNSIGNED_SHORT, 0, k); gl.bindVertexArray(null); return k; }
+  /** deepest loaded chunk under a direction */
+  leaf(n) { const [f, u, v] = dirFace(n); let k = this.roots[f], best = k.state === 2 ? k : null; while (k.kids) { const s = 1 << (k.l + 1), x = clamp((u + 1) / 2 * s | 0, 0, s - 1), y = clamp((v + 1) / 2 * s | 0, 0, s - 1); k = k.kids[(y & 1) * 2 + (x & 1)]; if (k.state === 2) best = k; } return best && [best, u, v]; }
+  /** surface point on the loaded mesh: absolute position and height above local water */
+  surface(n) { const q = this.leaf(n); if (!q) return null; const [k, u, v] = q, s = 1 << k.l, gx = clamp(((u + 1) / 2 * s - k.x) * 64, 0, 63.999), gy = clamp(((v + 1) / 2 * s - k.y) * 64, 0, 63.999), a = gx | 0, b = gy | 0, fx = gx - a, fy = gy - b, o = (b * 65 + a) * 4, P = k.pos, e = [0, 0, 0, 0]; for (let i = 0; i < 4; i++) e[i] = (P[o + i] * (1 - fx) + P[o + 4 + i] * fx) * (1 - fy) + (P[o + 260 + i] * (1 - fx) + P[o + 264 + i] * fx) * fy; return { p: [k.c[0] + e[0], k.c[1] + e[1], k.c[2] + e[2]], water: e[3], node: k, gx, gy }; }
+  height(lat, lon, n) { const s = this.surface(n); return s ? { ground: toGeo(s.p).h, above: s.water } : null; }
+}
