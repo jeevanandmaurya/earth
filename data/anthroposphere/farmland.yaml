@@ -1,0 +1,828 @@
+# Farm systems: who divided this land, how, and what they grow. A point takes the first system (file order)
+# whose place fits, so particular regions come first and broad ones last. Everything is drawn from these numbers.
+#
+#   where        boxes [west, south, east, north]; climate: Koppen-Geiger codes; relief_m: [min, max] measured relief
+#   share        part of flat, inhabited land under crops          remote  1 = farmed even where hardly anyone lives
+#   slope_deg    steepest land worked
+#   parish_m     size of the community that laid out its land together, each with its own direction;
+#                0 = one compass-aligned survey grid over everything
+#   turn_deg     [direction of the long side of the fields, clockwise from north, spread around it]
+#   block_m      [across, along] land between two tracks           stagger  0 grid .. 1 blocks slide past each other
+#   field_ha     median field; spread: +- this many doublings; aspect: length / width aimed for
+#   jitter       0 surveyed halves .. 0.5 split anywhere           wobble  [m, wavelength m] bending of every line
+#   pivot        share of square fields watered by a centre pivot
+#   terrace_m    height of a step where the land is steeper than about 6 degrees (0 = none)
+#   edge         field boundary: kind none|path|bund|hedge|ditch|wall|belt, width_m, color,
+#                trees: species weights, gap_m between them
+#   track        lines between blocks: width_m, color, water: 1 for canals
+#   tram_m       distance between tractor wheelings (0 = no tractors)
+#   homes        plan village|farms|none; radius_m of a village, or share of blocks with a farm
+#   field_trees  trees left standing in the fields: species, per_ha
+#   crops        [share, crop, sown, harvested, (second crop, sown, harvested)...] months as 1.0 = 1 January.
+#                Perennials give only the month their year starts.
+
+# ---- North America: the Public Land Survey and its cousins
+us_sections:
+  where: [[-98.5, 37, -80.5, 49]]
+  climate: [Dfa, Dfb, Cfa]
+  share: 0.90
+  slope_deg: 7
+  parish_m: 0
+  turn_deg: [0, 0]
+  block_m: [1609, 1609]
+  stagger: 0
+  field_ha: 34
+  spread: 1.4
+  aspect: 1.6
+  jitter: 0
+  wobble: [0, 1000]
+  pivot: 0.02
+  terrace_m: 0
+  edge: { kind: path, width_m: 3, color: [0.090, 0.125, 0.042], trees: { maple: 1, oak: 1 }, gap_m: 220 }
+  track: { width_m: 9, color: [0.250, 0.235, 0.205], water: 0 }
+  tram_m: 27
+  homes: { plan: farms, radius_m: 60, share: 0.75 }
+  field_trees: { species: { oak: 1 }, per_ha: 0 }
+  crops: [[8, maize, 5.0, 10.6], [7, soybean, 5.5, 10.2], [1, alfalfa, 4.6], [1, hay_meadow, 1], [1, woodlot, 1]]
+us_high_plains:
+  extends: us_sections
+  where: [[-104.8, 31.5, -98.5, 43]]
+  climate: [BSk, BSh, Cfa, Dfa]
+  share: 0.85
+  field_ha: 60
+  spread: 0.7
+  aspect: 1
+  pivot: 0.45
+  edge: { kind: path, width_m: 4, color: [0.200, 0.170, 0.085], trees: { maple: 1 }, gap_m: 900 }
+  homes: { plan: farms, radius_m: 60, share: 0.28 }
+  crops: [[6, winter_wheat, 9.7, 6.8], [4, maize, 5.0, 10.2], [3, sorghum, 6.0, 10.6], [3, fallow, 1], [2, cotton, 5.4, 11.0]]
+us_strip_wheat:
+  extends: us_sections
+  where: [[-114, 45, -102, 49], [-105, 38.5, -102, 41]]
+  climate: [BSk, Dfb]
+  share: 0.75
+  field_ha: 12
+  spread: 0.5
+  aspect: 14
+  edge: { kind: none, width_m: 0, color: [0, 0, 0], trees: { maple: 1 }, gap_m: 0 }
+  homes: { plan: farms, radius_m: 70, share: 0.12 }
+  crops: [[1, winter_wheat, 9.6, 7.8], [1, fallow, 1], [0.4, barley, 4.8, 8.2]]
+canadian_prairie:
+  extends: us_sections
+  where: [[-116, 49, -95, 56]]
+  climate: [Dfb, BSk, Dfc]
+  share: 0.92
+  field_ha: 62
+  spread: 0.8
+  aspect: 1.2
+  pivot: 0.02
+  edge: { kind: path, width_m: 3, color: [0.110, 0.125, 0.050], trees: { birch: 1 }, gap_m: 400 }
+  homes: { plan: farms, radius_m: 80, share: 0.16 }
+  crops: [[6, canola, 5.4, 9.1], [6, spring_wheat, 5.2, 9.1], [2, barley, 5.3, 8.7], [2, pulses, 5.2, 8.7], [1, hay_meadow, 1]]
+palouse_hills:
+  extends: us_strip_wheat
+  where: [[-120.5, 45.4, -116.4, 48]]
+  climate: [BSk, Csa, Csb, Dsb, Dfb, Dsa]
+  slope_deg: 18
+  field_ha: 40
+  aspect: 2
+  parish_m: 5000
+  turn_deg: [0, 180]
+  wobble: [70, 900]
+  jitter: 0.25
+  crops: [[5, winter_wheat, 9.8, 8.0], [2, pulses, 4.8, 8.3], [2, fallow, 1], [1, barley, 4.6, 8.0]]
+quebec_long_lots:
+  extends: us_sections
+  where: [[-74.6, 45, -70, 47.6], [-92.5, 29.4, -89.8, 31]]
+  climate: [Dfa, Dfb, Cfa]
+  parish_m: 11000
+  turn_deg: [135, 22]
+  block_m: [900, 1900]
+  field_ha: 9
+  spread: 0.6
+  aspect: 11
+  jitter: 0.12
+  wobble: [14, 2500]
+  pivot: 0
+  edge: { kind: ditch, width_m: 2.2, color: [0.060, 0.085, 0.032], trees: { maple: 1, birch: 1 }, gap_m: 160 }
+  homes: { plan: farms, radius_m: 45, share: 0.95 }
+  crops: [[4, maize, 5.3, 10.5], [4, soybean, 5.6, 10.1], [4, hay_meadow, 1], [1, barley, 5.0, 8.5], [2, woodlot, 1]]
+california_valley:
+  extends: us_sections
+  where: [[-122.6, 34.9, -118.5, 40.2]]
+  climate: [Csa, BSk, BSh, BWk, BWh]
+  share: 0.95
+  field_ha: 26
+  spread: 0.9
+  aspect: 1.3
+  edge: { kind: path, width_m: 6, color: [0.300, 0.250, 0.170], trees: { maple: 1 }, gap_m: 0 }
+  homes: { plan: farms, radius_m: 60, share: 0.5 }
+  crops: [[6, orchard, 2.5], [3, vines, 3], [2, cotton, 4.5, 10.5], [2, alfalfa, 2], [2, rice, 5.2, 9.7], [2, vegetables, 3, 7, vegetables, 8, 11]]
+us_mixed_east:
+  extends: us_sections
+  where: [[-98, 25, -66, 45.5]]
+  climate: [Cfa, Cfb, Dfa, Dfb, Aw, Am]
+  share: 0.45
+  slope_deg: 9
+  parish_m: 4200
+  turn_deg: [0, 180]
+  block_m: [700, 900]
+  stagger: 0.8
+  field_ha: 7
+  spread: 1.3
+  aspect: 1.7
+  jitter: 0.35
+  wobble: [38, 700]
+  edge: { kind: hedge, width_m: 6, color: [0.034, 0.055, 0.018], trees: { oak: 2, maple: 1 }, gap_m: 14 }
+  track: { width_m: 7, color: [0.180, 0.170, 0.150], water: 0 }
+  homes: { plan: farms, radius_m: 45, share: 0.5 }
+  crops: [[3, maize, 4.6, 9.7], [3, soybean, 5.5, 10.6], [2, cotton, 5, 10.8], [4, hay_meadow, 1], [4, woodlot, 1], [2, pasture, 1]]
+
+# ---- South America
+cerrado_soy:
+  where: [[-61, -19, -43, -9.5]]
+  climate: [Aw, As, Am, BSh]
+  share: 0.85
+  remote: 1
+  slope_deg: 5
+  parish_m: 16000
+  turn_deg: [0, 180]
+  block_m: [2600, 3400]
+  stagger: 0.6
+  field_ha: 170
+  spread: 0.9
+  aspect: 1.8
+  jitter: 0.25
+  wobble: [30, 5000]
+  pivot: 0.10
+  terrace_m: 0
+  edge: { kind: path, width_m: 7, color: [0.300, 0.130, 0.060], trees: { teak: 1 }, gap_m: 0 }
+  track: { width_m: 10, color: [0.340, 0.140, 0.065], water: 0 }
+  tram_m: 36
+  homes: { plan: farms, radius_m: 90, share: 0.10 }
+  field_trees: { species: { teak: 1 }, per_ha: 0 }
+  crops: [[7, soybean, 10.3, 2.2, maize, 2.3, 7.0], [4, soybean, 10.2, 2.0, cotton, 2.1, 7.6], [2, soybean, 10.6, 2.8], [2, pasture, 10], [3, wood_tropical, 1]]
+amazon_fishbone:
+  extends: cerrado_soy
+  where: [[-67, -13.5, -59.5, -7], [-56, -8, -47, -1.5]]
+  climate: [Am, Aw, Af]
+  share: 0.62
+  parish_m: 30000
+  turn_deg: [20, 60]
+  block_m: [2000, 4000]
+  stagger: 0
+  field_ha: 45
+  spread: 1.2
+  aspect: 3.5
+  jitter: 0.2
+  wobble: [50, 3000]
+  pivot: 0
+  edge: { kind: path, width_m: 5, color: [0.110, 0.115, 0.045], trees: { rainforest_canopy: 1 }, gap_m: 120 }
+  tram_m: 0
+  homes: { plan: farms, radius_m: 40, share: 0.35 }
+  field_trees: { species: { kapok: 1, fan_palm: 2 }, per_ha: 0.7 }
+  crops: [[8, pasture, 11], [2, scrub, 1], [1, cassava, 10, 9], [6, wood_tropical, 1]]
+sao_paulo_cane:
+  extends: cerrado_soy
+  where: [[-53, -25, -46, -19]]
+  climate: [Aw, Cfa, Cwa, Cwb, Am]
+  remote: 0
+  share: 0.80
+  slope_deg: 9
+  parish_m: 6000
+  block_m: [900, 1200]
+  field_ha: 18
+  spread: 0.9
+  aspect: 2
+  jitter: 0.35
+  wobble: [60, 1100]
+  pivot: 0.02
+  homes: { plan: farms, radius_m: 60, share: 0.15 }
+  crops: [[8, sugar_cane, 5.5, 5.4], [3, pasture, 10], [2, orchard, 9], [2, soybean, 10.5, 2.6, maize, 2.8, 7.5], [2, wood_tropical, 1]]
+pampas:
+  extends: us_sections
+  where: [[-66, -40, -53, -28]]
+  climate: [Cfa, Cfb, BSk, BSh, Cwa]
+  share: 0.92
+  parish_m: 26000
+  turn_deg: [40, 40]
+  block_m: [2000, 2500]
+  field_ha: 75
+  spread: 1.0
+  aspect: 1.7
+  jitter: 0.1
+  pivot: 0.03
+  edge: { kind: path, width_m: 4, color: [0.100, 0.120, 0.045], trees: { eucalyptus: 1 }, gap_m: 0 }
+  track: { width_m: 12, color: [0.180, 0.145, 0.095], water: 0 }
+  homes: { plan: farms, radius_m: 130, share: 0.22 }
+  crops: [[7, soybean, 11.0, 4.3], [4, winter_wheat, 6.3, 12.4, soybean, 12.5, 4.8], [3, maize, 10.0, 3.8], [3, pasture, 9], [1, sunflower, 10.5, 3.0]]
+andes_patchwork:
+  where: [[-80, -22, -63, 9]]
+  climate: [ET, Cwb, Cfb, Cwc, BSk, Csb]
+  share: 0.55
+  slope_deg: 27
+  parish_m: 1500
+  turn_deg: [0, 180]
+  block_m: [240, 300]
+  stagger: 0.7
+  field_ha: 0.35
+  spread: 1.3
+  aspect: 2.2
+  jitter: 0.5
+  wobble: [14, 170]
+  pivot: 0
+  terrace_m: 2.2
+  edge: { kind: wall, width_m: 0.9, color: [0.180, 0.160, 0.110], trees: { eucalyptus: 1 }, gap_m: 90 }
+  track: { width_m: 3, color: [0.260, 0.210, 0.150], water: 0 }
+  tram_m: 0
+  homes: { plan: farms, radius_m: 16, share: 0.5 }
+  field_trees: { species: { eucalyptus: 1 }, per_ha: 0.1 }
+  crops: [[4, potato, 10.8, 4.6], [3, barley, 11.5, 5.5], [2, maize, 10, 5], [3, dry_pasture, 1], [3, fallow, 1]]
+
+# ---- Europe
+bocage:
+  where: [[-11, 49.9, -1.8, 59.5], [-5.2, 47.2, 0.3, 49.8], [-9.5, 42, -6.6, 44], [0, 45.2, 3.2, 46.6]]
+  climate: [Cfb, Csb, Cfc]
+  share: 0.92
+  slope_deg: 14
+  parish_m: 1900
+  turn_deg: [0, 180]
+  block_m: [330, 380]
+  stagger: 0.9
+  field_ha: 2.1
+  spread: 1.2
+  aspect: 1.5
+  jitter: 0.45
+  wobble: [19, 210]
+  pivot: 0
+  terrace_m: 0
+  edge: { kind: hedge, width_m: 3.2, color: [0.032, 0.055, 0.016], trees: { oak: 5, maple: 1 }, gap_m: 11 }
+  track: { width_m: 4.5, color: [0.120, 0.118, 0.112], water: 0 }
+  tram_m: 0
+  homes: { plan: farms, radius_m: 35, share: 0.16 }
+  field_trees: { species: { oak: 1 }, per_ha: 0.05 }
+  crops: [[9, pasture, 2], [4, hay_meadow, 1], [2, maize, 5, 10.2], [2, winter_wheat, 10.7, 8.0], [1, woodlot, 1]]
+english_midlands:
+  extends: bocage
+  where: [[-3, 50.5, 1.9, 55]]
+  climate: [Cfb]
+  field_ha: 7
+  block_m: [600, 700]
+  parish_m: 2600
+  tram_m: 24
+  edge: { kind: hedge, width_m: 2.6, color: [0.034, 0.055, 0.018], trees: { oak: 4, maple: 1 }, gap_m: 32 }
+  homes: { plan: farms, radius_m: 45, share: 0.30 }
+  crops: [[6, winter_wheat, 10.3, 8.2], [3, rapeseed, 8.9, 7.7], [2, barley, 3.4, 8.3], [5, pasture, 2], [2, hay_meadow, 1], [1, woodlot, 1]]
+dutch_polder:
+  where: [[3.5, 51.3, 7.1, 53.6], [8, 53.2, 9.6, 54.6]]
+  climate: [Cfb]
+  share: 0.95
+  slope_deg: 4
+  parish_m: 5200
+  turn_deg: [0, 180]
+  block_m: [900, 1000]
+  stagger: 0
+  field_ha: 3.2
+  spread: 0.8
+  aspect: 7
+  jitter: 0
+  wobble: [0, 1000]
+  pivot: 0
+  terrace_m: 0
+  edge: { kind: ditch, width_m: 3.2, color: [0.030, 0.042, 0.030], trees: { maple: 1 }, gap_m: 0 }
+  track: { width_m: 8, color: [0.035, 0.045, 0.035], water: 1 }
+  tram_m: 27
+  homes: { plan: farms, radius_m: 45, share: 0.7 }
+  field_trees: { species: { maple: 1 }, per_ha: 0 }
+  crops: [[8, pasture, 2], [4, hay_meadow, 1], [2, potato, 4.5, 9.6], [2, sugar_beet, 4.2, 10.8], [2, winter_wheat, 10.5, 8.1], [1.6, tulips, 11, 6.6]]
+po_centuriation:
+  extends: dutch_polder
+  where: [[7.4, 44.2, 13.2, 46.0]]
+  climate: [Cfa, Cfb, Csa]
+  parish_m: 21000
+  turn_deg: [-12, 22]
+  block_m: [710, 710]
+  field_ha: 3
+  spread: 1.1
+  aspect: 3
+  jitter: 0.12
+  edge: { kind: ditch, width_m: 1.8, color: [0.060, 0.080, 0.036], trees: { maple: 1 }, gap_m: 60 }
+  track: { width_m: 6, color: [0.170, 0.160, 0.140], water: 0 }
+  homes: { plan: farms, radius_m: 45, share: 0.55 }
+  crops: [[7, maize, 4.4, 9.6], [3, winter_wheat, 10.8, 6.9, soybean, 7.1, 10.5], [3, rice, 5.0, 10.0], [2, alfalfa, 3], [2, orchard, 3], [1, vines, 4]]
+polish_strips:
+  where: [[17.8, 49.2, 27, 53.8], [22, 44.8, 28.5, 48.2]]
+  climate: [Dfb, Cfb, Dfa]
+  share: 0.88
+  slope_deg: 12
+  parish_m: 3000
+  turn_deg: [0, 180]
+  block_m: [620, 520]
+  stagger: 0.5
+  field_ha: 0.9
+  spread: 1.1
+  aspect: 16
+  jitter: 0.35
+  wobble: [22, 1300]
+  pivot: 0
+  terrace_m: 0
+  edge: { kind: path, width_m: 0.6, color: [0.110, 0.140, 0.050], trees: { birch: 1 }, gap_m: 0 }
+  track: { width_m: 4, color: [0.230, 0.200, 0.145], water: 0 }
+  tram_m: 12
+  homes: { plan: village, radius_m: 330, share: 0.8 }
+  field_trees: { species: { birch: 1, oak: 1 }, per_ha: 0.04 }
+  crops: [[5, winter_wheat, 9.9, 8.0], [2, rapeseed, 8.8, 7.6], [2, barley, 4, 7.9], [2, potato, 4.8, 9.5], [2, maize, 5, 10.2], [3, hay_meadow, 1], [1, woodlot, 1]]
+steppe_kolkhoz:
+  where: [[27, 44, 48, 53.5], [48, 49, 90, 56.5], [23, 42.2, 28.8, 44.8], [36, 44, 47, 47.5]]
+  climate: [Dfa, Dfb, BSk, Cfa]
+  share: 0.94
+  slope_deg: 6
+  parish_m: 13000
+  turn_deg: [0, 60]
+  block_m: [1000, 2000]
+  stagger: 0
+  field_ha: 85
+  spread: 0.7
+  aspect: 2
+  jitter: 0.06
+  wobble: [0, 1000]
+  pivot: 0.02
+  terrace_m: 0
+  edge: { kind: belt, width_m: 14, color: [0.032, 0.052, 0.018], trees: { maple: 2, oak: 2, birch: 1 }, gap_m: 5 }
+  track: { width_m: 7, color: [0.160, 0.130, 0.095], water: 0 }
+  tram_m: 36
+  homes: { plan: village, radius_m: 800, share: 0.6 }
+  field_trees: { species: { birch: 1 }, per_ha: 0 }
+  crops: [[7, winter_wheat, 9.6, 7.4], [5, sunflower, 5.0, 9.4], [3, maize, 5.0, 9.8], [2, barley, 4.2, 7.4], [1.5, fallow, 1]]
+israel_kibbutz:
+  extends: steppe_kolkhoz
+  where: [[34.2, 31.2, 35.7, 33.3]]
+  climate: [Csa, BSh, BWh]
+  parish_m: 3600
+  turn_deg: [0, 180]
+  block_m: [700, 800]
+  field_ha: 11
+  edge: { kind: path, width_m: 4, color: [0.340, 0.280, 0.190], trees: { stone_pine: 1 }, gap_m: 0 }
+  homes: { plan: village, radius_m: 280, share: 0.8 }
+  crops: [[4, winter_wheat, 11.6, 5.3], [3, orchard, 2.5], [2, cotton, 4, 9.6], [3, vegetables, 2, 6, vegetables, 9, 12], [1, olives, 1]]
+open_field_europe:
+  where: [[-1.5, 45.5, 18, 55.2], [8, 54.5, 15, 58]]
+  climate: [Cfb, Dfb]
+  share: 0.88
+  slope_deg: 10
+  parish_m: 3600
+  turn_deg: [0, 180]
+  block_m: [800, 900]
+  stagger: 0.8
+  field_ha: 8
+  spread: 1.4
+  aspect: 2.4
+  jitter: 0.4
+  wobble: [30, 1500]
+  pivot: 0
+  terrace_m: 0
+  edge: { kind: path, width_m: 1.2, color: [0.095, 0.130, 0.042], trees: { oak: 1 }, gap_m: 700 }
+  track: { width_m: 4, color: [0.300, 0.270, 0.215], water: 0 }
+  tram_m: 28
+  homes: { plan: village, radius_m: 300, share: 0.85 }
+  field_trees: { species: { oak: 1 }, per_ha: 0 }
+  crops: [[8, winter_wheat, 10.4, 7.9], [3, rapeseed, 8.9, 7.4], [3, sugar_beet, 4.1, 10.8], [2, maize, 4.9, 10.0], [2, barley, 3.3, 7.6], [1.5, woodlot, 1], [1, hay_meadow, 1]]
+mediterranean_dry:
+  where: [[-9.6, 34.5, 45, 44.8], [-10, 30, 11.5, 37.4]]
+  climate: [Csa, Csb, BSk, BSh, Cfa, Cfb, Dsa, Dsb]
+  share: 0.62
+  slope_deg: 18
+  parish_m: 2400
+  turn_deg: [0, 180]
+  block_m: [420, 460]
+  stagger: 0.8
+  field_ha: 1.8
+  spread: 1.7
+  aspect: 1.7
+  jitter: 0.5
+  wobble: [26, 330]
+  pivot: 0
+  terrace_m: 2.0
+  edge: { kind: wall, width_m: 1.0, color: [0.300, 0.250, 0.180], trees: { stone_pine: 1, olive: 2 }, gap_m: 60 }
+  track: { width_m: 3.5, color: [0.420, 0.350, 0.250], water: 0 }
+  tram_m: 0
+  homes: { plan: village, radius_m: 240, share: 0.5 }
+  field_trees: { species: { olive: 2, stone_pine: 1 }, per_ha: 0.3 }
+  crops: [[7, olives, 2], [5, winter_wheat, 11.2, 6.5], [3, vines, 3.6], [2, orchard, 2.5], [2, fallow, 1], [2, dry_pasture, 1]]
+
+# ---- Africa and the Middle East
+nile_valley:
+  where: [[30.2, 22, 33.2, 29.9], [29.6, 29.9, 32.4, 31.7]]
+  share: 0.90
+  slope_deg: 4
+  parish_m: 1700
+  turn_deg: [0, 180]
+  block_m: [180, 420]
+  stagger: 0.4
+  field_ha: 0.42
+  spread: 1.0
+  aspect: 6
+  jitter: 0.35
+  wobble: [9, 500]
+  pivot: 0
+  terrace_m: 0
+  edge: { kind: bund, width_m: 0.8, color: [0.090, 0.095, 0.045], trees: { fan_palm: 1 }, gap_m: 55 }
+  track: { width_m: 5, color: [0.045, 0.060, 0.045], water: 1 }
+  tram_m: 0
+  homes: { plan: village, radius_m: 260, share: 0.9 }
+  field_trees: { species: { fan_palm: 1 }, per_ha: 0.6 }
+  crops: [[5, winter_wheat, 11.6, 5.0, maize, 5.6, 9.6], [4, alfalfa, 10.5, 5, rice, 5.6, 9.8], [2, alfalfa, 10.8, 3.2, cotton, 3.5, 9.7], [2, sugar_cane, 3, 2.8], [1, vegetables, 9, 12, vegetables, 1, 5]]
+desert_pivots:
+  where: [[34, 16, 56, 31], [22, 21, 30, 32], [9, 24, 25, 31.5], [16, -29, 21, -26]]
+  climate: [BWh, BWk]
+  share: 0.24
+  remote: 1
+  slope_deg: 4
+  parish_m: 18000
+  turn_deg: [0, 90]
+  block_m: [1700, 1700]
+  stagger: 0
+  field_ha: 62
+  spread: 0.5
+  aspect: 1
+  jitter: 0
+  wobble: [0, 1000]
+  pivot: 1
+  terrace_m: 0
+  edge: { kind: none, width_m: 0, color: [0, 0, 0], trees: { fan_palm: 1 }, gap_m: 0 }
+  track: { width_m: 6, color: [0.400, 0.310, 0.200], water: 0 }
+  tram_m: 0
+  homes: { plan: farms, radius_m: 60, share: 0.12 }
+  field_trees: { species: { fan_palm: 1 }, per_ha: 0 }
+  crops: [[5, alfalfa, 1], [4, winter_wheat, 12, 5], [1, potato, 1, 5], [3, fallow, 1]]
+ethiopia_highland:
+  where: [[35.5, 5, 42.5, 14.8]]
+  climate: [Cwb, Cfb, Csb, Cwa, Aw, BSh, As, Am]
+  share: 0.85
+  slope_deg: 20
+  parish_m: 1300
+  turn_deg: [0, 180]
+  block_m: [260, 280]
+  stagger: 0.8
+  field_ha: 0.40
+  spread: 1.1
+  aspect: 1.8
+  jitter: 0.5
+  wobble: [15, 190]
+  pivot: 0
+  terrace_m: 1.8
+  edge: { kind: path, width_m: 1.0, color: [0.120, 0.130, 0.055], trees: { umbrella_acacia: 1, eucalyptus: 2 }, gap_m: 70 }
+  track: { width_m: 3, color: [0.270, 0.190, 0.120], water: 0 }
+  tram_m: 0
+  homes: { plan: village, radius_m: 190, share: 0.7 }
+  field_trees: { species: { umbrella_acacia: 2, eucalyptus: 1 }, per_ha: 0.5 }
+  crops: [[6, teff, 7.3, 11.8], [3, winter_wheat, 6.8, 11.9], [3, maize, 5.5, 11.0], [2, sorghum, 5.5, 12], [2, pulses, 9, 1], [2, pasture, 7]]
+east_africa_smallholder:
+  extends: ethiopia_highland
+  where: [[28.5, -5, 38.5, 4]]
+  climate: [Cfb, Cwb, Aw, Am, Af, Csb, As, Cfa, Cwa]
+  slope_deg: 25
+  field_ha: 0.25
+  aspect: 3
+  edge: { kind: hedge, width_m: 1.2, color: [0.040, 0.075, 0.022], trees: { eucalyptus: 1, teak: 1 }, gap_m: 28 }
+  homes: { plan: farms, radius_m: 14, share: 0.9 }
+  crops: [[4, banana, 1], [4, maize, 3.3, 8.2, pulses, 9.6, 1.0], [3, tea, 1], [2, cassava, 3, 2], [2, vegetables, 3, 7, vegetables, 9, 1], [1, wood_tropical, 1]]
+sahel_parkland:
+  where: [[-17.5, 9.5, 36, 17]]
+  climate: [BSh, BWh, Aw]
+  share: 0.70
+  slope_deg: 5
+  parish_m: 3300
+  turn_deg: [0, 180]
+  block_m: [420, 420]
+  stagger: 0.9
+  field_ha: 1.4
+  spread: 1.5
+  aspect: 1.4
+  jitter: 0.5
+  wobble: [48, 330]
+  pivot: 0
+  terrace_m: 0
+  edge: { kind: path, width_m: 2, color: [0.330, 0.250, 0.140], trees: { thorn_shrub: 1 }, gap_m: 25 }
+  track: { width_m: 5, color: [0.460, 0.310, 0.180], water: 0 }
+  tram_m: 0
+  homes: { plan: village, radius_m: 230, share: 0.75 }
+  field_trees: { species: { umbrella_acacia: 5, baobab: 1 }, per_ha: 6 }
+  crops: [[8, millet, 6.4, 10.2], [3, sorghum, 6.5, 11.0], [2, pulses, 7, 10.3], [4, fallow, 1], [2, dry_pasture, 7]]
+slash_and_burn:
+  where: [[8, -8, 31, 6], [130, -11, 156, -1], [97, 18, 102, 22.6], [101, 17.5, 104.5, 21], [-78, -10, -67, 6], [43, -26, 51, -12]]
+  climate: [Af, Am, Aw, Cwa, Cfb, Cwb, As]
+  share: 0.28
+  remote: 1
+  slope_deg: 27
+  parish_m: 2600
+  turn_deg: [0, 180]
+  block_m: [240, 260]
+  stagger: 1
+  field_ha: 1.3
+  spread: 1.1
+  aspect: 1.2
+  jitter: 0.5
+  wobble: [30, 170]
+  pivot: 0
+  terrace_m: 0
+  edge: { kind: none, width_m: 0, color: [0, 0, 0], trees: { rainforest_canopy: 1 }, gap_m: 0 }
+  track: { width_m: 0, color: [0, 0, 0], water: 0 }
+  tram_m: 0
+  homes: { plan: village, radius_m: 90, share: 0.3 }
+  field_trees: { species: { rainforest_canopy: 1, fan_palm: 1 }, per_ha: 3 }
+  crops: [[3, cassava, 3, 2.5], [2, maize, 3.5, 7.5], [2, banana, 1], [3, scrub, 1], [2, fallow, 1], [6, wood_tropical, 1]]
+south_africa_maize:
+  extends: steppe_kolkhoz
+  where: [[24, -30, 31, -25]]
+  climate: [Cwb, Cwa, BSk, BSh]
+  parish_m: 9000
+  turn_deg: [0, 180]
+  block_m: [1100, 1400]
+  field_ha: 45
+  pivot: 0.22
+  edge: { kind: path, width_m: 4, color: [0.260, 0.210, 0.110], trees: { eucalyptus: 1 }, gap_m: 400 }
+  homes: { plan: farms, radius_m: 90, share: 0.2 }
+  crops: [[7, maize, 11.0, 6.0], [2, sunflower, 11.8, 4.5], [2, soybean, 11.2, 4.3], [4, dry_pasture, 11]]
+west_africa_mosaic:
+  extends: ethiopia_highland
+  where: [[-20, -36, 54, 16]]
+  climate: [Aw, Am, As, Af, Cwa, Cwb, BSh, Cfa, Cfb]
+  share: 0.55
+  slope_deg: 9
+  field_ha: 0.7
+  wobble: [24, 240]
+  terrace_m: 0
+  edge: { kind: path, width_m: 1.2, color: [0.200, 0.160, 0.080], trees: { teak: 1 }, gap_m: 60 }
+  field_trees: { species: { teak: 2, fan_palm: 1, umbrella_acacia: 1 }, per_ha: 4 }
+  crops: [[4, cassava, 4, 2.5], [4, maize, 4.3, 8.5], [3, sorghum, 6, 11.4], [4, scrub, 1], [3, fallow, 1]]
+
+# ---- South Asia
+punjab_squares:
+  where: [[70.5, 28.5, 77.5, 32.4]]
+  climate: [BSh, BWh, Cwa, Csa]
+  share: 0.95
+  slope_deg: 4
+  parish_m: 0
+  turn_deg: [0, 0]
+  block_m: [335, 335]
+  stagger: 0
+  field_ha: 0.75
+  spread: 0.8
+  aspect: 1.1
+  jitter: 0
+  wobble: [0, 1000]
+  pivot: 0
+  terrace_m: 0
+  edge: { kind: bund, width_m: 0.9, color: [0.140, 0.140, 0.070], trees: { teak: 1, eucalyptus: 1 }, gap_m: 90 }
+  track: { width_m: 5, color: [0.330, 0.270, 0.185], water: 0 }
+  tram_m: 0
+  homes: { plan: farms, radius_m: 26, share: 0.14 }
+  field_trees: { species: { teak: 1 }, per_ha: 0.15 }
+  crops: [[9, rice, 6.6, 10.6, winter_wheat, 11.1, 4.7], [2, cotton, 5, 10.8, winter_wheat, 11.6, 4.8], [2, sugar_cane, 3, 1.5], [1.5, mustard, 10.5, 3.6, millet, 6.8, 9.9], [1, alfalfa, 10]]
+himalaya_terraces:
+  where: [[73, 27, 97, 34.5]]
+  climate: [Cwa, Cwb, Cfa, Dwb, Cfb, Csa, Dsb]
+  relief_m: [170, 9000]
+  share: 0.70
+  slope_deg: 34
+  parish_m: 900
+  turn_deg: [0, 180]
+  block_m: [110, 130]
+  stagger: 0.7
+  field_ha: 0.09
+  spread: 0.8
+  aspect: 3
+  jitter: 0.4
+  wobble: [12, 130]
+  pivot: 0
+  terrace_m: 2.0
+  edge: { kind: bund, width_m: 0.8, color: [0.110, 0.130, 0.050], trees: { teak: 1 }, gap_m: 50 }
+  track: { width_m: 1.6, color: [0.300, 0.240, 0.160], water: 0 }
+  tram_m: 0
+  homes: { plan: farms, radius_m: 12, share: 0.45 }
+  field_trees: { species: { teak: 1, scots_pine: 1 }, per_ha: 0.8 }
+  crops: [[6, rice, 6.8, 11.0, winter_wheat, 11.6, 5.0], [4, maize, 5.5, 9.3, mustard, 10.3, 3.3], [3, millet, 7, 11.2], [1, wood_tropical, 1]]
+ganges_smallholding:
+  where: [[73, 21.4, 92.7, 30.5], [80, 14, 87, 22]]
+  climate: [Cwa, Aw, Am, BSh, Cwb]
+  share: 0.96
+  slope_deg: 5
+  parish_m: 1500
+  turn_deg: [0, 180]
+  block_m: [230, 250]
+  stagger: 0.8
+  field_ha: 0.17
+  spread: 1.1
+  aspect: 2.0
+  jitter: 0.45
+  wobble: [9, 210]
+  pivot: 0
+  terrace_m: 0
+  edge: { kind: bund, width_m: 0.5, color: [0.140, 0.135, 0.065], trees: { teak: 2, fan_palm: 1 }, gap_m: 110 }
+  track: { width_m: 3, color: [0.330, 0.270, 0.185], water: 0 }
+  tram_m: 0
+  homes: { plan: village, radius_m: 230, share: 0.9 }
+  field_trees: { species: { teak: 2, fan_palm: 1 }, per_ha: 0.6 }
+  crops: [[8, rice, 6.9, 11.2, winter_wheat, 11.8, 4.4], [3, rice, 6.9, 11.2, mustard, 11.5, 3.0], [2, rice, 7, 11.5, pulses, 11.8, 3.6], [2, sugar_cane, 3, 1.5], [2, vegetables, 10, 1.5, vegetables, 2, 5.5]]
+deccan_dryland:
+  where: [[68, 8, 85, 25.5]]
+  climate: [BSh, Aw, Am, Cwa, As, BWh, Cwb]
+  share: 0.88
+  slope_deg: 7
+  parish_m: 2300
+  turn_deg: [0, 180]
+  block_m: [380, 400]
+  stagger: 0.8
+  field_ha: 0.85
+  spread: 1.1
+  aspect: 1.6
+  jitter: 0.45
+  wobble: [16, 330]
+  pivot: 0
+  terrace_m: 0
+  edge: { kind: bund, width_m: 1.6, color: [0.170, 0.150, 0.070], trees: { teak: 3, thorn_shrub: 2 }, gap_m: 24 }
+  track: { width_m: 4, color: [0.290, 0.220, 0.150], water: 0 }
+  tram_m: 0
+  homes: { plan: village, radius_m: 280, share: 0.75 }
+  field_trees: { species: { teak: 1 }, per_ha: 0.9 }
+  crops: [[5, cotton, 6.6, 12.2], [4, soybean, 6.7, 10.3, pulses, 10.9, 2.6], [4, sorghum, 9.8, 2.6], [3, pulses, 6.7, 9.9, winter_wheat, 11.2, 3.2], [1.5, sugar_cane, 1, 12.5], [2, fallow, 1]]
+
+# ---- East and South-East Asia, Oceania
+japan_paddy:
+  where: [[129, 30, 146, 45.6], [125.8, 34, 129.8, 38.5]]
+  climate: [Cfa, Cfb, Dfa, Dfb, Dwa, Cwa]
+  share: 0.85
+  slope_deg: 5
+  parish_m: 1500
+  turn_deg: [0, 180]
+  block_m: [200, 330]
+  stagger: 0
+  field_ha: 0.22
+  spread: 0.4
+  aspect: 3.2
+  jitter: 0
+  wobble: [0, 1000]
+  pivot: 0
+  terrace_m: 0
+  edge: { kind: bund, width_m: 0.6, color: [0.100, 0.140, 0.045], trees: { maple: 1 }, gap_m: 0 }
+  track: { width_m: 4, color: [0.190, 0.185, 0.175], water: 0 }
+  tram_m: 0
+  homes: { plan: village, radius_m: 150, share: 0.9 }
+  field_trees: { species: { maple: 1 }, per_ha: 0 }
+  crops: [[12, rice, 5.3, 9.8], [2, soybean, 6.3, 10.9], [2, vegetables, 4, 7.5, vegetables, 8.6, 11.8], [1, orchard, 3.5]]
+rice_terraces:
+  where: [[97, 21, 108.5, 27], [103, 19.5, 109, 23.5], [120, 15.8, 121.8, 18.5], [105, -9.5, 116.5, -6]]
+  climate: [Cwa, Cwb, Cfa, Aw, Am, Af, Cfb]
+  relief_m: [70, 9000]
+  share: 0.62
+  slope_deg: 32
+  parish_m: 800
+  turn_deg: [0, 180]
+  block_m: [90, 110]
+  stagger: 0.7
+  field_ha: 0.05
+  spread: 0.9
+  aspect: 3
+  jitter: 0.45
+  wobble: [13, 110]
+  pivot: 0
+  terrace_m: 1.5
+  edge: { kind: bund, width_m: 0.6, color: [0.100, 0.130, 0.045], trees: { fan_palm: 1 }, gap_m: 60 }
+  track: { width_m: 1.4, color: [0.260, 0.190, 0.120], water: 0 }
+  tram_m: 0
+  homes: { plan: village, radius_m: 110, share: 0.4 }
+  field_trees: { species: { fan_palm: 2, teak: 1 }, per_ha: 0.6 }
+  crops: [[12, rice, 5.4, 9.8], [2, vegetables, 10, 2, rice, 5.5, 9.8], [1, tea, 1], [2, wood_tropical, 1]]
+oil_palm_estates:
+  where: [[99.5, -5, 119, 6.8], [-9, 4.2, -3, 6.6]]
+  climate: [Af, Am]
+  share: 0.62
+  remote: 1
+  slope_deg: 13
+  parish_m: 12000
+  turn_deg: [0, 180]
+  block_m: [1000, 600]
+  stagger: 0
+  field_ha: 30
+  spread: 0.4
+  aspect: 0.3
+  jitter: 0
+  wobble: [12, 2500]
+  pivot: 0
+  terrace_m: 0
+  edge: { kind: path, width_m: 5, color: [0.330, 0.220, 0.120], trees: { fan_palm: 1 }, gap_m: 0 }
+  track: { width_m: 7, color: [0.360, 0.230, 0.125], water: 0 }
+  tram_m: 0
+  homes: { plan: farms, radius_m: 70, share: 0.06 }
+  field_trees: { species: { fan_palm: 1 }, per_ha: 0 }
+  crops: [[12, oil_palm, 1], [3, rubber, 1], [1, fallow, 1], [2, wood_tropical, 1]]
+northeast_china:
+  where: [[119, 40.8, 135.5, 50.5]]
+  climate: [Dwa, Dwb, Dfb, BSk, Dfa]
+  share: 0.92
+  slope_deg: 8
+  parish_m: 3800
+  turn_deg: [0, 180]
+  block_m: [600, 500]
+  stagger: 0.4
+  field_ha: 0.8
+  spread: 1.0
+  aspect: 24
+  jitter: 0.3
+  wobble: [22, 1700]
+  pivot: 0
+  terrace_m: 0
+  edge: { kind: none, width_m: 0, color: [0, 0, 0], trees: { birch: 1 }, gap_m: 0 }
+  track: { width_m: 5, color: [0.190, 0.155, 0.110], water: 0 }
+  tram_m: 0
+  homes: { plan: village, radius_m: 330, share: 0.85 }
+  field_trees: { species: { birch: 1 }, per_ha: 0 }
+  crops: [[9, maize, 5.0, 10.0], [4, soybean, 5.3, 9.9], [4, rice, 5.6, 10.0], [1, woodlot, 1]]
+north_china_strips:
+  extends: northeast_china
+  where: [[105, 32.5, 123, 41]]
+  climate: [Dwa, Cwa, BSk, Cfa, Dwb, BWk, BSh]
+  parish_m: 1700
+  turn_deg: [0, 28]
+  block_m: [260, 240]
+  stagger: 0.3
+  field_ha: 0.16
+  spread: 1.0
+  aspect: 17
+  jitter: 0.25
+  wobble: [6, 900]
+  terrace_m: 3.0
+  slope_deg: 18
+  edge: { kind: bund, width_m: 0.4, color: [0.190, 0.165, 0.095], trees: { birch: 1 }, gap_m: 0 }
+  track: { width_m: 4, color: [0.330, 0.275, 0.190], water: 0 }
+  homes: { plan: village, radius_m: 300, share: 0.95 }
+  crops: [[11, winter_wheat, 10.4, 6.4, maize, 6.6, 9.9], [2, vegetables, 3, 7, vegetables, 8, 11.5], [2, orchard, 3.3], [1.5, cotton, 4.7, 10.5], [1, pulses, 6.5, 10]]
+monsoon_paddies:
+  where: [[97, 21, 123, 33], [92, 5, 110, 21], [105, -9, 127, 1], [117, 5, 127, 19], [79.5, 6, 82, 10], [88, 21, 97, 27]]
+  climate: [Cfa, Cwa, Aw, Am, Af, Cwb, As, Cfb]
+  share: 0.88
+  slope_deg: 9
+  parish_m: 1200
+  turn_deg: [0, 180]
+  block_m: [210, 240]
+  stagger: 0.7
+  field_ha: 0.16
+  spread: 1.0
+  aspect: 2.2
+  jitter: 0.4
+  wobble: [11, 170]
+  pivot: 0
+  terrace_m: 1.4
+  edge: { kind: bund, width_m: 0.7, color: [0.095, 0.125, 0.045], trees: { fan_palm: 1 }, gap_m: 70 }
+  track: { width_m: 4, color: [0.055, 0.065, 0.045], water: 1 }
+  tram_m: 0
+  homes: { plan: village, radius_m: 150, share: 0.75 }
+  field_trees: { species: { fan_palm: 2, teak: 1 }, per_ha: 0.5 }
+  crops: [[6, rice, 6.0, 10.6, rice, 12.5, 4.2], [5, rice, 4.7, 7.7, rice, 7.9, 11.2], [2, vegetables, 1, 5, rice, 6.2, 10.8], [1, banana, 1], [1, sugar_cane, 2, 1]]
+australian_wheatbelt:
+  where: [[115, -36.5, 125, -28], [134, -38.5, 152, -24]]
+  climate: [Csa, Csb, BSk, BSh, Cfa, Cfb, BWh]
+  share: 0.86
+  remote: 1
+  slope_deg: 6
+  parish_m: 20000
+  turn_deg: [0, 60]
+  block_m: [2400, 2600]
+  stagger: 0.4
+  field_ha: 120
+  spread: 1.2
+  aspect: 1.4
+  jitter: 0.25
+  wobble: [22, 4000]
+  pivot: 0.01
+  terrace_m: 0
+  edge: { kind: path, width_m: 5, color: [0.270, 0.200, 0.110], trees: { eucalyptus: 1 }, gap_m: 45 }
+  track: { width_m: 14, color: [0.420, 0.240, 0.130], water: 0 }
+  tram_m: 36
+  homes: { plan: farms, radius_m: 90, share: 0.10 }
+  field_trees: { species: { eucalyptus: 1 }, per_ha: 0.12 }
+  crops: [[7, winter_wheat, 5.4, 12.0], [2, canola, 4.8, 11.4], [3, barley, 5.5, 11.6], [6, dry_pasture, 6], [1.5, fallow, 1]]
+new_zealand_paddocks:
+  extends: open_field_europe
+  where: [[166, -47.5, 179, -34]]
+  climate: [Cfb, Cfa, Cfc]
+  parish_m: 5000
+  block_m: [500, 700]
+  field_ha: 5
+  spread: 0.8
+  aspect: 1.7
+  jitter: 0.1
+  wobble: [0, 1000]
+  edge: { kind: belt, width_m: 5, color: [0.026, 0.044, 0.018], trees: { scots_pine: 1 }, gap_m: 7 }
+  homes: { plan: farms, radius_m: 45, share: 0.35 }
+  crops: [[10, pasture, 8], [3, hay_meadow, 7], [2, winter_wheat, 5.5, 2], [1, vegetables, 10, 3]]
+elsewhere:
+  extends: mediterranean_dry
+  where: [[-180, -60, 180, 72]]
+  climate: [Cfa, Cfb, Csa, Csb, Csc, Cwa, Cwb, Dfa, Dfb, Dfc, Dsa, Dsb, Dwa, Dwb, Aw, Am, Af, As, BSh, BSk]
+  share: 0.55
+  field_ha: 2.5
+  terrace_m: 0
+  edge: { kind: path, width_m: 2, color: [0.110, 0.120, 0.050], trees: { maple: 1 }, gap_m: 90 }
+  crops: [[3, maize, 5, 10], [3, spring_wheat, 4.6, 8.4], [5, pasture, 3], [2, pulses, 5, 9], [2, scrub, 1]]
