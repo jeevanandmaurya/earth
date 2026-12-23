@@ -1,9 +1,9 @@
 # ---- plants of the field layer. density: patches per square metre at full share. patch: radius of a patch over its height
-meadow_grass: { form: tuft, height_m: [0.16, 0.46], blades: 46, width: 0.012, patch: 1.15, arch: 0.55, density: 3.0, leaf: { shape: blade, size_m: 0.3, color: [0.074, 0.122, 0.036], dry: [0.300, 0.245, 0.125] }, phenology: evergreen }
+meadow_grass: { form: tuft, height_m: [0.16, 0.46], blades: 52, width: 0.021, patch: 1.25, arch: 0.55, density: 4.6, leaf: { shape: blade, size_m: 0.3, color: [0.074, 0.122, 0.036], dry: [0.300, 0.245, 0.125] }, phenology: evergreen }
 lawn:         { extends: meadow_grass, height_m: [0.05, 0.10], width: 0.05, patch: 4.0, arch: 0.4, density: 3.4 }
-tall_grass:   { extends: meadow_grass, height_m: [0.60, 1.40], blades: 40, width: 0.007, patch: 0.48, arch: 0.42, density: 2.2, leaf: { color: [0.120, 0.142, 0.052], dry: [0.350, 0.275, 0.135] } }
+tall_grass:   { extends: meadow_grass, height_m: [0.60, 1.40], blades: 40, width: 0.011, patch: 0.55, arch: 0.42, density: 3.4, leaf: { color: [0.120, 0.142, 0.052], dry: [0.350, 0.275, 0.135] } }
 prairie_grass: { extends: tall_grass, height_m: [0.40, 1.00], arch: 0.7 }
-dry_tuft:     { extends: meadow_grass, height_m: [0.16, 0.50], blades: 38, width: 0.010, patch: 0.42, arch: 0.65, density: 1.3, leaf: { color: [0.190, 0.178, 0.090], dry: [0.330, 0.270, 0.150] } }
+dry_tuft:     { extends: meadow_grass, height_m: [0.16, 0.50], blades: 38, width: 0.017, patch: 0.55, arch: 0.65, density: 3.0, leaf: { color: [0.190, 0.178, 0.090], dry: [0.330, 0.270, 0.150] } }
 spinifex:     { extends: dry_tuft, height_m: [0.30, 0.85], blades: 70, width: 0.006, patch: 0.75, arch: 0.8, density: 0.42, leaf: { color: [0.195, 0.190, 0.092], dry: [0.340, 0.285, 0.155] } }
 tussock:      { extends: dry_tuft, height_m: [0.40, 1.10], blades: 60, width: 0.006, patch: 0.30, arch: 1.0, density: 0.85, leaf: { color: [0.215, 0.180, 0.080], dry: [0.350, 0.265, 0.130] } }   # ichu, snow tussock, pampas
 sedge:        { extends: meadow_grass, height_m: [0.12, 0.36], blades: 40, patch: 0.8, arch: 0.8, density: 2.4, leaf: { color: [0.120, 0.128, 0.050], dry: [0.290, 0.205, 0.095] } }
