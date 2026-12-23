@@ -2,8 +2,9 @@
 import { hash, clamp, RAD, lerp } from './math.js'; import { noise } from './noise.js';
 const M = 111320, U = (h, k) => (hash(h, k) & 0xffff) / 65536;
 export class Settlement {
-  constructor(tree, places) { const c = tree.spheres.anthroposphere.settlement.city; this.c = c; this.styles = Object.entries(c.styles).map(([id, s]) => ({ id, ...s })); this.S = c.district_m; this.D = new Map(); this.places = (places || []).filter(p => p[3] > 40000); }
-  style(lat, lon) { return this.styles.find(s => s.boxes.some(b => lon >= b[0] && lon <= b[2] && lat >= b[1] && lat <= b[3])); }
+  constructor(tree, places, kits) { const c = tree.spheres.anthroposphere.settlement.city; this.c = c; this.kits = kits; this.S = c.district_m; this.D = new Map(); this.places = (places || []).filter(p => p[3] > 40000); }
+  /** street plan and roof colours of the country here */
+  style(lat, lon) { const k = this.kits.at(lat, lon); return k.plan ||= { ...k.town, roofs: k.lin.roofs, kit: k }; }
   /** how downtown a point is, 0..1, from the real population of nearby cities */
   near(lat, lon, km = 45) { const c = Math.cos(lat * RAD), o = []; for (const p of this.places) { const dy = (p[1] - lat) * 111.3, dx = (p[2] - lon) * 111.3 * c; if (dx * dx + dy * dy < km * km) o.push(p); } return o; }
   core(list, lat, lon) { let k = 0; const c = Math.cos(lat * RAD); for (const p of list) { const s = .35 + 1.55 * Math.sqrt(p[3] / 1e6), dy = (p[1] - lat) * 111.3, dx = (p[2] - lon) * 111.3 * c; k = Math.max(k, Math.exp(-(dx * dx + dy * dy) / (2 * s * s)) * clamp(p[3] / 9e5, .12, 1)); } return k; }

@@ -3,11 +3,9 @@ import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from '
 import yaml from 'js-yaml'; import { createHash } from 'node:crypto';
 import { checkFlora } from './check-flora.mjs';
 const D = new URL('../data/', import.meta.url).pathname, OUT = new URL('../web/assets/earth.json', import.meta.url).pathname;
-const read = f => yaml.load(readFileSync(f, 'utf8'));
-const WHOLE = new Set(['mix', 
-'when', 'ground', 'understory', 'species', 'edge', 'field', 'street', 'planted']); // a child replaces these tables whole instead of extending its parent's
-const merge = (a, b) => { const o = structuredClone(a); for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && o[k] && !WHOLE.has(k) ? merge(o[k], b[k]) : b[k]; return o; };
-const errors = [], need = (ok, msg) => ok || errors.push(msg);
+const read = f => yaml.load(readFileSync(f, 'utf8'));import { merge, WALLS, FACADES } from '../web/src/kit.js';
+
+const errors = [], need = (ok, msg) => { if (!ok) errors.push(msg); return !!ok; };
 function branch(sphere, name) {
   const p = `${D}${sphere}/${name}`; let raw = {};
   if (existsSync(p + '.yaml')) raw = read(p + '.yaml');
@@ -55,8 +53,18 @@ for (const [id, z] of Object.entries(zones)) { need(LF[z.form], `${id}: form ${z
     for (const k of [...Object.keys(s.edge.trees), ...Object.keys(s.field_trees.species)]) need(plants[k], `${id}: tree ${k}`); for (const c of s.crops) for (let i = 1; i < c.length; i += 3) { need(crops[c[i]], `${id}: crop ${c[i]}`); need(c[i + 1] >= 1 && c[i + 1] < 13 && (c[i + 2] === undefined || (c[i + 2] >= 1 && c[i + 2] < 13)), `${id}: months of ${c[i]}`); if (crops[c[i]] && c[i + 2] !== undefined) need(crops[c[i]].after || c.length === 4, `${id}: ${c[i]} needs 'after'`); } }
   need(Object.keys(farmland).length <= 44, 'at most 44 farm systems fit in the lookup texture');
 }
+// ---- people: every country must resolve to a full, valid kit
+const soc = tree.spheres.anthroposphere, kits = soc.countries, WORLD = kits.world, hex = /^#[0-9a-f]{6}$/i, rawKits = read(D + 'anthroposphere/countries.yaml');
+const ENUM = { side: 'left right', 'road.shoulder': 'gravel dirt grass sand', 'lines.centre': 'white yellow none', 'lines.edge': 'white yellow none', 'pavement.surface': 'slabs concrete brick asphalt cobble dirt grass', 'pole.form': 'wood round square ladder octagon steel lattice stobie', 'pole.arm': 'cross trident crucifix three vee alternate multi side tele bundle', 'pole.base': 'none white concrete band black_yellow black_yellow_low red_white', 'lamp.form': 'arm double top', 'signs.warning': 'diamond triangle', 'signs.speed': 'ring plate', 'signs.animal': 'deer moose kangaroo camel cow elephant sheep llama', 'bollard.form': 'none post wedge flat stone', 'cars.plate': 'wide eu us jp', 'plot.kind': 'none wall block iron picket chain hedge sheet mudwall', 'house.roof': 'tile shingle seam corrugated thatch', 'house.rail': 'iron wood' };
+const BODIES = 'hatch sedan estate suv van pickup truck bus schoolbus tuktuk kei keitruck classic jeepney'.split(' ');
+const check = (id, k, w, path) => { for (const f in k) { const p = path + f, v = k[f], d = w[f]; if (path === '' && ['iso', 'is_a', 'zones'].includes(f)) continue; if (!need(d !== undefined, `countries/${id}: ${p} is not a property of world`)) continue;
+  if (ENUM[p]) need(ENUM[p].split(' ').includes(v), `countries/${id}: ${p} = ${v}`); else if (p === 'cars.mix') for (const b in v) need(BODIES.includes(b), `countries/${id}: car body ${b}`); else if (Array.isArray(d)) { need(Array.isArray(v) && v.length && (hex.test(d[0]) ? v.every(c => hex.test(c)) : typeof v[0] === typeof d[0]), `countries/${id}: ${p}`); } else if (d && typeof d === 'object') check(id, v, d, p + '.'); else need(typeof v === typeof d && (!hex.test(d) || hex.test(v) || (p === 'signs.post' && /^striped(_red)?$/.test(v))), `countries/${id}: ${p} = ${v}`); } };
+for (const [id, k] of Object.entries(kits)) { check(id, k, WORLD, ''); need(soc.settlement.city.styles[k.house.town], `countries/${id}: town plan ${k.house.town}`); for (const f of [...k.house.facades, ...k.house.tall]) need(soc.facades[f], `countries/${id}: facade ${f}`); for (const z in rawKits[id].zones || {}) { const { box, ...own } = rawKits[id].zones[z]; need(box?.length === 4, `countries/${id}: zone ${z} needs a box`); check(id + '/' + z, own, WORLD, ''); } }
+for (const [id, f] of Object.entries(soc.facades)) need(WALLS.includes(f.wall) && f.window?.length === 2 && f.bay > f.window[0], `facades/${id}`); need(Object.keys(soc.facades).length <= FACADES, 'too many facades for the shader table');
+{ const seen = {}; for (const [id, k] of Object.entries(rawKits)) for (const c of [].concat(k.iso || [])) { need(!seen[c], `${c} claimed by ${seen[c]} and ${id}`); seen[c] = id; } }
+soc.countries = rawKits; // shipped as differences; web/src/kit.js resolves them
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
-tree.sources = read(D + 'sources.yaml'); { const O = JSON.parse(readFileSync(D + 'outlines.json', 'utf8')); for (const [id, r] of Object.entries(tree.sources.imagery_regional)) { r.id = id; r.rings = r.outline ? [r.outline] : O[r.area]; need(r.rings, `${id}: no outline for ${r.area}`); need(r.credit && r.licence && r.link, `${id}: needs credit, licence and link`); delete r.outline; } } const as = new URL('../web/assets/', import.meta.url).pathname; tree.build = createHash('sha1').update(['base.bin', 'people.bin', 'index.json', 'night.webp', ...[0, 1, 2, 3].map(i => `season_${i}.webp`), ...readdirSync(as + 'packs').sort().map(f => 'packs/' + f)].map(f => createHash('sha1').update(readFileSync(as + f)).digest('hex')).join()).digest('hex').slice(0, 10);
+tree.sources = read(D + 'sources.yaml'); { const O = JSON.parse(readFileSync(D + 'outlines.json', 'utf8')); for (const [id, r] of Object.entries(tree.sources.imagery_regional)) { r.id = id; r.rings = r.outline ? [r.outline] : O[r.area]; need(r.rings, `${id}: no outline for ${r.area}`); need(r.credit && r.licence && r.link, `${id}: needs credit, licence and link`); delete r.outline; } } const as = new URL('../web/assets/', import.meta.url).pathname; tree.build = createHash('sha1').update(['base.bin', 'people.bin', 'countries.bin', 'index.json', 'night.webp', ...[0, 1, 2, 3].map(i => `season_${i}.webp`), ...readdirSync(as + 'packs').sort().map(f => 'packs/' + f)].map(f => createHash('sha1').update(readFileSync(as + f)).digest('hex')).join()).digest('hex').slice(0, 10);
 tree.climate_index = { codes: KG, biome: KG.map(c => byKG[c]) };
 writeFileSync(OUT, JSON.stringify(tree));
 let n = 0; for (const s of Object.values(tree.spheres)) for (const b of Object.values(s)) if (typeof b === 'object') n += Object.keys(b).length;

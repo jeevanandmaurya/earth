@@ -1,0 +1,25 @@
+# Wall and window styles. Every number is read by the building shader (web/src/shaders/buildings.js), metres unless said.
+#   window [width, height]   bay: spacing of windows   sill: height above the floor   frame/frame_m: colour and width
+#   panes [columns, rows]   arch: rounded head 0..1   shutter: none, or a colour (open leaves beside the window)
+#   wall: surface pattern: render brick boards panel stone corrugated tiles planks logs infill mud curtain
+render_casement: { window: [1.20, 1.35], bay: 3.0, sill: 0.90, frame: '#ecebe6', frame_m: 0.08, panes: [2, 1], arch: 0, shutter: none, wall: render }
+brick_sash: { extends: render_casement, window: [1.05, 1.50], bay: 2.9, sill: 0.85, panes: [1, 2], wall: brick }
+brick_wide: { extends: render_casement, window: [1.90, 1.25], bay: 3.8, sill: 0.90, frame: '#d8d6cf', panes: [3, 1], wall: brick }
+shuttered: { extends: render_casement, window: [1.00, 1.60], bay: 3.1, sill: 0.65, panes: [2, 3], shutter: '#7d8f86' }
+shuttered_green: { extends: shuttered, shutter: '#2f5a3c', frame: '#d9d2c0' }
+whitewash: { extends: render_casement, window: [0.85, 1.15], bay: 3.3, sill: 1.00, frame: '#2f5f94', panes: [2, 2], shutter: '#2d6aa6' }
+clapboard: { extends: render_casement, window: [0.95, 1.45], bay: 3.3, sill: 0.80, frame: '#f2f1ec', frame_m: 0.12, panes: [1, 2], wall: boards }
+nordic_wood: { extends: render_casement, window: [1.10, 1.30], bay: 3.1, frame: '#f4f3ee', frame_m: 0.14, panes: [2, 1], wall: planks }
+log_house: { extends: render_casement, window: [0.80, 1.20], bay: 2.4, sill: 0.80, frame: '#5e93b5', frame_m: 0.20, panes: [2, 2], shutter: '#4f86ab', wall: logs }
+panel_block: { extends: render_casement, window: [1.60, 1.45], bay: 3.2, sill: 0.85, panes: [3, 1], wall: panel }
+stone_block: { extends: render_casement, window: [1.00, 1.50], bay: 3.2, frame: '#b9b3a4', wall: stone }
+mud_wall: { extends: render_casement, window: [0.65, 0.85], bay: 3.9, sill: 1.25, frame: '#5b4733', frame_m: 0.07, panes: [2, 1], wall: mud }
+brick_infill: { extends: render_casement, window: [1.20, 1.10], bay: 3.4, sill: 1.00, frame: '#6d6a64', frame_m: 0.05, panes: [2, 1], wall: infill }
+grille: { extends: render_casement, window: [1.40, 1.25], bay: 3.2, sill: 0.90, frame: '#7a5a3a', frame_m: 0.07, panes: [6, 2] }
+tile_clad: { extends: render_casement, window: [1.75, 1.20], bay: 3.3, sill: 0.90, frame: '#9a9c9c', frame_m: 0.05, panes: [2, 1], wall: tiles }
+shophouse: { extends: render_casement, window: [2.40, 1.45], bay: 4.0, sill: 0.80, frame: '#c9c4b4', frame_m: 0.06, panes: [4, 1] }
+gulf_villa: { extends: render_casement, window: [0.95, 1.90], bay: 3.4, sill: 0.55, frame: '#8a7a62', panes: [2, 3], arch: 1 }
+tin_shed: { extends: render_casement, window: [0.75, 0.75], bay: 3.8, sill: 1.15, frame: '#6b5a48', frame_m: 0.05, panes: [1, 1], wall: corrugated }
+timber_plank: { extends: render_casement, window: [0.90, 1.00], bay: 2.9, sill: 0.95, frame: '#4a3626', frame_m: 0.06, panes: [2, 1], shutter: '#5c4530', wall: planks }
+glass_tower: { extends: render_casement, window: [1.42, 2.85], bay: 1.5, sill: 0.30, frame: '#737a80', frame_m: 0.04, panes: [1, 1], wall: curtain }
+office_strip: { extends: render_casement, window: [2.92, 1.70], bay: 3.0, sill: 0.95, frame: '#8c9093', frame_m: 0.05, panes: [2, 1], wall: panel }
