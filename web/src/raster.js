@@ -16,6 +16,8 @@ export class Base {
     this.level = undelta(planes(b, o, n), BW); o += 2 * n; this.temp = new Int8Array(b.buffer, b.byteOffset + o, 12 * 360 * 180);
     this.h = new Float32Array(n); for (let i = 0; i < n; i++) this.h[i] = expand(this.v[i]);
   }
+  /** warmest monthly mean at height h: trees need about 10 C (Koppen's treeline) */
+  warmest(lat, lon, h) { if (!this.warm) { const w = this.warm = new Int8Array(64800).fill(-127); for (let i = 0; i < this.temp.length; i++) { const k = i % 64800; if (this.temp[i] > w[k]) w[k] = this.temp[i]; } } return bilin(this.warm, 360, 180, lon + 179.5, 89.5 - lat, true) / 2 - .0062 * Math.max(0, h); }
   idx(lat, lon) { const x = (((lon + 180) * 10 | 0) % BW + BW) % BW, y = clamp((90 - lat) * 10 | 0, 0, BH - 1); return y * BW + x; }
   /** smooth height, metres */
   height(lat, lon) { return cubic(this.h, BW, BH, (lon + 180) * 10 - .5, (90 - lat) * 10 - .5, true); }

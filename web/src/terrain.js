@@ -50,7 +50,7 @@ export class Terrain {
   /** Everything about one point (used by query). tile may be null. */
   point(lat, lon, tile, cell = 1.2) {
     const n = normal(lat, lon), b = this.base, base = tile ? tile.height(lat, lon) : b.height(lat, lon), code = tile ? tile.kg[(clamp(tile.hy(lat) + .5, 0, TH - 1) | 0) * TH + (clamp(tile.hx(lon) + .5, 0, TH - 1) | 0)] : b.kg[b.idx(lat, lon)];
-    const B = this.biomes[code - 1], relief = b.reliefAt(lat, lon), rl = this.local(tile || b, lat, lon, base, relief); let level = tile ? tile.level[(clamp(tile.hy(lat) + .5, 0, TH - 1) | 0) * TH + (clamp(tile.hx(lon) + .5, 0, TH - 1) | 0)] : b.level[b.idx(lat, lon)];
+    const relief = b.reliefAt(lat, lon), cold = b.warmest(lat, lon, base) + this.epoch.temperature_c < 10, B = this.biomes[code - 1].cover > .1 && cold ? this.biomes[this.tree.climate_index.codes.indexOf('ET')] : this.biomes[code - 1], rl = this.local(tile || b, lat, lon, base, relief); let level = tile ? tile.level[(clamp(tile.hy(lat) + .5, 0, TH - 1) | 0) * TH + (clamp(tile.hx(lon) + .5, 0, TH - 1) | 0)] : b.level[b.idx(lat, lon)];
     if (level === 0) level = this.epoch.sea_level_m;
     return { base, height: this.terrace(base + this.detail(n, base - (level === DRY ? -1e4 : level), rl, this.sand(n, B.sand), B.ice, cell), n, base > 5 ? B.dry * (1 - this.sand(n, B.sand)) : 0, rl), relief, level: level === DRY ? null : level, climate: this.tree.climate_index.codes[code - 1], biome: B.id, landform: this.formName(relief, base, this.sand(n, B.sand), B.ice, level) };
   }
@@ -84,12 +84,12 @@ export class Terrain {
       if (rel0 < 0 && rel0 > -40) h = Math.min(h, level + 3);
       if (riv && riv.w[i] > 0) { // flat-bottomed channel cut into the smoothed valley
         const w = riv.w[i], d = riv.d[i], half = w / 2; paint = clamp((half + cell * .5 - d) / cell, 0, 1) * clamp(w / cell, 0, 1);
-        if (cell < w && rel0 > 1) { const surf = base - 1.2, dep = 1.5 + w * this.river, bed = surf - dep * (1 - (d / half) ** 2), t2_ = smooth(half * 1.02, half * 1.02 + w * 1.2 + 60, d); if (d < half * 1.25) level = surf; h = d < half ? bed : lerp(surf + .5 + (d - half) * .02, h, t2_); }
+        if (cell < w * .45 && rel0 > 1) { const surf = base - 1.2, dep = 1.5 + w * this.river, bed = surf - dep * (1 - (d / half) ** 2), t2_ = smooth(half * 1.02, half * 1.02 + w * 1.2 + 60, d); if (d < half * 1.25) level = surf; h = d < half ? bed : lerp(surf + .5 + (d - half) * .02, h, t2_); }
       }
       H[i] = h; W[i] = level === DRY ? 1000 : h - level;
       const pn = cell < 2500 ? noise(n[0] * 9000, n[1] * 9000, n[2] * 9000) + .5 * noise(n[0] * 41000, n[1] * 41000, n[2] * 41000) : 0;
       const crop = cell < 6000 ? farm * smooth(45, 8, relief) * smooth(-.35, .15, pn + noise(n[0] * 700, n[1] * 700, n[2] * 700)) * (1 - urb) * tree : 0;
-      let cc = cov * (1 - .85 * crop) * (1 - urb * .8); cc = clamp(cc + (cell < 2500 ? pn * 1.6 * Math.sqrt(Math.max(cov * (1 - cov), 0)) : 0), 0, 1);
+      cov *= smooth(8.5, 11.5, b.warmest(lat, lon, h) + this.epoch.temperature_c); let cc = cov * (1 - .85 * crop) * (1 - urb * .8); cc = clamp(cc + (cell < 2500 ? pn * 1.6 * Math.sqrt(Math.max(cov * (1 - cov), 0)) : 0), 0, 1);
       URB[i] = urb * 255; let paintC = null, pm = 0;
       if (painted && H[i] > level + .5 && (urb > .06 || (way && way.w[i] > 0))) { // streets, plots and highways are painted straight into the ground colour
         const seed = clamp((urb - .1) * 3.2, 0, 1); let R = .13, G = .125, Bc = .12;
