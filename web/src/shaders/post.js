@@ -19,7 +19,7 @@ void main(){ivec2 ip=ivec2(gl_FragCoord.xy);vec4 v=uInv*vec4(vUV*2.-1.,-1.,1.);v
   float cm=dot(d,uMoon);if(cm>.99998){float x=acos(min(cm,1.))/.00452;if(x<1.){vec3 n=normalize(-uMoon*sqrt(1.-x*x)+(d-uMoon*cm)/.00452);float l=max(dot(n,uSun),0.);c=vec3(.55,.54,.51)*(l*1.1+.004)*(.75+.25*hash1(floor(n.xy*9.)));}}}
  // haze is regional: near, the camera's own air; far, what lies over the ground being looked at
  {float tm=hitG?min(g.x,tg):min(tg,60.);vec3 q=normalize(uCK+d*tm);vec4 l=textureLod(uLocS,geoUV(q),0.);float a=l.b*l.b*2.*uClear/uAod0;gHaze=mix(1.,clamp(a,.1,6.),max(uFarK,smoothstep(15.,250.,tm)*.8));gDust=mix(vec3(1),mix(vec3(1),vec3(1.08,1.03,.74),smoothstep(.45,.9,l.a)),uFarK);}
- vec2 a=ray2(uCK,d,RT);vec3 T=vec3(1),S=vec3(0);if(a.y>0.){float t0=max(a.x,0.),t1=min(a.y,tg);if(hitG&&sky)t1=min(t1,g.x);if(t1>t0)S=scatter(uCK,d,t0,t1,uSkyN,tc,cl.a,T);}
+ vec2 a=ray2(uCK,d,RT);vec3 T=vec3(1),S=vec3(0);if(a.y>0.){float t0=max(a.x,0.),t1=min(a.y,tg);if(hitG&&sky)t1=min(t1,g.x);if(t1>t0)S=scatter(uCK,d,t0,t1,uSkyN,tc,cl.a,T);if(!sky)S*=mix(mix(.55,.85,smoothstep(8.,300.,length(uCK)-RE)),1.,smoothstep(12.,90.,tg)*(1.-uFarK));}
  vec3 Tc=vec3(1);if(tc<1e8&&cl.a<.999){float t0=max(a.x,0.);vec3 od=vec3(0);for(int i=0;i<3;i++){vec3 k=airDensity(max(0.,length(uCK+d*mix(t0,tc,(float(i)+.5)/3.))-RE));k.y*=gHaze;od+=extinct(k);}Tc=exp(-od/3.*(tc-t0));}
  c=c*T*cl.a+cl.rgb*Tc+S;
  {vec2 o1=ray2(uCK,d,RE+uGlowS.x+uGlowS.y*.5),i1=ray2(uCK,d,RE+uGlowS.x-uGlowS.y*.5);if(o1.y>0.&&o1.x<1e8){float len=o1.y-max(o1.x,0.)-(i1.x<1e8?max(i1.y,0.)-max(i1.x,0.):0.);if(hitG||!sky)len*=.5;vec3 q=normalize(uCK+d*(max(o1.x,0.)+o1.y)*.5);if(length(uCK)>RE+uGlowS.x||(!hitG&&sky))c+=uGlowC*uGlowS.z*min(len/uGlowS.y,40.)*smoothstep(-.02,-.25,dot(q,uSun))*(sky?1.:cl.a);}
@@ -45,9 +45,9 @@ void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);vUV=p;gl_Position=vec4
 export const FINAL_FS = COMMON + `in vec2 vUV;flat in float vE;out vec4 o;uniform sampler2D uColor;uniform sampler2D uBloom;uniform vec2 uRes;
 // Film-like response: a straight middle, a soft shoulder over six stops, and colours that pale as they burn out instead of changing hue.
 vec3 mixw(vec3 c,float k){return c*(1.-k)+dot(c,vec3(.27,.56,.17))*k;}
-vec3 tone(vec3 x){x=max(mixw(x*vE,.12),1e-5);vec3 s=(log2(x/.18))*.137;vec3 hi=s/pow(1.+pow(abs(s)/.545,vec3(1.9)),vec3(1./1.9)),lo=s/pow(1.+pow(abs(s)/.47,vec3(2.6)),vec3(1./2.6));vec3 y=.462+mix(lo,hi,step(0.,s));y=pow(clamp(y,0.,1.),vec3(2.2));y=clamp((y-dot(y,vec3(.27,.56,.17))*.17)/.83,0.,1.);return mix(12.92*y,1.055*pow(y,vec3(1./2.4))-.055,step(.0031308,y));}
+vec3 tone(vec3 x){x=max(mixw(x*vE,.12),1e-5);vec3 s=(log2(x/.18))*.137;vec3 hi=s/pow(1.+pow(abs(s)/.545,vec3(2.5)),vec3(1./2.5)),lo=s/pow(1.+pow(abs(s)/.47,vec3(2.6)),vec3(1./2.6));vec3 y=.462+mix(lo,hi,step(0.,s));y=pow(clamp(y,0.,1.),vec3(2.2));y=clamp((y-dot(y,vec3(.27,.56,.17))*.17)/.83,0.,1.);return mix(12.92*y,1.055*pow(y,vec3(1./2.4))-.055,step(.0031308,y));}
 vec3 s(vec2 u){return texture(uColor,u).rgb;}
 void main(){vec2 p=1./vec2(textureSize(uColor,0));vec3 M=s(vUV),a=s(vUV+vec2(p.x,0)),b=s(vUV-vec2(p.x,0)),c=s(vUV+vec2(0,p.y)),d=s(vUV-vec2(0,p.y));vec3 mn=min(M,min(min(a,b),min(c,d))),mx=max(M,max(max(a,b),max(c,d)));
  vec3 k=sqrt(clamp(min(mn,1.-min(mx,1.))/max(mx,1e-4),0.,1.))*-.11;vec3 r=(M+(a+b+c+d)*k)/(1.+4.*k);r=clamp(r,mn*.9,mx*1.1);
- r=tone(r+texture(uBloom,vUV).rgb*.035);r+=(hash1(gl_FragCoord.xy)-.5)/255.;o=vec4(r,1.);}`;
+ r=tone(r+texture(uBloom,vUV).rgb*.022);r+=(hash1(gl_FragCoord.xy)-.5)/255.;o=vec4(r,1.);}`;
 export const BLOOM_FS = COMMON + `in vec2 vUV;out vec4 o;uniform sampler2D uColor;uniform vec2 uDir;void main(){vec3 s=vec3(0);float w=0.;for(int i=-6;i<=6;i++){float k=exp(-float(i*i)*.07);s+=min(texture(uColor,vUV+uDir*float(i)).rgb,vec3(30.))*k;w+=k;}o=vec4(s/w,1.);}`;

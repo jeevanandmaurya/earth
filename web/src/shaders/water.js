@@ -21,7 +21,7 @@ void main(){float dep=-vW;if(dep<=0.)discard;vec3 pe=uCam+vP,up=normalize(pe);fl
  vec3 H=normalize(V+uSun);float nh=max(dot(n,H),0.),a2=rough,D=a2/(PI*pow(nh*nh*(a2-1.)+1.,2.));vec3 spec=L*D*.25*F*7.*step(0.,mu+.02)/max(.3,nv+max(dot(n,uSun),0.));spec=min(spec,vec3(30.));
  // what is in the water: optical type of this sea, greener and murkier towards the shore
  float ty=loc.r*6.,near=smoothstep(45.,2.,dep);ty=min(6.,ty+near*smoothstep(1.2,4.5,ty)*1.6);int k0=int(min(ty,5.));float kf=ty-float(k0);vec3 kd=mix(uKd[k0],uKd[k0+1],kf),glow=mix(uGlow[k0],uGlow[k0+1],kf);
- float lake=hi*0.;kd=mix(kd,uRivA,rv);glow=mix(glow,uRivS*1.1,rv);
+ kd=mix(kd,uRivA,rv);glow=mix(glow,uRivS*1.1,rv);
  float T=textureLod(uTemp,g,0.).r*128.-64.+uDT;vec3 sand=mix(uBed,uCoral,smoothstep(uBedT.x,uBedT.y,T));float pat=texture(uNoise,q/90.).r*.6+texture(uNoise,Q/900.).g*.5;sand*=mix(1.,.28,smoothstep(.50,.66,pat)*smoothstep(1.,5.,dep)*.8); // weed, coral heads
  vec3 bot=hi>.5?lin(t1.rgb):sand;bot=mix(sand,bot*1.1,.35)*(.8+.4*texture(uNoise,q/23.).r);
  float path=dep*(1.+.85/max(.4,nv));vec3 tr=exp(-kd*path);float cau=1.+(texture(uWave,q/9.+uTime*.05).b-.5)*1.1*smoothstep(8.,1.,dep)*f3;
@@ -30,7 +30,8 @@ void main(){float dep=-vW;if(dep<=0.)discard;vec3 pe=uCam+vP,up=normalize(pe);fl
  float W=min(.12,uCap.x*pow(U*gust,uCap.y)),cr=texture(uWave,q/128.+uTime*vec2(.016,.011)).b*.55+texture(uWave,q.yx/64.-uTime*vec2(.021,.017)).b*.45,fo=texture(uNoise,q/7.).r*.5+texture(uNoise,q/27.+uTime*.01).b*.5;
  float lim=mix(.80,.50,sat(W*14.)),foam=mix(W*1.6,smoothstep(lim,lim+.10,cr)*smoothstep(.42,.62,fo)*sat(W*90.),f1)*open;
  // breaking waves: they break where the water is about as deep as they are high, in lines that run up the shore
- {float hb=max(Hs*4.*mix(.25,1.,1.-smoothstep(3.,25.,dep))*.0+loc.g*8.,.3),br=smoothstep(hb*1.7,hb*.9,dep)*(1.-rv);if(br>0.){float wob=texture(uNoise,q/310.).r*2.6+texture(uNoise,q/70.).g*.7,ph=2.6*sqrt(max(dep,0.)*3./hb)*2.+uTime*.62+wob*6.,ln=pow(.5+.5*sin(ph),5.);float lace=smoothstep(.40,.66,texture(uNoise,q/11.+uTime*.01).g*.55+texture(uNoise,q/3.3-uTime*.013).b*.45);float s=ln*(.55+.45*lace)+.55*lace*pow(.5+.5*sin(ph-1.1),1.5);s=max(s,smoothstep(.45,.1,dep+.25*sin(ph*.5))*lace);foam=max(foam,sat(s)*br*mix(.55,1.,f1)*smoothstep(60.,6.,px));}}
+ {float hb=clamp(loc.g*8.*.75,.25,2.4),br=smoothstep(hb*1.6,hb*.7,dep)*(1.-rv);if(br>0.){vec2 qr=mat2(.8,.6,-.6,.8)*q;float big=texture(uNoise,Q/730.).r,ph=5.2*sqrt(max(dep,0.)/hb)+uTime*.55+(big-.5)*5.+(texture(uNoise,qr/190.).g-.5)*2.,cs=.5+.5*sin(ph),front=pow(cs,12.),wash=pow(.5+.5*sin(ph-.9),3.);
+  float lace=smoothstep(.46,.66,texture(uNoise,qr/53.+uTime*.004).r*.5+texture(uNoise,q.yx/31.-uTime*.006).b*.5),set=smoothstep(.36,.58,texture(uNoise,qr/420.).b);float s=(front*.95+wash*lace*.55)*set;s=max(s,smoothstep(.4,.05,dep+.15*sin(ph))*mix(.35,.9,lace));foam=max(foam,sat(s)*br*smoothstep(60.,8.,px));}}
  body=mix(body,vec3(uCap.z*1.25),sat(foam));vec3 c=body*irr*(1.-F*.9)+sky*F+spec*(1.-sat(foam));
  float ic=smoothstep(uIce.y,uIce.x,T);if(ic>.0){vec4 nz=texture(uNoise,Q/(uIce.z*9.)),nb=texture(uNoise,Q/90000.);float fl=texture(uNoise,Q/uIce.z).a;float m=smoothstep(1.02-ic*1.1,1.10-ic*1.1,nz.g*.45+nb.r*.4+fl*.15);float crack=smoothstep(.02,.06,abs(nz.b-.5)+(ic-.75)*.12);m*=mix(crack,1.,smoothstep(300.,3000.,px)*.6);c=mix(c,uIceC*(.85+.3*nz.r)*irr*.95,m);}
  float mz=smoothstep(.02,-.1,mu);vec3 HM=normalize(V+uMoon);float mr=rough+.01,mn=max(dot(n,HM),0.),mD=mr/(PI*pow(mn*mn*(mr-1.)+1.,2.));c+=uMoonC*mz*(min(mD,30.)*.10*step(0.,dot(up,uMoon))+max(dot(up,uMoon),0.)*body*1.);

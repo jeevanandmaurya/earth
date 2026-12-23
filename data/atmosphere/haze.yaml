@@ -52,4 +52,4 @@ smoke:
       { at: [-2, 109], spread: [4, 6], aod: 0.35, months: [9.8, 1.1] }, { at: [19.5, 101], spread: [4, 5], aod: 0.45, months: [3.7, 1.0] },
       { at: [61, 112], spread: [6, 20], aod: 0.14, months: [7.7, 1.2] }, { at: [58, -112], spread: [6, 14], aod: 0.12, months: [7.8, 1.2] } ] }
 view:             # people go out, and photographs are taken, on the clearer days
-  { clear_day: 0.62, max_extinction_per_km: 0.30 }
+  { clear_day: 0.5, max_extinction_per_km: 0.30 }
