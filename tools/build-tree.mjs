@@ -38,3 +38,6 @@ tree.climate_index = { codes: KG, biome: KG.map(c => byKG[c]) };
 writeFileSync(OUT, JSON.stringify(tree));
 let n = 0; for (const s of Object.values(tree.spheres)) for (const b of Object.values(s)) if (typeof b === 'object') n += Object.keys(b).length;
 console.log(`earth.json: ${Object.keys(tree.spheres).length} spheres, ${n} nodes, ${(JSON.stringify(tree).length / 1024).toFixed(1)} KB`);
+// one id for the whole program, so a browser can tell that an update has arrived (index.html)
+const W = new URL('../web/', import.meta.url).pathname, files = ['app.css', 'assets/earth.json', ...['src', 'src/shaders'].flatMap(d => readdirSync(W + d).filter(f => f.endsWith('.js')).sort().map(f => `${d}/${f}`))], hash = createHash('sha1'); for (const f of files) hash.update(readFileSync(W + f));
+writeFileSync(W + 'version.json', JSON.stringify({ id: hash.digest('hex').slice(0, 12), files }));

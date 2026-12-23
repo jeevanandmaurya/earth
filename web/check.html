@@ -3,7 +3,8 @@
 <p>Reads one or more tiles from every live source in data/sources.yaml through the engine's own loader, and compares national aerial photos with the global satellite mosaic (median colour ratio, red green blue).</p>
 <pre id="o"></pre><div id="p"></div>
 <script type="module">
-import { Stream, tone, mercX, mercY } from './src/stream.js';
+for (const f of ['src/stream.js', 'src/math.js', 'assets/earth.json']) await fetch(f, { cache: 'reload' });
+const { Stream, tone, mercX, mercY } = await import('./src/stream.js');
 const say = s => { o.textContent += s + '\n'; }, src = (await (await fetch('assets/earth.json')).json()).sources, st = new Stream(src);
 const draw = (d, name) => { const c = document.createElement('canvas'); c.width = c.height = 256; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(d), 256, 256), 0, 0); const f = document.createElement('figure'); f.append(c, name); p.append(f); };
 const mean = d => { const m = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let c = 0; c < 3; c++) m[c] += d[i + c]; return m.map(v => v / (d.length / 4)); }, med = a => a.sort((x, y) => x - y)[a.length >> 1], at = (lon, lat, z) => [Math.floor(mercX(lon) * 2 ** z), Math.floor(mercY(lat) * 2 ** z)];
