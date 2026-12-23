@@ -1,0 +1,51 @@
+// Crops standing around the viewer: real plants on the rows the ground shader paints, coloured by today's stage of growth.
+// Up to a few thousand instances of small meshes, one draw call per field in reach. Shares the plant shader.
+import { rng, hash, clamp, sub, enu, normal, add, toGeo, RAD } from './math.js';
+import { texture, buffer } from './gl.js';
+import { M } from './farm.js';
+const TAU = Math.PI * 2, U = (h, k) => (hash(h, k) & 0xffff) / 65536;
+/** meshes of height 1. part 0 = stem (stem colour), 1 = leaf or ear (crop colour). */
+export function cropMesh(habit) {
+  const V = [], I = [], r = rng(hash(habit.length, habit.charCodeAt(0), 5)), put = (p, n, part) => { V.push(...p, ...n, .5, .5, part ? .55 + r() * .4 : 0); return V.length / 9 - 1; };
+  const blade = (x, y, a, len, rise, w, droop, part, z0 = 0, N = 3) => { let pv = null; const c = Math.cos(a), s = Math.sin(a), n = [-c * .4, -s * .4, .85]; for (let j = 0; j <= N; j++) { const t = j / N, o = len * t, z = z0 + rise * t - droop * t * t, k = w * (part === 2 ? 1 : t < .35 ? .6 + t : 1.05 * (1 - (t - .35) / .68)), A = put([x + c * o - s * k, y + s * o + c * k, z], n, part), B = put([x + c * o + s * k, y + s * o - c * k, z], n, part); if (pv) I.push(pv[0], pv[1], A, pv[1], B, A); pv = [A, B]; } };
+  const leaf = (p, a, l, w, tilt) => { const c = Math.cos(a), s = Math.sin(a), d = [c * Math.cos(tilt), s * Math.cos(tilt), Math.sin(tilt)], q = [-s, c, 0], n = [-c * Math.sin(tilt) * .6 + c * .25, -s * Math.sin(tilt) * .6 + s * .25, .9], P = (u, v) => put([p[0] + d[0] * u * l + q[0] * v * w, p[1] + d[1] * u * l + q[1] * v * w, p[2] + d[2] * u * l - Math.abs(v) * w * .25], n, 1), A = P(0, 0), B = P(.45, .5), C = P(1, 0), D = P(.45, -.5); I.push(A, B, C, A, C, D); };
+  if (habit === 'cereal') for (let i = 0; i < 11; i++) { const x = (r() - .5) * .34, y = (r() - .5) * .34, a = r() * TAU, h = .74 + r() * .16; blade(x, y, a, .05, h, .006, 0, 0, 0, 1); blade(x + Math.cos(a) * .05, y + Math.sin(a) * .05, a, .05, .14, .009, .02, 2, h - .01, 1); blade(x, y, r() * TAU, .22, .5 + r() * .2, .011, .16, 1, .1 + r() * .2, 2); }
+  else if (habit === 'maize') { blade(0, 0, 0, .01, .92, .009, 0, 0, 0, 1); blade(0, 0, 1.57, .01, .92, .009, 0, 0, 0, 1); const a0 = r() * TAU; for (let i = 0; i < 11; i++) { const t = i / 11; blade(0, 0, a0 + (i & 1) * Math.PI + (r() - .5) * .7, .30 * (1 - t * .45), .20, .019, .27 - t * .12, 1, .10 + t * .74, 3); } for (let i = 0; i < 4; i++) blade(0, 0, i * 1.57, .05, .10, .006, .02, 0, .90, 1); }
+  else if (habit === 'cane') for (let i = 0; i < 7; i++) { const x = (r() - .5) * .22, y = (r() - .5) * .22; blade(x, y, r() * TAU, .05, .7, .007, 0, 0, 0, 1); for (let k = 0; k < 4; k++) blade(x, y, r() * TAU, .24, .34, .009, .24, 1, .38 + k * .1, 3); }
+  else if (habit === 'bush') for (let i = 0; i < 26; i++) { const a = i * 2.4, t = (i + .5) / 26, R = .42 * Math.sqrt(t), z = .35 + .55 * (1 - t) + r() * .1; leaf([Math.cos(a) * R * .6, Math.sin(a) * R * .6, z], a + r() - .5, .26, .24, .5 - t * .9); if (i % 4 === 0) blade(0, 0, a, R * .7, z, .010, 0, 0, 0, 1); }
+  else if (habit === 'leafy') for (let i = 0; i < 12; i++) { const a = i * 2.4 + r(); blade(0, 0, a, .50 + r() * .2, .9 - i * .03, .13, .45, 1, .02, 3); }
+  else if (habit === 'flower') { blade(0, 0, 0, .02, .86, .012, 0, 0, 0, 1); blade(0, 0, 1.57, .02, .86, .012, 0, 0, 0, 1); for (let i = 0; i < 9; i++) blade(0, 0, i * 2.4, .24, .10, .06, .14, 0, .16 + i * .07, 2); const c = [.03, 0, .90]; for (let i = 0; i < 9; i++) leaf(c, i * TAU / 9, .105, .09, -.35); }
+  else if (habit === 'spray') for (let i = 0; i < 7; i++) { const x = (r() - .5) * .2, y = (r() - .5) * .2, a = r() * TAU; blade(x, y, a, .09, .82, .007, 0, 0, 0, 1); blade(x, y, a + 2, .16, .3, .025, .1, 0, .15, 2); for (let k = 0; k < 6; k++) leaf([x + Math.cos(a) * .08, y + Math.sin(a) * .08, .68 + k * .05], k * 2.4 + r(), .075, .06, .3); }
+  else if (habit === 'vine') { blade(0, 0, 0, .02, .55, .022, 0, 0, 0, 1); blade(0, 0, 1.57, .02, .55, .022, 0, 0, 0, 1); for (let i = 0; i < 40; i++) leaf([(r() - .5) * .16, (r() - .5) * .75, .42 + r() * .56], r() * TAU, .13, .13, (r() - .4) * 1.4); }
+  else for (let i = 0; i < 12; i++) blade((r() - .5) * .7, (r() - .5) * .7, r() * TAU, .22 + r() * .3, .75 + r() * .3, .022, .25 + r() * .2, 1, 0, 2); // grass
+  for (let i = 0, n = I.length; i < n; i += 3) I.push(I[i], I[i + 2], I[i + 1]); // both sides, each with the same upward normal: drawn culled
+  return { v: new Float32Array(V), i: new Uint16Array(I) };
+}
+export class Stand {
+  constructor(gl, prog, planet, farm, opt) { this.gl = gl; this.prog = prog; this.planet = planet; this.farm = farm; this.R = opt.grass * 1.15; this.k = opt.density; this.mesh = {}; this.tex = texture(gl, { w: 1, h: 1, data: new Uint8Array([102, 102, 102, 255]) }); this.cells = new Map(); this.groups = []; this.key = ''; }
+  get(h) { if (this.mesh[h]) return this.mesh[h]; const gl = this.gl, m = cropMesh(h), va = gl.createVertexArray(); gl.bindVertexArray(va); buffer(gl, m.v); [[0, 3, 0], [1, 3, 12], [2, 3, 24]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 36, o); }); buffer(gl, m.i, gl.ELEMENT_ARRAY_BUFFER); const ib = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ib); for (const l of [3, 4]) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 32, (l - 3) * 16); gl.vertexAttribDivisor(l, 1); } gl.bindVertexArray(null); return this.mesh[h] = { va, ib, n: m.i.length }; }
+  /** one square metre and a half of field: where its plants stand */
+  cell(x, y, cl) {
+    const S = 1.5, lat = (y + .5) * S / M, lon = (x + .5) * S / (M * cl), s = this.planet.surface(normal(lat, lon)); if (!s || s.water < .05 || !s.node.bare) return null; if (s.node.bare[(s.gy * 2 | 0) * 129 + (s.gx * 2 | 0)] !== 2) return { p: s.p, f: null, L: [] };
+    const f = this.farm.at(lat, lon); if (!f || f.yard > 0 || f.off || f.pivot && f.rr < 3 || f.ed < f.P.ew / 2 || f.bd < f.P.tw / 2) return { p: s.p, f: null, L: [] };
+    const now = f.P.now[f.slot], c = now.crop, G = c.grow, h0 = hash(x, y, 71), hy = f.l >= f.w, swap = !f.pivot && f.P.tram > 0 && Math.min(hy ? f.fy : f.fx, hy ? f.l - f.fy : f.w - f.fx) < 11, across = hy !== swap, L = [], ha = c.height_m * now.grow; if (now.cover < .05 || !G) return { p: s.p, f, now, c, L };
+    const row = c.row_m, wide = row >= .25, gap = Math.max(G.gap_m, .02), n = wide ? Math.ceil(S * S / (row * gap)) : Math.round(S * S * G.per_m2), a0 = across ? f.fx : f.fy, m = Math.min(90, n);
+    for (let i = 0; i < m; i++) { const h = hash(h0, i), e = (U(h, 1) - .5) * S, k = (U(h, 2) - .5) * S; let dx = e, dy = k; if (wide && !f.pivot) { const q = e * f.c - k * f.s, w = e * f.s + k * f.c, a = a0 + (across ? q : w), t = Math.round(a / row) * row - a + (U(h, 6) - .5) * row * .12, qq = across ? q + t : q, ww = across ? w : w + t; dx = qq * f.c + ww * f.s; dy = -qq * f.s + ww * f.c; }
+      if (f.P.tram && now.cover > .12) { const per = f.P.tram, a = a0 + (across ? dx * f.c - dy * f.s : dx * f.s + dy * f.c), t = Math.abs(((a / per + .5) % 1 + 1) % 1 - .5) * per; if (Math.abs(t - .95) < .24) continue; }
+      L.push(dx, dy, U(h, 3), U(h, 4), U(h, 5)); }
+    return { p: s.p, f, now, c, L, h: ha, yaw: G.along ? Math.atan2(-f.s, f.c) + (across ? 0 : Math.PI / 2) : null };
+  }
+  gather(C, geo) {
+    const S = 1.5, cl = Math.cos(Math.round(geo.lat * 50) / 50 * RAD), cx = Math.floor(geo.lon * M * cl / S), cy = Math.floor(geo.lat * M / S), key = `${cx >> 1},${cy >> 1},${this.planet.stats.made},${this.farm.stamp}`; if (key === this.key) return; if (this.farm.stamp !== this.stamp) { this.cells.clear(); this.stamp = this.farm.stamp; } this.key = key; this.anchor = C.slice();
+    const k = Math.ceil(this.R / S), E = enu(geo.lat, geo.lon), G = new Map(), keep = new Map(); for (let j = -k; j <= k; j++) for (let i = -k; i <= k; i++) { const d2 = (i * i + j * j) * S * S; if (d2 > this.R * this.R) continue; const x = cx + i, y = cy + j, id = x + ',' + y; let c = this.cells.get(id); if (c === undefined || c && c.made !== this.planet.stats.made && !c.L.length) { c = this.cell(x, y, cl); if (c) c.made = this.planet.stats.made; } if (c) keep.set(id, c); if (!c || !c.L.length) continue;
+      const d = Math.sqrt(d2), thin = clamp(Math.min(1, 9 / Math.max(d, 1)) ** 1.15 * this.k * 1.1, .05, 1), big = Math.min(1.5, 1 / Math.sqrt(Math.max(thin, .45))), o = sub(c.p, C), g = c.now, kd = c.f.id + ':' + c.f.slot; let q = G.get(kd); if (!q) G.set(kd, q = { c, d: [] }); const ears = Math.min(1, .35 + g.cover);
+      for (let i2 = 0; i2 < c.L.length; i2 += 5) { const [dx, dy, r1, r2, r3] = [c.L[i2], c.L[i2 + 1], c.L[i2 + 2], c.L[i2 + 3], c.L[i2 + 4]]; if (r1 > thin * ears) continue; const p = add(add(o, E.e, dx), E.n, dy), h = c.h * (.85 + .25 * r2) * (c.h < .5 ? big : 1); q.d.push(p[0], p[1], p[2], h, c.yaw !== null ? c.yaw + (r3 < .5 ? 0 : Math.PI) : r3 * TAU, r2, r3, 0); } }
+    this.cells = keep; this.groups = [...G.values()].map(q => ({ ...q, d: new Float32Array(q.d) }));
+  }
+  draw(U0, cam, snow) {
+    if (cam.height > 22) return 0; const gl = this.gl; this.gather(cam.pos, cam); if (!this.groups.length) return 0; const e = enu(cam.lat, cam.lon), off = sub(this.anchor, cam.pos); let tri = 0; gl.enable(gl.CULL_FACE);
+    for (const g of this.groups) { const { c, d } = g; if (!d.length) continue; const G = c.c.grow, m = this.get(G.habit), v = U(c.f.id, 3), v2 = U(c.f.id, 9), col = c.now.c.map((x, i) => x * (.84 + .32 * v) * (i ? 1 : .92 + .16 * v2)), stem = G.stem ? G.stem.map((x, i) => x * .6 + col[i] * .4) : col.map(x => x * .85); gl.bindBuffer(gl.ARRAY_BUFFER, m.ib); gl.bufferData(gl.ARRAY_BUFFER, d, gl.DYNAMIC_DRAW);
+      this.prog.use({ ...U0, uUp: cam.n, uEast: e.e, uNorth: e.n, uDepthOnly: 0, uBake: 0, uSnowT: snow, uBase: off, uWindK: c.h > .3 ? 2.5 / Math.max(.6, c.h) : 0, uLeaf: this.tex, uBark: this.tex, uLeafC: col, uDryC: col, uBarkC: stem.map(x => x * 1.65), uBare: 0, uRange: [this.R * .55, this.R] }); gl.bindVertexArray(m.va); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0, d.length / 8); tri += m.n / 3 * d.length / 8; }
+    gl.disable(gl.CULL_FACE); gl.bindVertexArray(null); return tri / 2;
+  }
+}
