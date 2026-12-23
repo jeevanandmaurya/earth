@@ -3,8 +3,8 @@ import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from '
 import yaml from 'js-yaml'; import { createHash } from 'node:crypto';
 const D = new URL('../data/', import.meta.url).pathname, OUT = new URL('../web/assets/earth.json', import.meta.url).pathname;
 const read = f => yaml.load(readFileSync(f, 'utf8'));
-const merge = (a, b) => { const o = structuredClone(a); for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && o[k] && k !== 'mix' && k !== 'when' && k !== 'ground' && k !== 'understory' ? merge(o[k], b[k]) : b[k]; return o; };
-const merge = (a, b) => { const o = structuredClone(a); for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && o[k] && k !== 'mix' && k !== 'ground' && k !== 'understory' && k !== 'species' && k !== 'edge' ? merge(o[k], b[k]) : b[k]; return o; };
+const WHOLE = new Set(['mix', 'when', 'ground', 'understory', 'species', 'edge']); // a child replaces these whole instead of mixing them with its parent's
+const merge = (a, b) => { const o = structuredClone(a); for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && o[k] && !WHOLE.has(k) ? merge(o[k], b[k]) : b[k]; return o; };
 const errors = [], need = (ok, msg) => ok || errors.push(msg);
 function branch(sphere, name) {
   const p = `${D}${sphere}/${name}`; let raw = {};
