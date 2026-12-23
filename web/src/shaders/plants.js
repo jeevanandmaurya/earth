@@ -63,7 +63,7 @@ void main(){vec3 g=normalize(vN),up=uUp;bool leaf=vM.x>.5;vec4 t=leaf?texture(uL
    c=autumn(c,vR.z,vM.z);
    #endif
    c=mix(c,uBloomC*(.7+.4*t.r),step(fract(vM.z*31.7+floor(vUV.x*4.)*.33+floor(vUV.y*4.)*.21),uBloomK));}}
- else{n=normalize(g+(T*s.x+B*s.y)*.9);c=uBarkC*(t.r*1.42)*mix(vec3(.30,.27,.24),vec3(1.),smoothstep(.08,.5,vM.z))*(.86+.28*vR.y);float moss=uMoss*smoothstep(.12,.0,vH)*smoothstep(.45,.75,t.a+.25);c=mix(c,vec3(.050,.066,.026),moss*.7);ao*=smoothstep(-.02,.035,vH)*.4+.6;ao*=.65+.35*t.a;}
+ else{n=normalize(g+(T*s.x+B*s.y)*.9);c=uBarkC*(t.r*1.42)*mix(vec3(.52,.48,.44),vec3(1.),smoothstep(.08,.5,vM.z))*(.86+.28*vR.y);float moss=uMoss*smoothstep(.12,.0,vH)*smoothstep(.45,.75,t.a+.25);c=mix(c,vec3(.050,.066,.026),moss*.7);ao*=smoothstep(-.02,.035,vH)*.4+.6;ao*=.65+.35*t.a;}
 #ifdef BAKE
  vec3 v=mat3(uFrame)*n;if(v.z<0.)v.z*=-1.;v=normalize(v);o=vec4(pow(c,vec3(1./2.2)),1.);o1=vec4(v.xy*.5+.5,leaf&&!stalk?1.:0.,ao);
 #else
@@ -86,10 +86,10 @@ export const IMP_FS = COMMON + LIGHT + FOLIAGE + `
 in vec2 vQ;in vec3 vP;flat in vec4 vR;flat in vec2 vS;flat in vec3 vRt;flat in vec3 vUt;flat in vec3 vTo;flat in float vK;out vec4 o;
 uniform sampler2DArray uAtlas;uniform sampler2DArray uFacing;uniform float uLayer;uniform vec3 uUp;uniform float uDepthOnly;uniform float uSnowT;uniform vec3 uLeafC;uniform vec3 uTurnC;uniform float uTurn;uniform float uFresh;uniform float uCell;uniform float uSpan;
 void main(){vec3 u=vec3((vS+clamp(vQ,.006,.994))/vec2(6.,3.),uLayer);vec4 t=texture(uAtlas,u);
- float lod=max(0.,log2(max(length(dFdx(vQ)),length(dFdy(vQ)))*uCell));float cut=mix(.50,.26,sat(lod/3.))+(1.-vK)*.5;
- if(lod<.6)t.a+=(hash1(floor(vQ*uCell*2.)+vR.z*91.)-.5)*.42*(1.-lod/.6)*step(.04,t.a);if(t.a<cut)discard;
+ float lod=max(0.,log2(max(length(dFdx(vQ)),length(dFdy(vQ)))*uCell));float cut=mix(.45,.24,sat(lod/3.))+(1.-vK)*.5;
+ if(lod<.6)t.a+=(hash1(floor(vQ*uCell*2.)+vR.z*91.)-.5)*.42*(1.-lod/.6)*step(.22,t.a);if(t.a<cut)discard;
  if(uDepthOnly>.5){o=vec4(1);return;}
- vec4 f=texture(uFacing,u)/max(t.a,.02);t=texture(uAtlas,u);vec3 c=lin(t.rgb/max(t.a,.02))*(.84+.32*vR.y);float lf=sat(f.b),ao=sat(f.a);vec2 s=clamp(f.xy*2.-1.,-1.,1.);vec3 n=normalize(vRt*s.x+vUt*s.y+vTo*sqrt(max(.04,1.-dot(s,s))));
+ t=texture(uAtlas,u);vec4 f=min(texture(uFacing,u)/max(t.a,.1),vec4(1.));vec3 c=lin(min(t.rgb/max(t.a,.1),vec3(.95)))*(.84+.32*vR.y);float lf=sat(f.b),ao=sat(f.a);vec2 s=clamp(f.xy*2.-1.,-1.,1.);vec3 n=normalize(vRt*s.x+vUt*s.y+vTo*sqrt(max(.04,1.-dot(s,s))));
  float k=sat(uTurn*1.7-vR.z*.75);c*=mix(vec3(1),mix(vec3(1),uTurnC/uLeafC,k)*mix(vec3(1),vec3(1.35,1.18,.9),uFresh),lf);
  float sn=uSnowT*smoothstep(.1,.6,dot(n,uUp))*(.35+.5*ao);c=mix(c,vec3(.80,.84,.90),sn);
  o=vec4(lightPlant(c,lf*(1.-sn),n,ao,shadow(vP+n*uSpan*.35+uSun*uSpan*.35,uUp),normalize(-vP),uUp,uGloss),1.);}`;
@@ -109,7 +109,7 @@ void main(){vec3 b=uBase+iP.xyz;float H=iP.w,dist=length(b),far=dist/uReach,keep
  float gust=sin(uTime*1.1+iP.x*.10+iP.y*.13)*.6+.4*sin(uTime*2.9+iP.y*.5+aMisc.z*6.);p.xy+=vec2(1.,.45)*gust*aPos.z*aPos.z*H*.13*uWindK*out_;
  vP=b+uEast*p.x+uNorth*p.y+uUp*p.z;float blend=smoothstep(.15,.80,far);vN=normalize(mix(uEast*n.x+uNorth*n.y+uUp*n.z,uUp,.35+.65*blend));
  vec3 leaf=mix(uLeafC,uDryC,sat(dry*1.1+(aMisc.z-.5)*.5));float tip=aPos.z;leaf*=mix(.75,1.25,aMisc.z)*mix(1.,clamp(dot(gc,vec3(.3,.6,.1))/max(dot(leaf,vec3(.3,.6,.1)),.01),.45,1.9),.75);
- vC=mix(gc*mix(.86,1.,blend),mix(leaf,gc*1.10,.30+.70*blend),smoothstep(.0,.55,tip+blend));if(aUV.x>1.5){int i=int(fract(iR.x*3.1)*2.99);vC=mix(gc,uFlowers[i],uFlowerK*(1.-blend*.6));if(uFlowerK<.03)p*=0.;}
+ vC=mix(gc*mix(.74,1.,blend),mix(leaf*1.12,gc*1.15,.30+.70*blend),smoothstep(.0,.55,tip+blend));if(aUV.x>1.5){int i=int(fract(iR.x*3.1)*2.99);vC=mix(gc,uFlowers[i],uFlowerK*(1.-blend*.6));if(uFlowerK<.03)p*=0.;}
  vC=mix(vC,vec3(.80,.84,.90),uSnowT*.85);vA=mix(mix(.72,1.15,smoothstep(0.,.6,tip)),1.,blend);vT=(1.-blend)*tip;gl_Position=uVP*vec4(vP,1.);if(uLog>.5)gl_Position=logz(gl_Position);}`;
 export const GRASS_FS = COMMON + LIGHT + `
 in vec3 vP;in vec3 vN;in vec3 vC;in float vA;in float vT;out vec4 o;uniform vec3 uUp;uniform vec3 uThrough;uniform float uThroughK;
