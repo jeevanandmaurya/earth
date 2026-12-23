@@ -1,22 +1,24 @@
 # Where: real urban outlines, city populations, highways and railways. What stands there: grown from these
-# numbers. Each ~1.5 km district has its own street grid; styles are chosen by region (first box that fits).
+# numbers. Each ~1.5 km district has its own street grid. The country (countries.yaml, house.town) names the plan used;
+# colours, roofs and storeys belong to the country too.
 #   block_m [along, across]   organic 0 ruler-straight .. 1 medieval   north: grid follows the compass
-#   towers: chance of a high-rise downtown   green: planted share of open plots   fill: built share of each lot   gable: pitched-roof share
+#   towers: chance of a high-rise downtown   green: planted share of open plots   fill: built share of each lot   high: storeys of towers
 city:
   district_m: 1500
   storey_m: 3.3
   styles:
-    north_america: { boxes: [[-170, 24, -52, 72]], block_m: [170, 92], street_m: 15, lot_m: 23, organic: 0.05, north: true, green: 0.8, fill: 0.55, gable: 0.85, storeys: [1, 2, 26], towers: 0.45, walls: [[0.62, 0.60, 0.55], [0.50, 0.46, 0.40], [0.42, 0.25, 0.19], [0.55, 0.58, 0.60], [0.70, 0.69, 0.66]], roofs: [[0.13, 0.12, 0.12], [0.20, 0.17, 0.15], [0.26, 0.25, 0.25]] }
-    latin_america: { boxes: [[-118, -56, -34, 24]], block_m: [105, 105], street_m: 11, lot_m: 14, organic: 0.12, north: false, green: 0.25, fill: 0.85, gable: 0.45, storeys: [1, 3, 20], towers: 0.2, walls: [[0.62, 0.50, 0.34], [0.60, 0.33, 0.24], [0.66, 0.62, 0.55], [0.36, 0.48, 0.52], [0.50, 0.28, 0.18]], roofs: [[0.36, 0.17, 0.10], [0.40, 0.37, 0.34], [0.30, 0.20, 0.15]] }
-    northern_europe: { boxes: [[-25, 47, 60, 72]], block_m: [115, 80], street_m: 12, lot_m: 17, organic: 0.6, north: false, green: 0.7, fill: 0.62, gable: 0.85, storeys: [2, 4, 9], towers: 0.05, walls: [[0.40, 0.20, 0.14], [0.62, 0.58, 0.50], [0.55, 0.50, 0.42], [0.66, 0.65, 0.62], [0.48, 0.38, 0.28]], roofs: [[0.30, 0.13, 0.08], [0.14, 0.13, 0.14], [0.24, 0.13, 0.10]] }
-    southern_europe: { boxes: [[-10, 36, 42, 47]], block_m: [85, 65], street_m: 9, lot_m: 14, organic: 0.8, north: false, green: 0.4, fill: 0.78, gable: 0.8, storeys: [2, 5, 8], towers: 0.02, walls: [[0.68, 0.60, 0.46], [0.66, 0.50, 0.34], [0.72, 0.70, 0.64], [0.60, 0.42, 0.30], [0.64, 0.58, 0.50]], roofs: [[0.44, 0.20, 0.11], [0.40, 0.19, 0.11], [0.48, 0.25, 0.15]] }
-    south_asia: { boxes: [[60, 5, 98, 37]], block_m: [62, 44], street_m: 6, lot_m: 9.5, organic: 0.9, north: false, green: 0.25, fill: 0.92, gable: 0.06, storeys: [1, 4, 14], towers: 0.07, walls: [[0.62, 0.52, 0.40], [0.56, 0.40, 0.32], [0.66, 0.64, 0.58], [0.50, 0.54, 0.55], [0.60, 0.55, 0.42]], roofs: [[0.42, 0.39, 0.35], [0.35, 0.33, 0.31], [0.46, 0.40, 0.32]] }
-    east_asia: { boxes: [[98, 18, 148, 54]], block_m: [78, 52], street_m: 7, lot_m: 12, organic: 0.35, north: true, green: 0.3, fill: 0.80, gable: 0.4, storeys: [2, 6, 32], towers: 0.16, walls: [[0.60, 0.59, 0.57], [0.52, 0.50, 0.46], [0.66, 0.64, 0.60], [0.45, 0.42, 0.40], [0.58, 0.52, 0.44]], roofs: [[0.14, 0.18, 0.26], [0.22, 0.22, 0.23], [0.36, 0.35, 0.34]] }
-    southeast_asia: { boxes: [[92, -11, 142, 18]], block_m: [90, 48], street_m: 8, lot_m: 10, organic: 0.6, north: false, green: 0.6, fill: 0.75, gable: 0.75, storeys: [1, 4, 24], towers: 0.25, walls: [[0.66, 0.63, 0.55], [0.52, 0.42, 0.30], [0.50, 0.58, 0.56], [0.62, 0.54, 0.40], [0.58, 0.56, 0.54]], roofs: [[0.36, 0.15, 0.09], [0.32, 0.20, 0.14], [0.34, 0.34, 0.34]] }
-    middle_east: { boxes: [[-18, 14, 63, 38]], block_m: [80, 58], street_m: 11, lot_m: 17, organic: 0.45, north: false, green: 0.06, fill: 0.85, gable: 0.0, storeys: [1, 4, 22], towers: 0.18, walls: [[0.62, 0.51, 0.37], [0.66, 0.57, 0.43], [0.58, 0.47, 0.33], [0.70, 0.64, 0.54], [0.54, 0.44, 0.32]], roofs: [[0.54, 0.46, 0.35], [0.48, 0.41, 0.32], [0.58, 0.51, 0.41]] }
-    africa: { boxes: [[-20, -36, 54, 16]], block_m: [88, 58], street_m: 9, lot_m: 13, organic: 0.75, north: false, green: 0.4, fill: 0.55, gable: 0.7, storeys: [1, 2, 13], towers: 0.12, walls: [[0.54, 0.40, 0.27], [0.62, 0.56, 0.46], [0.48, 0.33, 0.22], [0.60, 0.52, 0.42], [0.50, 0.50, 0.46]], roofs: [[0.40, 0.36, 0.33], [0.34, 0.18, 0.12], [0.45, 0.42, 0.40]] }
-    oceania: { boxes: [[110, -48, 180, -10]], block_m: [165, 82], street_m: 15, lot_m: 21, organic: 0.3, north: false, green: 0.75, fill: 0.58, gable: 0.9, storeys: [1, 2, 22], towers: 0.35, walls: [[0.60, 0.50, 0.40], [0.66, 0.64, 0.58], [0.46, 0.30, 0.22], [0.58, 0.56, 0.52], [0.70, 0.68, 0.64]], roofs: [[0.32, 0.15, 0.10], [0.36, 0.36, 0.37], [0.22, 0.21, 0.21]] }
-    elsewhere: { boxes: [[-180, -90, 180, 90]], block_m: [100, 70], street_m: 11, lot_m: 17, organic: 0.3, north: false, green: 0.4, fill: 0.6, gable: 0.7, storeys: [1, 3, 8], towers: 0.05, walls: [[0.56, 0.48, 0.40], [0.40, 0.33, 0.28], [0.60, 0.58, 0.55], [0.33, 0.36, 0.40], [0.50, 0.30, 0.22]], roofs: [[0.30, 0.13, 0.08], [0.22, 0.21, 0.20], [0.42, 0.40, 0.37]] }
+    north_america: { block_m: [170, 92], street_m: 15, lot_m: 23, organic: 0.05, north: true, green: 0.8, fill: 0.55, high: 26, towers: 0.45 }
+    latin_america: { block_m: [105, 105], street_m: 11, lot_m: 14, organic: 0.12, north: false, green: 0.25, fill: 0.85, high: 20, towers: 0.2 }
+    northern_europe: { block_m: [115, 80], street_m: 12, lot_m: 17, organic: 0.6, north: false, green: 0.7, fill: 0.62, high: 9, towers: 0.05 }
+    southern_europe: { block_m: [85, 65], street_m: 9, lot_m: 14, organic: 0.8, north: false, green: 0.4, fill: 0.78, high: 8, towers: 0.02 }
+    south_asia: { block_m: [62, 44], street_m: 6, lot_m: 9.5, organic: 0.9, north: false, green: 0.25, fill: 0.92, high: 14, towers: 0.07 }
+    east_asia: { block_m: [78, 52], street_m: 7, lot_m: 12, organic: 0.35, north: true, green: 0.3, fill: 0.80, high: 32, towers: 0.16 }
+    southeast_asia: { block_m: [90, 48], street_m: 8, lot_m: 10, organic: 0.6, north: false, green: 0.6, fill: 0.75, high: 24, towers: 0.25 }
+    middle_east: { block_m: [80, 58], street_m: 11, lot_m: 17, organic: 0.45, north: false, green: 0.06, fill: 0.85, high: 22, towers: 0.18 }
+    africa: { block_m: [88, 58], street_m: 9, lot_m: 13, organic: 0.75, north: false, green: 0.4, fill: 0.55, high: 13, towers: 0.12 }
+    oceania: { block_m: [165, 82], street_m: 15, lot_m: 21, organic: 0.3, north: false, green: 0.75, fill: 0.58, high: 22, towers: 0.35 }
+    russia_grid: { block_m: [180, 70], street_m: 13, lot_m: 20, organic: 0.15, north: false, green: 0.75, fill: 0.45, high: 14, towers: 0.15 }
+    elsewhere: { block_m: [100, 70], street_m: 11, lot_m: 17, organic: 0.3, north: false, green: 0.4, fill: 0.6, high: 8, towers: 0.05 }
 farmland:
   field_m: [180, 700]
   max_slope: 0.10

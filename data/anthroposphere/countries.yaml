@@ -1,0 +1,604 @@
+# What a street looks like, by country. Inheritance: world > continent > region > country. A country states only what differs.
+# Colours are sRGB hex. Lengths in metres. Sources and what is estimated: docs/research/streets.md
+#
+#   side: which side people drive on
+#   road.wide: road width relative to the map default (minor 5.8 m, primary 10 m)   shoulder: surface beside a rural road
+#   lines.centre / edge: colour or none   pattern [dash, gap]; [0, 0] is solid   solid: share of road where the centre line is solid (double if `double`)
+#   pavement: width 0 means none          kerb: plain or a painted pair
+#   pole.form: wood | round | square | ladder | octagon | steel | lattice      arm: how wires are held     base: painted band
+#   pole.town: chance that a town street has overhead lines                    mess: extra low telecom cables (0..1)
+#   signs.warning: diamond | triangle, with its ground colour                  dir / motorway: direction sign grounds
+#   bollard.form: none | post | wedge | flat | stone                           rail: guard rail type
+#   cars.mix: share of body types   parked: chance per kerb slot   traffic: vehicles per 100 m of main road   plates [front, rear]
+#   plot: what stands between garden and street: none wall block iron picket chain hedge sheet mudwall
+#   house.town: street plan (settlement.yaml)   pitch: roof slope in degrees   facades / tall: styles for low / high buildings (facades.yaml)
+world:
+  side: right
+  road: { wide: 1.0, tone: '#66666a', wear: 0.35, dirt: '#9c8260', shoulder: gravel, shoulder_m: 0.8, concrete: 0 }
+  lines: { centre: white, pattern: [3, 9], solid: 0.25, double: false, edge: white, edge_pattern: [0, 0], width: 0.12, minor: 0.3, worn: 0.25 }
+  pavement: { width_m: 1.8, surface: slabs, tone: '#a5a29b', kerb: ['#b3b0a8', '#b3b0a8'] }
+  pole: { form: round, height_m: 9, spacing_m: 42, arm: cross, wires: 3, base: none, tone: '#a39e94', town: 0.5, mess: 0.2, transformer: 0.08 }
+  lamp: { form: arm, height_m: 8, spacing_m: 34, light: '#ffb45e', tone: '#8d9194' }
+  signs: { warning: triangle, ground: '#ffffff', stop: STOP, dir: '#1d4f9c', motorway: '#1d4f9c', ink: '#ffffff', post: '#8f9396', speed: ring }
+  bollard: { form: none, body: '#f2f2ee', band: '#1c1c1e', reflector: '#c22a1e', spacing_m: 50 }
+  cars: { mix: { hatch: 4, sedan: 4, suv: 3, van: 1, pickup: 1, truck: 0.6 }, plates: ['#f4f4f0', '#f4f4f0'], plate: wide, parked: 0.3, traffic: 1.0, taxi: '#f2c318', bikes: 0.05, paint: ['#e9e9e7', '#e9e9e7', '#e9e9e7', '#1b1c1e', '#1b1c1e', '#6f7377', '#6f7377', '#b4b7ba', '#2a4a7c', '#8f2320'] }
+  plot: { kind: wall, height_m: 1.6, tone: '#b8ad98', share: 0.6 }
+  house:
+    town: elsewhere
+    roofs: { gable: 5, hip: 2, flat: 3 }
+    roof: tile
+    roof_tones: ['#9a5238', '#7f4a38', '#6f6a64']
+    pitch: 28
+    eave_m: 0.45
+    walls: ['#cdbfa6', '#b9a68a', '#d8d3c6', '#a7907a', '#c4b8a8']
+    facades: [render_casement]
+    tall: [panel_block, office_strip]
+    storeys: [1, 3]
+    chimney: 0
+    tank: 0
+    tank_tone: '#1d1d1f'
+    solar: 0
+    ac: 0.1
+    balcony: 0.25
+    rail: iron
+    shop: 0.4
+    porch: 0
+    garage: 0
+    stilts: 0
+    rebar: 0
+    dish: 0.15
+    trim: '#e4e0d6'
+    doors: ['#5a3d28', '#6e6a62', '#7a3b2a', '#3e4a3c']
+
+# ---------------------------------------------------------------- Europe
+europe:
+  extends: world
+  road: { shoulder: grass, wear: 0.25 }
+  lines: { solid: 0.2, minor: 0.25 }
+  pole: { form: wood, height_m: 8.5, spacing_m: 45, arm: cross, tone: '#6f5c48', town: 0.15, mess: 0 }
+  lamp: { light: '#ffd9a0' }
+  bollard: { form: post }
+  cars: { mix: { hatch: 6, estate: 3, suv: 3, sedan: 1.5, van: 1.4, truck: 0.5 }, plate: eu, parked: 0.5, taxi: '#e9dfb8', paint: ['#e6e6e4', '#e6e6e4', '#1c1d20', '#1c1d20', '#6b6f74', '#6b6f74', '#6b6f74', '#a9adb1', '#2b4d86', '#8a1f1f'] }
+  house: { town: northern_europe, dish: 0.1, ac: 0, storeys: [2, 3] }
+europe_west:
+  extends: europe
+  plot: { kind: hedge, height_m: 1.4, tone: '#3d5a2c', share: 0.6 }
+  house: { roofs: { gable: 7, hip: 2, flat: 1 }, pitch: 42, chimney: 0.7, roof_tones: ['#8a4a34', '#5b4038', '#4a4a4e'], walls: ['#e6e0d2', '#d9cfb8', '#efeae0', '#c9b79a', '#d8d6d0'], facades: [render_casement], garage: 0.25 }
+france:
+  extends: europe_west
+  iso: FRA
+  lines: { pattern: [3, 10], edge_pattern: [3, 3.5], solid: 0.15 }
+  pole: { form: ladder, tone: '#aaa59b' }
+  bollard: { form: wedge, band: '#f2f2ee', reflector: '#b8302a' }
+  signs: { dir: '#1f6b3c' }
+  plot: { kind: wall, height_m: 1.3, tone: '#cfc3aa', share: 0.7 }
+  house: { facades: [shuttered, shuttered, render_casement], walls: ['#e3d6bb', '#d6c4a2', '#ece4d2', '#cdb996'], roof_tones: ['#a5623f', '#94543a', '#4c4d52'], pitch: 36 }
+belgium:
+  extends: europe_west
+  iso: BEL
+  road: { concrete: 0.3 }
+  pole: { form: square, tone: '#a8a49b' }
+  signs: { ground: '#ffffff' }
+  cars: { plates: ['#f3f2ee', '#f3f2ee'] }
+  house: { facades: [brick_sash, brick_sash, render_casement], walls: ['#8c4a36', '#9d5d45', '#7a4637', '#b48a6a'], roof_tones: ['#7d4433', '#3f3f43'], pitch: 45 }
+netherlands:
+  extends: europe_west
+  iso: NLD
+  lines: { edge_pattern: [1, 3], centre: white, minor: 0.05 }
+  pavement: { surface: brick, tone: '#9b6b58', width_m: 2.0 }
+  pole: { town: 0 }
+  cars: { plates: ['#f0c020', '#f0c020'], bikes: 0.35 }
+  plot: { kind: hedge, height_m: 0.8, share: 0.7 }
+  house: { facades: [brick_wide, brick_sash], walls: ['#8d4a34', '#a2593d', '#6f4234', '#b0785a'], roof_tones: ['#a3502f', '#4a4648', '#8c4a34'], pitch: 48 }
+luxembourg: { extends: europe_west, iso: LUX, cars: { plates: ['#f0c020', '#f0c020'] }, signs: { dir: '#f2c21a', ink: '#1c1c1e' } }
+germany:
+  extends: europe_west
+  iso: DEU
+  lines: { pattern: [4, 8], solid: 0.15, minor: 0.1 }
+  bollard: { form: post, reflector: '#f4f4f2' }
+  signs: { dir: '#f2c21a', ink: '#1c1c1e' }
+  house: { facades: [render_casement], roof_tones: ['#8f3f2b', '#7a3526', '#43434a', '#9b4a30'], walls: ['#efe9db', '#e8dcc0', '#d9d9d4', '#e2c9a0', '#cfd3cf'], pitch: 43, eave_m: 0.6 }
+austria:
+  extends: germany
+  iso: AUT
+  bollard: { form: post, reflector: '#6a1512', band: '#1c1c1e' }
+  signs: { dir: '#1d4f9c', ink: '#ffffff' }
+  house: { pitch: 35, eave_m: 1.0, balcony: 0.6, rail: wood, facades: [render_casement, shuttered_green] }
+switzerland:
+  extends: austria
+  iso: CHE
+  bollard: { reflector: '#f4f4f2' }
+  signs: { dir: '#1d4f9c', motorway: '#1f7a45' }
+  house: { facades: [shuttered_green, render_casement, nordic_wood], walls: ['#ece6d8', '#d9cdb4', '#8a6240', '#e3ded4'] }
+british_isles:
+  extends: europe_west
+  side: left
+  lines: { pattern: [4, 2], solid: 0.1, minor: 0.6, edge: white }
+  pole: { form: wood, arm: tele, wires: 2, town: 0.6, height_m: 8 }
+  lamp: { light: '#ffc07a' }
+  plot: { kind: wall, height_m: 0.9, tone: '#8f5a44', share: 0.7 }
+  house: { facades: [brick_sash], pitch: 38, eave_m: 0.25, chimney: 0.9, garage: 0.1, doors: ['#1f3a5f', '#7a1f1f', '#204a35', '#1c1c1e', '#e8e6e0'] }
+united_kingdom:
+  extends: british_isles
+  iso: GBR
+  bollard: { form: flat, body: '#f0f0ec', band: '#1c1c1e', reflector: '#c22a1e' }
+  signs: { dir: '#1b6a3f', ink: '#ffffff', post: '#6e7276' }
+  cars: { plates: ['#f4f4f0', '#f2c21a'] }
+  house: { walls: ['#8f4a37', '#a05b43', '#7a4334', '#b98a66', '#d9d3c4'], roof_tones: ['#4a4a50', '#5a463e', '#7c4433'] }
+ireland:
+  extends: british_isles
+  iso: IRL
+  road: { wide: 0.9 }
+  lines: { edge: yellow, edge_pattern: [2, 2] }
+  bollard: { form: flat, body: '#2f6b3f', band: '#f0f0ec' }
+  signs: { warning: diamond, ground: '#f2b81a', dir: '#1b6a3f' }
+  house: { facades: [render_casement, stone_block], walls: ['#ebe7db', '#e4dcc4', '#d6d6d0', '#c9d4d4'], roof_tones: ['#45454b', '#56525a'] }
+europe_north:
+  extends: europe
+  road: { shoulder: gravel }
+  pole: { town: 0.05, spacing_m: 48 }
+  lamp: { spacing_m: 40 }
+  bollard: { form: post, reflector: '#e8e8e6' }
+  signs: { ground: '#f4c418' }
+  cars: { mix: { estate: 5, hatch: 4, suv: 4, van: 1, truck: 0.6 } }
+  plot: { kind: hedge, height_m: 1.0, tone: '#46603a', share: 0.35 }
+  house: { facades: [nordic_wood], roofs: { gable: 9, hip: 1 }, roof: seam, pitch: 32, chimney: 0.8, walls: ['#8b2f22', '#8b2f22', '#d9c27a', '#efece3', '#6e7f86'], roof_tones: ['#3f3d40', '#6d3a2c', '#54565a'], storeys: [1, 2] }
+sweden: { extends: europe_north, iso: SWE, lines: { pattern: [3, 9], edge_pattern: [1, 2] }, signs: { dir: '#1d4f9c', motorway: '#1f7a45' }, house: { roof: tile, roof_tones: ['#8c4a34', '#3f3d40'] } }
+norway: { extends: europe_north, iso: NOR, road: { wide: 0.85 }, lines: { centre: yellow, pattern: [3, 9], edge_pattern: [1, 2] }, signs: { ground: '#ffffff', dir: '#f2c21a', ink: '#1c1c1e', motorway: '#1d4f9c' }, house: { walls: ['#efece3', '#efece3', '#8b2f22', '#c99a3e', '#5f7a72'] } }
+finland: { extends: europe_north, iso: FIN, lines: { pattern: [3, 9], edge_pattern: [0, 0] }, signs: { dir: '#1d4f9c', motorway: '#1f7a45' }, house: { walls: ['#d8c48a', '#8b3a28', '#e9e6dc', '#a9b4a6'] } }
+denmark: { extends: europe_north, iso: DNK, lines: { edge_pattern: [1, 2] }, pole: { town: 0 }, bollard: { body: '#2c5a3a', band: '#f0f0ec', reflector: '#e8c020' }, signs: { ground: '#ffffff', dir: '#f4f4f2', ink: '#b0241c' }, plot: { kind: hedge, height_m: 1.5, share: 0.7 }, house: { facades: [brick_wide, brick_sash], roof: tile, roof_tones: ['#a3502f', '#3f3d40'], walls: ['#a5613f', '#c0a070', '#e6e2d8', '#8d4a34'], pitch: 45 } }
+iceland: { extends: europe_north, iso: ISL, road: { tone: '#55555a' }, lines: { edge_pattern: [1, 2] }, bollard: { body: '#e8c020', band: '#f2f2ee', reflector: '#f4f4f2' }, signs: { dir: '#f4f4f2', ink: '#1c1c1e' }, plot: { kind: none, share: 0 }, house: { facades: [tin_shed, render_casement], walls: ['#e8e8e4', '#a8322a', '#3f6a94', '#d8d2be'], roof_tones: ['#a8322a', '#3c5f86', '#4d5054', '#37694a'] } }
+greenland: { extends: europe_north, iso: GRL, lines: { edge: none, centre: none }, plot: { kind: none, share: 0 }, house: { walls: ['#b03426', '#2f63a0', '#d8a52a', '#3f7a4a'] } }
+baltic:
+  extends: europe_north
+  house: { facades: [panel_block, nordic_wood, brick_sash], roof: tile, walls: ['#d8c9a0', '#c9bda6', '#a5614a', '#8f8a7a'], roof_tones: ['#7f4534', '#5d5b5c'] }
+estonia: { extends: baltic, iso: EST, signs: { ground: '#ffffff' } }
+latvia: { extends: baltic, iso: LVA, signs: { ground: '#ffffff' } }
+lithuania: { extends: baltic, iso: LTU, bollard: { form: wedge, reflector: '#e07a1c' }, signs: { ground: '#ffffff', motorway: '#1f7a45' } }
+europe_south:
+  extends: europe
+  road: { shoulder: gravel, wear: 0.45, wide: 0.95 }
+  lines: { worn: 0.35 }
+  pole: { form: ladder, tone: '#b0a99c', town: 0.4, mess: 0.2 }
+  bollard: { form: wedge }
+  plot: { kind: wall, height_m: 1.5, tone: '#cdbb9b', share: 0.7 }
+  house: { town: southern_europe, roofs: { hip: 5, gable: 4, flat: 2 }, pitch: 19, roof_tones: ['#b0683f', '#a55c38', '#bd7a50'], walls: ['#e2cfa4', '#d8b27e', '#eee6d4', '#cc9a70', '#e0d5bf'], facades: [shuttered_green, shuttered], balcony: 0.6, ac: 0.3, chimney: 0.35, storeys: [2, 4] }
+italy: { extends: europe_south, iso: ITA, lines: { pattern: [3, 4.5] }, bollard: { form: flat, band: '#1c1c1e', reflector: '#c22a1e' }, signs: { dir: '#1d4f9c', motorway: '#1f7a45' } }
+spain: { extends: europe_south, iso: ESP, lines: { pattern: [3.5, 9] }, bollard: { reflector: '#e08a1c' }, signs: { dir: '#f4f4f2', ink: '#1c1c1e', motorway: '#1d4f9c' }, house: { facades: [render_casement, brick_wide], walls: ['#efe6d2', '#a8603f', '#d8b98a', '#f0ece2'], rail: iron, ac: 0.5 } }
+portugal: { extends: europe_south, iso: PRT, lines: { pattern: [4, 6] }, pole: { form: round, tone: '#b5afa4' }, pavement: { surface: cobble, tone: '#c4c0b6' }, signs: { dir: '#f4f4f2', ink: '#1c1c1e' }, house: { facades: [tile_clad, render_casement], walls: ['#f2efe6', '#e8d9a8', '#8fa9bd', '#efe9dc'], trim: '#d8a93a' } }
+greece: { extends: europe_south, iso: GRC, signs: { ground: '#f4c418', dir: '#1d4f9c', motorway: '#1f7a45' }, pole: { form: wood, tone: '#7a6650', town: 0.8 }, house: { facades: [render_casement, whitewash], roofs: { flat: 6, hip: 3 }, rebar: 0.4, solar: 0.6, balcony: 0.9, walls: ['#f3f1ea', '#ece4d0', '#e8dcc2'], roof_tones: ['#b5663e', '#a85c3a'] } }
+cyprus: { extends: greece, iso: CYP, side: left, signs: { ground: '#ffffff', dir: '#1b6a3f' }, cars: { plates: ['#f4f4f0', '#f2c21a'] }, house: { solar: 0.9, tank: 0.6, tank_tone: '#d8d8d4' } }
+northern_cyprus: { extends: cyprus, iso: CYN }
+malta: { extends: europe_south, iso: MLT, side: left, house: { roofs: { flat: 1 }, facades: [stone_block], walls: ['#e0cb98', '#d8c08a'], balcony: 0.9, rail: wood } }
+balkans:
+  extends: europe_south
+  road: { wide: 0.92 }
+  pole: { form: round, tone: '#aaa498', town: 0.7, mess: 0.4 }
+  house: { facades: [render_casement, brick_infill], roofs: { hip: 5, gable: 4, flat: 1 }, pitch: 26, balcony: 0.7, walls: ['#e6ddc6', '#b5623f', '#d9c08c', '#c9c4b8'], roof_tones: ['#a4502f', '#94482e'], chimney: 0.7 }
+albania: { extends: balkans, iso: ALB, bollard: { form: flat }, signs: { dir: '#1d4f9c', motorway: '#1f7a45' }, house: { roofs: { flat: 5, hip: 4 }, rebar: 0.5, tank: 0.7, tank_tone: '#c9ccd0' } }
+croatia: { extends: balkans, iso: HRV, bollard: { form: post }, signs: { dir: '#f2c21a', ink: '#1c1c1e', motorway: '#1f7a45' } }
+slovenia: { extends: balkans, iso: SVN, bollard: { form: post }, signs: { dir: '#f2c21a', ink: '#1c1c1e', motorway: '#1f7a45' }, house: { pitch: 38, facades: [render_casement] } }
+bosnia: { extends: balkans, iso: BIH, signs: { dir: '#f2c21a', ink: '#1c1c1e' } }
+serbia: { extends: balkans, iso: SRB, signs: { dir: '#f2c21a', ink: '#1c1c1e', motorway: '#1f7a45' } }
+montenegro: { extends: balkans, iso: MNE, signs: { dir: '#f2c21a', ink: '#1c1c1e', motorway: '#1f7a45' } }
+kosovo: { extends: balkans, iso: KOS, house: { facades: [brick_infill, render_casement] } }
+north_macedonia: { extends: balkans, iso: MKD, signs: { ground: '#f4c418', dir: '#1d4f9c', motorway: '#1f7a45' } }
+bulgaria: { extends: balkans, iso: BGR, pole: { form: lattice, tone: '#8b8f92' }, signs: { dir: '#1d4f9c', motorway: '#1f7a45' }, house: { facades: [render_casement, panel_block] } }
+europe_east:
+  extends: europe
+  road: { wear: 0.5, shoulder: gravel }
+  pole: { form: ladder, tone: '#aba69b', town: 0.7, mess: 0.2 }
+  bollard: { form: post }
+  plot: { kind: chain, height_m: 1.4, tone: '#7c8684', share: 0.8 }
+  house: { roofs: { gable: 6, hip: 3 }, pitch: 35, chimney: 0.7, facades: [render_casement], tall: [panel_block], walls: ['#e2d3a6', '#d6c9b0', '#c6ad86', '#d9d6ca', '#a9b59a'], roof_tones: ['#8f4632', '#6d6863', '#7d4433'] }
+poland: { extends: europe_east, iso: POL, lines: { pattern: [4, 8], edge_pattern: [1, 1] }, bollard: { reflector: '#c22a1e' }, signs: { ground: '#f4c418', dir: '#1f7a45', motorway: '#1d4f9c' }, plot: { kind: iron, tone: '#5b5f5e' }, house: { facades: [render_casement, brick_sash] } }
+czechia: { extends: europe_east, iso: CZE, bollard: { reflector: '#e0701c' }, signs: { dir: '#1d4f9c', motorway: '#1f7a45' }, plot: { kind: iron }, house: { pitch: 40 } }
+slovakia: { extends: czechia, iso: SVK }
+hungary: { extends: europe_east, iso: HUN, pole: { form: ladder, base: none }, signs: { dir: '#1d4f9c', motorway: '#1d4f9c' }, house: { pitch: 38, walls: ['#e6d6a6', '#e2c98c', '#efe7d4', '#c8d0b0'] } }
+romania: { extends: europe_east, iso: ROU, pole: { form: ladder, base: white, mess: 0.6, town: 0.95 }, signs: { dir: '#1d4f9c', motorway: '#1f7a45' }, plot: { kind: sheet, height_m: 1.8, tone: '#7a4a35', share: 0.95 }, house: { walls: ['#e6d08c', '#c7d2a0', '#e8c0a0', '#d9d9d0'], roof: seam, roof_tones: ['#8f3f2e', '#6b6e72', '#7a4636'] } }
+moldova: { extends: romania, iso: MDA, plot: { kind: sheet, tone: '#3f7a8a' } }
+ukraine: { extends: europe_east, iso: UKR, pole: { form: square, base: white, town: 0.9 }, lines: { edge: white, worn: 0.5 }, signs: { dir: '#1d4f9c', motorway: '#1f7a45' }, plot: { kind: sheet, height_m: 1.8, tone: '#3d6a4a', share: 0.9 }, house: { facades: [render_casement, brick_sash], roof: seam, walls: ['#e6e2d4', '#c9a27a', '#d9cfa8', '#a8b8c0'] } }
+belarus: { extends: ukraine, iso: BLR, signs: { motorway: '#1d4f9c' }, plot: { kind: picket, height_m: 1.2, tone: '#4a7a4a' }, house: { facades: [log_house, render_casement, panel_block] } }
+russia:
+  extends: europe_east
+  iso: RUS
+  road: { wear: 0.6, shoulder_m: 2.0 }
+  lines: { worn: 0.55, pattern: [3, 9] }
+  pole: { form: wood, base: concrete, tone: '#7b6a58', town: 0.8 }
+  signs: { dir: '#1d4f9c', motorway: '#1f7a45' }
+  bollard: { form: flat }
+  cars: { mix: { sedan: 5, hatch: 2, suv: 4, van: 1, truck: 1.4 }, plate: wide }
+  plot: { kind: picket, height_m: 1.4, tone: '#6d8a78', share: 0.9 }
+  house: { town: russia_grid, facades: [log_house, log_house, brick_sash], roof: seam, roof_tones: ['#7d8488', '#6a3a30', '#3f5f4c', '#8f9294'], walls: ['#7a5a3c', '#8c6b45', '#5f7f8c', '#96774f'], storeys: [1, 2], tall: [panel_block] }
+
+# ---------------------------------------------------------------- North America
+north_america:
+  extends: world
+  road: { wide: 1.28, shoulder: gravel, shoulder_m: 1.5, wear: 0.4 }
+  lines: { centre: yellow, pattern: [3, 9], solid: 0.45, double: true, edge: white, minor: 0.15 }
+  pavement: { width_m: 1.5, surface: concrete, tone: '#b3b0a9' }
+  pole: { form: wood, height_m: 11, spacing_m: 40, arm: cross, wires: 4, tone: '#6b5744', town: 0.85, mess: 0.4, transformer: 0.3 }
+  lamp: { form: arm, height_m: 9, light: '#ffc98a' }
+  signs: { warning: diamond, ground: '#f5c71a', dir: '#1b6b3f', motorway: '#1b6b3f', speed: plate, post: '#7f8a80' }
+  cars: { mix: { suv: 6, pickup: 4, sedan: 3, hatch: 1, van: 1, truck: 0.6, schoolbus: 0.1 }, plate: us, plates: ['#eef0ee', '#eef0ee'], parked: 0.35, bikes: 0 }
+  plot: { kind: none, height_m: 1, tone: '#e8e6df', share: 0.12 }
+  house: { town: north_america, roofs: { gable: 6, hip: 4 }, roof: shingle, pitch: 27, roof_tones: ['#4a4644', '#5d5148', '#3d3d40', '#6a6158'], walls: ['#d9d6cc', '#c3c9cc', '#e6e2d6', '#a9b2a4', '#b9a98c', '#8c4b3a'], facades: [clapboard, clapboard, brick_sash], tall: [office_strip, glass_tower], storeys: [1, 2], chimney: 0.3, garage: 0.65, porch: 0.5, ac: 0.05, balcony: 0.05, dish: 0.1, trim: '#f2f1ec', doors: ['#7a2a22', '#e8e6de', '#2f4a63', '#3a2c22'] }
+united_states:
+  extends: north_america
+  iso: USA
+  zones:
+    southwest: { box: [-120.5, 31, -103, 37.2], road: { dirt: '#b08a62', tone: '#77736e' }, plot: { kind: block, height_m: 1.6, tone: '#c4a582', share: 0.75 }, house: { facades: [render_casement], roofs: { hip: 5, gable: 3, flat: 2 }, roof: tile, pitch: 20, roof_tones: ['#a4694a', '#b57f5e', '#8d5b44'], walls: ['#d3b792', '#c9a57e', '#dcc8a8', '#b98f6b'], porch: 0.15, chimney: 0.1 } }
+    florida: { box: [-88, 24, -79, 30.8], house: { facades: [render_casement], roofs: { hip: 8, gable: 2 }, walls: ['#ece2c8', '#e4c9a8', '#d6dfd8', '#efe9da'], pitch: 24, porch: 0.2 } }
+    northeast: { box: [-80, 38.5, -66, 47.5], house: { facades: [clapboard, brick_sash], pitch: 38, chimney: 0.8, storeys: [2, 3], garage: 0.35 } }
+canada:
+  extends: north_america
+  iso: CAN
+  house: { pitch: 33, facades: [brick_sash, clapboard], chimney: 0.4 }
+  zones:
+    quebec: { box: [-79.5, 44.9, -57, 62], signs: { stop: ARRÊT }, lines: { worn: 0.4 }, house: { facades: [brick_sash], roof: seam, roof_tones: ['#8a9094', '#6a3a30', '#4a4c50'], balcony: 0.5, storeys: [2, 3], pitch: 40 } }
+
+# ---------------------------------------------------------------- Latin America
+latin_america:
+  extends: world
+  road: { tone: '#6c6a69', wear: 0.5, shoulder: dirt, shoulder_m: 1.0, dirt: '#a8804f' }
+  lines: { centre: yellow, pattern: [3, 5], solid: 0.35, double: true, edge: white, minor: 0.1, worn: 0.45 }
+  pavement: { width_m: 1.6, surface: concrete, tone: '#aba69c' }
+  pole: { form: round, height_m: 10, spacing_m: 36, arm: cross, wires: 3, town: 1, mess: 0.8, transformer: 0.2 }
+  signs: { warning: diamond, ground: '#f5c71a', stop: PARE, dir: '#1b6b3f', motorway: '#1b6b3f' }
+  cars: { mix: { hatch: 5, sedan: 4, pickup: 2.5, suv: 2, van: 1, truck: 1 }, plate: us, plates: ['#f4f4f0', '#f4f4f0'], bikes: 0.15, parked: 0.35 }
+  plot: { kind: wall, height_m: 2.2, tone: '#c9a77c', share: 0.85 }
+  house: { town: latin_america, roofs: { flat: 6, gable: 3 }, roof: tile, pitch: 18, roof_tones: ['#a55c3a', '#8f8a82', '#94523a'], walls: ['#d8a24a', '#b9523a', '#6fa0a8', '#e8dcc0', '#c77f52', '#8fae7a'], facades: [grille, brick_infill], tall: [tile_clad, office_strip], storeys: [1, 3], tank: 0.45, tank_tone: '#1f1f22', rebar: 0.45, balcony: 0.35, shop: 0.6 }
+mexico:
+  extends: latin_america
+  iso: MEX
+  lines: { pattern: [5, 10] }
+  pole: { form: octagon, arm: crucifix }
+  signs: { stop: ALTO }
+  bollard: { form: post, band: '#1c1c1e', reflector: '#e8b81c' }
+  house: { roofs: { flat: 9, gable: 1 }, tank: 0.9, rebar: 0.6, walls: ['#e0a030', '#c2453a', '#3f8fa0', '#f0e4c8', '#d87f9a', '#7fae5a', '#e8c890'] }
+central_america:
+  extends: latin_america
+  pole: { form: round, arm: cross }
+  signs: { stop: ALTO }
+  house: { roofs: { gable: 6, flat: 3 }, roof: corrugated, roof_tones: ['#9b9a96', '#8a4a34', '#a9a7a2'], pitch: 15 }
+guatemala: { extends: central_america, iso: GTM, house: { roofs: { flat: 6, gable: 3 }, facades: [brick_infill, grille] } }
+belize: { extends: central_america, iso: BLZ, signs: { stop: STOP }, plot: { kind: chain, height_m: 1.3, share: 0.6 }, house: { facades: [timber_plank, clapboard], stilts: 0.5 } }
+honduras: { extends: central_america, iso: HND }
+el_salvador: { extends: central_america, iso: SLV }
+nicaragua: { extends: central_america, iso: NIC }
+costa_rica: { extends: central_america, iso: CRI, plot: { kind: iron, tone: '#d8d6d0' } }
+panama: { extends: central_america, iso: PAN, house: { tall: [glass_tower] } }
+andes:
+  extends: latin_america
+  pole: { form: round, arm: cross }
+  house: { facades: [brick_infill, brick_infill, grille], walls: ['#a8583c', '#b5694a', '#d8c8a8', '#c9a070'], roofs: { flat: 7, gable: 2 }, rebar: 0.75, roof: corrugated, roof_tones: ['#9a9894', '#a05a3c'] }
+colombia: { extends: andes, iso: COL, pole: { form: octagon, base: black_yellow }, cars: { plates: ['#f2c21a', '#f2c21a'], bikes: 0.35, taxi: '#f2c318' }, house: { roofs: { flat: 4, gable: 4 }, roof: tile } }
+ecuador: { extends: andes, iso: ECU, bollard: { form: flat, body: '#1c1c1e', band: '#1c1c1e', reflector: '#c22a1e' } }
+peru: { extends: andes, iso: PER, pole: { arm: three }, bollard: { form: post, reflector: '#1c1c1e' }, cars: { mix: { hatch: 4, sedan: 4, tuktuk: 3, van: 2, truck: 1, pickup: 1 }, bikes: 0.1 }, house: { facades: [brick_infill, mud_wall, grille] } }
+bolivia: { extends: andes, iso: BOL, pole: { form: wood, tone: '#7a6650' }, house: { facades: [brick_infill, mud_wall] } }
+venezuela: { extends: andes, iso: VEN }
+brazil:
+  extends: latin_america
+  iso: BRA
+  road: { dirt: '#b0502c', tone: '#5f5f63' }
+  lines: { pattern: [4, 8], double: true }
+  pavement: { width_m: 2.2, surface: cobble, tone: '#b4aea2' }
+  pole: { form: ladder, tone: '#b0aaa0', arm: cross }
+  cars: { mix: { hatch: 7, sedan: 3, pickup: 3, suv: 2, truck: 1 }, plate: eu, bikes: 0.2 }
+  plot: { kind: wall, height_m: 2.4, tone: '#dcd2bf', share: 0.95 }
+  house: { roofs: { gable: 5, hip: 3, flat: 2 }, roof: tile, pitch: 19, roof_tones: ['#b0603a', '#a5552f', '#bd744c'], walls: ['#eee6d2', '#e2b45a', '#7fa8b8', '#d88a5a', '#a8c08a', '#f0ece2'], facades: [grille, render_casement], tall: [tile_clad], tank: 0.4, tank_tone: '#2f62a8', rebar: 0.1 }
+southern_cone:
+  extends: latin_america
+  pole: { form: round, arm: alternate }
+  house: { facades: [render_casement, brick_sash], roofs: { flat: 5, gable: 4 }, rebar: 0.15, walls: ['#e6decb', '#c9b08a', '#a8583c', '#d8d4c8'], tank: 0.4 }
+argentina: { extends: southern_cone, iso: ARG, lines: { centre: yellow, pattern: [3, 9] }, signs: { dir: '#1b6b3f', motorway: '#1d4f9c' }, cars: { plate: eu } }
+uruguay: { extends: southern_cone, iso: URY, pole: { form: wood, arm: trident, tone: '#75624c' }, lines: { centre: yellow }, bollard: { form: post }, cars: { plate: eu } }
+paraguay: { extends: southern_cone, iso: PRY, road: { dirt: '#b0502c' }, house: { roof_tones: ['#b0603a'], roofs: { gable: 7, flat: 2 } } }
+chile: { extends: southern_cone, iso: CHL, lines: { centre: white, pattern: [3, 9], double: false }, pole: { form: ladder, arm: cross }, plot: { kind: iron, height_m: 1.8, tone: '#4a4d50' }, house: { facades: [clapboard, render_casement], roof: corrugated, roof_tones: ['#8e9092', '#7a3f32', '#5f7f6a'], roofs: { gable: 8, flat: 2 }, pitch: 26 } }
+falklands: { extends: british_isles, iso: [FLK, SGS], house: { facades: [clapboard], roof: corrugated, roof_tones: ['#8c2f26', '#3f6f4c', '#3f5f8a'] } }
+caribbean:
+  extends: central_america
+  pole: { form: wood, tone: '#75624c' }
+  signs: { stop: PARE }
+  house: { facades: [grille, timber_plank], roof: corrugated, walls: ['#e8c84a', '#5fb0a8', '#e08a7a', '#efe6cc', '#7fb0d8', '#d86a4a'], roof_tones: ['#9b9a96', '#a23a2c', '#4a7f6a'] }
+cuba: { extends: caribbean, iso: CUB, signs: { warning: triangle, ground: '#f4c418' }, cars: { paint: ['#4f9fa8', '#b0302a', '#e8e4d8', '#3f6a94', '#d8a83a', '#8fae8a'], mix: { classic: 5, sedan: 3, truck: 1, hatch: 1 }, traffic: 0.4 }, house: { roofs: { flat: 7, gable: 2 }, facades: [grille, shuttered] } }
+dominican_republic: { extends: caribbean, iso: DOM, cars: { bikes: 0.5 } }
+haiti: { extends: caribbean, iso: HTI, signs: { stop: STOP }, lines: { edge: none, minor: 0 }, house: { facades: [grille, tin_shed] } }
+jamaica: { extends: caribbean, iso: [JAM, CYM, TCA, VCT, DMA, KNA, VIR], side: left, signs: { stop: STOP }, lines: { centre: white }, house: { roofs: { hip: 5, flat: 4 } } }
+bahamas: { extends: caribbean, iso: [BHS, BMU], side: left, signs: { stop: STOP } }
+trinidad: { extends: caribbean, iso: TTO, side: left, signs: { stop: STOP }, lines: { centre: white } }
+puerto_rico: { extends: caribbean, iso: PRI, pole: { form: octagon }, house: { roofs: { flat: 9, gable: 1 } } }
+guyana: { extends: caribbean, iso: GUY, side: left, signs: { stop: STOP }, lines: { centre: white }, house: { stilts: 0.7, facades: [timber_plank, clapboard] } }
+suriname: { extends: guyana, iso: SUR, road: { dirt: '#a8482a' } }
+
+# ---------------------------------------------------------------- Middle East and North Africa
+middle_east:
+  extends: world
+  road: { tone: '#6a6865', shoulder: sand, shoulder_m: 1.8, dirt: '#b89a70' }
+  lines: { centre: white, pattern: [3, 6], edge: yellow, minor: 0.15, worn: 0.4 }
+  pavement: { width_m: 1.8, surface: slabs, tone: '#b8aa92', kerb: ['#e8e6de', '#2a2a2c'] }
+  pole: { form: wood, tone: '#7f6c54', town: 0.7, mess: 0.4 }
+  signs: { dir: '#1d4f9c', motorway: '#1b6b3f', stop: قف }
+  cars: { mix: { sedan: 6, suv: 4, pickup: 3, hatch: 2, van: 1, truck: 1 } }
+  plot: { kind: wall, height_m: 2.4, tone: '#cbb08a', share: 0.95 }
+  house: { town: middle_east, roofs: { flat: 1 }, walls: ['#d8c09a', '#cbb086', '#e2d3b4', '#c4a67a', '#e8dfca'], facades: [grille, stone_block], tall: [office_strip, tile_clad], tank: 0.8, tank_tone: '#d9d9d5', dish: 0.6, ac: 0.5, balcony: 0.4, storeys: [1, 3], shop: 0.6, roof_tones: ['#c0ab88', '#b39c78', '#cbb795'] }
+turkey: { extends: middle_east, iso: TUR, lines: { edge: white, pattern: [3, 9] }, pole: { form: steel, tone: '#9da2a5' }, signs: { stop: DUR, dir: '#1d4f9c', motorway: '#1f7a45' }, cars: { plate: eu, mix: { sedan: 6, hatch: 3, van: 2.5, suv: 2, truck: 1 } }, bollard: { form: post, band: '#f2f2ee', reflector: '#c22a1e' }, pavement: { kerb: ['#b3b0a8', '#b3b0a8'] }, plot: { kind: iron, height_m: 1.4, tone: '#6a6d6e', share: 0.7 }, house: { town: southern_europe, roofs: { hip: 7, flat: 3 }, pitch: 20, roof: tile, roof_tones: ['#a8512f', '#b0603a'], facades: [render_casement], walls: ['#e6cf9a', '#e8b48a', '#efe8d8', '#cfd8c4'], solar: 0.7, balcony: 0.9, storeys: [2, 5], tank: 0.1 } }
+syria: { extends: middle_east, iso: SYR, house: { facades: [stone_block, grille], solar: 0.3, rebar: 0.4 } }
+lebanon: { extends: middle_east, iso: LBN, lines: { edge: white }, signs: { stop: STOP }, house: { facades: [stone_block], balcony: 0.9, storeys: [2, 5] } }
+israel: { extends: middle_east, iso: ISR, road: { tone: '#5a5a5e' }, lines: { worn: 0.2 }, pole: { form: round }, signs: { stop: '✋', dir: '#1b6b3f', motorway: '#1d4f9c', ground: '#ffffff' }, cars: { plate: eu, plates: ['#f2c21a', '#f2c21a'], mix: { hatch: 5, sedan: 4, suv: 4, van: 1 } }, house: { facades: [stone_block, render_casement], solar: 0.8, tank: 0.8, walls: ['#e8dfc9', '#efe8d6', '#d8cbb0'] } }
+palestine: { extends: middle_east, iso: PSX, signs: { stop: '✋' }, house: { facades: [stone_block], tank: 1, tank_tone: '#1d1d1f', rebar: 0.5 } }
+jordan: { extends: middle_east, iso: JOR, house: { facades: [stone_block], walls: ['#e8dfc8', '#dccfae'], rebar: 0.5 } }
+iraq: { extends: middle_east, iso: IRQ, house: { facades: [brick_infill, grille] } }
+iran: { extends: middle_east, iso: IRN, lines: { edge: white, centre: white }, signs: { stop: ایست }, cars: { mix: { sedan: 8, hatch: 3, pickup: 1.5, truck: 1 }, plate: eu }, house: { facades: [stone_block, brick_wide, mud_wall], walls: ['#d0b48a', '#e6e0d0', '#c08a5a'] } }
+gulf:
+  extends: middle_east
+  road: { wide: 1.3 }
+  pole: { town: 0.1 }
+  lamp: { form: double, height_m: 10, light: '#fff0d6' }
+  cars: { mix: { suv: 7, sedan: 5, pickup: 2.5, truck: 0.6 }, paint: ['#f0f0ee', '#f0f0ee', '#f0f0ee', '#f0f0ee', '#1b1c1e', '#8a8d90', '#c9c0ae'] }
+  pavement: { kerb: ['#e8c020', '#2a2a2c'] }
+  house: { facades: [gulf_villa], tall: [glass_tower], walls: ['#e6d8ba', '#d9c6a0', '#efe8d8', '#cdb48c'], ac: 0.6 }
+saudi_arabia: { extends: gulf, iso: SAU, lines: { edge: white }, pavement: { kerb: ['#e8e6de', '#2a2a2c'] }, signs: { dir: '#1b6b3f', motorway: '#1d4f9c' } }
+uae: { extends: gulf, iso: ARE, signs: { stop: قف, dir: '#1b6b3f', motorway: '#1d4f9c' } }
+qatar: { extends: gulf, iso: QAT, lines: { edge: yellow }, signs: { dir: '#1d4f9c' } }
+kuwait: { extends: gulf, iso: KWT }
+oman: { extends: gulf, iso: OMN, house: { walls: ['#f2efe6', '#efe6d2', '#e8dcc0'] } }
+yemen: { extends: middle_east, iso: YEM, lines: { minor: 0, worn: 0.8 }, house: { facades: [stone_block, mud_wall], walls: ['#b0835a', '#a5744c', '#c9a27a'], storeys: [2, 5] } }
+maghreb:
+  extends: middle_east
+  lines: { edge: white, pattern: [3, 9] }
+  pole: { form: ladder, tone: '#b0a898' }
+  cars: { plate: wide, mix: { hatch: 6, sedan: 5, van: 2, truck: 1, pickup: 1 } }
+  signs: { ground: '#ffffff', motorway: '#1d4f9c' }
+  house: { facades: [render_casement, grille], rebar: 0.4, tank: 0.2, walls: ['#e8dcc2', '#d8b48c', '#efe8da', '#c98f66'] }
+morocco: { extends: maghreb, iso: MAR, cars: { plates: ['#f4f4f0', '#f4f4f0'] }, house: { walls: ['#c98058', '#d49a72', '#e8d2b0', '#c27450'] } }
+western_sahara: { extends: morocco, iso: SAH }
+algeria: { extends: maghreb, iso: DZA, house: { facades: [brick_infill, render_casement] }, cars: { plates: ['#f4f4f0', '#f2c21a'] } }
+tunisia: { extends: maghreb, iso: TUN, pole: { form: steel }, cars: { plates: ['#1c1c1e', '#1c1c1e'] }, house: { facades: [whitewash], walls: ['#f4f2ea', '#f0ece0', '#ece4d0'] } }
+libya: { extends: maghreb, iso: LBY, house: { facades: [grille] } }
+egypt: { extends: middle_east, iso: EGY, lines: { edge: white, worn: 0.6 }, pavement: { kerb: ['#e8e6de', '#2a2a2c'] }, cars: { mix: { sedan: 5, hatch: 2, van: 3, tuktuk: 2, truck: 1.5, pickup: 1 } }, house: { facades: [brick_infill, brick_infill, grille], walls: ['#a8623f', '#b8714c', '#c9ab7e'], rebar: 0.9, storeys: [3, 6], tank: 0.3 } }
+
+# ---------------------------------------------------------------- Central Asia and the Caucasus
+central_asia:
+  extends: russia
+
+  road: { shoulder: dirt, dirt: '#a58c68' }
+  pole: { form: wood, base: concrete }
+  plot: { kind: wall, height_m: 1.9, tone: '#d0c4a8', share: 0.95 }
+  house: { town: elsewhere, facades: [render_casement, mud_wall], roof: corrugated, roof_tones: ['#a9adb0', '#8f9498', '#5f8a78'], roofs: { hip: 5, gable: 5 }, pitch: 20, walls: ['#ece6d6', '#d8c8a4', '#c9d6dc', '#bfa27a'], chimney: 0.2 }
+kazakhstan: { extends: central_asia, iso: KAZ }
+kyrgyzstan: { extends: central_asia, iso: KGZ, plot: { kind: picket, tone: '#5f9ab0' }, house: { walls: ['#f0ece0', '#cfe0e4'] } }
+uzbekistan: { extends: central_asia, iso: UZB, cars: { mix: { sedan: 6, hatch: 5, van: 1.5, truck: 0.8 }, paint: ['#f2f2f0', '#f2f2f0', '#f2f2f0', '#f2f2f0', '#2a2b2e', '#8a8d90'] }, house: { facades: [mud_wall, render_casement] } }
+turkmenistan: { extends: central_asia, iso: TKM }
+tajikistan: { extends: central_asia, iso: TJK, house: { facades: [mud_wall] } }
+mongolia: { extends: central_asia, iso: MNG, plot: { kind: picket, height_m: 1.9, tone: '#8a7a62' }, cars: { mix: { suv: 5, sedan: 4, hatch: 3, truck: 1.4 } }, house: { roof_tones: ['#3f7a5a', '#a8362c', '#3c66a0'] } }
+georgia: { extends: central_asia, iso: GEO, pole: { form: round }, plot: { kind: sheet, tone: '#4f7a60' }, house: { balcony: 0.7, storeys: [2, 2], facades: [render_casement, brick_sash] } }
+armenia: { extends: central_asia, iso: ARM, house: { facades: [stone_block], walls: ['#b98a72', '#a87a66', '#c9a890'] } }
+azerbaijan: { extends: central_asia, iso: AZE, house: { facades: [stone_block], walls: ['#dcc89a', '#d0b888'] } }
+afghanistan: { extends: middle_east, iso: AFG, road: { dirt: '#a88e6a' }, lines: { edge: none, minor: 0, worn: 0.7 }, signs: { stop: ایست }, house: { facades: [mud_wall], walls: ['#b89a70', '#a88a62', '#c4a880'], tank: 0.1, storeys: [1, 2] } }
+
+# ---------------------------------------------------------------- South Asia
+south_asia:
+  extends: world
+  side: left
+  road: { wide: 0.85, wear: 0.65, tone: '#6b6866', shoulder: dirt, shoulder_m: 1.4, dirt: '#a5835c' }
+  lines: { centre: white, pattern: [3, 6], solid: 0.2, edge: white, minor: 0.02, worn: 0.6 }
+  pavement: { width_m: 1.1, surface: slabs, tone: '#a39a8c', kerb: ['#e6c22a', '#232325'] }
+  pole: { form: square, height_m: 8.5, spacing_m: 34, arm: vee, wires: 4, town: 1, mess: 1, transformer: 0.12 }
+  lamp: { light: '#fff2dc', spacing_m: 34 }
+  signs: { stop: STOP, dir: '#1b6b3f', motorway: '#1d4f9c' }
+  cars: { mix: { hatch: 5, tuktuk: 5, suv: 3, sedan: 2, van: 1, truck: 1.5, bus: 0.4 }, bikes: 1.2, parked: 0.25, traffic: 1.6, paint: ['#f0f0ee', '#f0f0ee', '#f0f0ee', '#c4c7ca', '#c4c7ca', '#77797c', '#8f2320', '#1b1c1e'], taxi: '#e8b81c' }
+  plot: { kind: wall, height_m: 1.7, tone: '#c4b497', share: 0.8 }
+  house: { town: south_asia, roofs: { flat: 9, gable: 1 }, roof: corrugated, roof_tones: ['#b0a898', '#a09a90', '#a55c3a'], facades: [grille], tall: [grille, office_strip], walls: ['#e8c89a', '#e0a890', '#f0ead8', '#a8c8c4', '#d8c06a', '#c98a9a', '#b8b0c8'], storeys: [1, 4], tank: 0.9, tank_tone: '#1c1c1f', rebar: 0.4, balcony: 0.6, shop: 0.75, ac: 0.25 }
+india:
+  extends: south_asia
+  iso: IND
+  zones:
+    kerala: { box: [74.8, 8, 77.2, 12.8], road: { dirt: '#a8522f' }, plot: { kind: wall, tone: '#9a5a40' }, house: { roofs: { hip: 7, flat: 4 }, roof: tile, roof_tones: ['#a5512f', '#94482c'], pitch: 28, storeys: [1, 2], walls: ['#f2efe2', '#e2ead0', '#f0d8b0'] } }
+    northeast: { box: [89.7, 22, 97.4, 28.5], house: { roofs: { gable: 7, flat: 3 }, roof: corrugated, roof_tones: ['#a4a4a0', '#7a4a3a'], facades: [grille, timber_plank] } }
+    himalaya: { box: [73.8, 30, 80, 36], house: { roofs: { gable: 7, flat: 3 }, roof: corrugated, roof_tones: ['#3f7a5a', '#a23a2c', '#9a9c9e'], pitch: 32 } }
+pakistan: { extends: south_asia, iso: PAK, pole: { form: steel, tone: '#8a8d90' }, signs: { stop: STOP }, house: { facades: [brick_infill, grille], walls: ['#a8603f', '#b0714e', '#d8c4a0', '#e6dcc6'] } }
+bangladesh: { extends: south_asia, iso: BGD, pole: { form: round }, bollard: { form: post, band: '#c22a1e' }, cars: { mix: { tuktuk: 8, hatch: 2, bus: 1.5, truck: 2, van: 1 }, plates: ['#1c1c1e', '#1c1c1e'] }, house: { facades: [grille, tin_shed], rebar: 0.7, tank: 0.6 } }
+nepal: { extends: south_asia, iso: NPL, pole: { form: steel }, house: { facades: [brick_infill, grille], walls: ['#b0603c', '#e0a86a', '#a8c0b0', '#d88a7a'], storeys: [2, 5], rebar: 0.7 } }
+bhutan: { extends: south_asia, iso: BTN, bollard: { form: stone, body: '#f2f2ee', band: '#e8c020' }, cars: { mix: { hatch: 5, suv: 4, truck: 1 }, plates: ['#a8241c', '#a8241c'], bikes: 0 }, house: { town: elsewhere, facades: [timber_plank, render_casement], roofs: { gable: 1 }, roof: corrugated, roof_tones: ['#4a7a5a', '#a03a2c'], pitch: 20, eave_m: 1.2, walls: ['#f0ece0', '#e6dcc4'], tank: 0 } }
+sri_lanka: { extends: south_asia, iso: LKA, road: { dirt: '#a5522f', wear: 0.3 }, lines: { worn: 0.3, minor: 0.3 }, pole: { form: ladder }, bollard: { form: stone, body: '#f2f2ee', band: '#1c1c1e' }, signs: { warning: diamond, ground: '#f5c71a', post: striped }, cars: { plates: ['#f4f4f0', '#f2c21a'] }, house: { town: southeast_asia, roofs: { hip: 5, gable: 4, flat: 2 }, roof: tile, roof_tones: ['#a5552f', '#8f5038', '#9a9894'], pitch: 26, storeys: [1, 2], tank: 0.3 } }
+
+# ---------------------------------------------------------------- South-East Asia
+southeast_asia:
+  extends: world
+  road: { shoulder: dirt, dirt: '#a86f45', wear: 0.4 }
+  lines: { centre: yellow, pattern: [3, 9], edge: white, minor: 0.15, worn: 0.35 }
+  pavement: { width_m: 1.8, surface: slabs, tone: '#a8a094', kerb: ['#d8d6ce', '#2a2a2c'] }
+  pole: { form: square, height_m: 9.5, spacing_m: 34, arm: cross, wires: 4, town: 1, mess: 0.9, transformer: 0.15 }
+  lamp: { light: '#fff0d8' }
+  signs: { warning: diamond, ground: '#f5c71a', dir: '#1b6b3f', motorway: '#1b6b3f' }
+  cars: { mix: { pickup: 4, suv: 4, hatch: 3, sedan: 2, van: 1.5, truck: 1, tuktuk: 1 }, bikes: 1.2 }
+  plot: { kind: wall, height_m: 1.6, tone: '#cfc6b2', share: 0.65 }
+  house: { town: southeast_asia, roofs: { gable: 5, hip: 4, flat: 2 }, pitch: 27, eave_m: 0.8, roof: tile, roof_tones: ['#9a4a32', '#3f6a8a', '#6f7274', '#7a4032'], facades: [shophouse, render_casement], tall: [tile_clad, glass_tower], walls: ['#ece4cc', '#d8b88a', '#a8c8c8', '#e8d0b8', '#c9d0b0'], storeys: [1, 3], ac: 0.5, tank: 0.25, tank_tone: '#3a6aa8', shop: 0.75 }
+thailand: { extends: southeast_asia, iso: THA, side: left, pole: { form: square, mess: 1 }, bollard: { form: post, band: '#1c1c1e', reflector: '#e8b81c' }, signs: { stop: หยุด, dir: '#1d4f9c' }, cars: { mix: { pickup: 7, sedan: 3, suv: 3, hatch: 2, van: 1.5, tuktuk: 0.6, truck: 1 }, taxi: '#e0558a' }, pavement: { kerb: ['#d23c2c', '#e8e6de'] } }
+laos: { extends: southeast_asia, iso: LAO, lines: { centre: white }, signs: { stop: ຢຸດ }, cars: { plates: ['#f2c21a', '#f2c21a'] }, house: { stilts: 0.3 } }
+cambodia: { extends: southeast_asia, iso: KHM, road: { dirt: '#b0603a' }, signs: { stop: STOP }, pole: { form: ladder }, house: { stilts: 0.6, facades: [timber_plank, shophouse], roof_tones: ['#a04a30', '#3f6a94', '#9a9a96'] } }
+vietnam: { extends: southeast_asia, iso: VNM, signs: { warning: triangle, ground: '#f4c418', dir: '#1d4f9c', motorway: '#1b6b3f', post: striped_red }, pole: { form: ladder, mess: 1 }, lines: { edge: none }, cars: { mix: { sedan: 3, suv: 4, van: 2, truck: 2, hatch: 2 }, bikes: 2.6 }, house: { roofs: { flat: 6, gable: 3 }, storeys: [2, 5], balcony: 0.9, facades: [shophouse, shuttered_green], walls: ['#e8cf8a', '#e6d8b4', '#a8c4b4', '#f0ece0', '#d8b0a0'], tank_tone: '#c4c8cc', tank: 0.7 } }
+myanmar: { extends: southeast_asia, iso: MMR, lines: { centre: white }, signs: { stop: STOP }, house: { facades: [timber_plank, grille], stilts: 0.4, roof: corrugated, roof_tones: ['#9a9894', '#8a4a34'] } }
+malaysia: { extends: southeast_asia, iso: MYS, side: left, lines: { centre: white, pattern: [3, 5] }, pole: { form: round, arm: bundle }, signs: { stop: BERHENTI, dir: '#1d4f9c' }, cars: { mix: { hatch: 6, sedan: 5, suv: 3, van: 1, truck: 0.8 }, plates: ['#1c1c1e', '#1c1c1e'], bikes: 0.6 }, bollard: { form: post, band: '#1c1c1e' }, house: { facades: [shophouse, render_casement], roof_tones: ['#a04a30', '#8a4030', '#5d5a58'] } }
+singapore: { extends: malaysia, iso: SGP, lines: { edge: yellow, worn: 0.1 }, pole: { town: 0 }, signs: { stop: STOP, dir: '#1b6b3f' }, road: { wide: 1.1, wear: 0.15 }, house: { tall: [tile_clad, glass_tower], tank: 0 } }
+brunei: { extends: malaysia, iso: BRN, cars: { plates: ['#1c1c1e', '#f2c21a'] }, house: { stilts: 0.3 } }
+indonesia: { extends: southeast_asia, iso: IDN, side: left, road: { wide: 0.85 }, lines: { centre: white, pattern: [3, 5] }, pole: { form: round, arm: trident, base: red_white }, signs: { stop: STOP, dir: '#1b6b3f' }, cars: { mix: { van: 6, hatch: 4, pickup: 2, truck: 2, suv: 2 }, bikes: 2.0, plates: ['#f4f4f0', '#f4f4f0'], paint: ['#e9e9e7', '#e9e9e7', '#1b1c1e', '#1b1c1e', '#b4b7ba', '#6f7377'] }, plot: { kind: iron, height_m: 1.5, tone: '#c9c4b8', share: 0.8 }, house: { roofs: { hip: 7, gable: 4 }, roof: tile, roof_tones: ['#a8522f', '#944a2e', '#b0643c'], pitch: 32, storeys: [1, 2] } }
+timor_leste: { extends: indonesia, iso: TLS, house: { roof: corrugated, roof_tones: ['#9a9894'] } }
+philippines: { extends: southeast_asia, iso: PHL, road: { concrete: 0.8, tone: '#6a6968' }, pole: { form: wood, arm: crucifix, tone: '#7a6650', transformer: 0.4 }, signs: { warning: triangle, ground: '#ffffff' }, cars: { mix: { van: 4, suv: 4, sedan: 4, tuktuk: 5, truck: 1.4, jeepney: 2 }, bikes: 1.2 }, plot: { kind: block, height_m: 1.8, tone: '#a9a69e' }, house: { roof: corrugated, roof_tones: ['#8f8d88', '#9a3f30', '#3f6a5a'], facades: [grille, brick_infill, tin_shed], walls: ['#a8a59c', '#e0d8c4', '#a8c4a0', '#e0b888'], pitch: 20 } }
+
+# ---------------------------------------------------------------- East Asia
+east_asia:
+  extends: world
+  road: { wear: 0.25, shoulder: gravel }
+  lines: { centre: yellow, pattern: [4, 6], edge: white, minor: 0.2, worn: 0.2 }
+  pavement: { width_m: 2.4, surface: brick, tone: '#a39488' }
+  pole: { form: round, height_m: 11, spacing_m: 34, arm: multi, wires: 5, town: 0.9, mess: 0.8, transformer: 0.35 }
+  lamp: { light: '#fff4e2' }
+  cars: { mix: { sedan: 5, suv: 5, hatch: 2, van: 1.5, truck: 1 } }
+  plot: { kind: block, height_m: 1.5, tone: '#aaa79f', share: 0.6 }
+  house: { town: east_asia, ac: 0.8, roofs: { flat: 5, hip: 3, gable: 2 }, facades: [tile_clad, render_casement], tall: [tile_clad], balcony: 0.5, shop: 0.6 }
+japan:
+  extends: east_asia
+  iso: JPN
+  side: left
+  road: { wide: 0.78, wear: 0.15, tone: '#5e5e62' }
+  lines: { centre: white, pattern: [5, 5], solid: 0.4, edge: white, minor: 0.05, worn: 0.1 }
+  pavement: { width_m: 1.4, surface: asphalt, tone: '#8a8a8a', kerb: ['#c4c2ba', '#c4c2ba'] }
+  pole: { form: round, base: black_yellow_low, tone: '#a5a29a', town: 1, mess: 1, transformer: 0.5 }
+  signs: { warning: diamond, ground: '#f5c71a', stop: 止まれ, dir: '#1d4f9c', motorway: '#1b6b3f', post: '#e8e8e4' }
+  cars: { mix: { kei: 6, hatch: 4, van: 2, sedan: 2, suv: 2, keitruck: 1.4, truck: 0.6 }, plate: jp, plates: ['#f4f4f0', '#f4f4f0'], paint: ['#f0f0ee', '#f0f0ee', '#f0f0ee', '#1b1c1e', '#1b1c1e', '#8b8f93', '#c0c3c6', '#a9c4c8', '#c9b89a'], parked: 0.08 }
+  plot: { kind: block, height_m: 1.3, tone: '#a9a7a0', share: 0.75 }
+  house: { roofs: { hip: 5, gable: 5, flat: 2 }, roof: tile, pitch: 27, eave_m: 0.6, roof_tones: ['#3f4248', '#4d5058', '#3c4a5e', '#6a4a3c'], walls: ['#e6dfcf', '#d6c8ae', '#c9c6be', '#efece4', '#a89880', '#8f8a80'], facades: [tile_clad, render_casement], storeys: [2, 2], balcony: 0.6, chimney: 0 }
+south_korea: { extends: east_asia, iso: KOR, pole: { base: black_yellow }, signs: { ground: '#f4c418', stop: 정지, dir: '#1b6b3f', motorway: '#1b6b3f' }, cars: { plate: eu, mix: { sedan: 6, suv: 5, hatch: 1, van: 1.5, truck: 1.4 } }, house: { facades: [brick_wide, tile_clad], roof_tones: ['#3f66a0', '#5a6a5a', '#4a4c50', '#2f7a5a'], walls: ['#9a5a40', '#b08060', '#ded8ca', '#8a5a46'], tall: [panel_block], storeys: [2, 4], tank: 0.4, tank_tone: '#e6c23a' } }
+north_korea: { extends: south_korea, iso: PRK, cars: { traffic: 0.05, parked: 0.01 }, lines: { edge: none }, pole: { base: none, form: wood, tone: '#75624c' }, house: { facades: [render_casement, panel_block], roof_tones: ['#8a8a86', '#8a4a34'], walls: ['#ece8da', '#d8dcd0'], ac: 0, storeys: [1, 1] } }
+china: { extends: east_asia, iso: CHN, road: { wide: 1.15 }, pole: { form: round, arm: cross, base: none, mess: 0.6 }, signs: { ground: '#f4c418', stop: 停, dir: '#1d4f9c', motorway: '#1b6b3f' }, cars: { plates: ['#1f4fa8', '#1f4fa8'], plate: wide, bikes: 0.7 }, plot: { kind: wall, height_m: 2.1, tone: '#c9c2b4' }, house: { roofs: { flat: 6, gable: 4 }, roof: tile, roof_tones: ['#55585c', '#7a4a3a', '#5f6468'], walls: ['#e6e2d8', '#d0cbbf', '#b87a5a', '#dcd2c0'], solar: 0.6, storeys: [2, 4], tall: [tile_clad, tile_clad, glass_tower] } }
+taiwan: { extends: east_asia, iso: TWN, pole: { base: black_yellow }, signs: { stop: 停, ground: '#ffffff', dir: '#1b6b3f', motorway: '#1b6b3f' }, cars: { bikes: 2.2, plate: us }, house: { facades: [tile_clad, shophouse], roofs: { flat: 8, gable: 2 }, roof: corrugated, roof_tones: ['#4a7a6a', '#a04034', '#8a8c8e'], tank: 1, tank_tone: '#c9ccd0', storeys: [3, 5], walls: ['#cfc8ba', '#b8a890', '#c4b0a0', '#a8a8a4'] } }
+
+# ---------------------------------------------------------------- Africa south of the Sahara
+africa:
+  extends: world
+  road: { shoulder: dirt, shoulder_m: 1.6, dirt: '#a9683f', wear: 0.6, wide: 0.95 }
+  lines: { centre: white, pattern: [3, 9], edge: none, minor: 0, worn: 0.55 }
+  pavement: { width_m: 0, surface: dirt, tone: '#a5764e' }
+  pole: { form: wood, height_m: 9.5, spacing_m: 48, arm: cross, wires: 3, tone: '#75624c', town: 0.8, mess: 0.3 }
+  lamp: { spacing_m: 50 }
+  cars: { mix: { sedan: 4, van: 3, suv: 3, pickup: 2.5, hatch: 2, truck: 2 }, bikes: 0.5, parked: 0.12, taxi: '#f2c318' }
+  plot: { kind: block, height_m: 1.8, tone: '#a89a84', share: 0.6 }
+  house: { town: africa, roofs: { gable: 6, hip: 3, flat: 1 }, roof: corrugated, roof_tones: ['#a8a49c', '#9a6a4a', '#8a3f30', '#b0aca4'], pitch: 17, walls: ['#d0b48a', '#c08a5a', '#e0d4bc', '#a87850', '#b8b0a0'], facades: [grille, render_casement], tall: [office_strip, tile_clad], storeys: [1, 2], shop: 0.5, tank: 0.25, tank_tone: '#1f1f22' }
+west_africa:
+  extends: africa
+  pole: { form: ladder, tone: '#b0a898' }
+  cars: { bikes: 1.0 }
+  house: { roofs: { gable: 4, flat: 4, hip: 2 }, walls: ['#d8b890', '#c4966a', '#e6dcc4', '#b8a898'] }
+nigeria: { extends: west_africa, iso: NGA, signs: { ground: '#f4c418', dir: '#1b6b3f' }, cars: { mix: { sedan: 6, van: 4, suv: 3, tuktuk: 2.5, truck: 2 } }, house: { roofs: { hip: 7, gable: 4 }, roof_tones: ['#9a6a4a', '#7a5a48', '#a8a49c', '#8a4034'], pitch: 24 } }
+ghana: { extends: west_africa, iso: GHA, cars: { plates: ['#f4f4f0', '#f2c21a'], taxi: '#e88a2a' }, pole: { form: wood } }
+senegal: { extends: west_africa, iso: SEN, house: { roofs: { flat: 9, gable: 1 }, rebar: 0.5 }, road: { dirt: '#c2a074' } }
+gambia: { extends: west_africa, iso: GMB }
+guinea_bissau: { extends: west_africa, iso: GNB }
+guinea: { extends: west_africa, iso: GIN }
+sierra_leone: { extends: west_africa, iso: SLE }
+liberia: { extends: west_africa, iso: LBR, signs: { warning: diamond, ground: '#f5c71a' }, lines: { centre: yellow } }
+ivory_coast: { extends: west_africa, iso: CIV, cars: { taxi: '#e8801c' } }
+burkina_faso: { extends: west_africa, iso: BFA, cars: { bikes: 1.8 }, house: { facades: [mud_wall, grille], roofs: { flat: 5, gable: 5 } } }
+mali: { extends: west_africa, iso: MLI, house: { facades: [mud_wall], roofs: { flat: 9, gable: 1 }, walls: ['#b08a62', '#a47e56', '#bd9a70'] } }
+niger: { extends: mali, iso: NER }
+mauritania: { extends: mali, iso: MRT, road: { dirt: '#cdb084' } }
+togo: { extends: west_africa, iso: TGO }
+benin: { extends: west_africa, iso: BEN, cars: { bikes: 2.0 } }
+central_africa:
+  extends: africa
+  road: { wear: 0.75, dirt: '#a8522c' }
+  house: { facades: [grille, timber_plank, mud_wall] }
+cameroon: { extends: central_africa, iso: CMR, cars: { taxi: '#f2c318' } }
+chad: { extends: mali, iso: TCD }
+central_african_republic: { extends: central_africa, iso: CAF, house: { facades: [mud_wall], roof: thatch, roof_tones: ['#8f7a54'], pitch: 35 } }
+congo: { extends: central_africa, iso: COG }
+dr_congo: { extends: central_africa, iso: COD, house: { facades: [mud_wall, grille] } }
+gabon: { extends: central_africa, iso: GAB, house: { facades: [timber_plank, grille] } }
+equatorial_guinea: { extends: central_africa, iso: GNQ }
+angola: { extends: central_africa, iso: AGO, house: { facades: [mud_wall, grille], roofs: { gable: 5, flat: 5 } } }
+east_africa:
+  extends: africa
+  side: left
+  road: { dirt: '#a5522f' }
+  lines: { edge: white, worn: 0.4 }
+  cars: { mix: { van: 5, sedan: 4, suv: 3.5, pickup: 2, truck: 2, tuktuk: 1, hatch: 2 }, plates: ['#f4f4f0', '#f2c21a'], bikes: 1.0 }
+  signs: { warning: triangle, dir: '#1b6b3f' }
+  plot: { kind: hedge, height_m: 1.7, tone: '#5a6b36', share: 0.5 }
+kenya: { extends: east_africa, iso: KEN, lines: { edge: white }, house: { facades: [grille, stone_block, tin_shed], roof_tones: ['#a8a49c', '#8a3f30', '#4a6a8a'] } }
+uganda: { extends: east_africa, iso: UGA, cars: { bikes: 1.8 }, house: { facades: [brick_infill, grille], walls: ['#a8623f', '#e0d0b0', '#b8744e'] } }
+tanzania: { extends: east_africa, iso: TZA, cars: { plates: ['#f2c21a', '#f2c21a'] } }
+rwanda: { extends: east_africa, iso: RWA, side: right, road: { wear: 0.2 }, cars: { plates: ['#f4f4f0', '#f4f4f0'], bikes: 1.6 }, house: { facades: [mud_wall, grille], roof: tile, roof_tones: ['#9a5a40', '#a8a49c'] } }
+burundi: { extends: rwanda, iso: BDI }
+ethiopia: { extends: east_africa, iso: ETH, side: right, cars: { plates: ['#f4f4f0', '#f4f4f0'], mix: { van: 5, tuktuk: 4, sedan: 2, suv: 3, truck: 2.5 }, paint: ['#f0f0ee', '#f0f0ee', '#3f6aa0', '#b4b7ba', '#77797c'] }, plot: { kind: sheet, height_m: 2.0, tone: '#8f9a9c', share: 0.8 }, house: { facades: [mud_wall, grille] } }
+eritrea: { extends: ethiopia, iso: ERI }
+djibouti: { extends: ethiopia, iso: DJI, road: { dirt: '#b89a78' } }
+somalia: { extends: ethiopia, iso: SOM, road: { dirt: '#c08a5a' }, house: { facades: [tin_shed, grille] } }
+somaliland: { extends: somalia, iso: SOL }
+south_sudan: { extends: east_africa, iso: SDS, side: right, house: { facades: [mud_wall], roof: thatch, roof_tones: ['#94804f'], pitch: 40 } }
+sudan: { extends: maghreb, iso: SDN, road: { dirt: '#bf9a6c' }, lines: { edge: none }, house: { facades: [mud_wall], walls: ['#bd9a70', '#b08a62'], storeys: [1, 2] } }
+madagascar: { extends: africa, iso: MDG, road: { dirt: '#b04a26' }, house: { facades: [brick_infill, shuttered], walls: ['#b0623e', '#c98a5e', '#e0c8a0'], roofs: { gable: 9 }, roof: tile, roof_tones: ['#8a5038', '#9a8a68'], pitch: 42, storeys: [2, 2], balcony: 0.6, rail: wood } }
+southern_africa:
+  extends: africa
+  side: left
+  road: { wide: 1.12, wear: 0.3, shoulder: gravel, dirt: '#b0764c' }
+  lines: { centre: white, edge: yellow, minor: 0.3, worn: 0.25 }
+  pavement: { width_m: 1.2, surface: grass, tone: '#8c8a5c' }
+  pole: { form: wood, arm: side }
+  bollard: { form: flat, body: '#f2f2ee', band: '#c22a1e' }
+  signs: { dir: '#1b6b3f', motorway: '#1d4f9c' }
+  cars: { mix: { hatch: 5, pickup: 4, sedan: 3, suv: 3, van: 2.5, truck: 1.4 }, plate: eu, bikes: 0.02, paint: ['#f0f0ee', '#f0f0ee', '#f0f0ee', '#f0f0ee', '#b4b7ba', '#77797c', '#1b1c1e', '#8f2320'] }
+  plot: { kind: wall, height_m: 2.0, tone: '#cdbb9a', share: 0.8 }
+  house: { facades: [render_casement, brick_wide], roofs: { hip: 5, gable: 5 }, roof: tile, pitch: 24, roof_tones: ['#8a4a34', '#6a5a50', '#a0a09a'], walls: ['#e0cfae', '#c9ac80', '#a4603f', '#efe8d8'], garage: 0.4, tank: 0.1 }
+south_africa: { extends: southern_africa, iso: ZAF, bollard: { form: flat }, house: { town: oceania } }
+eswatini: { extends: southern_africa, iso: SWZ }
+lesotho: { extends: southern_africa, iso: LSO, house: { facades: [stone_block, render_casement], roof: corrugated, roof_tones: ['#a8a49c'], walls: ['#b89a72', '#c8b08a'] } }
+namibia: { extends: southern_africa, iso: NAM, road: { dirt: '#c4a47c' }, house: { roof: corrugated } }
+botswana: { extends: southern_africa, iso: BWA, lines: { edge: yellow }, plot: { kind: chain, height_m: 1.4, tone: '#8f9594' }, house: { roof: corrugated } }
+zimbabwe: { extends: southern_africa, iso: ZWE, lines: { worn: 0.6 }, cars: { plates: ['#f2c21a', '#f2c21a'] } }
+zambia: { extends: southern_africa, iso: ZMB, road: { dirt: '#a8522c' }, lines: { edge: white, worn: 0.5 }, house: { roof: corrugated, facades: [grille, brick_infill] } }
+malawi: { extends: zambia, iso: MWI, house: { facades: [brick_infill], walls: ['#a8603f', '#b8714c'] } }
+mozambique: { extends: southern_africa, iso: MOZ, lines: { edge: white, worn: 0.5 }, house: { facades: [grille, mud_wall], roof: corrugated } }
+
+# ---------------------------------------------------------------- Oceania
+oceania:
+  extends: world
+  side: left
+  road: { wide: 1.12, shoulder: gravel, shoulder_m: 1.4 }
+  lines: { centre: white, pattern: [3, 9], edge: white, minor: 0.25 }
+  pavement: { width_m: 1.4, surface: concrete, tone: '#b0ada5' }
+  pole: { form: wood, height_m: 10.5, spacing_m: 42, arm: cross, wires: 4, tone: '#75655a', town: 0.95, mess: 0.2, transformer: 0.15 }
+  bollard: { form: post, band: '#f2f2ee', reflector: '#c22a1e' }
+  signs: { warning: diamond, ground: '#f5c71a', dir: '#1b6b3f', motorway: '#1b6b3f', post: '#9a9d9c' }
+  cars: { mix: { suv: 5, pickup: 4, hatch: 4, sedan: 2, van: 1, truck: 0.6 }, plate: wide, parked: 0.3 }
+  plot: { kind: picket, height_m: 1.1, tone: '#e6e2d8', share: 0.45 }
+  house: { town: oceania, roofs: { hip: 7, gable: 3 }, roof: corrugated, pitch: 24, roof_tones: ['#8c4634', '#7d8488', '#4a4d50', '#9aa39a'], walls: ['#a86244', '#c9a880', '#e6dfcd', '#b8b4a8'], facades: [brick_wide, clapboard], storeys: [1, 1], garage: 0.6, porch: 0.6, solar: 0.3, chimney: 0.2 }
+australia:
+  extends: oceania
+  iso: AUS
+  road: { dirt: '#b0562e', tone: '#6f6c69' }
+  signs: { dir: '#1b6b3f' }
+  zones:
+    south_australia: { box: [129, -38.1, 141, -26], pole: { form: stobie, tone: '#8f8c84' }, house: { facades: [stone_block, brick_wide] } }
+    queensland: { box: [138, -29, 154, -10], house: { facades: [clapboard], stilts: 0.35, walls: ['#efece2', '#d6dcd8', '#e6d8b8'] } }
+new_zealand: { extends: oceania, iso: NZL, pole: { base: band, tone: '#85786a' }, lines: { pattern: [3, 7] }, bollard: { form: post, band: '#c22a1e', reflector: '#f0f0ec' }, road: { tone: '#606064', dirt: '#8f8a7c' }, house: { facades: [clapboard], walls: ['#efece2', '#d9d4c6', '#a9b0ae', '#c9b592'], roof_tones: ['#4a4d50', '#8a3a2c', '#3f6a4c', '#5f6468'] } }
+papua_new_guinea: { extends: oceania, iso: PNG, road: { wear: 0.7, dirt: '#a5663f' }, lines: { minor: 0, edge: none }, plot: { kind: chain, height_m: 1.8, share: 0.5 }, house: { facades: [timber_plank, tin_shed], stilts: 0.7, garage: 0 } }
+pacific_islands:
+  extends: oceania
+  lines: { minor: 0 }
+  plot: { kind: none, share: 0.1 }
+  house: { facades: [grille, timber_plank], roof_tones: ['#a8a49c', '#3f7a5a', '#a23a2c'], garage: 0.1, walls: ['#e8e0c8', '#a8d0c8', '#e0c08a', '#c8d8a8'] }
+fiji: { extends: pacific_islands, iso: [FJI, COK, NIU, TUV] }
+solomon_islands: { extends: pacific_islands, iso: SLB, house: { stilts: 0.7 } }
+vanuatu: { extends: pacific_islands, iso: VUT, side: right }
+new_caledonia: { extends: pacific_islands, iso: [NCL, PYF], side: right, lines: { edge_pattern: [3, 3.5] } }
+antarctica: { extends: world, iso: ATA, lines: { centre: none, edge: none }, pole: { town: 0 }, plot: { kind: none, share: 0 }, cars: { traffic: 0, parked: 0 }, house: { facades: [tin_shed], walls: ['#c23a2a', '#2f63a0', '#e8e8e4'], roof: corrugated } }
+french_southern: { extends: world, iso: ATF, lines: { centre: none, edge: none }, cars: { traffic: 0, parked: 0 } }
+
+# ---------------------------------------------------------------- Small states, found by their towns rather than their outline
+hong_kong: { extends: china, iso: HKG, side: left, lines: { centre: white, edge: yellow }, signs: { ground: '#ffffff', dir: '#1d4f9c' }, cars: { plates: ['#f4f4f0', '#f2c21a'], taxi: '#c22a1e', plate: eu, bikes: 0.05 } }
+macau: { extends: hong_kong, iso: MAC, cars: { plates: ['#1c1c1e', '#1c1c1e'], bikes: 1.5 }, pavement: { surface: cobble, tone: '#c4c0b6' } }
+andorra: { extends: spain, iso: AND, house: { facades: [stone_block], pitch: 28 } }
+liechtenstein: { extends: switzerland, iso: LIE }
+monaco: { extends: france, iso: MCO }
+san_marino: { extends: italy, iso: SMR }
+bahrain: { extends: gulf, iso: BHR }
+mauritius: { extends: africa, iso: MUS, side: left, house: { roofs: { flat: 8, gable: 2 }, rebar: 0.4, facades: [grille] } }
+cape_verde: { extends: west_africa, iso: CPV, house: { roofs: { flat: 9, gable: 1 }, facades: [brick_infill, grille], rebar: 0.5 } }
+comoros: { extends: africa, iso: COM }
+sao_tome: { extends: central_africa, iso: STP }
+seychelles: { extends: mauritius, iso: SYC, house: { roofs: { hip: 7, gable: 3 }, roof_tones: ['#a23a2c', '#3f7a5a'] } }
+maldives: { extends: sri_lanka, iso: MDV, bollard: { form: none } }
+barbados: { extends: jamaica, iso: BRB }
+saint_lucia: { extends: jamaica, iso: LCA }
+grenada: { extends: jamaica, iso: GRD }
+antigua: { extends: jamaica, iso: ATG }
+curacao: { extends: dominican_republic, iso: [CUW, ABW], pole: { base: white }, signs: { stop: STOP, warning: triangle, ground: '#ffffff' } }
+guam: { extends: united_states, iso: [GUM, MNP, ASM, PLW, FSM, MHL], pole: { form: octagon }, house: { roofs: { flat: 9, gable: 1 }, facades: [grille] } }
+samoa: { extends: pacific_islands, iso: WSM }
+tonga: { extends: pacific_islands, iso: TON }
+kiribati: { extends: pacific_islands, iso: KIR }
+faroe: { extends: denmark, iso: FRO, house: { facades: [nordic_wood], roof: seam, walls: ['#2a2a2c', '#8b2f22', '#efece3', '#3f5f7a'] } }
+isle_of_man: { extends: united_kingdom, iso: [IMN, JEY] }
+gibraltar: { extends: spain, iso: GIB, house: { facades: [shuttered_green], storeys: [3, 6] } }
