@@ -12,7 +12,7 @@ export function munsell([hue, V, C]) {
   const Y = (1.1914 * V - .22533 * V ** 2 + .23352 * V ** 3 - .020484 * V ** 4 + .00081939 * V ** 5) / 100, kr = lerp(.86, lerp(.5, .40, clamp((hue - 10) / 2.5, 0, 1)), clamp((hue - 4) / 6, 0, 1)), r = kr * C / V; return [Y, r < .5 ? r : Math.min(1, .5 + (r - .5) / 2.2)];
 }
 /** [luminance, redness] -> linear rgb. Mirrored in GLSL (soilRGB). */
-export function soilRGB(Y, s) { const a = Math.min(1, s * 2), b = Math.max(0, s * 2 - 1), c = [lerp(lerp(1, 1.5, a), 2.6, b), lerp(lerp(1, .918, a), .61, b), lerp(lerp(1, .34, a), .15, b)]; return c.map(v => v * Y); }
+export function soilRGB(Y, s) { const a = Math.min(1, s * 2), b = Math.max(0, s * 2 - 1), c = [lerp(lerp(1, 1.5, a), 2.15, b), lerp(lerp(1, .918, a), .71, b), lerp(lerp(1, .34, a), .22, b)]; return c.map(v => v * Y); }
 /** state of one field: colour of its plants, cover, standing water, height share, loose soil. m: month 0..12 */
 export function cropState(crops, seq, m) {
   const mod = v => ((v % 12) + 12) % 12, out = (c, cover, water, grow, till) => ({ c, cover, water, grow, till });

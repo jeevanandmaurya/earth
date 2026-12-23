@@ -687,7 +687,7 @@ rice_terraces:
   jitter: 0.45
   wobble: [13, 110]
   pivot: 0
-  terrace_m: 1.5
+  terrace_m: 2.4
   edge: { kind: bund, width_m: 0.6, color: [0.100, 0.130, 0.045], trees: { fan_palm: 1 }, gap_m: 60 }
   track: { width_m: 1.4, color: [0.260, 0.190, 0.120], water: 0 }
   tram_m: 0

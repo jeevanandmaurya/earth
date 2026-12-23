@@ -13,7 +13,7 @@ indus_ganges:      { munsell: [11, 6.0, 2.6],  wet: 0.55, where: [[67, 24.5, 90,
 loess_plateau:     { munsell: [10.5, 6.6, 3.8], wet: 0.55, where: [[102, 34, 114.5, 40.5]] }
 north_china:       { munsell: [10.5, 6.2, 3.0], wet: 0.55, where: [[112, 32.5, 123, 41]] }
 sichuan_purple:    { munsell: [1.5, 4.6, 3.6], wet: 0.55, where: [[103, 27.8, 109.5, 32.3]] }
-south_china_red:   { munsell: [3, 5.0, 5.6],   wet: 0.55, where: [[98, 21, 121, 28]] }
+south_china_red:   { munsell: [3.5, 4.5, 4.6], wet: 0.55, where: [[98, 21, 121, 28]] }
 manchuria_black:   { munsell: [10, 3.0, 1.2],  wet: 0.60, where: [[121, 42.5, 134, 50.5]] }
 chernozem:         { munsell: [10, 3.1, 1.2],  wet: 0.60, where: [[26, 45.8, 48, 52.8], [48, 49, 88, 56]] }
 kastanozem:        { munsell: [10, 4.8, 2.4],  wet: 0.58, where: [[40, 44, 90, 50.5]] }

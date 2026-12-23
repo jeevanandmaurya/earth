@@ -5,7 +5,7 @@ export const FARM = `
 uint hs(int a,int b,int c,int d){uint h=uint(a)*73856093u^uint(b)*19349663u^uint(c)*83492791u^uint(d)*1640531513u;h=(h^(h>>15))*0x2c1b3c6du;h=(h^(h>>12))*0x297a2d39u;return h^(h>>15);}
 float hu(uint h,int k){return float(hs(int(h),k,0,0)&65535u)/65536.;}
 vec3 pf(int s,int i){return texelFetch(uTemp,ivec2(i,${ROW0}+s),0).gba;}
-vec3 soilRGB(float Y,float s){float a=min(1.,s*2.),b=max(0.,s*2.-1.);return Y*mix(mix(vec3(1),vec3(1.5,.918,.34),a),vec3(2.6,.61,.15),b);}
+vec3 soilRGB(float Y,float s){float a=min(1.,s*2.),b=max(0.,s*2.-1.);return Y*mix(mix(vec3(1),vec3(1.5,.918,.34),a),vec3(2.15,.71,.22),b);}
 struct Field{uint id,ph,bh;int sys,slot;vec2 f,sz,h;vec2 ax;float ed,bd,yard,rr,need;bool pv,off;};
 float gEW,gTW,gTram,gTerr,gGap,gTWat,gHr;int gEdge,gPlan;vec3 gEC,gTC; // the system's numbers, unpacked
 bool field(vec2 d,vec4 an,out float cr,out Field F){
