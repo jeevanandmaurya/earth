@@ -18,7 +18,3 @@ city:
     oceania: { block_m: [165, 82], street_m: 15, lot_m: 21, organic: 0.3, north: false, green: 0.75, fill: 0.58, high: 22, towers: 0.35 }
     russia_grid: { block_m: [180, 70], street_m: 13, lot_m: 20, organic: 0.15, north: false, green: 0.75, fill: 0.45, high: 14, towers: 0.15 }
     elsewhere: { block_m: [100, 70], street_m: 11, lot_m: 17, organic: 0.3, north: false, green: 0.4, fill: 0.6, high: 8, towers: 0.05 }
-farmland:
-  field_m: [180, 700]
-  max_slope: 0.10
-  crops: { wheat: [0.36, 0.28, 0.11], maize: [0.075, 0.125, 0.030], pasture: [0.095, 0.140, 0.045], ploughed: [0.150, 0.105, 0.068] }

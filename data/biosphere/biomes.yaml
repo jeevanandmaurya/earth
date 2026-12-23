@@ -1,131 +1,137 @@
 # climate: Koppen-Geiger codes that select the biome.   trees.cover: canopy fraction before noise,
 # farmland and slope thin it.   ground: weights of the materials seen between plants.
 # rain_mm: typical year.  farm: share of flat, inhabited land under crops.
+# community: what grows here when provinces.yaml has nothing more specific for this part of the world.
 tropical_rainforest:
+  community: lowland_rainforest
   climate: [Af]
   rain_mm: 2600
-  trees: { cover: 0.96, spacing_m: 7.5, mix: { rainforest_canopy: 6, kapok: 1, fan_palm: 2 } }
+  trees: { cover: 0.96 }
   ground: { leaf_litter: 0.75, grass: 0.25 }
-  understory: { fern: 1.0 }
   farm: 0.25
 monsoon_forest:
+  community: monsoon_forest
   extends: tropical_rainforest
   climate: [Am]
   rain_mm: 2000
-  trees: { cover: 0.86, spacing_m: 8, mix: { rainforest_canopy: 5, teak: 3, fan_palm: 1 } }
+  trees: { cover: 0.86 }
   farm: 0.45
 tropical_savanna:
+  community: broadleaf_savanna
   climate: [Aw, As]
   rain_mm: 1150
-  trees: { cover: 0.17, spacing_m: 13, mix: { umbrella_acacia: 5, teak: 3, baobab: 1 } }
+  trees: { cover: 0.17 }
   ground: { dry_grass: 0.6, grass: 0.25, soil: 0.15 }
-  understory: { tall_grass: 1.0 }
   farm: 0.55
 hot_steppe:
+  community: thorn_savanna
   climate: [BSh]
   rain_mm: 480
-  trees: { cover: 0.10, spacing_m: 12, mix: { umbrella_acacia: 3, thorn_shrub: 6 } }
+  trees: { cover: 0.10 }
   ground: { dry_grass: 0.5, soil: 0.35, sand: 0.15 }
-  understory: { dry_tuft: 0.8 }
   farm: 0.45
 hot_desert:
+  community: hot_desert_scrub
   climate: [BWh]
   rain_mm: 90
-  trees: { cover: 0.006, spacing_m: 16, mix: { thorn_shrub: 1 } }
+  trees: { cover: 0.006 }
   ground: { sand: 0.65, gravel: 0.25, soil: 0.10 }
-  understory: { dry_tuft: 0.08 }
   farm: 0.10
 cold_desert:
+  community: cold_desert_scrub
   extends: hot_desert
   climate: [BWk]
   rain_mm: 140
   ground: { gravel: 0.5, soil: 0.25, sand: 0.25 }
-  understory: { dry_tuft: 0.18 }
 cold_steppe:
+  community: grass_steppe
   climate: [BSk]
   rain_mm: 380
-  trees: { cover: 0.03, spacing_m: 12, mix: { thorn_shrub: 4, scots_pine: 1 } }
+  trees: { cover: 0.03 }
   ground: { dry_grass: 0.75, soil: 0.25 }
-  understory: { dry_tuft: 1.0 }
   farm: 0.50
 mediterranean:
+  community: maquis_woodland
   climate: [Csa, Csb, Csc]
   rain_mm: 650
-  trees: { cover: 0.34, spacing_m: 9, mix: { olive: 4, stone_pine: 3, oak: 2, thorn_shrub: 3 } }
+  trees: { cover: 0.34 }
   ground: { dry_grass: 0.5, soil: 0.3, grass: 0.2 }
-  understory: { dry_tuft: 0.7 }
   farm: 0.60
 humid_subtropical:
+  community: laurel_forest
   climate: [Cfa]
   rain_mm: 1250
-  trees: { cover: 0.62, spacing_m: 8, mix: { oak: 4, scots_pine: 3, maple: 2 } }
+  trees: { cover: 0.62 }
   ground: { grass: 0.6, leaf_litter: 0.4 }
-  understory: { meadow_grass: 0.8, fern: 0.3 }
   farm: 0.65
 dry_winter_subtropical:
+  community: monsoon_farmland
   extends: humid_subtropical
   climate: [Cwa]
   rain_mm: 1150
-  trees: { cover: 0.30, spacing_m: 9, mix: { teak: 5, oak: 1, fan_palm: 1 } }
+  trees: { cover: 0.30 }
   ground: { grass: 0.5, dry_grass: 0.25, soil: 0.25 }
   farm: 0.80
 subtropical_highland:
+  community: pine_oak_highland
   extends: humid_subtropical
   climate: [Cwb, Cwc]
   rain_mm: 1050
-  trees: { cover: 0.42, spacing_m: 8, mix: { oak: 3, scots_pine: 4 } }
+  trees: { cover: 0.42 }
   farm: 0.45
 temperate_broadleaf:
+  community: oak_beech_forest
   climate: [Cfb]
   rain_mm: 900
-  trees: { cover: 0.46, spacing_m: 8, mix: { oak: 4, maple: 3, birch: 2, spruce: 2 } }
+  trees: { cover: 0.46 }
   ground: { grass: 0.7, leaf_litter: 0.3 }
-  understory: { meadow_grass: 1.0 }
   farm: 0.70
 subpolar_oceanic:
+  community: birch_heath
   extends: temperate_broadleaf
   climate: [Cfc]
-  trees: { cover: 0.14, spacing_m: 7, mix: { birch: 3, spruce: 1 } }
+  trees: { cover: 0.14 }
   farm: 0.10
 continental_mixed:
+  community: mixed_forest
   climate: [Dfa, Dfb, Dwa, Dwb]
   rain_mm: 750
-  trees: { cover: 0.60, spacing_m: 7, mix: { maple: 3, birch: 3, spruce: 3, oak: 1 } }
+  trees: { cover: 0.60 }
   ground: { grass: 0.55, leaf_litter: 0.45 }
-  understory: { meadow_grass: 0.8, fern: 0.2 }
   farm: 0.70
 dry_continental:
+  community: dry_conifer_woodland
   extends: continental_mixed
   climate: [Dsa, Dsb]
   rain_mm: 480
-  trees: { cover: 0.24, spacing_m: 8, mix: { scots_pine: 5, thorn_shrub: 2 } }
+  trees: { cover: 0.24 }
   ground: { dry_grass: 0.65, soil: 0.35 }
-  understory: { dry_tuft: 0.8 }
   farm: 0.30
 boreal_forest:
+  community: dark_taiga
   climate: [Dfc, Dsc, Dwc]
   rain_mm: 500
-  trees: { cover: 0.74, spacing_m: 5.5, mix: { spruce: 6, scots_pine: 3, birch: 2 } }
+  trees: { cover: 0.74 }
   ground: { leaf_litter: 0.5, grass: 0.5 }
-  understory: { dwarf_shrub: 0.6 }
   farm: 0.04
 larch_taiga:
+  community: larch_taiga
   extends: boreal_forest
   climate: [Dfd, Dsd, Dwd]
   rain_mm: 300
-  trees: { cover: 0.55, spacing_m: 6, mix: { larch: 7, dwarf_shrub: 2 } }
+  trees: { cover: 0.55 }
   farm: 0.0
 tundra:
+  community: tundra_heath
   climate: [ET]
   rain_mm: 280
-  trees: { cover: 0.02, spacing_m: 6, mix: { dwarf_shrub: 1 } }
+  trees: { cover: 0.02 }
   ground: { grass: 0.35, dry_grass: 0.3, gravel: 0.35 }
-  understory: { dwarf_shrub: 0.5, dry_tuft: 0.5 }
   farm: 0.0
 ice_cap:
+  community: bare_ice
   climate: [EF]
   rain_mm: 170
-  trees: { cover: 0.0, spacing_m: 20, mix: { dwarf_shrub: 1 } }
+  trees: { cover: 0.0 }
   ground: { snow: 1.0 }
-  understory: {}
   farm: 0.0

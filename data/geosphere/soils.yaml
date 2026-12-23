@@ -1,0 +1,56 @@
+# Colour of bare, dry ground by place. First node that fits a point wins (file order), then edges are blended.
+#   munsell  [hue, value, chroma] of the dry topsoil. hue counts along the reds and yellows: 0 = 10R, 2.5 = 2.5YR,
+#            5 = 5YR, 7.5, 10 = 10YR, 12.5 = 2.5Y, 15 = 5Y. value 0 black .. 10 white, chroma 0 grey .. 8 vivid.
+#   where    boxes [west, south, east, north]    climate  Koppen-Geiger codes (either may be left out)
+#   wet      how dark the soil goes when soaked, as a share of its dry reflectance
+# ---- strongly coloured regions first
+delta_alluvium:    { munsell: [10.5, 5.0, 2.2], wet: 0.52, where: [[104.5, 8.5, 107, 11.2], [99.5, 13.3, 101.3, 16.5], [94.5, 15.5, 96.5, 18.5], [105.3, 19.8, 107, 21.4], [88, 21.5, 92, 25.5]] }
+terra_rossa:       { munsell: [4, 4.6, 5.6],   wet: 0.55, where: [[13, 41, 20, 46], [15.5, 39.5, 18.6, 42], [22, 36, 24.5, 39], [-5, 36.8, -1, 39.5], [137, -38, 141.2, -34]] }
+deccan_black:      { munsell: [11, 3.6, 1.3],  wet: 0.55, where: [[73.6, 15.5, 80, 24.4]] }
+south_india_red:   { munsell: [2.8, 4.4, 5.4], wet: 0.55, where: [[75.5, 8, 82, 15.5], [80, 17, 87, 24]] }
+laterite_goa:      { munsell: [2, 4.2, 6.0],   wet: 0.55, where: [[72.8, 8, 75.5, 20]] }
+indus_ganges:      { munsell: [11, 6.0, 2.6],  wet: 0.55, where: [[67, 24.5, 90, 33.5]] }
+loess_plateau:     { munsell: [10.5, 6.6, 3.8], wet: 0.55, where: [[102, 34, 114.5, 40.5]] }
+north_china:       { munsell: [10.5, 6.2, 3.0], wet: 0.55, where: [[112, 32.5, 123, 41]] }
+sichuan_purple:    { munsell: [1.5, 4.6, 3.6], wet: 0.55, where: [[103, 27.8, 109.5, 32.3]] }
+south_china_red:   { munsell: [3.5, 4.5, 4.6], wet: 0.55, where: [[98, 21, 121, 28]] }
+manchuria_black:   { munsell: [10, 3.0, 1.2],  wet: 0.60, where: [[121, 42.5, 134, 50.5]] }
+chernozem:         { munsell: [10, 3.1, 1.2],  wet: 0.60, where: [[26, 45.8, 48, 52.8], [48, 49, 88, 56]] }
+kastanozem:        { munsell: [10, 4.8, 2.4],  wet: 0.58, where: [[40, 44, 90, 50.5]] }
+hungary_black:     { munsell: [10, 3.8, 1.8],  wet: 0.60, where: [[17, 45, 26, 48.3]] }
+corn_belt_black:   { munsell: [10, 3.4, 1.4],  wet: 0.60, where: [[-98, 39.8, -83.5, 49.5]] }
+prairie_brown:     { munsell: [10, 4.3, 2.0],  wet: 0.60, where: [[-114, 40, -98, 55]] }
+red_plains:        { munsell: [2.5, 4.8, 5.4], wet: 0.55, where: [[-101.5, 31.5, -96.3, 37.2]] }
+georgia_red:       { munsell: [3, 5.0, 5.8],   wet: 0.55, where: [[-88, 31.5, -77.5, 36.8]] }
+colorado_plateau:  { munsell: [2.5, 5.4, 5.2], wet: 0.60, where: [[-114, 34.5, -106.5, 39.5]] }
+palouse:           { munsell: [9, 4.4, 2.2],   wet: 0.58, where: [[-121, 45, -116, 48.2]] }
+cerrado_red:       { munsell: [1.6, 4.2, 6.2], wet: 0.55, where: [[-62, -24, -41, -8]] }
+parana_purple:     { munsell: [1, 3.7, 5.2],   wet: 0.55, where: [[-57, -28.5, -48.5, -19.5]] }
+pampas_black:      { munsell: [10, 3.7, 1.5],  wet: 0.60, where: [[-65, -40, -56, -29.5]] }
+australia_red:     { munsell: [2, 4.9, 6.6],   wet: 0.55, where: [[115, -31.5, 145, -18]] }
+wheatbelt_pale:    { munsell: [8.5, 6.4, 3.8], wet: 0.58, where: [[115, -35.5, 125, -28], [138, -37.5, 148, -31.5]] }
+darling_downs:     { munsell: [10, 3.7, 1.5],  wet: 0.58, where: [[147, -31, 152.3, -23]] }
+nile_silt:         { munsell: [10, 4.4, 2.0],  wet: 0.52, where: [[29.8, 24, 33, 31.6]] }
+ethiopia_vertisol: { munsell: [8, 3.8, 2.2],   wet: 0.55, where: [[36, 6.5, 41, 14.5]] }
+east_africa_red:   { munsell: [2, 4.0, 5.6],   wet: 0.55, where: [[28.5, -12, 38.8, 4.5]] }
+sahel_sand:        { munsell: [7, 6.2, 5.0],   wet: 0.60, where: [[-17.5, 12, 36, 18]] }
+west_africa_laterite: { munsell: [3, 5.0, 6.0], wet: 0.55, where: [[-16, 4, 30, 12]] }
+# deserts: sand colour follows iron coating (older, inland sands are redder) and mineral (quartz, gypsum, basalt)
+namib_red:         { munsell: [3, 6.0, 6.6],   wet: 0.62, where: [[14.6, -26.5, 20, -22.5]] }
+kalahari:          { munsell: [4.5, 6.0, 5.6], wet: 0.60, where: [[18, -28, 25.5, -18]] }
+rub_al_khali:      { munsell: [6, 6.8, 5.4],   wet: 0.62, where: [[44, 16.5, 56.5, 24.5]] }
+simpson_red:       { munsell: [2, 5.4, 7.0],   wet: 0.60, where: [[122, -30, 141, -20]] }
+taklamakan_grey:   { munsell: [11.5, 6.9, 2.4], wet: 0.62, where: [[76, 36, 95, 42.5]] }
+thar:              { munsell: [8.5, 6.8, 4.0], wet: 0.60, where: [[69, 24, 76, 30.5]] }
+great_basin_grey:  { munsell: [11, 6.8, 1.9],  wet: 0.60, where: [[-120, 36.5, -111.5, 43.5]] }
+atacama:           { munsell: [8, 6.4, 3.0],   wet: 0.62, where: [[-71, -28, -67, -17]] }
+sahara_sand:       { munsell: [8.5, 7.0, 4.4], wet: 0.62, where: [[-17, 18, 36, 34]] }
+# ---- everywhere else: what the climate makes
+desert_soil:       { munsell: [9.5, 6.8, 3.4], wet: 0.60, climate: [BWh, BWk] }
+steppe_soil:       { munsell: [9.5, 5.4, 2.8], wet: 0.58, climate: [BSh, BSk] }
+ferralsol:         { munsell: [2.8, 4.4, 5.6], wet: 0.55, climate: [Af, Am, Aw, As] }
+acrisol:           { munsell: [5, 5.0, 4.8],   wet: 0.55, climate: [Cfa, Cwa, Cwb, Cwc] }
+mediterranean_soil: { munsell: [7.5, 5.4, 3.8], wet: 0.57, climate: [Csa, Csb, Csc, Dsa, Dsb] }
+cambisol:          { munsell: [9.5, 4.9, 2.7], wet: 0.58, climate: [Cfb, Cfc, Dfa, Dfb, Dwa, Dwb] }
+podzol:            { munsell: [10, 5.0, 1.8],  wet: 0.58, climate: [Dfc, Dfd, Dsc, Dsd, Dwc, Dwd] }
+tundra_soil:       { munsell: [10, 4.0, 1.6],  wet: 0.62, climate: [ET, EF] }

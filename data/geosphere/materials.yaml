@@ -10,3 +10,7 @@ sand:        { albedo: [0.460, 0.330, 0.190], pattern: ripples, scale: 14, bump:
 rock:        { albedo: [0.210, 0.195, 0.175], pattern: strata,  scale: 7,  bump: 1.6, contrast: 0.70, rough: 0.8 }
 gravel:      { albedo: [0.230, 0.215, 0.195], pattern: stones,  scale: 16, bump: 1.4, contrast: 0.65, rough: 0.9 }
 snow:        { albedo: [0.820, 0.850, 0.900], pattern: drift,   scale: 4,  bump: 0.4, contrast: 0.06, rough: 0.5 }
+# scree: broken rock below cliffs. clay: dried mud, basin floors and drained paddies. tilth: ploughed clods.
+scree:       { albedo: [0.205, 0.190, 0.170], pattern: scree,   scale: 9,  bump: 1.7, contrast: 0.75, rough: 0.9 }
+clay:        { albedo: [0.330, 0.270, 0.195], pattern: cracks,  scale: 9,  bump: 1.1, contrast: 0.40, rough: 0.8 }
+tilth:       { albedo: [0.160, 0.110, 0.068], pattern: tilth,   scale: 14, bump: 1.6, contrast: 0.70, rough: 1.0 }

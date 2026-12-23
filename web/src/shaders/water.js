@@ -1,28 +1,38 @@
-// Sea. Units: metres relative to the camera; air and clouds in km from Earth's centre.
+// Sea and inland water. Units: metres relative to the camera; air and clouds in km from Earth's centre.
 import { COMMON } from './common.js';
 import { LIGHT } from './air.js';
 export const WATER_FS = COMMON + LIGHT + `
 in vec3 vP;in vec3 vO;in vec3 vB;in vec3 vT;in float vW;flat in vec4 vI;out vec4 o;
-uniform sampler2DArray uT1;uniform sampler2D uWave;uniform sampler2D uTemp;uniform sampler2D uNoise;uniform sampler2D uSky;uniform vec3 uAbs;uniform vec3 uScat;uniform vec3 uRivA;uniform vec3 uRivS;uniform vec4 uIce;uniform vec3 uIceC;uniform float uDT;uniform float uWaveH;uniform sampler2D uNight;uniform vec3 uCU;uniform vec3 uCS;uniform vec3 uCR;uniform float uAltK;
+uniform sampler2DArray uT1;uniform sampler2D uWave;uniform sampler2D uTemp;uniform sampler2D uNoise;uniform sampler2D uSky;uniform sampler2D uLocS;uniform vec3 uKd[7];uniform vec3 uGlow[7];uniform vec3 uLakeA;uniform vec3 uLakeS;uniform vec3 uRivA;uniform vec3 uRivS;uniform vec3 uCoral;uniform vec3 uBed;uniform vec2 uBedT;uniform vec3 uCap;uniform vec4 uIce;uniform vec3 uIceC;uniform float uDT;uniform vec3 uCU;uniform vec3 uCS;uniform vec3 uCR;uniform float uAltK;uniform vec3 uMoonC;
 vec2 pl(vec3 p,int a){return a==0?p.yz:a==1?p.xz:p.xy;}
 vec3 un(vec2 d,int a,vec3 n){vec3 t=a==0?vec3(0,d):a==1?vec3(d.x,0,d.y):vec3(d,0);return t-n*dot(t,n);}
 void main(){float dep=-vW;if(dep<=0.)discard;vec3 pe=uCam+vP,up=normalize(pe);float dist=length(vP);vec3 V=-vP/dist;int ax=int(vI.z);vec2 q=pl(vO,ax),Q=pl(vB,ax),g=geoUV(up);float px=dist*uPix;
- float mu=dot(up,uSun);vec4 w=texture(uWeather,g);float wind=.45+.9*w.r+.5*w.b;
- vec2 d1=texture(uWave,q/128.+uTime*vec2(.016,.011)).rg-.5,d2=texture(uWave,vec2(q.x+2.*q.y,2.*q.x-q.y)/128.-uTime*vec2(.021,.017)).gr-.5,d3=texture(uWave,vec2(2.*q.x-q.y,q.x+2.*q.y)/32.+uTime*vec2(-.06,.045)).rg-.5,d4=texture(uWave,Q/1024.+uTime*vec2(.004,.003)).rg-.5;
- float f1=smoothstep(22.,2.,px),f3=smoothstep(.5,.05,px);vec2 dd=(d1*1.0+d2*.8)*f1+d3*.75*f3+d4*.5*smoothstep(400.,30.,px);float amp=.42*wind*smoothstep(0.,3.,dep)*(1.-.7*step(.5,vI.w)*step(.75,texture(uT1,vT).a));
- vec3 n=normalize(up+un(dd*amp,ax,up));float rough=.0025+.010*wind*(1.-f3)+.030*wind*(1.-f1);
- vec3 L=sunLight(RE+.001,mu)*cloudShade(up,mu)*(dist<40000.?shadow(vP,up):1.);
- float nv=max(dot(n,V),.02),F=.02+.98*pow(1.-nv,5.);F*=mix(1.,.55,smoothstep(1000.,60000.,dist));
- vec3 R=reflect(-V,n);R=normalize(R+up*max(0.,.04-dot(R,up)));vec3 sky;
+ float mu=dot(up,uSun);vec4 w=texture(uWeather,g),loc=textureLod(uLocS,g,0.);vec4 t1=texture(uT1,vec3(((vT.xy*129.-.5)*2.+.5)/257.,vT.z));float hi=step(.5,vI.w),rv=hi*smoothstep(.72,.9,t1.a);
+ // state of the sea here: mean wave height of the month, raised under storms; the wind that goes with it
+ float open=smoothstep(3.,25.,dep)*(1.-rv),Hs=loc.g*8.*mix(.75,1.5,w.r*w.b+w.b*.6)*mix(.25,1.,open),U=sqrt(Hs/.0246),wind=U/9.;
+ vec2 d1=texture(uWave,q/128.+uTime*vec2(.016,.011)).rg-.5,d2=texture(uWave,vec2(q.x+2.*q.y,2.*q.x-q.y)/128.-uTime*vec2(.021,.017)).gr-.5,d3=texture(uWave,vec2(2.*q.x-q.y,q.x+2.*q.y)/32.+uTime*vec2(-.06,.045)).rg-.5,d4=texture(uWave,Q/1024.+uTime*vec2(.010,.006)).rg-.5;
+ float f1=smoothstep(22.,2.,px),f3=smoothstep(.5,.05,px),f4=smoothstep(260.,25.,px);float gust=.7+.6*texture(uNoise,Q/5200.+uTime*.0004).r;vec2 dd=(d1*1.0+d2*.8)*f1*wind*gust+d3*.75*f3*mix(.5,1.,gust)*min(wind*1.5,1.1)+d4*.9*f4*min(Hs/2.2,2.4);float amp=.40*smoothstep(0.,3.,dep)*(1.-.75*rv);
+ vec3 n=normalize(up+un(dd*amp,ax,up));float cm=.003+.00512*U*gust;float rough=clamp(cm*2.*(.12+.88*max(1.-f3,(1.-f1))),.002,.2); // Cox and Munk slope variance, for the waves too small to draw
+ float csh=cloudShade(up,mu);vec3 L=sunLight(RE+.001,mu)*csh*(dist<40000.?shadow(vP,up):1.);
+ float nv=max(dot(n,V),.02),F=.02+.98*pow(1.-nv,5.);F*=mix(mix(1.,.72,smoothstep(.0,.05,cm)),.5,smoothstep(1000.,60000.,dist));
+ vec3 R=reflect(-V,n);R=normalize(R+up*max(0.,.06+cm-dot(R,up)));vec3 sky;
  if(uAltK<60.){float el=dot(R,uCU),az=atan(dot(R,uCR),dot(R,uCS));sky=textureLod(uSky,vec2(abs(az)/PI,sqrt(sat(el))),0.).rgb;}else sky=skyAmbient(mu)*1.6;
- sky=mix(sky,skyAmbient(mu)*2.2*(w.r*.6+.7),smoothstep(.2,.8,w.r)*.6*uCloudOn);
- vec3 H=normalize(V+uSun);float nh=max(dot(n,H),0.),a2=rough,D=a2/(PI*pow(nh*nh*(a2-1.)+1.,2.));vec3 spec=L*D*.25*F*8.*step(0.,mu+.02)/max(.25,nv+max(dot(n,uSun),0.));spec=min(spec,vec3(40.));
- vec3 bot=vI.w>.5?lin(texture(uT1,vec3(((vT.xy*129.-.5)*2.+.5)/257.,vT.z)).rgb):vec3(.2,.2,.15);bot=mix(mix(vec3(.07,.075,.06),vec3(.36,.31,.22),smoothstep(17.,26.,textureLod(uTemp,g,0.).r*128.-64.)),bot*1.2,.55)*(.75+.5*texture(uNoise,q/90.).r);
- vec4 t1=texture(uT1,vec3(((vT.xy*129.-.5)*2.+.5)/257.,vT.z));float rv=step(.5,vI.w)*smoothstep(.72,.9,t1.a);float path=dep*(1.+1./max(.35,nv));vec3 tr=exp(-mix(uAbs,uRivA,rv)*path);float cau=1.+.5*(texture(uWave,q/9.+uTime*.05).b-.5)*2.*smoothstep(8.,1.,dep)*f3;
- vec3 turb=mix(mix(uScat,vec3(.022,.048,.042),.55*smoothstep(35.,2.,dep)),uRivS*.75,rv);vec3 irr=L*max(mu,0.)*3.1+skyAmbient(mu)*3.1;vec3 body=turb*(1.-tr)*1.5+bot*tr*cau;
- float crest=max(0.,(texture(uWave,q/128.+uTime*vec2(.016,.011)).b*.6+texture(uWave,q.yx/64.-uTime*vec2(.021,.017)).b*.4)-.64);float foam=(1.-rv)*smoothstep(.02,.16,crest*wind)*f1*.6*texture(uNoise,q/7.).r*smoothstep(4.,30.,dep);
- float sw=dep+1.1*sin(uTime*.55+texture(uNoise,q/240.).r*9.)*.35;foam=max(foam,smoothstep(.55,.08,sw)*smoothstep(.35,.6,texture(uNoise,q/11.+uTime*.012).g)*.85*smoothstep(8.,1.,px)*(1.-rv));
- body=mix(body,vec3(.72),foam);vec3 c=body*irr*(1.-F*.9)+sky*F+spec*(1.-foam);
- float T=textureLod(uTemp,g,0.).r*128.-64.+uDT;float ic=smoothstep(uIce.y,uIce.x,T);if(ic>.0){vec4 nz=texture(uNoise,Q/(uIce.z*9.)),nb=texture(uNoise,Q/90000.);float fl=texture(uNoise,Q/uIce.z).a;float m=smoothstep(1.02-ic*1.1,1.10-ic*1.1,nz.g*.45+nb.r*.4+fl*.15);float crack=smoothstep(.02,.06,abs(nz.b-.5)+(ic-.75)*.12);m*=mix(crack,1.,smoothstep(300.,3000.,px)*.6);c=mix(c,uIceC*(.85+.3*nz.r)*irr*.95,m);}
- float ml=pow(max(dot(n,normalize(V+uMoon)),0.),90.)*uMoonLit*smoothstep(.02,-.1,mu);c+=vec3(.006,.0075,.01)*(ml*2.+.05);
+ sky=mix(sky,skyAmbient(mu)*2.1*(w.r*.5+.75),smoothstep(.2,.95,w.r)*.7*uCloudOn);
+ vec3 H=normalize(V+uSun);float nh=max(dot(n,H),0.),a2=rough,D=a2/(PI*pow(nh*nh*(a2-1.)+1.,2.));vec3 spec=L*D*.25*F*7.*step(0.,mu+.02)/max(.3,nv+max(dot(n,uSun),0.));spec=min(spec,vec3(30.));
+ // what is in the water: optical type of this sea, greener and murkier towards the shore
+ float ty=loc.r*6.,near=smoothstep(45.,2.,dep);ty=max(ty,min(4.8,ty+near*smoothstep(1.2,4.5,ty)*1.4));int k0=int(min(ty,5.));float kf=ty-float(k0);vec3 kd=mix(uKd[k0],uKd[k0+1],kf),glow=mix(uGlow[k0],uGlow[k0+1],kf);
+ kd=mix(kd,uRivA,rv);glow=mix(glow,uRivS*1.1,rv);
+ float T=textureLod(uTemp,g,0.).r*128.-64.+uDT;vec3 sand=mix(uBed,uCoral,smoothstep(uBedT.x,uBedT.y,T));float pat=texture(uNoise,q/90.).r*.6+texture(uNoise,Q/900.).g*.5;sand*=mix(1.,.28,smoothstep(.50,.66,pat)*smoothstep(1.,5.,dep)*.8); // weed, coral heads
+ vec3 bot=hi>.5?lin(t1.rgb):sand;bot=mix(sand,bot*1.1,.35)*(.8+.4*texture(uNoise,q/23.).r);
+ float path=dep*(1.+.85/max(.4,nv));vec3 tr=exp(-kd*path);float cau=1.+(texture(uWave,q/9.+uTime*.05).b-.5)*1.1*smoothstep(8.,1.,dep)*f3;
+ vec3 irr=L*max(mu,0.)*3.1+skyAmbient(mu)*3.1;vec3 body=glow*(1.-exp(-kd*path))+bot*tr*cau;
+ // whitecaps: share of sea covered follows the wind; far away it is only a paler sea
+ float W=min(.12,uCap.x*pow(U*gust,uCap.y)),cr=texture(uWave,q/128.+uTime*vec2(.016,.011)).b*.55+texture(uWave,q.yx/64.-uTime*vec2(.021,.017)).b*.45,fo=texture(uNoise,q/7.).r*.5+texture(uNoise,q/27.+uTime*.01).b*.5;
+ float lim=mix(.80,.50,sat(W*14.)),foam=mix(W*1.6,smoothstep(lim,lim+.10,cr)*smoothstep(.42,.62,fo)*sat(W*90.),f1)*open;
+ // breaking waves: they break where the water is about as deep as they are high, in lines that run up the shore
+ {float hb=clamp(loc.g*8.*.75,.25,2.4),br=smoothstep(hb*1.6,hb*.7,dep)*(1.-rv)*smoothstep(.0015,.008,length(vec2(dFdx(dep),dFdy(dep)))/max(length(vec2(length(dFdx(vP)),length(dFdy(vP)))),1e-4));if(br>0.){vec2 qr=mat2(.8,.6,-.6,.8)*q;float big=texture(uNoise,Q/730.).r,ph=5.2*sqrt(max(dep,0.)/hb)+uTime*.55+(big-.5)*5.+(texture(uNoise,qr/190.).g-.5)*2.,cs=.5+.5*sin(ph),front=pow(cs,12.),wash=pow(.5+.5*sin(ph-.9),3.);
+  float lace=smoothstep(.46,.66,texture(uNoise,qr/53.+uTime*.004).r*.5+texture(uNoise,q.yx/31.-uTime*.006).b*.5),set=smoothstep(.36,.58,texture(uNoise,qr/420.).b);float s=(front*.95+wash*lace*.55)*set;s=max(s,smoothstep(.4,.05,dep+.15*sin(ph))*mix(.35,.9,lace));foam=max(foam,sat(s)*br*smoothstep(60.,8.,px));}}
+ body=mix(body,vec3(uCap.z*1.25),sat(foam));vec3 c=body*irr*(1.-F*.9)+sky*F+spec*(1.-sat(foam));
+ float ic=smoothstep(uIce.y,uIce.x,T);if(ic>.0){vec4 nz=texture(uNoise,Q/(uIce.z*9.)),nb=texture(uNoise,Q/90000.);float fl=texture(uNoise,Q/uIce.z).a;float m=smoothstep(1.02-ic*1.1,1.10-ic*1.1,nz.g*.45+nb.r*.4+fl*.15);float crack=smoothstep(.02,.06,abs(nz.b-.5)+(ic-.75)*.12);m*=mix(crack,1.,smoothstep(300.,3000.,px)*.6);c=mix(c,uIceC*(.85+.3*nz.r)*irr*.95,m);}
+ float mz=smoothstep(.02,-.1,mu);vec3 HM=normalize(V+uMoon);float mr=rough+.01,mn=max(dot(n,HM),0.),mD=mr/(PI*pow(mn*mn*(mr-1.)+1.,2.));c+=uMoonC*mz*(min(mD,30.)*.10*step(0.,dot(up,uMoon))+max(dot(up,uMoon),0.)*body*1.);
  o=vec4(c,mix(1.,smoothstep(.0,.55,dep),smoothstep(3000.,500.,dist)));}`;

@@ -1,7 +1,0 @@
-# Small plants drawn within ~60 m of the camera. density per square metre at full cover.
-meadow_grass: { form: tuft, height_m: [0.18, 0.45], blades: 22, density: 3.4, leaf: { shape: blade, size: 1, color: [0.085, 0.150, 0.034], dry: [0.32, 0.26, 0.12] } }
-tall_grass:   { form: tuft, height_m: [0.5, 1.3],   blades: 22, density: 2.6, leaf: { shape: blade, size: 1, color: [0.150, 0.165, 0.050], dry: [0.40, 0.31, 0.14] } }
-dry_tuft:     { form: tuft, height_m: [0.15, 0.5],  blades: 16, density: 1.0, leaf: { shape: blade, size: 1, color: [0.200, 0.180, 0.080], dry: [0.36, 0.29, 0.15] } }
-fern:         { form: tuft, height_m: [0.4, 1.0],   blades: 8,  density: 0.9, leaf: { shape: frond, size: 1, color: [0.050, 0.110, 0.022], dry: [0.22, 0.14, 0.06] } }
-# Not alive, but scattered by the same machinery.
-boulder:      { form: rock, height_m: [0.35, 4.5], leaf: { shape: none, size: 0, color: [0.21, 0.195, 0.175] }, bark: { color: [0.21, 0.195, 0.175], pattern: smooth } }

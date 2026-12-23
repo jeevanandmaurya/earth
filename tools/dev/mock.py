@@ -50,11 +50,23 @@ def vec(z,x,y):
     return mvt.encode(lay,default_options={'y_coord_down':True,'extents':4096})
 @functools.lru_cache(4000)
 def get(kind,z,x,y): return {'t':terr,'i':img,'v':vec}[kind](z,x,y)
+@functools.lru_cache(2000)
+def fine_img(z,x,y):
+    # a different exposure from the global mosaic, plus detail that only exists at this scale
+    a=cv2.imdecode(np.frombuffer(img(z,x,y),np.uint8),1).astype(np.float32); X,Y,_=grid(z,x,y); XX,YY=np.meshgrid(X,Y); a*=(1+.18*noise(XX,YY,2.**17))[...,None]; a=a*.8+[4,10,16]
+    gx=(XX*G)%1024;gy=(YY*G)%1024; line=((np.abs(gx)<.4)&(gy%12<6))|((np.abs(gy)<.4)&(gx%12<6)); a[line]=245
+    return cv2.imencode('.jpg',np.clip(a,0,255).astype(np.uint8),[1,88])[1].tobytes()
+@functools.lru_cache(800)
+def fine_terr(z,x,y):
+    q=[cv2.imdecode(np.frombuffer(terr(z+1,x*2+i,y*2+j),np.uint8),1) for j in (0,1) for i in (0,1)]
+    return cv2.imencode('.webp',np.vstack([np.hstack(q[:2]),np.hstack(q[2:])]),[cv2.IMWRITE_WEBP_QUALITY,101])[1].tobytes()
 def route(r):
     u=r.request.url; h={'access-control-allow-origin':'*'}
     try:
         p=u.split('?')[0].rsplit('/',3)
         if 'tiles.openfreemap.org/planet' in u and u.endswith('planet'): return r.fulfill(status=200,headers=h,content_type='application/json',body='{"tiles":["https://tiles.openfreemap.org/planet/x/{z}/{x}/{y}.pbf"]}')
+        if 'geo.admin.ch' in u or 'pdok.nl' in u: z,x,y=int(p[1]),int(p[2]),int(p[3].split('.')[0]); return r.fulfill(status=200,headers=h,content_type='image/jpeg',body=fine_img(z,x,y))
+        if 'mapterhorn' in u: z,x,y=int(p[1]),int(p[2]),int(p[3].split('.')[0]); return r.fulfill(status=200,headers=h,content_type='image/webp',body=fine_terr(z,x,y))
         if 'terrarium' in u: z,x,y=int(p[1]),int(p[2]),int(p[3].split('.')[0]); return r.fulfill(status=200,headers=h,content_type='image/png',body=get('t',z,x,y))
         if 'eox.at' in u: z,y,x=int(p[1]),int(p[2]),int(p[3].split('.')[0]); return r.fulfill(status=200,headers=h,content_type='image/jpeg',body=get('i',z,x,y))
         if 'openfreemap' in u: z,x,y=int(p[1]),int(p[2]),int(p[3].split('.')[0]); return r.fulfill(status=200,headers=h,content_type='application/x-protobuf',body=get('v',z,x,y))

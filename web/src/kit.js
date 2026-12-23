@@ -1,6 +1,6 @@
 // Street kits: which country a point is in, and what its streets are made of. Pure: used by workers, page, build tool and tests.
 import { clamp } from './math.js';
-const WHOLE = new Set(['mix', 'ground', 'understory', 'roofs']); // maps that replace their parent instead of merging into it
+const WHOLE = new Set(['mix', 'when', 'ground', 'understory', 'species', 'edge', 'field', 'street', 'planted', 'roofs']); // a child replaces these tables whole instead of extending its parent's
 export const merge = (a, b) => { const o = structuredClone(a); for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && o[k] && typeof o[k] === 'object' && !WHOLE.has(k) ? merge(o[k], b[k]) : b[k]; return o; };
 /** follow `extends` up to the root */
 export function resolve(raw, id, seen = []) { const n = raw[id]; if (!n) throw Error('unknown node ' + id); if (seen.includes(id)) throw Error('inheritance loop at ' + id); const { extends: e, ...own } = n; if (!e) return structuredClone(own); const up = resolve(raw, e, [...seen, id]); delete up.iso; delete up.zones; return { ...merge(up, own), is_a: e }; }

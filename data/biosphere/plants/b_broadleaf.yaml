@@ -1,0 +1,72 @@
+# ---- broadleaved trees of cool and warm-temperate lands
+oak:
+  form: tree
+  height_m: [13, 27]
+  crown: [0.24, 0.36]
+  outline: round
+  trunk: 0.024
+  leader: 0.25
+  clumps: 34
+  irregular: 1.2
+  tropism: 0.05
+  bark: { color: [0.185, 0.155, 0.125], pattern: furrows, tile_m: 0.9 }
+  leaf: { shape: lobed, size_m: 0.11, color: [0.062, 0.100, 0.036], autumn: [0.27, 0.155, 0.055], lai: 4.6, cards: 760 }
+  phenology: cold_deciduous
+beech:        { extends: oak, height_m: [18, 36], crown: [0.30, 0.26], outline: oval, trunk: 0.0115, leader: 0.5, clumps: 42, tropism: 0.12, flat: 0.45, bark: { color: [0.33, 0.33, 0.315], pattern: smooth, tile_m: 1.8 }, leaf: { shape: oval, size_m: 0.08, color: [0.060, 0.108, 0.034], autumn: [0.36, 0.185, 0.045], lai: 6 } }
+silver_beech: { extends: beech, height_m: [14, 30], crown: [0.28, 0.22], clumps: 30, irregular: 1.8, flat: 0.35, bark: { color: [0.27, 0.255, 0.235], pattern: smooth, tile_m: 1.4 }, leaf: { size_m: 0.03, color: [0.044, 0.074, 0.032], lai: 4 }, phenology: evergreen }   # Nothofagus
+sugar_maple:  { extends: oak, height_m: [16, 32], crown: [0.27, 0.27], outline: oval, trunk: 0.017, leader: 0.45, tropism: 0.18, bark: { color: [0.215, 0.195, 0.170], pattern: furrows, tile_m: 1.1 }, leaf: { shape: palmate, size_m: 0.12, color: [0.060, 0.108, 0.034], autumn: [0.50, 0.135, 0.035], lai: 5.5 } }
+red_maple:    { extends: sugar_maple, height_m: [12, 26], leaf: { autumn: [0.44, 0.050, 0.030] } }
+japanese_maple: { extends: sugar_maple, height_m: [5, 11], crown: [0.18, 0.46], outline: dome, trunk: 0.020, clumps: 26, flat: 0.35, leaf: { size_m: 0.06, autumn: [0.50, 0.060, 0.030], lai: 3.6 } }
+lime:         { extends: oak, height_m: [15, 30], crown: [0.18, 0.25], outline: oval, trunk: 0.018, leader: 0.5, leaf: { shape: heart, size_m: 0.08, color: [0.068, 0.112, 0.036], autumn: [0.42, 0.31, 0.05], lai: 6 } }
+hornbeam:     { extends: lime, height_m: [10, 22], crown: [0.15, 0.27] }
+birch:
+  extends: oak
+  height_m: [10, 23]
+  crown: [0.30, 0.17]
+  outline: oval
+  trunk: 0.0105
+  leader: 0.85
+  clumps: 26
+  tropism: 0.25
+  bark: { color: [0.60, 0.58, 0.54], pattern: bands, tile_m: 0.8 }
+  leaf: { shape: oval, size_m: 0.05, color: [0.080, 0.125, 0.042], autumn: [0.48, 0.35, 0.055], lai: 3, cards: 560, hang: 0.45 }
+mountain_birch: { extends: birch, height_m: [3, 8], crown: [0.12, 0.30], trunk: 0.016, stems: 3, leader: 0.4, bark: { color: [0.46, 0.43, 0.39], pattern: bands, tile_m: 0.7 } }
+aspen:        { extends: birch, height_m: [12, 25], crown: [0.48, 0.14], bark: { color: [0.50, 0.51, 0.44], pattern: bands, tile_m: 1.4 }, leaf: { shape: round, autumn: [0.56, 0.39, 0.045], hang: 0.1 } }
+lombardy_poplar: { extends: birch, height_m: [16, 32], crown: [0.06, 0.075], outline: column, trunk: 0.014, leader: 0.95, clumps: 40, clump: 0.42, tropism: 0.9, bark: { color: [0.215, 0.195, 0.165], pattern: furrows, tile_m: 1.0 }, leaf: { shape: heart, size_m: 0.07, color: [0.066, 0.108, 0.036], lai: 9, hang: 0 } }
+willow:       { extends: oak, height_m: [8, 17], crown: [0.14, 0.42], outline: weep, trunk: 0.030, leader: 0.2, leaf: { shape: lance, size_m: 0.10, color: [0.092, 0.134, 0.058], autumn: [0.42, 0.33, 0.07], hang: 0.93, lai: 4 } }
+plane_tree:   { extends: oak, height_m: [16, 32], crown: [0.28, 0.31], outline: round, trunk: 0.020, bark: { color: [0.40, 0.375, 0.285], pattern: mottled, tile_m: 1.2 }, leaf: { shape: palmate, size_m: 0.17, color: [0.070, 0.112, 0.040], autumn: [0.30, 0.20, 0.07] } }
+elm_ash:      { extends: oak, height_m: [16, 32], crown: [0.32, 0.28], outline: vase, trunk: 0.017, tropism: 0.25, leaf: { shape: oval, size_m: 0.09, autumn: [0.40, 0.31, 0.06] } }
+hickory_tulip: { extends: oak, height_m: [22, 40], crown: [0.48, 0.17], outline: oval, trunk: 0.013, leader: 0.7, leaf: { shape: palmate, size_m: 0.13, color: [0.066, 0.110, 0.034], autumn: [0.46, 0.32, 0.045] } }
+live_oak:     { extends: oak, height_m: [9, 18], crown: [0.16, 0.72], outline: dome, trunk: 0.050, leader: 0.05, clumps: 46, tropism: -0.02, leaf: { shape: oval, size_m: 0.08, color: [0.046, 0.074, 0.032], lai: 5, cards: 900, gloss: 0.6 }, phenology: evergreen }
+holm_oak:     { extends: oak, height_m: [6, 15], crown: [0.18, 0.42], outline: round, trunk: 0.028, clumps: 30, leaf: { shape: oval, size_m: 0.05, color: [0.054, 0.078, 0.042], lai: 5 }, phenology: evergreen }
+cork_oak:     { extends: holm_oak, height_m: [8, 16], crown: [0.26, 0.44], trunk: 0.036, irregular: 1.8, bark: { color: [0.300, 0.165, 0.105], pattern: furrows, tile_m: 1.0 }, leaf: { color: [0.064, 0.088, 0.050], lai: 3.4 } }
+california_oak: { extends: oak, height_m: [8, 18], crown: [0.20, 0.52], outline: dome, trunk: 0.034, irregular: 1.8, leaf: { size_m: 0.06, color: [0.058, 0.084, 0.040], lai: 3.6 }, phenology: evergreen }
+evergreen_broadleaf: { extends: oak, height_m: [12, 26], crown: [0.24, 0.30], outline: dome, trunk: 0.018, clumps: 42, leaf: { shape: oval, size_m: 0.09, color: [0.044, 0.078, 0.028], lai: 6.5, gloss: 0.8 }, phenology: evergreen }   # laurels, camellias, chinquapins
+olive:        { extends: oak, height_m: [3.5, 8], crown: [0.24, 0.42], outline: round, trunk: 0.062, clumps: 22, irregular: 1.8, bark: { color: [0.265, 0.240, 0.205], pattern: furrows, tile_m: 0.6 }, leaf: { shape: lance, size_m: 0.06, color: [0.115, 0.138, 0.094], lai: 2.8, cards: 620 }, phenology: evergreen }
+fruit_tree:   { extends: oak, height_m: [3, 6], crown: [0.24, 0.42], outline: vase, trunk: 0.030, clumps: 18, bark: { color: [0.200, 0.165, 0.140], pattern: smooth, tile_m: 0.6 }, leaf: { shape: oval, size_m: 0.08, autumn: [0.38, 0.25, 0.06], lai: 3.4, cards: 420 }, bloom: { color: [0.82, 0.74, 0.76], day: 105, days: 18, share: 0.95 } }
+cherry:       { extends: fruit_tree, height_m: [6, 13], crown: [0.24, 0.46], outline: vase, bark: { color: [0.21, 0.150, 0.130], pattern: bands, tile_m: 0.7 }, leaf: { cards: 640, autumn: [0.44, 0.16, 0.05] }, bloom: { color: [0.84, 0.64, 0.69], day: 95, days: 14, share: 1.0 } }
+citrus:       { extends: fruit_tree, height_m: [2.6, 5], crown: [0.06, 0.46], outline: round, leaf: { size_m: 0.09, color: [0.044, 0.082, 0.026], lai: 5.5, gloss: 0.8 }, bloom: { color: [0.62, 0.24, 0.02], day: 350, days: 100, share: 0.06 }, phenology: evergreen }   # bloom stands for ripe fruit
+# ---- Australia and New Zealand
+gum_tree:     # Eucalyptus: open crown, foliage hung in separate tufts, pale mottled stem
+  form: tree
+  height_m: [14, 34]
+  crown: [0.46, 0.22]
+  outline: dome
+  trunk: 0.014
+  leader: 0.35
+  clumps: 17
+  clump: 0.27
+  irregular: 2.2
+  tropism: 0.18
+  lean: 0.08
+  bark: { color: [0.50, 0.455, 0.385], pattern: mottled, tile_m: 1.6 }
+  leaf: { shape: lance, size_m: 0.15, color: [0.090, 0.116, 0.070], lai: 2.0, cards: 520, hang: 0.72, gloss: 0.5 }
+  phenology: evergreen
+mountain_ash: { extends: gum_tree, height_m: [45, 78], crown: [0.60, 0.13], trunk: 0.013, leader: 0.7, lean: 0.02, bark: { color: [0.44, 0.41, 0.36], pattern: mottled, tile_m: 3.0 }, leaf: { color: [0.070, 0.098, 0.050], lai: 3 } }
+snow_gum:     { extends: gum_tree, height_m: [5, 13], crown: [0.26, 0.38], trunk: 0.026, stems: 3, lean: 0.2, bark: { color: [0.55, 0.52, 0.45], pattern: mottled, tile_m: 0.9 } }
+savanna_gum:  { extends: gum_tree, height_m: [8, 18], crown: [0.40, 0.25], clumps: 14, bark: { color: [0.36, 0.27, 0.21], pattern: furrows, tile_m: 1.0 }, leaf: { color: [0.096, 0.122, 0.066], lai: 1.4 } }
+ghost_gum:    { extends: gum_tree, height_m: [8, 17], crown: [0.32, 0.30], bark: { color: [0.74, 0.70, 0.64], pattern: smooth, tile_m: 2.0 }, leaf: { lai: 1.5 } }
+mulga:        { extends: gum_tree, height_m: [3, 7], crown: [0.28, 0.42], outline: vase, clumps: 14, trunk: 0.016, stems: 5, bark: { color: [0.21, 0.165, 0.135], pattern: fibre, tile_m: 0.5 }, leaf: { size_m: 0.06, color: [0.112, 0.126, 0.086], hang: 0, lai: 1.6, cards: 340 } }
+wattle:       { extends: gum_tree, height_m: [4, 11], crown: [0.16, 0.36], outline: round, clumps: 24, bark: { color: [0.20, 0.165, 0.140], pattern: smooth, tile_m: 0.7 }, leaf: { shape: feather, size_m: 0.10, color: [0.074, 0.106, 0.050], hang: 0.2, lai: 3 }, bloom: { color: [0.70, 0.46, 0.03], day: 60, days: 30, share: 0.55 } }
+casuarina:    { extends: scots_pine, height_m: [8, 22], crown: [0.18, 0.18], outline: oval, bark: { color: [0.22, 0.18, 0.15], pattern: furrows, tile_m: 0.7 }, leaf: { shape: needle, size_m: 0.20, color: [0.062, 0.084, 0.048], hang: 0.6 } }
+pohutukawa:   { extends: evergreen_broadleaf, height_m: [9, 20], crown: [0.12, 0.55], outline: dome, trunk: 0.040, stems: 4, leaf: { size_m: 0.06, color: [0.050, 0.074, 0.042] }, bloom: { color: [0.44, 0.020, 0.020], day: 175, days: 26, share: 0.5 } }

@@ -9,8 +9,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install && npm run data && npm test
+      - run: mkdir site && cp -r index.html .nojekyll web site/   # same layout as serving the repository itself, so either way of publishing gives the same addresses
       - uses: actions/upload-pages-artifact@v3
-        with: { path: web }
+        with: { path: site }
   deploy:
     needs: test
     runs-on: ubuntu-latest

@@ -3,10 +3,11 @@
 name: Earth
 figure: { a: 6378137.0, b: 6356752.314245, rotation_h: 23.9344696 }   # WGS84, metres
 spheres:
-  geosphere: { title: Rock and landforms, branches: [landforms, materials] }
-  hydrosphere: { title: Water, branches: [water] }
+  geosphere: { title: Rock and landforms, branches: [landforms, materials, soils, rocks, zones] }
+  hydrosphere: { title: Water, branches: [water, seas] }
   cryosphere: { title: Snow and ice, branches: [ice] }
-  atmosphere: { title: Air and weather, branches: [air, weather] }
-  biosphere: { title: Life, branches: [biomes, plants, regions] }
-  anthroposphere: { title: People, branches: [settlement, countries, facades] }
+  atmosphere: { title: Air and weather, branches: [air, weather, haze, clouds, night_sky] }
+  biosphere: { title: Life, branches: [biomes, provinces, communities, plants, plantations, growth] }
+  anthroposphere: { title: People, branches: [settlement, countries, facades, crops, farmland] }
+
   chronosphere: { title: Time, branches: [epochs] }

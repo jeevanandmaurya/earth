@@ -31,8 +31,12 @@
   <label>Day <input id="day" type="range" min="0" max="364" step="1"></label>
   <label>Hour <input id="hour" type="range" min="0" max="1439" step="1"></label>
   <p id="info"></p>
-  <p id="credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © OpenMapTiles, <a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless by EOX</a> (Copernicus 2016, 2017), Terrain Tiles</p>
+  <p id="credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © OpenMapTiles, <a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless by EOX</a> (Copernicus 2016, 2017), Terrain Tiles<span id="local"></span></p>
 </footer>
-<script type="module" src="src/app.js"></script>
+<script type="module">
+// Modules are cached for ten minutes by the host. After an update, refresh them all first so old and new files never mix.
+try { const v = await (await fetch('version.json', { cache: 'no-store' })).json(); if (localStorage.earthVersion !== v.id) { await Promise.all(v.files.map(f => fetch(f, { cache: 'reload' }))); localStorage.earthVersion = v.id; } } catch { /* offline or private mode */ }
+await import('./src/app.js');
+</script>
 </body>
 </html>

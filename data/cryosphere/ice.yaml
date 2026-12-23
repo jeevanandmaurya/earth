@@ -3,3 +3,23 @@ seasonal_snow: { full_below_c: -7, none_above_c: 1.5, max_slope: 0.62 }
 sea_ice:       { full_below_c: -14, none_above_c: -5, floe_m: 900, albedo: [0.62, 0.68, 0.74] }
 permanent_ice: { climate: [EF], albedo: [0.80, 0.85, 0.92] }
 lapse_c_per_km: 6.2
+# Mountain glaciers. Outlines are real at ~10 km (share of each cell under ice, Natural Earth); inside a cell the ice
+# takes the coldest hollows first. Ice deforms, so it is smooth, and cracks where it is stretched over steps.
+#   tongue    how strongly hollows win over summits when ice is handed out
+#   crevasse  spacing_m across the flow, depth_m, open above this slope       moraine  dark stripes along the flow
+valley_glacier:
+  roughness: 0.10
+  tongue: 0.55
+  albedo: [0.56, 0.66, 0.74]
+  crevasse: { spacing_m: 38, depth_m: 7, slope: [0.09, 0.26] }
+  moraine: { spacing_m: 420, height_m: 5, share: 0.30, albedo: [0.20, 0.18, 0.165] }
+# Continental ice: nearly flat, with wind-cut ridges (sastrugi) a few decimetres high
+ice_sheet: { damping: 0.12, sastrugi_m: 0.35 }
+# Land under ice about 21,000 years ago: decides where fjords, scoured shield, drumlins and skerries may appear.
+# Hand-drawn, simplified from published margins; good to about 100 km.
+last_glacial: { where: { rings: {
+  north_america: [[-168, 60], [-150, 59], [-137, 57], [-128, 50], [-123, 47], [-113, 47.6], [-104, 47.6], [-98, 43.6], [-94, 42], [-89, 41], [-83, 39.6], [-77, 41.4], [-71, 41.2], [-60, 43.6], [-52, 46], [-54, 56], [-62, 66], [-74, 78], [-62, 83.5], [-95, 83.5], [-125, 76], [-128, 70], [-134, 66], [-141, 61.5], [-152, 63], [-162, 62]],
+  greenland: [[-74, 78], [-58, 75.5], [-55, 66], [-46, 59.4], [-38, 64], [-20, 69.5], [-10, 82], [-34, 84]],
+  iceland: [-25, 63, -13, 67], svalbard: [8, 76, 34, 81], novaya_zemlya: [51, 70.5, 69, 77.5], franz_josef: [44, 79.6, 65, 82],
+  europe: [[-11, 54.5], [-10.6, 51.4], [-5, 51.6], [-1.4, 53], [1, 53], [8, 54.2], [10.6, 53], [15, 52.2], [21, 52.8], [28, 54.4], [33, 57], [38, 60], [44, 64], [46, 68], [36, 70], [26, 71.4], [16, 70], [10, 65.6], [4, 62.4], [3.6, 58], [-2, 61], [-8, 59]],
+  patagonia: [[-76, -44], [-71.2, -44], [-71, -50], [-68, -53], [-67, -55.4], [-73, -54], [-76, -50]], new_zealand: [[166, -46.4], [168.4, -46], [172, -43], [171.6, -42.4], [168, -44]], south_georgia: [-39, -55.2, -35.6, -53.8], kerguelen: [68, -50, 71, -48.4], antarctica: [-180, -90, 180, -63] } } }

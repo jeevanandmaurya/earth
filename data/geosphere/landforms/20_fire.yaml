@@ -1,0 +1,10 @@
+# Volcanic forms. Real volcanoes (name, place, height, type) are in the bundled list; `edifice` gives their shape.
+#   reach_m   radius over which the map is replaced by the cone       steep  1 straight flanks, >1 concave (steeper at the top)
+#   crater    crater radius as a share of height above surroundings   bowl   crater depth as a share of its radius
+stratovolcano: { extends: mountains, when: { volcano: true }, weight: 14, amplitude: 0.20, floor: 6, ridged: 0.0, carve: 1.0, spacing_m: 900, soil: 0.3, soil_m: 120, trough: -0.2, limit: 0.6, hetero: 0.2, edifice: { reach_m: 9000, steep: 2.1, crater: 0.12, bowl: 0.55, tint: [0.62, 0.56, 0.54] } }
+shield_volcano: { extends: stratovolcano, amplitude: 0.3, carve: 0.4, spacing_m: 1400, edifice: { reach_m: 12000, steep: 1.2, crater: 0.55, bowl: 0.22, tint: [0.5, 0.48, 0.48] }, lava: { hummock_m: 2.6, lobe_m: 7, share: 0.8 } }
+caldera: { extends: stratovolcano, edifice: { reach_m: 6000, steep: 1.5, crater: 1.0, bowl: 0.3, tint: [0.75, 0.7, 0.66] } }
+cinder_cone: { extends: stratovolcano, carve: 0.5, spacing_m: 200, edifice: { reach_m: 700, steep: 1.0, crater: 0.7, bowl: 0.45, tint: [0.42, 0.34, 0.32] } }
+# Young lava: lobes a few metres thick with hummocky, cracked tops, dotted with cinder cones
+# (cones: height about 0.18 of base width, crater 0.4 of it, flanks near 30 degrees; Wood 1980)
+lava_field: { extends: lowland, when: { zone: true }, weight: 1, carve: 0.2, soil: 0.0, trough: 0.4, lava: { hummock_m: 2.4, lobe_m: 9, share: 0.6 }, cones: { spacing_m: 5200, width_m: 900, share: 0.30, tint: [0.45, 0.34, 0.31] } }
