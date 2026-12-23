@@ -29,7 +29,7 @@ void main(){float dist=length(vP),fade=smoothstep(860.,560.,dist);if(fade<=0.)di
   float dir=sign(dFdy(vJ.x)*dFdy(v)+dFdx(vJ.x)*dFdx(v)),sd=u*dir*(uKind.y>.5?1.:-1.),sj=zeb>.5?4.9:.5,sl=town*max(mine,step(.5,rank))*step(0.,sd+(one>.5?99.:0.))*step(abs(u),hw-.3)*smoothstep(sj-.02,sj+.02,jS)*smoothstep(sj+.42,sj+.38,jS)*step(jS,30.);if(vJ.x<30.){paint=mix(paint,vec3(.78),sl);m=max(m,sl);}
   c=mix(c,paint*(.82+.2*n2.g),m*wr*.95);gloss=.35;A=smoothstep(hw+.0,hw-.03-a,abs(u)+(n2.g-.5)*.10*(1.-town)*2.);
  }else if(ty<1.5){float w=hw,rut=smoothstep(.45,.15,abs(abs(u)-.78));c=uDirt*(.66+.6*n1.r)*(1.-.16*rut*(.5+n3.g));c*=1.+(nf.r-.5)*.7*near;c=mix(c,c*vec3(.55,.62,.35),smoothstep(.40,.0,abs(u))*smoothstep(.5,.75,n1.g)*step(rank,.5)*.6);A=smoothstep(w,w-.9,abs(u)+(n1.b-.5)*1.4);
- }else if(ty<2.5){float x=abs(u)-hw;int k=int(uKind.x+.5);c=uPave*(.86+.28*n1.r)*(1.+(nf.g-.5)*.4*near);float ga=max(a,al);
+ }else if(ty<2.5){float x=abs(u)-hw;int k=int(uKind.x+.5);c=uPave*.8*(.86+.28*n1.r)*(1.+(nf.g-.5)*.4*near);float ga=max(a,al);
   if(k==0){float g=max(band(mod(x+.25,.5)-.25,.006,a),band(mod(v+.25,.5)-.25,.006,al));c*=(1.-.4*g)*mix(1.,.9+.2*hash1(floor(vec2(x*2.,v*2.))+vSeed),sat(.3/ga-.3));}
   else if(k==1)c*=1.-.45*band(mod(v+.75,1.5)-.75,.01,al);
   else if(k==2){vec2 b=vec2(v/.2,x/.1);b.x+=mod(floor(b.y),2.)*.5;c*=mix(1.,.76+.48*hash1(floor(b)+vSeed),sat(.08/ga-.3))*(1.-.3*max(band(mod(x+.05,.1)-.05,.005,a),0.));}
@@ -65,7 +65,7 @@ void main(){int m=int(vC.a*255./10.+.5);vec4 tx=vec4(1);if(m==9){tx=texture(uAtl
  if(dot(n,uUp)>.6&&m!=5)c=mix(c,vec3(.8,.84,.9),uSnowT*.8);
  vec3 L=sunLight(RE+.05,mu)*cloudShade(uUp,mu),R=reflect(-V,n);float s=shadow(vP,n),au=dot(n,uUp),nl=max(dot(n,uSun),0.),F=.05+.95*pow(1.-max(dot(n,V),0.),5.);nl=mix(nl,sat((dot(n,uSun)+.4)/1.4)*.8,thin);
  vec3 res=c*(L*s*nl*3.1+skyAmbient(mu)*3.1*(.62+.38*au)+L*.17*max(mu,0.)*(1.-au));vec3 sky=skyAmbient(mu)*mix(vec3(.55,.5,.45),vec3(2.3,2.5,2.8),smoothstep(-.12,.10,dot(R,uUp)));res=mix(res,res*(1.-F*gloss)+sky*F*gloss,1.)+sky*gloss*.05+L*s*pow(max(dot(R,uSun),0.),spec)*gloss*4.;
- o=vec4(res+glow*nt+(m==5?c*.25:vec3(0)),1.);}`;
+ res+=c*vec3(1.,.72,.42)*nt*.03;o=vec4(res+glow*nt+(m==5?c*.25:vec3(0)),1.);}`;
 export const WIRE_VS = COMMON + `
 layout(location=0)in vec2 aT;layout(location=1)in vec4 iA;layout(location=2)in vec4 iB;uniform mat4 uVP;uniform vec3 uBase;uniform vec3 uUp;out float vA;out float vW;out vec3 vP;
 vec3 at(float t){return uBase+mix(iA.xyz,iB.xyz,t)-uUp*iA.w*4.*t*(1.-t);}

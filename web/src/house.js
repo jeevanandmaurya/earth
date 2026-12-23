@@ -21,7 +21,7 @@ export function wings(R) {
   return out.length ? out : null;
 }
 /** weathered paint: pull a colour towards its own grey; towers are nearly always neutral */
-const calm = (c, k) => { const g = c[0] * .3 + c[1] * .55 + c[2] * .15; return c.map(v => v + (g * 1.05 - v) * k); };
+const calm = (c, k) => { const g = c[0] * .3 + c[1] * .55 + c[2] * .15; return c.map(v => (v + (g * 1.05 - v) * k) * .8); };
 export class Builder {
   /** basis [east, north, up]; at(e, n) -> ground position relative to the chunk; kit from kit.js */
   constructor(basis, at, kit, props) { [this.E, this.N, this.U] = basis; this.at = at; this.k = kit; this.props = props; this.cap = 4096; this.buf = new ArrayBuffer(this.cap * 32); this.views(); this.n = 0; this.I = []; this.count = 0; }

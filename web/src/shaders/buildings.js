@@ -55,4 +55,4 @@ void main(){if(uDepthOnly>.5){o=vec4(1);return;}
  }
  vec3 L=sunLight(RE+.05,mu)*cloudShade(uUp,mu),R=reflect(-V,n);float sh=shadow(vP,n),au=dot(n,uUp),nt=smoothstep(.04,-.06,mu),F=.04+.9*pow(1.-slant,5.);vec3 sky=skyAmbient(mu)*mix(vec3(1.1,1.02,.95),vec3(2.4,2.6,2.9),smoothstep(-.05,.35,dot(R,uUp)));
  vec3 res=c*(L*sh*max(dot(n,uSun),0.)*3.1+skyAmbient(mu)*3.1*(.62+.38*au)+L*.17*max(mu,0.)*(1.-au));float g=min(gloss,1.);res=mix(res,res*(1.-F*g)+sky*F*g+sky*.045*g,1.);res+=L*sh*pow(max(dot(R,uSun),0.),300.)*g*3.;
- o=vec4(res+glow*nt*.30,1.);}`;
+ res+=vC.a<.5?c*vec3(1.,.72,.42)*nt*.045*exp(-max(vUV.y,0.)/5.):vec3(0);o=vec4(res+glow*nt*.30,1.);}`;
