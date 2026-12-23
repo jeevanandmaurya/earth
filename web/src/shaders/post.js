@@ -45,7 +45,7 @@ void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);vUV=p;gl_Position=vec4
 export const FINAL_FS = COMMON + `in vec2 vUV;flat in float vE;out vec4 o;uniform sampler2D uColor;uniform sampler2D uBloom;uniform vec2 uRes;
 // Film-like response: a straight middle, a soft shoulder over six stops, and colours that pale as they burn out instead of changing hue.
 vec3 mixw(vec3 c,float k){return c*(1.-k)+dot(c,vec3(.27,.56,.17))*k;}
-vec3 tone(vec3 x){x=max(mixw(x*vE,.12),1e-5);vec3 s=(log2(x/.18))*.137;vec3 hi=s/pow(1.+pow(abs(s)/.545,vec3(2.5)),vec3(1./2.5)),lo=s/pow(1.+pow(abs(s)/.47,vec3(2.6)),vec3(1./2.6));vec3 y=.462+mix(lo,hi,step(0.,s));y=pow(clamp(y,0.,1.),vec3(2.2));y=clamp((y-dot(y,vec3(.27,.56,.17))*.17)/.83,0.,1.);return mix(12.92*y,1.055*pow(y,vec3(1./2.4))-.055,step(.0031308,y));}
+vec3 tone(vec3 x){x=max(mixw(x*vE,.12),1e-5);vec3 s=(log2(x/.18))*.152;vec3 hi=s/pow(1.+pow(abs(s)/.545,vec3(2.5)),vec3(1./2.5)),lo=s/pow(1.+pow(abs(s)/.47,vec3(2.6)),vec3(1./2.6));vec3 y=.462+mix(lo,hi,step(0.,s));y=pow(clamp(y,0.,1.),vec3(2.2));y=clamp((y-dot(y,vec3(.27,.56,.17))*.20)/.80,0.,1.);return mix(12.92*y,1.055*pow(y,vec3(1./2.4))-.055,step(.0031308,y));}
 vec3 s(vec2 u){return texture(uColor,u).rgb;}
 void main(){vec2 p=1./vec2(textureSize(uColor,0));vec3 M=s(vUV),a=s(vUV+vec2(p.x,0)),b=s(vUV-vec2(p.x,0)),c=s(vUV+vec2(0,p.y)),d=s(vUV-vec2(0,p.y));vec3 mn=min(M,min(min(a,b),min(c,d))),mx=max(M,max(max(a,b),max(c,d)));
  vec3 k=sqrt(clamp(min(mn,1.-min(mx,1.))/max(mx,1e-4),0.,1.))*-.11;vec3 r=(M+(a+b+c+d)*k)/(1.+4.*k);r=clamp(r,mn*.9,mx*1.1);

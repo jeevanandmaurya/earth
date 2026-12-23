@@ -31,6 +31,6 @@ float shadow(vec3 P,vec3 n){if(uShOn<.5)return 1.;float rn=ign(gl_FragCoord.xy+m
   if(uSoft>.5&&s<.999&&i<2){float zu=.5*length(vec3(uShM[i][0][2],uShM[i][1][2],uShM[i][2][2])),d=sc*.02;for(int k=0;k<3;k++){float far=d*3.2;if(shTap(i,vec3(q.xy,q.z-far*zu))<.5||shTap(i,vec3(q.xy+R*vec2(ws,0),q.z-far*zu))<.5)d=far;else break;}
    float w=max(.0047*d/(2.*sc)*1.6,tx*.7);s=0.;for(int k=0;k<6;k++){float a=float(k)*2.39996,l=sqrt((float(k)+.5)/6.);s+=shTap(i,q+vec3(R*vec2(cos(a),sin(a))*l*w,0));}s/=6.;}
   return i==2?mix(s,1.,smoothstep(.36,.45,ed)):s;}}return 1.;}
-float cloudShadeOf(float c){return mix(1.,.34,smoothstep(.15,.95,c));}
+uniform float uCloudDim;float cloudShadeOf(float c){return mix(1.,uCloudDim,smoothstep(.15,.95,c));}
 float cloudShade(vec3 up,float mu){if(uCloudOn<.5)return 1.;vec3 d=normalize(up+uSun*(.0003/max(mu,.12)));return cloudShadeOf(textureLod(uWeather,geoUV(d),0.).r);}
 `;
