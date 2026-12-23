@@ -1,0 +1,19 @@
+# ---- plants of the field layer. density: patches per square metre at full share. patch: radius of a patch over its height
+meadow_grass: { form: tuft, height_m: [0.16, 0.46], blades: 46, width: 0.012, patch: 1.15, arch: 0.55, density: 3.0, leaf: { shape: blade, size_m: 0.3, color: [0.074, 0.122, 0.036], dry: [0.300, 0.245, 0.125] }, phenology: evergreen }
+lawn:         { extends: meadow_grass, height_m: [0.05, 0.10], width: 0.05, patch: 4.0, arch: 0.4, density: 3.4 }
+tall_grass:   { extends: meadow_grass, height_m: [0.60, 1.40], blades: 40, width: 0.007, patch: 0.48, arch: 0.42, density: 2.2, leaf: { color: [0.120, 0.142, 0.052], dry: [0.350, 0.275, 0.135] } }
+prairie_grass: { extends: tall_grass, height_m: [0.40, 1.00], arch: 0.7 }
+dry_tuft:     { extends: meadow_grass, height_m: [0.16, 0.50], blades: 38, width: 0.010, patch: 0.42, arch: 0.65, density: 1.3, leaf: { color: [0.190, 0.178, 0.090], dry: [0.330, 0.270, 0.150] } }
+spinifex:     { extends: dry_tuft, height_m: [0.30, 0.85], blades: 70, width: 0.006, patch: 0.75, arch: 0.8, density: 0.42, leaf: { color: [0.195, 0.190, 0.092], dry: [0.340, 0.285, 0.155] } }
+tussock:      { extends: dry_tuft, height_m: [0.40, 1.10], blades: 60, width: 0.006, patch: 0.30, arch: 1.0, density: 0.85, leaf: { color: [0.215, 0.180, 0.080], dry: [0.350, 0.265, 0.130] } }   # ichu, snow tussock, pampas
+sedge:        { extends: meadow_grass, height_m: [0.12, 0.36], blades: 40, patch: 0.8, arch: 0.8, density: 2.4, leaf: { color: [0.120, 0.128, 0.050], dry: [0.290, 0.205, 0.095] } }
+reed:         { extends: tall_grass, height_m: [1.2, 2.8], blades: 30, width: 0.008, patch: 0.25, arch: 0.25, density: 1.6 }
+wild_flowers: { extends: meadow_grass, height_m: [0.20, 0.50], blades: 26, density: 0.45, flower: { share: 0.45, size: 0.028, colors: [[0.75, 0.73, 0.62], [0.72, 0.52, 0.04], [0.34, 0.14, 0.42]], day: 150, days: 55 } }
+poppies:      { extends: wild_flowers, flower: { colors: [[0.60, 0.045, 0.020], [0.70, 0.50, 0.04], [0.60, 0.045, 0.020]], day: 118, days: 30 } }
+forest_herbs: { extends: meadow_grass, form: shrub, height_m: [0.12, 0.34], crown: [0.0, 1.2], trunk: 0.01, stems: 4, clumps: 10, density: 0.9, bark: { color: [0.10, 0.12, 0.05], pattern: smooth, tile_m: 0.5 }, leaf: { shape: oval, size_m: 0.05, color: [0.056, 0.098, 0.032], lai: 1.8, cards: 60 }, phenology: cold_deciduous }
+fern:         { form: fern, height_m: [0.45, 1.05], crown: [0.0, 0.70], fronds: 11, density: 0.55, leaf: { shape: fern, size_m: 0.4, color: [0.058, 0.108, 0.030], dry: [0.200, 0.120, 0.055] }, phenology: evergreen }
+bracken:      { extends: fern, height_m: [0.6, 1.4], fronds: 7, density: 0.4, leaf: { autumn: [0.26, 0.135, 0.045] }, phenology: cold_deciduous }
+# ---- dead wood and stones, scattered by the same machinery
+fallen_log:   { form: log, height_m: [5, 15], trunk: 0.020, bark: { color: [0.155, 0.130, 0.100], pattern: fibre, tile_m: 0.8 }, leaf: { shape: none, size_m: 0, color: [0.15, 0.13, 0.1] }, phenology: evergreen }
+dead_tree:    { form: snag, height_m: [6, 20], trunk: 0.014, bark: { color: [0.31, 0.290, 0.265], pattern: fibre, tile_m: 0.9 }, leaf: { shape: none, size_m: 0, color: [0.3, 0.29, 0.27] }, phenology: evergreen }
+boulder:      { form: rock, height_m: [0.35, 4.5], leaf: { shape: none, size_m: 0, color: [0.21, 0.195, 0.175] }, bark: { color: [0.21, 0.195, 0.175], pattern: smooth, tile_m: 1.5 }, phenology: evergreen }

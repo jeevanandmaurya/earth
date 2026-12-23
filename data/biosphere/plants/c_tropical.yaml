@@ -1,0 +1,117 @@
+# ---- broadleaved trees of the tropics
+rainforest_canopy:
+  form: tree
+  height_m: [24, 40]
+  crown: [0.56, 0.22]
+  outline: dome
+  trunk: 0.0125
+  leader: 0.2
+  clumps: 34
+  irregular: 1.4
+  tropism: 0.2
+  buttress: 1.0
+  bark: { color: [0.29, 0.265, 0.230], pattern: smooth, tile_m: 1.6 }
+  leaf: { shape: oval, size_m: 0.13, color: [0.046, 0.086, 0.028], lai: 5.0, cards: 720, gloss: 0.7 }
+  phenology: evergreen
+rainforest_pale: { extends: rainforest_canopy, height_m: [20, 34], crown: [0.50, 0.26], outline: round, irregular: 2.0, bark: { color: [0.42, 0.395, 0.350], pattern: smooth, tile_m: 1.6 }, leaf: { shape: oval, size_m: 0.10, color: [0.068, 0.112, 0.036], lai: 3.6, hang: 0.3 } }
+rainforest_young: { extends: rainforest_canopy, height_m: [7, 18], crown: [0.40, 0.21], outline: oval, buttress: 0, clumps: 22, trunk: 0.009, leaf: { size_m: 0.18, color: [0.042, 0.080, 0.026], cards: 420 } }
+flowering_canopy: { extends: rainforest_canopy, height_m: [22, 36], leaf: { color: [0.050, 0.090, 0.030] }, bloom: { color: [0.64, 0.42, 0.04], day: 52, days: 40, share: 0.85 } }   # ipe: Tabebuia, Handroanthus
+dipterocarp:  # Asian giants: a cauliflower crown far above the canopy
+  extends: rainforest_canopy
+  height_m: [40, 66]
+  crown: [0.66, 0.17]
+  outline: umbrella
+  trunk: 0.0125
+  clumps: 30
+  clump: 0.30
+  irregular: 1.0
+  bark: { color: [0.35, 0.315, 0.265], pattern: plates, tile_m: 2.0 }
+  leaf: { size_m: 0.12, color: [0.056, 0.092, 0.032] }
+kapok:        { extends: rainforest_canopy, height_m: [38, 58], crown: [0.68, 0.28], outline: umbrella, trunk: 0.021, clumps: 26, flat: 0.45, buttress: 2.2, bark: { color: [0.40, 0.380, 0.335], pattern: smooth, tile_m: 2.4 }, leaf: { shape: palmate, size_m: 0.15, color: [0.056, 0.098, 0.034], lai: 3 } }
+cecropia:     { extends: rainforest_canopy, height_m: [8, 18], crown: [0.60, 0.30], outline: umbrella, clumps: 11, trunk: 0.008, buttress: 0, bark: { color: [0.44, 0.42, 0.38], pattern: rings, tile_m: 1.6 }, leaf: { shape: palmate, size_m: 0.42, color: [0.074, 0.108, 0.058], lai: 1.7, cards: 170 } }
+banyan:       { extends: rainforest_canopy, height_m: [14, 25], crown: [0.22, 0.72], outline: dome, trunk: 0.065, leader: 0.05, clumps: 48, buttress: 0.7, aerial: 26, leaf: { size_m: 0.14, color: [0.048, 0.086, 0.028], lai: 6, cards: 950 } }
+mango:        { extends: rainforest_canopy, height_m: [9, 20], crown: [0.16, 0.44], outline: round, trunk: 0.032, clumps: 40, buttress: 0, bark: { color: [0.21, 0.18, 0.15], pattern: furrows, tile_m: 0.9 }, leaf: { shape: lance, size_m: 0.22, color: [0.040, 0.076, 0.025], lai: 6.5, hang: 0.35 } }
+neem:         { extends: rainforest_canopy, height_m: [9, 18], crown: [0.24, 0.40], outline: round, trunk: 0.024, buttress: 0, bark: { color: [0.20, 0.17, 0.145], pattern: furrows, tile_m: 0.8 }, leaf: { shape: feather, size_m: 0.24, color: [0.066, 0.108, 0.034], lai: 4.4 }, phenology: brief_dry_deciduous }
+peepal:       { extends: rainforest_canopy, height_m: [14, 26], crown: [0.24, 0.42], outline: round, trunk: 0.040, buttress: 0.6, bark: { color: [0.32, 0.300, 0.265], pattern: smooth, tile_m: 1.4 }, leaf: { shape: heart, size_m: 0.14, color: [0.068, 0.112, 0.036] }, phenology: brief_dry_deciduous }
+rain_tree:    { extends: rainforest_canopy, height_m: [13, 24], crown: [0.34, 0.74], outline: umbrella, trunk: 0.034, clumps: 40, buttress: 0.2, bark: { color: [0.19, 0.165, 0.145], pattern: furrows, tile_m: 0.9 }, leaf: { shape: feather, size_m: 0.22, color: [0.056, 0.092, 0.032], lai: 3.4, cards: 860 } }
+sal:          # Shorea robusta: tall, straight, bright green after a brief leaf change in March
+  extends: rainforest_canopy
+  height_m: [18, 32]
+  crown: [0.46, 0.18]
+  outline: oval
+  trunk: 0.012
+  leader: 0.6
+  buttress: 0
+  bark: { color: [0.185, 0.155, 0.130], pattern: furrows, tile_m: 0.9 }
+  leaf: { shape: big, size_m: 0.20, color: [0.064, 0.108, 0.034], lai: 4.4 }
+  phenology: brief_dry_deciduous
+teak:         { extends: sal, height_m: [14, 30], crown: [0.42, 0.21], trunk: 0.013, clumps: 24, bark: { color: [0.29, 0.245, 0.195], pattern: fibre, tile_m: 0.8 }, leaf: { shape: big, size_m: 0.38, color: [0.082, 0.120, 0.042], autumn: [0.28, 0.19, 0.08], lai: 3.6, cards: 420 }, phenology: dry_deciduous }
+dry_forest_tree: { extends: teak, height_m: [7, 16], crown: [0.30, 0.32], outline: dome, trunk: 0.015, leader: 0.2, clumps: 24, irregular: 1.8, bark: { color: [0.27, 0.235, 0.200], pattern: plates, tile_m: 0.7 }, leaf: { shape: feather, size_m: 0.16, color: [0.076, 0.110, 0.042], autumn: [0.30, 0.215, 0.08], lai: 2.8, cards: 520 } }   # Combretum, Terminalia, Bursera
+miombo:       { extends: dry_forest_tree, height_m: [9, 18], crown: [0.46, 0.33], outline: umbrella, clumps: 20, leaf: { color: [0.082, 0.112, 0.040], autumn: [0.34, 0.150, 0.06], lai: 2.6 } }   # Brachystegia: new leaves flush red
+mopane:       { extends: dry_forest_tree, height_m: [6, 14], crown: [0.24, 0.24], outline: vase, stems: 3, leaf: { shape: oval, size_m: 0.08, color: [0.088, 0.124, 0.044], autumn: [0.34, 0.19, 0.06], lai: 2 } }
+jacaranda:    { extends: dry_forest_tree, height_m: [8, 16], crown: [0.24, 0.42], outline: vase, trunk: 0.022, clumps: 26, bark: { color: [0.26, 0.235, 0.205], pattern: scales, tile_m: 0.7 }, leaf: { shape: feather, size_m: 0.30, color: [0.072, 0.116, 0.038], lai: 3 }, bloom: { color: [0.255, 0.160, 0.560], day: 112, days: 32, share: 0.95 } }
+flame_tree:   { extends: jacaranda, height_m: [7, 13], crown: [0.30, 0.68], outline: umbrella, bloom: { color: [0.64, 0.065, 0.018], day: 145, days: 38, share: 0.80 } }   # Delonix regia
+umbrella_acacia:
+  form: tree
+  height_m: [6, 15]
+  crown: [0.70, 0.55]
+  outline: umbrella
+  trunk: 0.021
+  leader: 0.02
+  clumps: 36
+  clump: 0.30
+  flat: 0.24
+  irregular: 1.2
+  tropism: 0.02
+  bark: { color: [0.215, 0.175, 0.140], pattern: furrows, tile_m: 0.7 }
+  leaf: { shape: feather, size_m: 0.07, color: [0.076, 0.104, 0.046], lai: 1.8, cards: 700 }
+  phenology: brief_dry_deciduous
+fever_tree:   { extends: umbrella_acacia, height_m: [12, 23], crown: [0.45, 0.36], outline: vase, flat: 0.4, trunk: 0.016, bark: { color: [0.44, 0.46, 0.18], pattern: smooth, tile_m: 1.2 } }
+thorn_acacia: { extends: umbrella_acacia, height_m: [3, 7], crown: [0.40, 0.55], stems: 3, clumps: 22, leaf: { lai: 1.3, cards: 420 } }
+prosopis:     { extends: umbrella_acacia, height_m: [3, 9], crown: [0.24, 0.55], outline: dome, flat: 0.55, stems: 3, clumps: 24, leaf: { color: [0.082, 0.112, 0.048], hang: 0.3, lai: 1.8 } }   # khejri, mesquite, algarrobo
+baobab:
+  form: tree
+  height_m: [12, 23]
+  crown: [0.52, 0.42]
+  outline: dome
+  trunk: 0.135
+  bottle: true
+  leader: 0
+  clumps: 26
+  irregular: 1.4
+  tropism: 0.12
+  bark: { color: [0.36, 0.300, 0.260], pattern: smooth, tile_m: 2.6 }
+  leaf: { shape: palmate, size_m: 0.14, color: [0.072, 0.112, 0.040], lai: 2.0, cards: 420 }
+  phenology: dry_deciduous
+grandidier_baobab: { extends: baobab, height_m: [20, 30], crown: [0.80, 0.24], outline: umbrella, trunk: 0.070, flat: 0.35, bark: { color: [0.42, 0.310, 0.260], pattern: smooth, tile_m: 2.6 } }
+bottle_tree:  { extends: baobab, height_m: [8, 16], crown: [0.46, 0.28], outline: round, trunk: 0.095, leaf: { shape: lance, size_m: 0.10, lai: 3 } }
+mangrove:     { extends: rainforest_canopy, height_m: [5, 16], crown: [0.30, 0.30], outline: dome, trunk: 0.014, buttress: 0, stilts: 14, clumps: 26, bark: { color: [0.25, 0.215, 0.180], pattern: smooth, tile_m: 0.9 }, leaf: { shape: oval, size_m: 0.11, color: [0.058, 0.096, 0.030], lai: 4.4, cards: 520 } }
+rubber:       { extends: rainforest_young, height_m: [14, 22], crown: [0.46, 0.17], bark: { color: [0.36, 0.33, 0.28], pattern: smooth, tile_m: 0.9 }, leaf: { shape: oval, size_m: 0.13, autumn: [0.36, 0.17, 0.05] }, phenology: brief_dry_deciduous }
+# ---- palms, bananas, bamboos, tree ferns
+coconut_palm:
+  form: palm
+  height_m: [11, 24]
+  crown: [0.90, 0.26]
+  trunk: 0.0085
+  lean: 0.22
+  fronds: 26
+  erect: 1.2
+  lowest: -0.55
+  droop: 1.15
+  vee: 0.75
+  leaflet: 0.17
+  bark: { color: [0.39, 0.355, 0.310], pattern: rings, tile_m: 1.2 }
+  leaf: { shape: frond, size_m: 0.8, color: [0.076, 0.118, 0.034], gloss: 0.9 }
+  phenology: evergreen
+date_palm:    { extends: coconut_palm, height_m: [8, 20], crown: [0.86, 0.27], trunk: 0.017, lean: 0.03, fronds: 58, lowest: -0.8, droop: 0.75, vee: 0.15, leaflet: 0.085, bark: { color: [0.27, 0.215, 0.165], pattern: boots, tile_m: 1.3 }, leaf: { color: [0.092, 0.118, 0.074], gloss: 0.3 } }
+oil_palm:     { extends: coconut_palm, height_m: [7, 14], crown: [0.62, 0.52], trunk: 0.026, lean: 0.02, fronds: 42, lowest: -0.55, droop: 1.25, vee: 0.5, leaflet: 0.19, bark: { color: [0.200, 0.165, 0.120], pattern: boots, tile_m: 1.2 }, leaf: { color: [0.050, 0.092, 0.026] } }
+royal_palm:   { extends: coconut_palm, height_m: [14, 26], crown: [0.86, 0.19], trunk: 0.013, lean: 0.01, fronds: 16, shaft: 0.7, bark: { color: [0.52, 0.50, 0.46], pattern: rings, tile_m: 2.0 }, leaf: { color: [0.054, 0.096, 0.028] } }
+rainforest_palm: { extends: coconut_palm, height_m: [6, 20], crown: [0.80, 0.21], trunk: 0.007, lean: 0.05, fronds: 13, droop: 1.0, leaflet: 0.23, stems: 1, leaf: { color: [0.044, 0.084, 0.026] } }   # acai, Euterpe
+understorey_palm: { extends: rainforest_palm, height_m: [1.4, 4.5], crown: [0.12, 0.85], trunk: 0.010, fronds: 14, droop: 1.4, leaf: { color: [0.038, 0.074, 0.024] } }
+fan_palm:     { extends: coconut_palm, height_m: [9, 21], crown: [0.86, 0.13], trunk: 0.018, lean: 0.03, fronds: 44, erect: 1.3, lowest: -0.7, skirt: 0.35, bark: { color: [0.27, 0.225, 0.185], pattern: rings, tile_m: 0.9 }, leaf: { shape: fan, size_m: 0.9, color: [0.078, 0.112, 0.046] } }   # Washingtonia, Mauritia, Sabal
+palmyra:      { extends: fan_palm, height_m: [12, 26], crown: [0.90, 0.11], trunk: 0.014, fronds: 34, skirt: 0, bark: { color: [0.165, 0.145, 0.125], pattern: rings, tile_m: 1.0 }, leaf: { color: [0.074, 0.106, 0.050] } }   # Borassus
+saw_palmetto: { extends: fan_palm, height_m: [0.7, 2.0], crown: [0.02, 0.62], trunk: 0.02, fronds: 20, skirt: 0.1, lowest: 0.1, leaf: { color: [0.076, 0.106, 0.058] } }
+tree_fern:    { extends: coconut_palm, height_m: [3, 9], crown: [0.80, 0.42], trunk: 0.022, lean: 0.05, fronds: 24, erect: 0.95, lowest: 0.0, droop: 1.3, vee: 0.05, leaflet: 0.24, bark: { color: [0.100, 0.075, 0.055], pattern: fibre, tile_m: 0.5 }, leaf: { shape: fern, size_m: 0.5, color: [0.056, 0.104, 0.030], gloss: 0.2 } }
+banana:       { form: banana, height_m: [3, 6.5], crown: [0.48, 0.52], trunk: 0.026, stems: 4, fronds: 9, bark: { color: [0.20, 0.200, 0.095], pattern: fibre, tile_m: 0.7 }, leaf: { shape: paddle, size_m: 2.0, color: [0.092, 0.150, 0.036], gloss: 0.7 }, phenology: evergreen }
+bamboo:       { form: bamboo, height_m: [9, 20], crown: [0.25, 0.32], trunk: 0.0042, stems: 30, bark: { color: [0.235, 0.265, 0.085], pattern: joints, tile_m: 1.6 }, leaf: { shape: bamboo, size_m: 0.16, color: [0.088, 0.130, 0.040], lai: 5 }, phenology: evergreen }
+moso_bamboo:  { extends: bamboo, height_m: [11, 19], crown: [0.45, 0.17], trunk: 0.0040, stems: 6, bark: { color: [0.190, 0.250, 0.090], pattern: joints, tile_m: 1.6 } }

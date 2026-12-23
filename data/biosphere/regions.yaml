@@ -1,7 +1,0 @@
-# Evolution, not climate: the same biome grows different species on different continents.
-# box: [west, south, east, north].  swap: replace a species wherever a biome asks for it.
-australia:       { box: [112, -44, 154, -10], swap: { oak: eucalyptus, umbrella_acacia: eucalyptus, teak: eucalyptus, olive: eucalyptus, stone_pine: eucalyptus, scots_pine: eucalyptus, maple: eucalyptus, baobab: eucalyptus } }
-north_american_desert: { box: [-118, 22, -104, 37], swap: { thorn_shrub: saguaro } }
-americas_tropics: { box: [-110, -30, -34, 24], swap: { umbrella_acacia: fan_palm, baobab: kapok } }
-south_asia:      { box: [66, 5, 98, 33], swap: { baobab: teak, umbrella_acacia: teak, oak: teak } }
-east_asia:       { box: [98, 20, 146, 46], swap: { oak: maple, baobab: teak, umbrella_acacia: teak } }

@@ -1,0 +1,56 @@
+# ---- succulents and rosette trees of dry lands
+saguaro:      { form: cactus, height_m: [4, 12], crown: [0.40, 0.115], trunk: 0.028, limbs: 4, ribs: 18, bark: { color: [0.115, 0.145, 0.075], pattern: ribs, tile_m: 1.0 }, leaf: { shape: none, size_m: 0, color: [0.115, 0.145, 0.075] }, phenology: evergreen }
+cardon:       { extends: saguaro, height_m: [4, 9], crown: [0.10, 0.15], trunk: 0.036, limbs: 8, armFrom: 0.10, arm: 0.85, armLen: 0.65, ribs: 12, bark: { color: [0.130, 0.150, 0.095] } }   # Pachycereus, Echinopsis, Cereus
+candelabra_euphorbia: { extends: saguaro, height_m: [4, 10], crown: [0.36, 0.26], trunk: 0.026, limbs: 26, armFrom: 0.34, arm: 0.42, armLen: 0.62, ribs: 5, bark: { color: [0.095, 0.130, 0.052] } }
+prickly_pear: { extends: saguaro, height_m: [0.6, 1.9], leaf: { lobes: 26 }, bark: { color: [0.135, 0.180, 0.088], pattern: smooth, tile_m: 0.6 } }
+joshua_tree:
+  form: rosette
+  height_m: [4, 9.5]
+  crown: [0.40, 0.42]
+  trunk: 0.034
+  forks: 4
+  fronds: 46
+  blade: 0.055
+  shrink: 0.74
+  spreadAngle: 0.75
+  tropism: 0.18
+  lowest: -1.1
+  bark: { color: [0.25, 0.200, 0.155], pattern: fibre, tile_m: 0.5 }
+  leaf: { shape: sword, size_m: 0.28, color: [0.100, 0.122, 0.070], blade: 0.09 }
+  phenology: evergreen
+quiver_tree:  { extends: joshua_tree, height_m: [4, 8], crown: [0.50, 0.40], trunk: 0.052, forks: 5, fronds: 20, blade: 0.050, spreadAngle: 0.50, tropism: 0.35, lowest: 0.1, bark: { color: [0.48, 0.385, 0.250], pattern: plates, tile_m: 1.4 }, leaf: { color: [0.120, 0.145, 0.105], blade: 0.12 } }
+dragon_tree:  { extends: joshua_tree, height_m: [5, 11], crown: [0.48, 0.48], trunk: 0.055, forks: 5, fronds: 34, blade: 0.070, spreadAngle: 0.60, tropism: 0.12, lowest: 0.0, bark: { color: [0.36, 0.325, 0.280], pattern: rings, tile_m: 1.6 }, leaf: { color: [0.080, 0.110, 0.062], blade: 0.055 } }
+grass_tree:   { extends: joshua_tree, height_m: [1.6, 4.2], crown: [0.42, 0.40], trunk: 0.055, forks: 0, fronds: 210, blade: 0.42, lowest: -1.25, droop: 0.35, bark: { color: [0.050, 0.042, 0.036], pattern: scales, tile_m: 0.5 }, leaf: { size_m: 0.9, color: [0.086, 0.112, 0.054], blade: 0.011 } }   # Xanthorrhoea
+agave:        { extends: joshua_tree, height_m: [0.6, 1.5], crown: [0.0, 0.8], trunk: 0.02, forks: 0, fronds: 34, blade: 0.95, lowest: 0.12, droop: 0.05, leaf: { size_m: 1.0, color: [0.130, 0.165, 0.130], blade: 0.085 } }
+aloe:         { extends: agave, height_m: [0.7, 2.2], fronds: 26, blade: 0.75, droop: -0.15, leaf: { color: [0.105, 0.140, 0.090], blade: 0.070 }, stalk: 1.0 }
+giant_groundsel: { extends: joshua_tree, height_m: [3, 7], crown: [0.56, 0.26], trunk: 0.055, forks: 2, fronds: 60, blade: 0.13, spreadAngle: 0.35, tropism: 0.8, lowest: -1.3, bark: { color: [0.115, 0.095, 0.080], pattern: fibre, tile_m: 0.5 }, leaf: { color: [0.092, 0.122, 0.070], blade: 0.20 } }
+puya:         { extends: agave, height_m: [1.0, 2.6], fronds: 90, blade: 0.50, lowest: -0.3, stalk: 1.0, leaf: { blade: 0.03, color: [0.120, 0.140, 0.095] } }
+# ---- shrubs
+shrub_leafy:
+  form: shrub
+  height_m: [1.0, 3.2]
+  crown: [0.04, 0.55]
+  outline: dome
+  trunk: 0.013
+  stems: 7
+  clumps: 15
+  bark: { color: [0.185, 0.155, 0.125], pattern: smooth, tile_m: 0.6 }
+  leaf: { shape: oval, size_m: 0.07, color: [0.064, 0.108, 0.036], autumn: [0.36, 0.25, 0.06], lai: 3, cards: 250 }
+  phenology: cold_deciduous
+rhododendron: { extends: shrub_leafy, height_m: [2, 6], leaf: { size_m: 0.13, color: [0.044, 0.076, 0.030], gloss: 0.7, lai: 4.5 }, bloom: { color: [0.60, 0.10, 0.17], day: 115, days: 28, share: 0.35 }, phenology: evergreen }
+rainforest_shrub: { extends: shrub_leafy, height_m: [1.0, 3.5], leaf: { shape: big, size_m: 0.28, color: [0.040, 0.078, 0.025], gloss: 0.8, cards: 170 }, phenology: evergreen }
+maquis_shrub: { extends: shrub_leafy, height_m: [0.8, 2.6], leaf: { size_m: 0.045, color: [0.066, 0.088, 0.046], lai: 4 }, phenology: evergreen }   # Pistacia, Cistus, chaparral
+oleander:     { extends: shrub_leafy, height_m: [1.6, 3.6], leaf: { shape: lance, size_m: 0.14, color: [0.056, 0.086, 0.038] }, bloom: { color: [0.74, 0.27, 0.38], day: 195, days: 70, share: 0.16 }, phenology: evergreen }
+broom_gorse:  { extends: shrub_leafy, height_m: [0.8, 2.0], leaf: { shape: needle, size_m: 0.03, color: [0.060, 0.092, 0.038], lai: 4 }, bloom: { color: [0.72, 0.52, 0.02], day: 125, days: 35, share: 0.55 }, phenology: evergreen }
+fynbos_protea: { extends: shrub_leafy, height_m: [0.8, 2.4], leaf: { shape: lance, size_m: 0.09, color: [0.100, 0.122, 0.074], lai: 3.5 }, bloom: { color: [0.62, 0.20, 0.24], day: 30, days: 90, share: 0.10 }, phenology: evergreen }
+thorn_shrub:  { extends: shrub_leafy, height_m: [0.7, 2.6], crown: [0.03, 0.60], clumps: 13, bark: { color: [0.235, 0.205, 0.170] }, leaf: { shape: oval, size_m: 0.022, color: [0.104, 0.118, 0.066], lai: 1.3, cards: 230 }, phenology: brief_dry_deciduous }
+sagebrush:    { extends: thorn_shrub, height_m: [0.4, 1.4], leaf: { shape: lance, size_m: 0.03, color: [0.165, 0.180, 0.135], lai: 2.6 }, phenology: evergreen }
+creosote:     { extends: thorn_shrub, height_m: [0.8, 2.4], crown: [0.05, 0.62], outline: vase, leaf: { color: [0.092, 0.108, 0.038], lai: 1.1 }, phenology: evergreen }
+saxaul:       { extends: thorn_shrub, height_m: [1.4, 4.5], leaf: { shape: needle, size_m: 0.05, color: [0.112, 0.124, 0.072], hang: 0.4 }, phenology: evergreen }
+saltbush:     { extends: sagebrush, height_m: [0.3, 1.0], leaf: { shape: round, size_m: 0.02, color: [0.190, 0.198, 0.160] } }
+dwarf_shrub:  { extends: shrub_leafy, height_m: [0.12, 0.5], crown: [0.0, 1.1], clumps: 14, leaf: { shape: oval, size_m: 0.018, color: [0.070, 0.092, 0.040], autumn: [0.36, 0.085, 0.040], lai: 3, cards: 170 } }
+heather:      { extends: dwarf_shrub, height_m: [0.2, 0.6], leaf: { shape: scale, size_m: 0.01, color: [0.085, 0.080, 0.050] }, bloom: { color: [0.36, 0.13, 0.29], day: 235, days: 34, share: 0.75 }, phenology: evergreen }
+creeping_pine: { extends: dwarf_shrub, height_m: [0.7, 2.4], leaf: { shape: needle, size_m: 0.05, color: [0.042, 0.068, 0.034], lai: 5, cards: 260 }, phenology: evergreen }
+vine:         { extends: shrub_leafy, height_m: [1.3, 1.9], crown: [0.32, 0.42], outline: round, stems: 1, trunk: 0.022, clumps: 14, leaf: { shape: palmate, size_m: 0.12, color: [0.078, 0.122, 0.040], autumn: [0.44, 0.23, 0.05], lai: 2.6, cards: 170 } }
+tea_bush:     { extends: shrub_leafy, height_m: [0.8, 1.2], crown: [0.05, 1.25], outline: column, leaf: { size_m: 0.07, color: [0.070, 0.122, 0.030], lai: 6, gloss: 0.7, cards: 260 }, phenology: evergreen }
+coffee_bush:  { extends: shrub_leafy, height_m: [1.4, 2.6], crown: [0.05, 0.45], leaf: { size_m: 0.13, color: [0.040, 0.076, 0.026], lai: 4.6, gloss: 0.8, cards: 230 }, phenology: evergreen }

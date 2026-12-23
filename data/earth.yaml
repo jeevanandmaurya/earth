@@ -7,6 +7,6 @@ spheres:
   hydrosphere: { title: Water, branches: [water] }
   cryosphere: { title: Snow and ice, branches: [ice] }
   atmosphere: { title: Air and weather, branches: [air, weather] }
-  biosphere: { title: Life, branches: [biomes, plants, regions] }
+  biosphere: { title: Life, branches: [biomes, provinces, communities, plants, plantations, growth] }
   anthroposphere: { title: People, branches: [settlement] }
   chronosphere: { title: Time, branches: [epochs] }

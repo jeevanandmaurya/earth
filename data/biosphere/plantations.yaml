@@ -1,0 +1,27 @@
+# Trees set out by people. layout: triangle | square | rows | line (one row along the field edge).
+# row_m between rows, plant_m along the row. cover: how much the block darkens the map from above.
+# coldest_c: mean of the coldest month must lie in this range (rough frost and chilling limits of the crop).
+# age: height drawn from this part of the species' range, narrow because a block is planted in one year.
+oil_palm:       { coldest_c: [21, 99], layout: triangle, row_m: 7.8,  plant_m: 9.0, species: oil_palm, age: [0.2, 0.7], cover: 0.80, field: { fern: 0.5 } }      # 143 per ha
+rubber:         { coldest_c: [18, 99], layout: rows, row_m: 7.0,  plant_m: 3.0, species: rubber, age: [0.3, 0.6], cover: 0.85, field: { fern: 0.2 } }           # 476 per ha
+eucalyptus_rows: { coldest_c: [4, 99], layout: rows, row_m: 3.0, plant_m: 3.0, species: gum_tree, age: [0.1, 0.5], cover: 0.70, field: { dry_tuft: 0.3 } }    # 1111 per ha
+pine_rows:      { coldest_c: [0, 14], layout: rows, row_m: 3.6,  plant_m: 2.4, species: southern_pine, age: [0.0, 0.4], cover: 0.85, field: { dry_tuft: 0.15 } }
+spruce_rows:    { coldest_c: [-12, 5], extends: pine_rows, row_m: 2.6, plant_m: 2.4, species: spruce, age: [0.0, 0.4], cover: 0.92 }
+sugi_rows:      { coldest_c: [-1, 10], extends: spruce_rows, species: sugi, row_m: 3.0 }
+olive_grove:    { coldest_c: [3, 14], layout: square, row_m: 9.0, plant_m: 9.0, species: olive, age: [0.2, 0.9], cover: 0.30, field: { dry_tuft: 0.35, poppies: 0.35 } }   # 123 per ha
+vineyard:       { coldest_c: [-3, 14], layout: rows, row_m: 2.5, plant_m: 1.4, species: vine, age: [0.4, 0.7], cover: 0.35, field: { meadow_grass: 0.15 } }
+orchard:        { coldest_c: [-10, 12], layout: rows, row_m: 5.0, plant_m: 3.5, species: fruit_tree, age: [0.2, 0.7], cover: 0.45, field: { lawn: 0.9 } }
+citrus_grove:   { coldest_c: [6, 22], layout: rows, row_m: 6.0, plant_m: 4.0, species: citrus, age: [0.3, 0.8], cover: 0.50, field: { dry_tuft: 0.1 } }
+poplar_rows:    { coldest_c: [-6, 8], layout: rows, row_m: 6.0, plant_m: 6.0, species: elm_ash, age: [0.2, 0.5], cover: 0.65, field: { meadow_grass: 0.8 } }
+poplar_line:    { coldest_c: [-20, 12], layout: line, row_m: 9.0, plant_m: 4.5, species: lombardy_poplar, age: [0.3, 0.9], cover: 0.0, field: {} }
+cypress_line:   { coldest_c: [2, 14], extends: poplar_line, species: italian_cypress, plant_m: 4.0 }
+gum_line:       { coldest_c: [4, 99], extends: poplar_line, species: gum_tree, plant_m: 6.0 }
+hedge_line:     { coldest_c: [-10, 9], extends: poplar_line, species: hornbeam, plant_m: 7.0, age: [0.0, 0.6] }
+palmyra_line:   { coldest_c: [16, 99], extends: poplar_line, species: palmyra, plant_m: 11.0 }
+banana_garden:  { coldest_c: [14, 99], layout: square, row_m: 3.2, plant_m: 3.0, species: banana, age: [0.3, 0.9], cover: 0.75, field: { fern: 0.2 } }
+coconut_grove:  { coldest_c: [19, 99], layout: triangle, row_m: 7.5, plant_m: 8.5, species: coconut_palm, age: [0.2, 1.0], cover: 0.55, field: { meadow_grass: 0.6 } }
+date_grove:     { coldest_c: [8, 99], layout: square, row_m: 8.5, plant_m: 8.5, species: date_palm, age: [0.2, 0.9], cover: 0.60, field: { meadow_grass: 0.2 } }
+mango_orchard:  { coldest_c: [12, 99], layout: square, row_m: 10.0, plant_m: 10.0, species: mango, age: [0.1, 0.6], cover: 0.65, field: { dry_tuft: 0.4 } }
+tea_garden:     { coldest_c: [3, 18], layout: rows, row_m: 2.7, plant_m: 2.3, species: tea_bush, age: [0.4, 0.6], cover: 0.65, field: {} }
+coffee_farm:    { coldest_c: [13, 22], layout: rows, row_m: 3.0, plant_m: 1.4, species: coffee_bush, age: [0.3, 0.8], cover: 0.60, field: {} }
+agave_field:    { coldest_c: [8, 22], layout: rows, row_m: 3.0, plant_m: 1.3, species: agave, age: [0.4, 0.8], cover: 0.25, field: {} }
