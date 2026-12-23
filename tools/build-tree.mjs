@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from '
 import yaml from 'js-yaml'; import { createHash } from 'node:crypto';
 const D = new URL('../data/', import.meta.url).pathname, OUT = new URL('../web/assets/earth.json', import.meta.url).pathname;
 const read = f => yaml.load(readFileSync(f, 'utf8'));
-const merge = (a, b) => { const o = structuredClone(a); for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && o[k] && k !== 'mix' && k !== 'ground' && k !== 'understory' ? merge(o[k], b[k]) : b[k]; return o; };
+const merge = (a, b) => { const o = structuredClone(a); for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && o[k] && k !== 'mix' && k !== 'when' && k !== 'ground' && k !== 'understory' ? merge(o[k], b[k]) : b[k]; return o; };
 const errors = [], need = (ok, msg) => ok || errors.push(msg);
 function branch(sphere, name) {
   const p = `${D}${sphere}/${name}`; let raw = {};
@@ -39,6 +39,13 @@ const places = (branch, nodes, amount, needs) => { for (const [id, n] of Object.
   if (w.at) need(Math.abs(w.at[0]) <= 90 && Math.abs(w.at[1]) <= 180, `${at}: [lat, lon]`); need(!w.season || ['summer', 'winter', 'spring', 'autumn'].includes(w.season), `${at}: season`); need(!w.on || w.on === 'sea' || w.on === 'land', `${at}: on`); for (const c of w.climate || []) need(KG.includes(c), `${at}: climate ${c}`); } } };
 { const { view, ...kinds } = haze; places('haze', kinds, 'aod', ['angstrom', 'single_scatter', 'forward', 'scale_height_km']); places('clouds', clouds, 'weight', ['cover', 'layered', 'base_km', 'top_km', 'cirrus', 'streets', 'fog']); places('seas/places', seas.places, 'weight', ['type']); places('seas/sea_state', seas.sea_state, 'weight', ['height_m']);
   for (const [id, c] of Object.entries(clouds)) need(c.top_km > c.base_km, `clouds/${id}: top below base`); for (const [id, p] of Object.entries(seas.places)) need(p.type >= 0 && p.type <= seas.water_types.length - 1, `seas/${id}: type`); need(seas.water_types.length === 7, 'seas: the shader holds 7 water types'); }
+// ---- rock and landforms: `where` is only for the pipeline; zones inherit from the landform they name
+const { landforms: LF, rocks, zones } = tree.spheres.geosphere, PARAM = ['amplitude', 'floor', 'hurst', 'ridged', 'hetero', 'limit', 'carve', 'spacing_m', 'soil', 'soil_m', 'trough'];
+for (const [id, f] of Object.entries(LF)) { const w = f.when || {}; need(f.when, `${id}: needs when`); need(f.weight > 0, `${id}: needs weight`); for (const r of w.rock || []) need(rocks[r], `${id}: rock ${r}`);
+  for (const k of ['relief', 'dry', 'warm']) need(!w[k] || (w[k].length === 2 && w[k][0] < w[k][1]), `${id}: when.${k} must be [low, high]`);
+  if (!w.coast && !w.sea) for (const k of PARAM) need(typeof f[k] === 'number', `${id}: needs ${k}`); if (f.strata) for (const b of f.strata.beds) need(b.length === 5 && b[0] > 0 && b[1] > 0, `${id}: bed ${b}`);
+  for (const k of ['bumps', 'pits']) if (f[k]) need(f[k].radius <= .55, `${id}: ${k}.radius above 0.55 would be cut at cell borders`); }
+for (const [id, z] of Object.entries(zones)) { need(LF[z.form], `${id}: form ${z.form}`); delete z.where; } for (const r of Object.values(rocks)) delete r.where;
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 tree.sources = read(D + 'sources.yaml'); { const O = JSON.parse(readFileSync(D + 'outlines.json', 'utf8')); for (const [id, r] of Object.entries(tree.sources.imagery_regional)) { r.id = id; r.rings = r.outline ? [r.outline] : O[r.area]; need(r.rings, `${id}: no outline for ${r.area}`); need(r.credit && r.licence && r.link, `${id}: needs credit, licence and link`); delete r.outline; } } const as = new URL('../web/assets/', import.meta.url).pathname; tree.build = createHash('sha1').update(['base.bin', 'people.bin', 'index.json', 'night.webp', ...[0, 1, 2, 3].map(i => `season_${i}.webp`), ...readdirSync(as + 'packs').sort().map(f => 'packs/' + f)].map(f => createHash('sha1').update(readFileSync(as + f)).digest('hex')).join()).digest('hex').slice(0, 10);
 tree.climate_index = { codes: KG, biome: KG.map(c => byKG[c]) };

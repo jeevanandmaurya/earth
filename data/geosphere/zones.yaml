@@ -1,0 +1,50 @@
+# Named places whose ground only a few regions share: sand seas, karst fields, dome fields, salt pans, lava deserts.
+# A zone names a landform and may override its numbers. `where` is painted onto the 0.1 degree map by the pipeline.
+# Dune spacing and height: Rub al Khali mean spacing 3.05 km, height 144 m (555 dunes; Al-Masrahy & Mountney 2013);
+# Namib simple linear dunes 972 m, 22 m (Bullard et al. 2011). The other sand seas are estimates from maps and photographs.
+# `wind`: direction sand moves towards, degrees. For linear dunes it is the direction of the crests.
+namib_linear:     { form: linear_dunes, ridges: { spacing_m: 2100, height_m: 95, wind: 2 }, where: { rings: { a: [[14.9, -23.3], [15.6, -23.6], [16.1, -24.6], [15.9, -25.6], [15.6, -26.4], [15.0, -26.2], [14.85, -24.6]] } } }
+namib_stars:      { form: star_dunes, stars: { spacing_m: 1500, height_m: 210 }, where: { rings: { sossusvlei: [15.2, -24.95, 15.75, -24.5] } } }
+namib_coast:      { form: transverse_dunes, ridges: { wind: 20, spacing_m: 460, height_m: 24 }, where: { rings: { a: [[14.45, -23.0], [14.85, -23.2], [14.95, -24.6], [15.1, -26.2], [15.0, -26.4], [14.75, -25.4], [14.4, -23.8]], skeleton: [11.8, -18.6, 12.5, -17.4] } } }
+rub_al_khali_ne:  { form: megadunes, ridges: { wind: 200, spacing_m: 2700, height_m: 150 }, where: { regions: [Rub' al Khali] } }
+rub_al_khali_sw:  { form: linear_dunes, ridges: { spacing_m: 3200, height_m: 120, wind: 58 }, where: { rings: { a: [[45.2, 17.2], [49.6, 18.2], [51.4, 19.8], [49.6, 21.2], [46.4, 20.2], [45, 18.6]] } } }
+rub_al_khali_e:   { form: star_dunes, stars: { spacing_m: 2100, height_m: 120 }, where: { rings: { a: [[53.6, 18.9], [55.6, 20.0], [55.4, 21.4], [53.4, 20.6]] } } }
+nafud:            { form: megadunes, ridges: { wind: 95, spacing_m: 1900, height_m: 80 }, where: { regions: [An Nafud] } }
+wahiba:           { form: linear_dunes, ridges: { wind: 0, spacing_m: 1700, height_m: 70 }, where: { regions: [Wahiba Sands] } }
+erg_oriental:     { form: star_dunes, stars: { spacing_m: 2000, height_m: 170 }, where: { regions: [Grand Erg Oriental] } }
+erg_occidental:   { form: transverse_dunes, ridges: { wind: 160, spacing_m: 1300, height_m: 85, stretch: 1.4 }, where: { regions: [Grand Erg Occidental] } }
+erg_chech:        { form: linear_dunes, ridges: { wind: 225, spacing_m: 2600, height_m: 75 }, where: { regions: [Erg Chech, Erg Iguidi, "Akchâr", Trarza] } }
+erg_chebbi:       { form: star_dunes, stars: { spacing_m: 1100, height_m: 130 }, where: { rings: { a: [-4.05, 31.0, -3.9, 31.3] } } }
+murzuq:           { form: megadunes, ridges: { wind: 240, spacing_m: 2400, height_m: 110 }, where: { regions: [Murzuq Desert] } }
+great_sand_sea:   { form: linear_dunes, ridges: { wind: 170, spacing_m: 2300, height_m: 80 }, where: { regions: [Calanshio Sand Sea], rings: { a: [[24.8, 25], [27.4, 25], [27.0, 29.0], [25.2, 29.2]] } } }
+tenere:           { form: linear_dunes, ridges: { wind: 245, spacing_m: 1900, height_m: 45 }, where: { regions: ["Ténéré"] } }
+bodele:           { form: barchans, barchan: { wind: 235, spacing_m: 420, height_m: 16 }, where: { regions: ["Bodélé Depression"] } }
+sudan_qoz:        { form: linear_dunes, ridges: { wind: 180, spacing_m: 1100, height_m: 14, stoss: 0.16, lee: 0.22 }, where: { rings: { a: [24, 11.5, 31, 16] } } }
+taklamakan:       { form: megadunes, ridges: { wind: 215, spacing_m: 2200, height_m: 95 }, where: { regions: [Taklamakan] } }
+badain_jaran:     { form: megadunes, ridges: { wind: 130, spacing_m: 2500, height_m: 260 }, where: { rings: { a: [[100.6, 39.6], [103.4, 39.9], [104, 41.2], [101.4, 41.3]] } } }
+tengger:          { form: transverse_dunes, ridges: { wind: 140, spacing_m: 150, height_m: 14 }, where: { rings: { a: [102.6, 37.6, 105.2, 39.6], mu_us: [107.4, 37.8, 110, 39.6] } } }
+karakum:          { form: linear_dunes, ridges: { wind: 170, spacing_m: 260, height_m: 14 }, where: { regions: [Karakum Desert, Kyzyl Kum] } }
+thar:             { form: parabolic_dunes, barchan: { wind: 45, spacing_m: 900, height_m: 28 }, where: { regions: [Thar Desert] } }
+registan:         { form: megadunes, ridges: { wind: 170, spacing_m: 1500, height_m: 40 }, where: { regions: [Registan Desert] } }
+kalahari:         { form: linear_dunes, ridges: { wind: 145, spacing_m: 450, height_m: 11, stoss: 0.16, lee: 0.22 }, where: { rings: { a: [[18.4, -23], [21.4, -23.4], [21.6, -27.6], [19, -28]] } } }
+simpson:          { form: linear_dunes, ridges: { wind: 335, spacing_m: 620, height_m: 17 }, where: { regions: [Simpson Desert, Strzelecki Desert] } }
+great_sandy:      { form: linear_dunes, ridges: { wind: 285, spacing_m: 850, height_m: 13 }, where: { regions: [Great Sandy Desert, Gibson Desert] } }
+great_victoria:   { form: linear_dunes, ridges: { wind: 90, spacing_m: 780, height_m: 12, stretch: 3 }, where: { regions: [Great Victoria Desert] } }
+gran_desierto:    { form: star_dunes, stars: { spacing_m: 900, height_m: 90 }, where: { rings: { a: [-114.7, 31.6, -113.6, 32.2] } } }
+algodones:        { form: transverse_dunes, ridges: { wind: 130, spacing_m: 300, height_m: 30 }, where: { rings: { a: [[-115.35, 33.1], [-115.15, 33.1], [-114.75, 32.7], [-114.95, 32.7]], colorado: [-105.65, 37.7, -105.45, 37.85], death: [-117.15, 36.58, -117.05, 36.66] } } }
+white_sands:      { form: transverse_dunes, ridges: { wind: 65, spacing_m: 130, height_m: 8 }, paint: [0.78, 0.76, 0.70], where: { rings: { a: [-106.45, 32.68, -106.2, 32.95] } } }
+nebraska:         { form: transverse_dunes, ridges: { wind: 160, spacing_m: 1300, height_m: 48, stoss: 0.10, lee: 0.40 }, sand: 0.05, where: { rings: { a: [[-103, 42.8], [-99.4, 42.7], [-99.8, 41.6], [-102.4, 41.6]] } } }
+atacama_dunes:    { form: barchans, barchan: { wind: 5, spacing_m: 300, height_m: 7 }, where: { rings: { ica: [-75.9, -15.2, -75.1, -13.9], sechura: [-80.9, -6.2, -80, -5.4] } } }
+lencois:          { form: transverse_dunes, ridges: { wind: 250, spacing_m: 330, height_m: 22, stretch: 1.3 }, paint: [0.70, 0.66, 0.58], where: { rings: { a: [-43.45, -2.75, -42.8, -2.4] } } }
+lut_yardangs:     { form: yardangs, ridges: { wind: 155, spacing_m: 420, height_m: 55 }, where: { regions: [Dasht-e Lut] } }
+qaidam_yardangs:  { form: yardangs, ridges: { wind: 135, spacing_m: 140, height_m: 18 }, where: { rings: { a: [91, 37.8, 94.6, 38.9], borkou: [17.6, 17.4, 20, 19.2] } } }
+# karst: towers in tropical and subtropical limestone
+guilin:           { form: tower_karst, where: { rings: { guilin: [[110.0, 25.5], [110.7, 25.5], [111.0, 24.6], [110.9, 24.2], [110.2, 24.2], [109.9, 24.9]], xingyi: [104.6, 24.8, 105.2, 25.3], halong: [106.7, 20.6, 107.7, 21.2], ninh_binh: [105.6, 20.0, 106.0, 20.4], vang_vieng: [102.1, 18.7, 102.7, 19.2], phang_nga: [98.3, 7.6, 99.0, 8.7], phong_nha: [105.7, 17.2, 106.5, 17.9], khammouane: [104.5, 17.4, 105.4, 18.1], el_nido: [119.2, 11.0, 119.6, 11.3], vinales: [-83.9, 22.5, -83.5, 22.75], rammang: [119.55, -5.05, 119.8, -4.8] } } }
+guizhou:          { form: cone_karst, where: { rings: { guizhou: [[104.6, 26.3], [107.8, 26.4], [109.6, 25.4], [109.6, 23.6], [106.6, 23.0], [105.2, 24.2]], sewu: [110.35, -8.25, 111.2, -7.95], cockpit: [-77.95, 18.15, -77.4, 18.4], arecibo: [-66.95, 18.3, -66.3, 18.45], chocolate_hills: [123.95, 9.7, 124.35, 9.95] } } }
+# granite domes and island mountains
+yosemite:         { form: granite_domes, where: { rings: { yosemite: [-119.85, 37.5, -118.9, 38.2], kings_canyon: [-119, 36.4, -118.2, 37.3], rio: [-43.6, -23.1, -42.4, -22.3], espirito_santo: [-41.6, -21, -40.4, -18.6], spitzkoppe: [15.1, -21.95, 15.3, -21.75], seoraksan: [126.9, 37.6, 127.1, 37.75], halifax: [-120.8, 48.2, -120, 48.9], kinabalu: [116.5, 6.0, 116.65, 6.15] } } }
+inselberg_plains: { form: inselbergs, where: { rings: { damara: [14.6, -22.6, 16.6, -20.2], mozambique: [36.4, -15.8, 39.6, -13.2], zimbabwe: [28, -21, 31.4, -18.6], quixada: [-39.6, -5.6, -38.4, -4.4], hampi: [75.8, 13.6, 77.6, 15.8], jos: [8.2, 8.6, 10, 11], burkina: [-3, 7.8, -0.4, 10.4], air: [7.6, 17, 9.6, 20], bayuda: [32, 17.6, 35.6, 21.4], angola: [13, -15.4, 15, -12.2], wheatbelt: [117.4, -32.6, 119.6, -30.4], uluru: [130.6, -25.6, 131.2, -25.1], suriname: [-57, 2.2, -53.4, 4] } } }
+# young lava
+lava_deserts:     { form: lava_field, where: { rings: { reykjanes: [[-22.8, 63.8], [-21.0, 63.9], [-20.6, 64.6], [-21.6, 64.5], [-22.7, 64.1]], north_iceland: [[-17.6, 64.4], [-16.0, 64.6], [-16.0, 66.0], [-17.4, 66.0], [-17.8, 65.0]], laki: [-18.8, 63.6, -17.6, 64.2], craters_moon: [-113.8, 42.9, -113.0, 43.6], rahat: [39.5, 22.8, 40.6, 24.6], khaybar: [39.4, 25.2, 40.4, 26.2], sham: [36.6, 31.6, 38.2, 32.8], afar: [40.2, 11.6, 42.4, 14.2], puna_kau: [-155.95, 18.9, -154.8, 19.75], galapagos: [-91.6, -1.1, -90.9, 0.2], lanzarote: [-13.9, 28.9, -13.6, 29.15], payunia: [-69.6, -36.9, -68.6, -36], haruj: [16.8, 26.4, 18.4, 27.9], erta_pinacate: [-113.75, 31.6, -113.3, 31.95], undara: [144, -18.6, 145, -17.8], fournaise: [55.65, -21.35, 55.85, -21.15] } } }
+# salt and clay pans (outlines from Natural Earth playas)
+salt_pans:        { form: playa, where: { playas: true, regions: [Salar de Uyuni, Makgadikgadi Pans, Etosha pan], rings: { bonneville: [-114.05, 40.6, -113.6, 41.0], badwater: [-116.9, 36.0, -116.75, 36.35], danakil: [40.25, 13.9, 40.6, 14.4] } } }

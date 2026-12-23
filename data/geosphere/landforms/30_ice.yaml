@@ -1,0 +1,10 @@
+# Forms made by ice. Permanent ice itself is a surface, not a landform, so it lives in cryosphere/ice.yaml.
+#   cirques: bowls cut into high slopes. Regional means: 744 m long, 749 m wide, 309 m high (Barr & Spagnolo 2015)
+glacial_peaks: { extends: alpine, when: { warm: [-40, 12.5], relief: [150, 5000] }, weight: 2.6, ridged: 0.40, carve: 0.80, trough: 0.95, spacing_m: 3000, soil: 0.30, soil_m: 260, cirques: { spacing_m: 1500, depth_m: 150, radius: 0.50, share: 0.7 } }
+fjord:     { extends: granite_mountains, when: { iced: true, relief: [120, 5000] }, weight: 5, trough: 1.0, ridged: 0.15, carve: 0.55, spacing_m: 2900, soil: 0.75, soil_m: 420, limit: 0.25, amplitude: 0.75 }
+# Ice-scoured shield: bare humps and a lake in every hollow
+scoured_shield: { extends: lowland, when: { iced: true, rock: [granite], relief: [0, 90] }, weight: 5, floor: 15, hurst: 0.72, carve: 0.0, ridged: 0.1, soil: 0.35, soil_m: 120, lakes: { fill: 0.30, max_slope: 0.012 } }
+# Drumlins: mean 629 m long, 209 m wide (58,983 measured in Britain; Clark et al. 2009)
+drumlins:  { extends: plain, when: { iced: true, rock: [sediment, alluvium, shale, limestone], relief: [0, 28] }, weight: 3, carve: 0.1, floor: 5, drumlin: { spacing_m: 560, length_m: 629, width_m: 209, height_m: 16, share: 0.65 }, lakes: { fill: 0.08, max_slope: 0.006 } }
+# Frozen ground: wedge-ice polygons 10 to 30 m wide with shallow troughs, and thaw lakes on flat tundra
+permafrost: { extends: plain, when: { warm: [-10, 11], relief: [0, 26], dry: [-1, 0.8] }, weight: 4, floor: 3, carve: 0.1, polygons: { size_m: 19, trough_m: 0.45, tint: 0.82 }, lakes: { fill: 0.26, max_slope: 0.004 } }
