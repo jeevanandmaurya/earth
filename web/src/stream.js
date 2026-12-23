@@ -12,6 +12,14 @@ export class Store {
   }
   async trim(c, keep = .8) { try { const e = await navigator.storage?.estimate?.(); if (keep === .8 && (!e || e.usage < Math.min(this.limit, e.quota * .6))) return; const k = await c.keys(); for (const q of k.slice(0, Math.ceil(k.length * (1 - keep)))) await c.delete(q); } catch { /* private mode */ } }
 }
+const LN = Float32Array.from({ length: 256 }, (_, i) => Math.log(Math.max(i, 3) / 255));
+/** in-place colour correction of an RGBA tile */
+export function tone(d, t) {
+  if (!t) return d; const [A, B, C] = t.fit, [k0, k1] = t.keep, s = t.saturation;
+  for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2], R = LN[r], G = LN[g], U = LN[b]; let q = clamp((Math.max(r, g, b) - k0) / (k1 - k0), 0, 1); q = q * q * (3 - 2 * q);
+    const x = 255 * Math.exp(A[0] + A[1] * R + A[2] * G + A[3] * U), y = 255 * Math.exp(B[0] + B[1] * R + B[2] * G + B[3] * U), z = 255 * Math.exp(C[0] + C[1] * R + C[2] * G + C[3] * U), l = (x + y + z) / 3;
+    d[i] = (l + (x - l) * s) * (1 - q) + r * q; d[i + 1] = (l + (y - l) * s) * (1 - q) + g * q; d[i + 2] = (l + (z - l) * s) * (1 - q) + b * q; } return d;
+}
 export class Stream {
   constructor(src) { this.src = src; this.store = new Store(src.cache_mb); this.mem = new Map(); this.down = {}; this.cv = {}; this.areas = Object.values(src.imagery_regional || {}).map(r => ({ ...r, boxes: r.rings.map(q => [Math.min(...q.map(p => p[0])), Math.min(...q.map(p => p[1])), Math.max(...q.map(p => p[0])), Math.max(...q.map(p => p[1]))]) })); }
   /** the national imagery that covers a point, if any */
@@ -29,8 +37,10 @@ export class Stream {
   async pixels(url, size = 256) { const r = await this.store.get(url), im = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), g = (this.cv[size] ||= new OffscreenCanvas(size, size).getContext('2d', { willReadFrequently: true })); g.clearRect(0, 0, size, size); g.drawImage(im, 0, 0, size, size); im.close(); return g.getImageData(0, 0, size, size).data; }
   /** a quarter (or smaller part) of an ancestor tile, enlarged */
   async enlarge(kind, z, x, y, top) { const k = z - top, m = 1 << k, t = await this.tile(kind, top, x >> k, y >> k); if (!t) return t; const ch = t.length / 65536, o = new t.constructor(t.length), ox = (x & (m - 1)) * 256 / m, oy = (y & (m - 1)) * 256 / m; for (let j = 0, i = 0; j < 256; j++) { const Y = Math.min(254.999, Math.max(0, oy + (j + .5) / m - .5)), b = Y | 0, v = Y - b; for (let q = 0; q < 256; q++) { const X = Math.min(254.999, Math.max(0, ox + (q + .5) / m - .5)), a = X | 0, u = X - a, p = (b * 256 + a) * ch; for (let c = 0; c < ch; c++, i++) o[i] = (t[p + c] * (1 - u) + t[p + ch + c] * u) * (1 - v) + (t[p + 256 * ch + c] * (1 - u) + t[p + 257 * ch + c] * u) * v; } } return o; }
+  /** the global satellite mosaic, brought to the brightness and colour of survey photos (sources.yaml: imagery.tone) */
+  async satellite(z, x, y) { const s = this.src.imagery; if (z > s.max_zoom) return this.enlarge('satellite', z, x, y, s.max_zoom); return tone(await this.pixels(s.url.replace('{z}', z).replace('{x}', x).replace('{y}', y)), s.tone); }
   async image(z, x, y) {
-    const n = 2 ** z, lon = (x + .5) / n * 360 - 180, lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + .5) / n))) / RAD, r = z >= 13 && this.area(lon, lat), top = this.src.imagery.max_zoom, base = () => z > top ? this.enlarge('imagery', z, x, y, top) : this.pixels(this.src.imagery.url.replace('{z}', z).replace('{x}', x).replace('{y}', y));
+    const n = 2 ** z, lon = (x + .5) / n * 360 - 180, lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + .5) / n))) / RAD, r = z >= 13 && this.area(lon, lat), base = () => this.satellite(z, x, y);
     if (!r || z < r.min_zoom || (this.down[r.id]?.n >= 6 && performance.now() < this.down[r.id].until)) return base(); if (z > r.max_zoom) return this.enlarge('imagery', z, x, y, r.max_zoom);
     let p; try { p = await this.pixels(r.url.replace('{z}', z).replace('{x}', x).replace('{-y}', n - 1 - y).replace('{y}', y)); this.down[r.id] = null; } catch (e) { if (!e.status || e.status >= 500 || e.status === 429) { const f = this.down[r.id] ||= { n: 0 }; f.n++; f.until = performance.now() + 60000; } return base(); }
     let blank = 0; const void_ = i => p[i + 3] < 128 || (p[i] > 252 && p[i + 1] > 252 && p[i + 2] > 252) || p[i] + p[i + 1] + p[i + 2] < 3; for (let i = 0; i < p.length; i += 64) if (void_(i)) blank++; if (blank < 60) return p; // national maps stop at the border: fill the rest from the global mosaic
@@ -42,7 +52,7 @@ export class Stream {
     if (z > this.src.terrain.max_zoom) return this.enlarge('terrain', z, x, y, this.src.terrain.max_zoom); return dec(await this.pixels(this.src.terrain.url.replace('{z}', z).replace('{x}', x).replace('{y}', y)), 256);
   }
   async load(kind, z, x, y) {
-    if (kind === 'imagery') return this.image(z, x, y); if (kind === 'terrain') return this.height(z, x, y);
+    if (kind === 'imagery') return this.image(z, x, y); if (kind === 'satellite') return this.satellite(z, x, y); if (kind === 'terrain') return this.height(z, x, y);
     if (kind === 'fine') { const p = await this.pixels(this.src.terrain_fine.url.replace('{z}', z).replace('{x}', x).replace('{y}', y), 512), h = new Float32Array(262144); for (let i = 0; i < h.length; i++) h[i] = p[i * 4] * 256 + p[i * 4 + 1] + p[i * 4 + 2] / 256 - 32768; return h; }
     const u = await this.templates(); if (!u) throw Error('no source'); const r = await this.store.get(u.replace('{z}', z).replace('{x}', x).replace('{y}', y)); const { MapTile } = await import('./mapdata.js'); return new MapTile(new Uint8Array(await r.arrayBuffer()), z, x, y);
   }

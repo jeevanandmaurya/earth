@@ -18,6 +18,10 @@ imagery:
   max_zoom: 14
   credit: Sentinel-2 cloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 & 2017)
   link: https://s2maps.eu
+  # The satellite mosaic is far darker and bluer than the ground looks. This maps it to what survey cameras saw at the same
+  # spots: a log-linear fit over 20,327 pairs of 300 m cells in 11 countries (web/check.html, 2026-12-23). Rows give red, green, blue:
+  # out = exp(k + r ln R + g ln G + b ln B), values 0..1. Bright ground (sand, snow) keeps its own colour above `keep`.
+  tone: { fit: [[-0.524, 0.318, 0.537, -0.537], [-0.467, 0.076, 0.656, -0.390], [-0.414, 0.0, 0.451, 0.016]], keep: [110, 215], saturation: 1.18 }
 # National aerial photography. area: ISO country code (outline from Natural Earth) or an explicit [west, south, east, north] box.
 imagery_regional:
   switzerland: { area: CHE, min_zoom: 13, max_zoom: 20, url: "https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg", credit: "© swisstopo", link: https://www.swisstopo.admin.ch, licence: "Open Government Data, free incl. commercial, credit required" }

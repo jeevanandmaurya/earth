@@ -3,7 +3,7 @@
 <p>Reads one or more tiles from every live source in data/sources.yaml through the engine's own loader, and compares national aerial photos with the global satellite mosaic (median colour ratio, red green blue).</p>
 <pre id="o"></pre><div id="p"></div>
 <script type="module">
-import { Stream, mercX, mercY } from './src/stream.js';
+import { Stream, tone, mercX, mercY } from './src/stream.js';
 const say = s => { o.textContent += s + '\n'; }, src = (await (await fetch('assets/earth.json')).json()).sources, st = new Stream(src);
 const draw = (d, name) => { const c = document.createElement('canvas'); c.width = c.height = 256; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(d), 256, 256), 0, 0); const f = document.createElement('figure'); f.append(c, name); p.append(f); };
 const mean = d => { const m = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let c = 0; c < 3; c++) m[c] += d[i + c]; return m.map(v => v / (d.length / 4)); }, med = a => a.sort((x, y) => x - y)[a.length >> 1], at = (lon, lat, z) => [Math.floor(mercX(lon) * 2 ** z), Math.floor(mercY(lat) * 2 ** z)];
@@ -14,7 +14,7 @@ await Promise.all(st.areas.filter(r => !only || r.id === only).map(async r => {
   for (let i = 1; n < 30 && i < 200; i++) { const lon = b[0] + (b[2] - b[0]) * (i * .7548777 % 1), lat = b[1] + (b[3] - b[1]) * (i * .5698403 % 1); if (st.area(lon, lat)?.id !== r.id) continue; n++;
     const z = 14, [x, y] = at(lon, lat, z), n2 = 2 ** z; let a, g; try { a = await st.pixels(r.url.replace('{z}', z).replace('{x}', x).replace('{-y}', n2 - 1 - y).replace('{y}', y)); ok++; g = await st.pixels(src.imagery.url.replace('{z}', z).replace('{x}', x).replace('{y}', y)); } catch { continue; }
     const A = mean(a), B = mean(g), P = shrink(a), Q = shrink(g); for (let q = 0; q < 64; q++) if (Math.max(...P[q]) < 235 && Math.min(...P[q]) > 12) pairs.push([Q[q], P[q], r.id]); for (let c = 0; c < 3; c++) if (A[c] > 8 && A[c] < 245) ratio[c].push(B[c] / A[c]);
-    if (!shown) { shown = true; draw(g, 'satellite'); draw(a, r.id + ' z14'); const [X, Y] = at(lon, lat, r.max_zoom); try { draw(await st.image(r.max_zoom, X, Y), r.id + ' z' + r.max_zoom); } catch { say(r.id + ' max zoom failed'); } } }
+    if (!shown) { shown = true; draw(g, 'satellite'); draw(tone(g.slice(), src.imagery.tone), 'corrected'); draw(a, r.id + ' z14'); const [X, Y] = at(lon, lat, r.max_zoom); try { draw(await st.image(r.max_zoom, X, Y), r.id + ' z' + r.max_zoom); } catch { say(r.id + ' max zoom failed'); } } }
   say(`${r.id.padEnd(16)} ${ok}/${n} tiles  gain ${ratio.map(a => a.length ? med(a).toFixed(2) : '-').join(' ')}  spread ${ratio.map(a => a.length ? (Math.max(...a) / Math.min(...a)).toFixed(1) : '-').join(' ')}`);
 }));
 if (!only) for (const [name, lon, lat] of [['Matterhorn', 7.6586, 45.9764], ['Fuji', 138.7274, 35.3606], ['Everest', 86.925, 27.9881], ['Delhi', 77.23, 28.61], ['Grand Canyon', -112.1, 36.1]]) { const f = async z => { const X = mercX(lon) * 2 ** z, Y = mercY(lat) * 2 ** z, t = await st.tile('terrain', z, X | 0, Y | 0); return t ? t[((Y % 1) * 256 | 0) * 256 + ((X % 1) * 256 | 0)].toFixed(1) : String(t); }; const X = mercX(lon), Y = mercY(lat); say(`${name.padEnd(14)} z13 ${await f(13)} m, z16 ${await f(16)} m, best zoom ${(await st.zooms(17, lon, lat, X, Y)).height}`); }
