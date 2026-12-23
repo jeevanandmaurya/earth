@@ -1,0 +1,12 @@
+# The sea edge, used offline where the map only knows the shore to 2 km. Heights are above the water.
+#   wiggle     how far the shoreline wanders from the map (1 = about 600 m)
+#   cliff_m    height of the wall at the water's edge     beach_m  height of the sand or mud apron before the land rises
+coast_beach:    { when: { coast: true, relief: [0, 60] },  weight: 1, wiggle: 0.5, cliff_m: 0, beach_m: 2.4, sand: 1 }
+coast_cliff:    { when: { coast: true, relief: [35, 5000] }, weight: 1.4, wiggle: 1.5, cliff_m: 55, beach_m: 0.3, sand: 0.1 }
+coast_fjord:    { extends: coast_cliff, when: { coast: true, iced: true, relief: [110, 5000] }, weight: 5, wiggle: 0.5, cliff_m: 110, sand: 0 }
+coast_skerries: { when: { coast: true, iced: true, rock: [granite, schist], relief: [0, 130] }, weight: 5, wiggle: 4.0, cliff_m: 5, beach_m: 0, sand: 0 }
+coast_rias:     { when: { coast: true, rock: [granite, schist], relief: [20, 160] }, weight: 2, wiggle: 3.0, cliff_m: 24, beach_m: 0.6, sand: 0.3 }
+coast_delta:    { when: { coast: true, rock: [alluvium], relief: [0, 8] }, weight: 3, wiggle: 3.2, cliff_m: 0, beach_m: 0.9, sand: 0 }
+# Ocean floor and reefs. Reef outlines are real (Natural Earth); the profile across them is not.
+sea_floor: { when: { sea: true }, weight: 1, damping: 0.35 }
+reef:      { when: { sea: true }, weight: 1, crest_m: 600, flat_depth_m: 1.2, lagoon_m: 28, wall: 0.9, islet: { height_m: 3.2, share: 0.42, length_m: 1900 } }

@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from '
 import yaml from 'js-yaml'; import { createHash } from 'node:crypto';
 const D = new URL('../data/', import.meta.url).pathname, OUT = new URL('../web/assets/earth.json', import.meta.url).pathname;
 const read = f => yaml.load(readFileSync(f, 'utf8'));
-const merge = (a, b) => { const o = structuredClone(a); for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && o[k] && k !== 'mix' && k !== 'ground' && k !== 'understory' ? merge(o[k], b[k]) : b[k]; return o; };
+const merge = (a, b) => { const o = structuredClone(a); for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && o[k] && k !== 'mix' && k !== 'when' && k !== 'ground' && k !== 'understory' ? merge(o[k], b[k]) : b[k]; return o; };
 const errors = [], need = (ok, msg) => ok || errors.push(msg);
 function branch(sphere, name) {
   const p = `${D}${sphere}/${name}`; let raw = {};
@@ -32,6 +32,13 @@ for (const [id, b] of Object.entries(biomes)) {
 for (const c of KG) need(byKG[c], `no biome for climate ${c}`);
 for (const [id, r] of Object.entries(regions)) for (const [a, b] of Object.entries(r.swap)) need(plants[a] && plants[b], `${id}: swap ${a} -> ${b}`);
 for (const [id, p] of Object.entries(plants)) need(p.form && p.height_m && p.leaf, `${id}: needs form, height_m, leaf`);
+// ---- rock and landforms: `where` is only for the pipeline; zones inherit from the landform they name
+const { landforms: LF, rocks, zones } = tree.spheres.geosphere, PARAM = ['amplitude', 'floor', 'hurst', 'ridged', 'hetero', 'limit', 'carve', 'spacing_m', 'soil', 'soil_m', 'trough'];
+for (const [id, f] of Object.entries(LF)) { const w = f.when || {}; need(f.when, `${id}: needs when`); need(f.weight > 0, `${id}: needs weight`); for (const r of w.rock || []) need(rocks[r], `${id}: rock ${r}`);
+  for (const k of ['relief', 'dry', 'warm']) need(!w[k] || (w[k].length === 2 && w[k][0] < w[k][1]), `${id}: when.${k} must be [low, high]`);
+  if (!w.coast && !w.sea) for (const k of PARAM) need(typeof f[k] === 'number', `${id}: needs ${k}`); if (f.strata) for (const b of f.strata.beds) need(b.length === 5 && b[0] > 0 && b[1] > 0, `${id}: bed ${b}`);
+  for (const k of ['bumps', 'pits']) if (f[k]) need(f[k].radius <= .55, `${id}: ${k}.radius above 0.55 would be cut at cell borders`); }
+for (const [id, z] of Object.entries(zones)) { need(LF[z.form], `${id}: form ${z.form}`); delete z.where; } for (const r of Object.values(rocks)) delete r.where;
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 tree.sources = read(D + 'sources.yaml'); const as = new URL('../web/assets/', import.meta.url).pathname; tree.build = createHash('sha1').update(['base.bin', 'people.bin', 'index.json', 'night.webp', ...[0, 1, 2, 3].map(i => `season_${i}.webp`), ...readdirSync(as + 'packs').sort().map(f => 'packs/' + f)].map(f => createHash('sha1').update(readFileSync(as + f)).digest('hex')).join()).digest('hex').slice(0, 10);
 tree.climate_index = { codes: KG, biome: KG.map(c => byKG[c]) };

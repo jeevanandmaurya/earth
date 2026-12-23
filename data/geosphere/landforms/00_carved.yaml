@@ -1,0 +1,29 @@
+# Landforms shaped by running water, sorted by relief. Everything else inherits from these.
+# How height is invented below the real map (1.85 km offline, 30 m streamed). A ladder of octaves runs from 4.2 km
+# down to the sample spacing; each octave is shared between noise and gullies that run down the slope found so far.
+#   when       where a form applies. rock: classes in rocks.yaml. relief: standard deviation of height in ~20 km (m).
+#              dry: 0 lush .. 1 bare desert. warm: warmest month mean at ground height (C). iced: under ice at the
+#              last glacial maximum. glacier: under ice today. coast: only the sea edge. Missing = anywhere.
+#   weight     how strongly it wins over other forms that also apply
+#   amplitude  height of the 4.2 km octave as a fraction of local relief       floor  minimum of that, metres
+#   hurst      amplitude falls as wavelength^hurst (higher = smoother close up)
+#   ridged     0 rolling noise .. 1 knife-edged noise                           hetero valleys smooth, summits rough
+#   limit      how strongly steep ground suppresses finer octaves (keeps slopes near the angle of repose)
+#   carve      share of each octave given to drainage: ridges and gullies aligned with the slope
+#   spacing_m  widest gully spacing (about 1 / drainage density; Perron et al. 2009 measured 30 to 321 m for
+#              first-order valleys; trunk valleys are several times wider)
+#   soil, soil_m  below soil_m, creep smooths hillslopes: amplitude falls faster by wavelength^soil
+#   trough     cross-section of valleys: -1 V-shaped with round crests (rivers) .. 1 U-shaped with sharp crests (ice)
+plain:     { when: { relief: [0, 9] },     weight: 1, amplitude: 0.60, floor: 3.0,  hurst: 0.80, ridged: 0.00, hetero: 0.20, limit: 0.3, carve: 0.35, spacing_m: 1400, soil: 0.55, soil_m: 260, trough: -0.3 }
+lowland:   { extends: plain,     when: { relief: [9, 48] },    amplitude: 0.70, floor: 6.0,  hurst: 0.80, ridged: 0.10, limit: 0.5, carve: 0.55, spacing_m: 1400, soil: 0.65, soil_m: 300, trough: -0.4 }
+hills:     { extends: lowland,   when: { relief: [48, 155] },  amplitude: 0.85, floor: 8.0,  hurst: 0.80, ridged: 0.20, hetero: 0.35, limit: 0.7, carve: 0.70, spacing_m: 1600, soil: 0.60, soil_m: 260, trough: -0.5 }
+mountains: { extends: hills,     when: { relief: [155, 400] }, amplitude: 0.92, floor: 10.0, ridged: 0.40, hetero: 0.45, limit: 0.8, carve: 0.78, spacing_m: 2600, soil: 0.55, soil_m: 260, trough: -0.4 }
+alpine:    { extends: mountains, when: { relief: [400, 5000] }, amplitude: 0.80, ridged: 0.40, hetero: 0.50, spacing_m: 3000, soil: 0.35, soil_m: 220, trough: 0.0 }
+# Soft clay rock with no plant cover: the densest drainage on Earth (tens to hundreds of km per km2)
+badlands:  { extends: hills, when: { rock: [shale], dry: [0.35, 2], relief: [5, 400] }, weight: 6, floor: 26, hurst: 0.70, ridged: 0.0, carve: 0.95, spacing_m: 520, soil: 0.45, soil_m: 40, trough: -0.8, limit: 0.5 }
+# Wind-blown silt 100 to 300 m thick: flat-topped remnants, dense V gullies, near-vertical gully heads
+loess_gullies: { extends: badlands, when: { rock: [loess] }, weight: 6, amplitude: 1.0, floor: 105, hurst: 0.78, spacing_m: 1000, soil: 0.7, soil_m: 110, trough: 0.35, limit: 0.45,
+  terraces: { step_m: 7, slope: [0.12, 0.55] } }          # farm terraces cut by people
+# Rock fans and gravel plains at the foot of desert ranges
+pediment:  { extends: plain, when: { dry: [0.45, 2], relief: [4, 60], rock: [sediment, alluvium, granite, schist] }, weight: 2, carve: 0.75, spacing_m: 420, soil: 0.1, soil_m: 30, trough: 0.3 }
+floodplain: { extends: plain, when: { rock: [alluvium], relief: [0, 6] }, weight: 3, amplitude: 0.3, floor: 1.4, carve: 0.1 }

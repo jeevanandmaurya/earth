@@ -18,7 +18,7 @@ async function tile(tx, ty) {
 }
 async function need(f, l, x, y) { // tiles under a chunk
   const m = new Map(); if (l < 4) return m; const S = 2 / (1 << l), jobs = [];
-  for (let j = 0; j <= 8; j++) for (let i = 0; i <= 8; i++) for (const e of [-.02, .02]) { const n = faceDir(f, -1 + (x + i / 8 + e) * S, -1 + (y + j / 8 + e) * S), tx = clamp((Math.atan2(n[1], n[0]) * DEG + 180) / 7.5 | 0, 0, 47), ty = clamp((90 - Math.asin(n[2]) * DEG) / 7.5 | 0, 0, 23), k = tx + '_' + ty; if (!m.has(k)) { m.set(k, null); jobs.push(tile(tx, ty).then(t => m.set(k, t))); } }
+  for (let j = 0; j <= 8; j++) for (let i = 0; i <= 8; i++) for (const e of [-.07, .07]) { const n = faceDir(f, -1 + (x + i / 8 + e) * S, -1 + (y + j / 8 + e) * S), tx = clamp((Math.atan2(n[1], n[0]) * DEG + 180) / 7.5 | 0, 0, 47), ty = clamp((90 - Math.asin(n[2]) * DEG) / 7.5 | 0, 0, 23), k = tx + '_' + ty; if (!m.has(k)) { m.set(k, null); jobs.push(tile(tx, ty).then(t => m.set(k, t))); } }
   await Promise.all(jobs); return m;
 }
 /** real tiles under a chunk: {height, image, vec} - any of them may be missing */

@@ -1,5 +1,5 @@
 // Decodes and samples the real-world base maps (byte layout: docs/DATA.md).
-import { clamp } from './math.js';
+import { clamp, normal, A, enu } from './math.js';
 import { decode } from './wavelet.js';
 export const BW = 3600, BH = 1800, T = 450, TB = 454, TH = 227, DRY = -32000;
 export const gunzip = async b => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
@@ -14,8 +14,23 @@ export class Base {
     this.v = undelta(planes(b, o, n), BW); o += 2 * n;
     this.relief = undelta(b.slice(o, o + n), BW); o += n; this.kg = undelta(b.slice(o, o + n), BW); o += n;
     this.level = undelta(planes(b, o, n), BW); o += 2 * n; this.temp = new Int8Array(b.buffer, b.byteOffset + o, 12 * 360 * 180);
+    o += 12 * 360 * 180; if (b.length > o) this.atlas(b, o, n);
     this.h = new Float32Array(n); for (let i = 0; i < n; i++) this.h[i] = expand(this.v[i]);
   }
+  /** what the ground is made of (pipeline/build_forms.py): rock class + 16 where the last ice age left ice, zone number, glacier share, volcanoes, reefs */
+  atlas(b, o, n) {
+    this.rock = undelta(b.slice(o, o + n), BW); this.zone = undelta(b.slice(o + n, o + 2 * n), BW); this.glacier = undelta(b.slice(o + 2 * n, o + 3 * n), BW); o += 3 * n;
+    const d = new DataView(b.buffer, b.byteOffset), nv = d.getUint32(o, true), nr = d.getUint32(o + 4, true); o += 8; this.volcanoes = []; this.reefs = [];
+    for (let i = 0; i < nv; i++, o += 16) { const lat = d.getFloat32(o, true), lon = d.getFloat32(o + 4, true); this.volcanoes.push({ lat, lon, h: d.getFloat32(o + 8, true), kind: d.getFloat32(o + 12, true), n: normal(lat, lon) }); }
+    for (let i = 0; i < nr; i++) { // outline in metres on the plane that touches Earth at its middle
+      const k = d.getUint16(o, true), closed = d.getUint16(o + 2, true) === 1; let x = d.getInt32(o + 4, true), y = d.getInt32(o + 8, true); o += 12; const g = [[x, y]]; for (let j = 1; j < k; j++, o += 4) g.push([x += d.getInt16(o, true), y += d.getInt16(o + 2, true)]);
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [a, c] of g) { x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, c); y1 = Math.max(y1, c); }
+      const F = enu((y0 + y1) / 2e4, (x0 + x1) / 2e4), p = new Float64Array(k * 2); let r = 0; g.forEach(([a, c], j) => { const m = normal(c / 1e4, a / 1e4), w = A / (m[0] * F.u[0] + m[1] * F.u[1] + m[2] * F.u[2]); p[j * 2] = (m[0] * F.e[0] + m[1] * F.e[1]) * w; p[j * 2 + 1] = (m[0] * F.n[0] + m[1] * F.n[1] + m[2] * F.n[2]) * w; r = Math.max(r, Math.hypot(p[j * 2], p[j * 2 + 1])); });
+      this.reefs.push({ c: F.u, n: F.u, e: F.e, u: F.n, p, r, closed });
+    }
+  }
+  /** share of the ground under permanent ice, 0..1 */
+  iceAt(lat, lon) { return this.glacier ? bilin(this.glacier, BW, BH, (lon + 180) * 10 - .5, (90 - lat) * 10 - .5, true) / 248 : 0; }
   /** warmest monthly mean at height h: trees need about 10 C (Koppen's treeline) */
   warmest(lat, lon, h) { if (!this.warm) { const w = this.warm = new Int8Array(64800).fill(-127); for (let i = 0; i < this.temp.length; i++) { const k = i % 64800; if (this.temp[i] > w[k]) w[k] = this.temp[i]; } } return bilin(this.warm, 360, 180, lon + 179.5, 89.5 - lat, true) / 2 - .0062 * Math.max(0, h); }
   idx(lat, lon) { const x = (((lon + 180) * 10 | 0) % BW + BW) % BW, y = clamp((90 - lat) * 10 | 0, 0, BH - 1); return y * BW + x; }

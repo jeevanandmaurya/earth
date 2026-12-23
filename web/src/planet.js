@@ -3,7 +3,7 @@ import { faceDir, dirFace, place, sub, len, dot, norm, clamp, A, toGeo, hash } f
 import { texture, buffer } from './gl.js';
 import { SCATTER } from './terrain.js';
 export const mod = (v, m) => v - m * Math.floor(v / m);
-class Node { constructor(f, l, x, y, up) { this.f = f; this.l = l; this.x = x; this.y = y; this.up = up; const S = 2 / (1 << l), d = faceDir(f, -1 + (x + .5) * S, -1 + (y + .5) * S); this.c = place(d); this.size = A * Math.PI / 2 / (1 << l); this.r = this.size * .78 + (l < 5 ? 0 : 0); this.state = 0; this.used = 0; this.kids = null; this.born = 0; } }
+class Node { constructor(f, l, x, y, up) { this.f = f; this.l = l; this.x = x; this.y = y; this.up = up; const S = 2 / (1 << l), d = faceDir(f, -1 + (x + .5) * S, -1 + (y + .5) * S); this.c = place(d); this.dir = d; this.hgt = null; this.size = A * Math.PI / 2 / (1 << l); this.r = this.size * .78 + (l < 5 ? 0 : 0); this.state = 0; this.used = 0; this.kids = null; this.born = 0; } }
 export class Planet {
   constructor(gl, o) {
     this.gl = gl; this.maxLevel = o.maxLevel; const L = this.layers = Math.min(o.pool, gl.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS)); this.free = [...Array(L).keys()].reverse();
@@ -23,7 +23,7 @@ export class Planet {
   upload(n, r) { // into a free pool layer, evicting the least recently used chunk
     const gl = this.gl; if (n.state !== 3 && !this.free.length) { let o = null; for (const k of this.ready) if (k.l > 0 && (!o || k.used < o.used)) o = k; if (!o || o.used >= this.frame - 2) { n.state = 0; n.retry = performance.now() + 500; this.bias = Math.min(3, this.bias * 1.04); return; } this.drop(o); }
     if (n.state === 3) { this.onDrop?.(n); } const L = n.layer = n.state === 3 ? n.layer : this.free.pop(); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.pos.tex); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, L, 65, 65, 1, gl.RGBA, gl.FLOAT, r.pos); [r.t0, r.t1, r.t2].forEach((d, i) => { gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.t[i].tex); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, L, this.t[i].w, this.t[i].w, 1, gl.RGBA, gl.UNSIGNED_BYTE, d); });
-    n.fresh = n.state !== 3; n.state = 2; n.live = r.live; n.stale = r.partial ? performance.now() + 12000 : 0; n.build = r.build || null; n.c = r.center; n.r = r.radius; n.wet = r.minD < 0; n.pos = r.pos; n.t2 = r.t2; n.bare = r.bare; n.maxH = r.maxH; n.minH = r.minH; if (n.fresh) n.born = performance.now(); n.org = r.center.map(v => mod(v, 1024)); n.orb = r.center.map(v => mod(v, 262144)); n.used = this.frame; n.gen = this.stats.made; this.ready.add(n); if (r.scatter || r.build) { n.scatter = r.scatter; this.onScatter?.(n); }
+    n.fresh = n.state !== 3; n.state = 2; n.live = r.live; n.stale = r.partial ? performance.now() + 12000 : 0; n.build = r.build || null; n.c = r.center; n.r = r.radius; n.wet = r.minD < 0; n.pos = r.pos; n.t2 = r.t2; n.bare = r.bare; n.maxH = r.maxH; n.minH = r.minH; n.hgt = [(r.minH + r.maxH) / 2, (r.maxH - r.minH) / 2]; if (n.fresh) n.born = performance.now(); n.org = r.center.map(v => mod(v, 1024)); n.orb = r.center.map(v => mod(v, 262144)); n.used = this.frame; n.gen = this.stats.made; this.ready.add(n); if (r.scatter || r.build) { n.scatter = r.scatter; this.onScatter?.(n); }
   }
   drop(n) { this.ready.delete(n); this.free.push(n.layer); if (n.scatter) { this.onDrop?.(n); n.scatter = null; } n.state = 0; n.pos = n.t2 = n.bare = null; }
   kids(n) { return n.kids || (n.kids = [0, 1, 2, 3].map(i => new Node(n.f, n.l + 1, n.x * 2 + (i & 1), n.y * 2 + (i >> 1), n))); }
@@ -33,6 +33,7 @@ export class Planet {
     const list = [], want = [], C = cam.pos, H0 = Math.max(cam.alt, 2), hz = Math.sqrt(H0 * (H0 + 2 * A)) + 340000, detail = q.detail * (this.bias ||= 1), F = this.frame;
     const vis = (n, d) => { if (d - n.r > hz) return 0; for (const p of cam.planes) if (dot(p, sub(n.c, C)) < -n.r * 1.05 - 50) return d - n.r < q.shadow ? 1 : 0; return 2; };
     const visit = (n, draw, deep) => {
+      if (n.state < 2 && n.up && n.up.hgt !== n.hgt) { n.hgt = n.up.hgt; n.c = place(n.dir, n.hgt[0]); n.r = n.size * .78 + n.hgt[1]; } // not loaded yet: assume the parent's height
       const d = len(sub(n.c, C)), v = vis(n, d); n.used = F; if (!v && n.l > 0) return; const e = Math.max(d - n.r * .6, cam.height * .25, 1), px = n.size * cam.focal / e;
       const split = n.l < this.maxLevel && (px > detail * (v === 1 ? 2.6 : 1) || n.l < 1 || (n.l < SCATTER && e < q.trees * (v === 1 ? .3 : 1)));
       if (n.state === 0 && !(n.retry > t)) want.push([n, n.l * 1e4 + e / n.size]); else if (n.state === 2 && n.stale && n.stale < t && !n.redo) want.push([n, 9e6]);
