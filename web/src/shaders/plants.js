@@ -38,7 +38,7 @@ void main(){vec3 b=uBase+iP.xyz;float H=iP.w,dist=length(b+uUp*H*.4),leaf=step(.
 export const PLANT_FS = COMMON + LIGHT + FOLIAGE + `
 in vec3 vP;in vec3 vN;in vec2 vUV;in vec4 vM;flat in vec4 vR;in float vH;layout(location=0)out vec4 o;
 #ifdef BAKE
-layout(location=1)out vec4 o1;uniform mat4 uFrame;
+layout(location=1)out vec4 o1;uniform mat4 uTurnM;
 #endif
 uniform sampler2D uLeaf;uniform sampler2D uBark;uniform vec3 uLeafC;uniform vec3 uTurnC;uniform float uTurn;uniform float uFresh;uniform vec3 uBarkC;uniform float uBare;uniform vec3 uBloomC;uniform float uBloomK;uniform vec3 uUp;uniform float uSnowT;uniform float uMoss;
 vec3 autumn(vec3 c,float r,float h){float k=sat(uTurn*1.7-r*.75+(h-.5)*.35);c*=mix(vec3(1),uTurnC/uLeafC,k);return c*mix(vec3(1),vec3(1.35,1.18,.9),uFresh);}
@@ -58,7 +58,7 @@ void main(){vec3 g=normalize(vN),up=uUp;bool leaf=vM.x>.5;vec4 t=leaf?texture(uL
    c=mix(c,uBloomC*(.7+.4*t.r),step(fract(vM.z*31.7+floor(vUV.x*4.)*.33+floor(vUV.y*4.)*.21),uBloomK));}}
  else{n=normalize(g+(T*s.x+B*s.y)*.9);c=uBarkC*(t.r*1.42)*mix(vec3(.30,.27,.24),vec3(1.),smoothstep(.08,.5,vM.z))*(.86+.28*vR.y);float moss=uMoss*smoothstep(.12,.0,vH)*smoothstep(.45,.75,t.a+.25);c=mix(c,vec3(.050,.066,.026),moss*.7);ao*=smoothstep(-.02,.035,vH)*.4+.6;ao*=.65+.35*t.a;}
 #ifdef BAKE
- vec3 v=mat3(uFrame)*n;if(v.z<0.)v.z*=-1.;v=normalize(v);o=vec4(pow(c,vec3(1./2.2)),1.);o1=vec4(v.xy*.5+.5,leaf&&!stalk?1.:0.,ao);
+ vec3 v=mat3(uTurnM)*n;if(v.z<0.)v.z*=-1.;v=normalize(v);o=vec4(pow(c,vec3(1./2.2)),1.);o1=vec4(v.xy*.5+.5,leaf&&!stalk?1.:0.,ao);
 #else
  vec3 V=normalize(-vP);float sn=uSnowT*smoothstep(.15,.65,dot(n,up))*(leaf?.55+.35*ao:.6)*smoothstep(.2,.5,ao);c=mix(c,vec3(.80,.84,.90),sn);
  float lf=leaf&&!stalk?1.-sn:0.;o=vec4(lightPlant(c,lf,n,ao,shadow(vP+(leaf?uSun*.25:vec3(0)),g),V,up,uGloss),1.);
