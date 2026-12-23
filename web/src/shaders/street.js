@@ -13,7 +13,7 @@ float dash(float v,float on,float off,float a){if(off<.01)return 1.;float P=on+o
 void main(){float dist=length(vP),fade=smoothstep(860.,560.,dist);if(fade<=0.)discard;float px=dist*uPix;vec3 V=-vP/dist;float gr=max(dot(V,uUp),.02);float a=max(fwidth(vUV.x),1e-4)*.7,al=max(fwidth(vUV.y),1e-4)*.7;
  float hw=vA.x/8.,code=vA.w,ty=mod(code,4.),rank=mod(floor(code/4.),8.),one=mod(floor(code/32.),2.),lit=mod(floor(code/64.),2.),town=step(128.,code),u=vUV.x,v=vUV.y,mu=dot(uUp,uSun);vec2 q=vec2(u,v);vec4 n1=texture(uNoise,q/7.+vSeed*.37),n2=texture(uNoise,q.yx/2.1),n3=texture(uNoise,q/vec2(31.,83.)+vSeed*.11),nf=texture(uNoise,mat2(.8,.6,-.6,.8)*q*.61);float near=sat(.03/px);
  vec3 c;float A=1.,gloss=0.;
- if(ty<.5){float conc=step(fract(vSeed*.6180),uRoad.y);c=mix(uTone,uTone*1.45+.03,conc);c*=(.82+.36*n1.r)*(1.+(nf.g-.5)*.5*near);
+ if(ty<.5){float conc=step(fract(vSeed*.6180),uRoad.y);c=mix(uTone,uTone*1.45+.03,conc);float gz=hash1(floor(q*70.)),gy=hash1(floor(q*31.)+9.);c*=(.88+.24*n1.r)*(1.+(nf.g-.5)*.25*near+(gz-.5)*.55*sat(.010/px-.3)+(gy-.5)*.35*sat(.022/px-.3));
   float lanes=max(1.,floor(hw*2./3.3+.35)),lw=hw*2./lanes,lx=abs(fract((u+hw)/lw)-.5)*lw;c*=1.-.13*smoothstep(.5,.1,abs(lx-.78))*uRoad.x*1.6;c*=1.-.10*smoothstep(.35,.0,lx)*uRoad.x;
   float pt=step(1.-uRoad.x*.30,hash1(floor(vec2(u/1.7+vSeed,v/5.3))+vSeed));c*=mix(1.,.80,pt*(1.-conc)); // patches
   float cr=smoothstep(.028,.0,abs(n1.g-.5))*smoothstep(.45,.65,n3.b)*uRoad.x;c*=1.-.55*cr*sat(.05/px);if(conc>.5)c*=1.-.45*max(band(mod(v+2.25,4.5)-2.25,.012,al),band(u,.012,a));
@@ -67,7 +67,7 @@ void main(){int m=int(vC.a*255./10.+.5);vec4 tx=vec4(1);if(m==9){tx=texture(uAtl
  vec3 res=c*(L*s*nl*3.1+skyAmbient(mu)*3.1*(.62+.38*au)+L*.17*max(mu,0.)*(1.-au));vec3 sky=skyAmbient(mu)*mix(vec3(.55,.5,.45),vec3(2.3,2.5,2.8),smoothstep(-.12,.10,dot(R,uUp)));res=mix(res,res*(1.-F*gloss)+sky*F*gloss,1.)+sky*gloss*.05+L*s*pow(max(dot(R,uSun),0.),spec)*gloss*4.;
  o=vec4(res+glow*nt+(m==5?c*.25:vec3(0)),1.);}`;
 export const WIRE_VS = COMMON + `
-layout(location=0)in vec2 aT;layout(location=1)in vec4 iA;layout(location=2)in vec4 iB;uniform mat4 uVP;uniform vec3 uBase;uniform vec3 uUp;out float vA;out vec3 vP;
+layout(location=0)in vec2 aT;layout(location=1)in vec4 iA;layout(location=2)in vec4 iB;uniform mat4 uVP;uniform vec3 uBase;uniform vec3 uUp;out float vA;out float vW;out vec3 vP;
 vec3 at(float t){return uBase+mix(iA.xyz,iB.xyz,t)-uUp*iA.w*4.*t*(1.-t);}
-void main(){vec3 p=at(aT.x),d=normalize(at(aT.x+.01)-at(aT.x-.01)),s=normalize(cross(d,normalize(p)));float w=length(p)*uPix*.62,r=max(iB.w,w);vA=min(1.,iB.w/w);p+=s*aT.y*r;vP=p;gl_Position=logz(uVP*vec4(p,1.));}`;
-export const WIRE_FS = COMMON + LIGHT + `in float vA;in vec3 vP;out vec4 o;uniform vec3 uUp;void main(){float mu=dot(uUp,uSun);o=vec4(vec3(.018)*(skyAmbient(mu)*3.+sunLight(RE+.05,mu)),clamp(vA*1.15,0.,.95)*smoothstep(620.,300.,length(vP)));}`;
+void main(){vec3 p=at(aT.x),d=normalize(at(aT.x+.01)-at(aT.x-.01)),s=normalize(cross(d,normalize(p)));float w=length(p)*uPix*.7,r=max(iB.w,w);vA=min(1.,iB.w/w);p+=s*aT.y*r;vP=p;gl_Position=uVP*vec4(p,1.);vW=gl_Position.w;gl_Position.z=0.;}`; // drawn over the finished picture, after the sky, so it tests depth itself
+export const WIRE_FS = COMMON + LIGHT + `in float vA;in float vW;in vec3 vP;out vec4 o;uniform vec3 uUp;uniform sampler2D uDepth;uniform float uExpo;void main(){if(vW<.1||unlogz(texelFetch(uDepth,ivec2(gl_FragCoord.xy),0).r)<vW-.05)discard;float mu=dot(uUp,uSun);o=vec4(vec3(.02)*(skyAmbient(mu)*3.+sunLight(RE+.05,mu))*uExpo,clamp(vA*1.25,0.,.95)*(1.-smoothstep(300.,620.,length(vP))));}`;
