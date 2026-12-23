@@ -1,8 +1,8 @@
 # Earth
 
-A real-scale Earth in the browser: orbit to grass in one continuous zoom, running on real time. About 50 MB in total, no tile server, no runtime dependencies. Real data fixes where things are down to about 2 km; everything finer is grown from a small YAML description of the planet.
+A real-scale Earth in the browser: orbit to grass in one continuous zoom, running on real time. The app is about 50 MB and works on its own. Online, it also streams real terrain (about 30 m), Sentinel-2 imagery (10 m) and OpenStreetMap roads, water and buildings, and keeps them on the device. Everything finer is grown from a small YAML description of the planet.
 
-**Status: 0.1, early.** Not a replacement for satellite imagery or Street View: fine detail is plausible, not photographed.
+**Status: 0.2, early.** Not a replacement for satellite imagery or Street View: fine detail is plausible, not photographed.
 
 ## Run
 
@@ -37,6 +37,10 @@ Everything in `data/` is editable YAML; `npm run data` checks and compiles it. A
 - [How Earth is defined](docs/RESEARCH.md)
 - [Engine](docs/ARCHITECTURE.md)
 - [Data, licences, known limits](docs/DATA.md)
+
+Live sources and the cache size are set in `data/sources.yaml`. `new Earth(canvas, { live: false })` or `?live=0` uses only the bundled maps.
+
+**Determinism:** with `live: false` every client computes identical ground. With live tiles, players match once the same tiles have loaded, so a multiplayer server should use one mode for collision.
 
 URL options: `?lat=&lon=&range=&tilt=&heading=&t=2026-10-08T12:00Z&rate=&q=low|medium|high`
 

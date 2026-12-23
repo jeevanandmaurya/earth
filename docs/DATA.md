@@ -15,6 +15,18 @@
 
 WorldClim was left out on purpose: it does not allow redistribution.
 
+## Streamed on demand
+
+| Used for | Source | Terms |
+|---|---|---|
+| Height, zoom 4 to 14 | Terrain Tiles (Mapzen, AWS Open Data) | open, attribution |
+| Imagery, zoom 5 to 14 | Sentinel-2 cloudless **2016** by EOX | CC BY 4.0. Later years are non-commercial, so they are not used |
+| Roads, water, woods, buildings | OpenFreeMap (OpenMapTiles schema, OpenStreetMap data) | ODbL data, attribution, no key |
+
+Tiles are fetched cache-first into the browser's Cache Storage (`earth-tiles-1`), up to `cache_mb`; the oldest go first. If a server fails, the bundled maps are used and the tile is tried again later. Bundled assets are cached under the build id from `earth.json`.
+
+These are free public services. A game with real traffic should host its own copies and change the URLs in `data/sources.yaml`.
+
 ## Rebuild
 
 `pipeline/build_landmask.py RAW` then `pipeline/build_rasters.py RAW web/assets` then `pipeline/pack.py web/assets`. Needs numpy, opencv, netCDF4, Pillow, gcc and about 6 GB of memory. File names expected in RAW are at the top of each step.
@@ -27,7 +39,7 @@ WorldClim was left out on purpose: it does not allow redistribution.
 
 ## Known limits
 
-- Height is real to about 1.85 km. Anything finer is plausible, not surveyed.
+- Offline, height is real to about 1.85 km; streamed, about 30 m in most places. Anything finer is plausible, not surveyed.
 - Rivers follow the smoothed map, so a few run slightly uphill. Small rivers are missing.
-- Streets and buildings are invented inside real urban outlines. Major roads are real, to about 1 km.
+- Offline, streets and buildings are invented inside real urban outlines. Streamed ones are as complete as OpenStreetMap is there; many building heights are estimates.
 - Temperature comes from a single year, 2005.

@@ -1,0 +1,18 @@
+# Real data streamed on demand and kept on the device. Everything finer is still procedural, and the engine
+# falls back to the bundled 2 km maps when a source cannot be reached. Swap a URL to use your own server.
+terrain:
+  url: https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png
+  max_zoom: 14
+  credit: Terrain Tiles (Mapzen, AWS Open Data)
+  link: https://registry.opendata.aws/terrain-tiles/
+imagery:
+  url: https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg
+  max_zoom: 14
+  credit: Sentinel-2 cloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 & 2017)
+  link: https://s2maps.eu
+vector:
+  tilejson: https://tiles.openfreemap.org/planet
+  max_zoom: 14
+  credit: OpenFreeMap © OpenMapTiles Data from OpenStreetMap
+  link: https://www.openstreetmap.org/copyright
+cache_mb: 600

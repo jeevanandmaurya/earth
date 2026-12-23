@@ -1,6 +1,6 @@
 // Compile data/**/*.yaml into web/assets/earth.json: resolve inheritance, check every reference.
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
-import yaml from 'js-yaml';
+import yaml from 'js-yaml'; import { createHash } from 'node:crypto';
 const D = new URL('../data/', import.meta.url).pathname, OUT = new URL('../web/assets/earth.json', import.meta.url).pathname;
 const read = f => yaml.load(readFileSync(f, 'utf8'));
 const merge = (a, b) => { const o = structuredClone(a); for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && o[k] && k !== 'mix' && k !== 'ground' && k !== 'understory' ? merge(o[k], b[k]) : b[k]; return o; };
@@ -33,6 +33,7 @@ for (const c of KG) need(byKG[c], `no biome for climate ${c}`);
 for (const [id, r] of Object.entries(regions)) for (const [a, b] of Object.entries(r.swap)) need(plants[a] && plants[b], `${id}: swap ${a} -> ${b}`);
 for (const [id, p] of Object.entries(plants)) need(p.form && p.height_m && p.leaf, `${id}: needs form, height_m, leaf`);
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
+tree.sources = read(D + 'sources.yaml'); const as = new URL('../web/assets/', import.meta.url).pathname; tree.build = createHash('sha1').update(['base.bin', 'people.bin', 'index.json', 'night.webp', ...[0, 1, 2, 3].map(i => `season_${i}.webp`), ...readdirSync(as + 'packs').sort().map(f => 'packs/' + f)].map(f => createHash('sha1').update(readFileSync(as + f)).digest('hex')).join()).digest('hex').slice(0, 10);
 tree.climate_index = { codes: KG, biome: KG.map(c => byKG[c]) };
 writeFileSync(OUT, JSON.stringify(tree));
 let n = 0; for (const s of Object.values(tree.spheres)) for (const b of Object.values(s)) if (typeof b === 'object') n += Object.keys(b).length;

@@ -1,6 +1,6 @@
 # Engine
 
-Plain WebGL2 and ES modules. No framework, no build step, no tile server.
+Plain WebGL2 and ES modules. No framework, no build step, no tile server of its own.
 
 ```
 data/*.yaml --tools/build-tree.mjs--> earth.json --+
@@ -13,6 +13,7 @@ open geodata --pipeline/--> base.bin, packs/*.bin -+--> worker.js x2-4 --chunks-
 - **shaders.js**: logarithmic depth (centimetres to space in one pass), three nested shadow maps, Rayleigh, Mie and ozone scattering, half-resolution volumetric clouds.
 - **plants.js**: grows meshes, bakes 8-sided pictures for distance, instanced drawing.
 - **settle.js**: street plans as a function of latitude and longitude, shared by the ground painter and the house builder.
+- **stream.js**: live tiles, persistent cache, failure handling. **mapdata.js**: vector tile reader, road and water painter, building meshes.
 - **sun.js**: sun, moon and sidereal time for any date.
 
 ## Static and dynamic
