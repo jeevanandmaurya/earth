@@ -12,7 +12,7 @@ export const FACADES = 24; // size of the uniform table in the building shader
 export class Kits {
   /** soc: tree.spheres.anthroposphere. grid: unzipped countries.bin, or null (everything is then `world`) */
   constructor(soc, grid = null) {
-    this.raw = soc.countries; this.facades = Object.keys(soc.facades); this.towns = soc.settlement.city.styles; this.cache = new Map(); this.byIso = {};
+    this.raw = soc.countries; this.facades = Object.keys(soc.facades); this.bays = Object.values(soc.facades).map(f => f.bay); this.towns = soc.settlement.city.styles; this.cache = new Map(); this.byIso = {};
     for (const [id, n] of Object.entries(this.raw)) for (const c of [].concat(n.iso || [])) this.byIso[c] = id;
     if (grid) { const v = new DataView(grid.buffer, grid.byteOffset), w = this.w = v.getUint16(0, true), h = this.h = v.getUint16(2, true), n = grid[4], t = new TextDecoder(); this.codes = [...Array(n)].map((_, i) => this.byIso[t.decode(grid.subarray(5 + i * 3, 8 + i * 3))] || 'world'); const g = this.g = grid.slice(5 + n * 3, 5 + n * 3 + w * h); for (let i = w; i < g.length; i++) g[i] += g[i - w]; }
   }
@@ -20,7 +20,7 @@ export class Kits {
   country(lat, lon) { if (!this.g) return 'world'; const x = ((Math.floor((lon + 180) / 360 * this.w) % this.w) + this.w) % this.w, y = clamp(Math.floor((90 - lat) / 180 * this.h), 0, this.h - 1); return this.codes[this.g[y * this.w + x]]; }
   /** full kit at a point; `zones` inside a large country refine it */
   at(lat, lon) { const c = this.country(lat, lon), k = this.get(c); for (const z in k.zones || {}) { const b = k.zones[z].box; if (lon > b[0] && lon < b[2] && lat > b[1] && lat < b[3]) return this.get(c, z); } return k; }
-  get(id, zone = '') { const key = id + '/' + zone; let k = this.cache.get(key); if (k) return k; k = resolve(this.raw, id); if (zone) { const { box, ...own } = k.zones[zone]; k = { ...merge(k, own), zones: null }; } k.id = id; k.key = key; k.left = k.side === 'left'; k.town = this.towns[k.house.town] || this.towns.elsewhere;
+  get(id, zone = '') { const key = id + '/' + zone; let k = this.cache.get(key); if (k) return k; k = resolve(this.raw, id); if (zone) { const { box, ...own } = k.zones[zone]; k = { ...merge(k, own), zones: null }; } k.id = id; k.key = key; k.bays = this.bays; k.left = k.side === 'left'; k.town = this.towns[k.house.town] || this.towns.elsewhere;
     const H = k.house; k.lin = { walls: H.walls.map(rgb), roofs: H.roof_tones.map(rgb) }; k.fac = H.facades.map(f => this.facades.indexOf(f)); k.facTall = H.tall.map(f => this.facades.indexOf(f)); this.cache.set(key, k); return k; }
   byKey(key) { return this.get(...key.split('/')); }
 }

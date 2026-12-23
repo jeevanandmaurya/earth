@@ -5,7 +5,6 @@
 #   towers: chance of a high-rise downtown   green: planted share of open plots   fill: built share of each lot   high: storeys of towers
 city:
   district_m: 1500
-  storey_m: 3.3
   styles:
     north_america: { block_m: [170, 92], street_m: 15, lot_m: 23, organic: 0.05, north: true, green: 0.8, fill: 0.55, high: 26, towers: 0.45 }
     latin_america: { block_m: [105, 105], street_m: 11, lot_m: 14, organic: 0.12, north: false, green: 0.25, fill: 0.85, high: 20, towers: 0.2 }
