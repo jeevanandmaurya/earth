@@ -18,6 +18,7 @@ export function cropMesh(habit) {
   else if (habit === 'spray') for (let i = 0; i < 7; i++) { const x = (r() - .5) * .2, y = (r() - .5) * .2, a = r() * TAU; blade(x, y, a, .09, .82, .007, 0, 0, 0, 1); blade(x, y, a + 2, .16, .3, .025, .1, 0, .15, 2); for (let k = 0; k < 6; k++) leaf([x + Math.cos(a) * .08, y + Math.sin(a) * .08, .68 + k * .05], k * 2.4 + r(), .075, .06, .3); }
   else if (habit === 'vine') { blade(0, 0, 0, .02, .55, .022, 0, 0, 0, 1); blade(0, 0, 1.57, .02, .55, .022, 0, 0, 0, 1); for (let i = 0; i < 40; i++) leaf([(r() - .5) * .16, (r() - .5) * .75, .42 + r() * .56], r() * TAU, .13, .13, (r() - .4) * 1.4); }
   else for (let i = 0; i < 12; i++) blade((r() - .5) * .7, (r() - .5) * .7, r() * TAU, .22 + r() * .3, .75 + r() * .3, .022, .25 + r() * .2, 1, 0, 2); // grass
+  for (let i = 0, n = I.length; i < n; i += 3) I.push(I[i], I[i + 2], I[i + 1]); // both sides, each with the same upward normal: drawn culled
   return { v: new Float32Array(V), i: new Uint16Array(I) };
 }
 export class Stand {
@@ -42,9 +43,9 @@ export class Stand {
     this.cells = keep; this.groups = [...G.values()].map(q => ({ ...q, d: new Float32Array(q.d) }));
   }
   draw(U0, cam, snow) {
-    if (cam.height > 22) return 0; const gl = this.gl; this.gather(cam.pos, cam); if (!this.groups.length) return 0; const e = enu(cam.lat, cam.lon), off = sub(this.anchor, cam.pos); let tri = 0; gl.disable(gl.CULL_FACE);
+    if (cam.height > 22) return 0; const gl = this.gl; this.gather(cam.pos, cam); if (!this.groups.length) return 0; const e = enu(cam.lat, cam.lon), off = sub(this.anchor, cam.pos); let tri = 0; gl.enable(gl.CULL_FACE);
     for (const g of this.groups) { const { c, d } = g; if (!d.length) continue; const G = c.c.grow, m = this.get(G.habit), v = U(c.f.id, 3), v2 = U(c.f.id, 9), col = c.now.c.map((x, i) => x * (.84 + .32 * v) * (i ? 1 : .92 + .16 * v2) * 1.12), stem = G.stem ? G.stem.map((x, i) => x * .6 + col[i] * .4) : col.map(x => x * .85); gl.bindBuffer(gl.ARRAY_BUFFER, m.ib); gl.bufferData(gl.ARRAY_BUFFER, d, gl.DYNAMIC_DRAW);
       this.prog.use({ ...U0, uUp: cam.n, uEast: e.e, uNorth: e.n, uDepthOnly: 0, uBake: 0, uSnowT: snow, uBase: off, uWindK: c.h > .3 ? 2.5 / Math.max(.6, c.h) : 0, uLeaf: this.tex, uBark: this.tex, uLeafC: col, uDryC: col, uBarkC: stem.map(x => x * 1.65), uBare: 0, uRange: [this.R * .55, this.R] }); gl.bindVertexArray(m.va); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0, d.length / 8); tri += m.n / 3 * d.length / 8; }
-    gl.bindVertexArray(null); return tri;
+    gl.disable(gl.CULL_FACE); gl.bindVertexArray(null); return tri / 2;
   }
 }
