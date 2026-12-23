@@ -33,7 +33,7 @@ async function run(q) {
   try {
     if (q.query) { const { lat, lon } = q.query, tx = clamp((lon + 180) / 7.5 | 0, 0, 47), ty = clamp((90 - lat) / 7.5 | 0, 0, 23); const T = await tile(tx, ty); if (q.query.road) { postMessage({ id: q.id, point: terrain.road(T, lat, lon) }); return; } let real = null; if (stream && Math.abs(lat) < 83) { const z = 13, n = 2 ** z * 256, X = mercX(lon) * n, Y = mercY(lat) * n, h = await stream.tile('terrain', z, X >> 8, Y >> 8); if (h) real = h[(Y & 255) * 256 + (X & 255)]; } postMessage({ id: q.id, point: terrain.point(lat, lon, T, q.query.cell, real) }); return; }
     const [m, L] = await Promise.all([need(q.f, q.l, q.x, q.y), live(q.f, q.l, q.x, q.y)]), t = performance.now(), r = terrain.chunk(q.f, q.l, q.x, q.y, (a, b) => m.get(a + '_' + b) || null, L); r.live = !!L?.image; r.partial = !!L?.partial;
-    r.ms = performance.now() - t; postMessage({ id: q.id, chunk: r }, [r.pos.buffer, r.t0.buffer, r.t1.buffer, r.t2.buffer, ...(r.build ? [r.build.v, r.build.i.buffer] : []), ...(r.scatter ? Object.values(r.scatter.list).map(a => a.buffer) : [])]);
+    r.ms = performance.now() - t; postMessage({ id: q.id, chunk: r }, [...(r.bare ? [r.bare.buffer] : []), r.pos.buffer, r.t0.buffer, r.t1.buffer, r.t2.buffer, ...(r.build ? [r.build.v, r.build.i.buffer] : []), ...(r.scatter ? Object.values(r.scatter.list).map(a => a.buffer) : [])]);
   } catch (e) { postMessage({ id: q.id, error: String(e.message || e) }); }
 }
 async function pump() { while (busy < 8 && queue.length) { const q = queue.shift(); busy++; run(q).finally(() => { busy--; pump(); }); } }

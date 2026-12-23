@@ -138,7 +138,8 @@ export class Terrain {
       const g = map ? map.mask[o + 1] : 0, oc = map && map.mask[o + 2] > 127; t1[o + 3] = map && !oc && g > 20 ? 85 + g * 2 / 3 : map && map.mask[o] > 127 ? 170 : 85; }
     else for (let j = 0, o = 0; j < N1; j++) for (let k = 0; k < N1; k++, o++) { const a = (j >> 1) * G1 + (k >> 1), r = k & 1, d = (j & 1) * G1; for (let m = 0; m < 4; m++) t1[o * 4 + m] = (t1s[a * 4 + m] + t1s[(a + r) * 4 + m] + t1s[(a + d) * 4 + m] + t1s[(a + r + d) * 4 + m]) >> 2; }
     let rad = 0; for (let i = 0; i < pos.length; i += 4) rad = Math.max(rad, pos[i] ** 2 + pos[i + 1] ** 2 + pos[i + 2] ** 2);
-    const out = { pos, t0, t1, t2, center: c, radius: Math.sqrt(rad), minH, maxH, minD };
+    let bare = null; if (cell < 6) { bare = new Uint8Array(G1 * G1); for (let j = 0, o = 0; j < G1; j++) for (let k = 0; k < G1; k++, o++) { const a = t1[(j * 2 * N1 + k * 2) * 4 + 3]; bare[o] = a > 110 ? 1 : 0; } } // road, pavement or water: nothing grows here
+    const out = { bare, pos, t0, t1, t2, center: c, radius: Math.sqrt(rad), minH, maxH, minD };
     if (l === SCATTER) out.scatter = this.scatter(f, l, x, y, c, pos, t0, t2, LA, LO, cell, this.biomes[(tiles[GB * 65 + 65][0] ? sampleKG(tiles[GB * 65 + 65][0], LA[GB * 65 + 65], LO[GB * 65 + 65]) : b.kg[b.idx(LA[GB * 65 + 65], LO[GB * 65 + 65])]) - 1].id, URB);
     if (l === SCATTER && LV?.length && LV[0]) out.build = this.footprints(live, f, l, x, y, u0, v0, S, c, cd, pos);
     return out;
