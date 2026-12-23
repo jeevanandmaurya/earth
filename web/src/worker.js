@@ -43,5 +43,6 @@ async function pump() { while (busy < 8 && queue.length) { const q = queue.shift
 onmessage = async e => {
   const d = e.data;
   if (d.init) { root = d.root; have = d.tiles; terrain = new Terrain(d.tree, new Base(d.base), d.places, d.countries); terrain.people = d.people; Object.assign(terrain.epoch, d.epoch); build = d.build; store = new Store(d.sources?.cache_mb || 600); if (d.live && d.sources) stream = new Stream(d.sources); postMessage({ ready: 1 }); return; }
+  if (d.stats) { const s = stream?.store; postMessage({ info: s && { net: s.miss, disk: s.hits, busy: s.busy, line: s.line.length, dropped: s.dropped || 0, wait: Math.round(s.took / Math.max(1, s.miss)), byHost: s.hosts, down: Object.entries(stream.down).filter(q => q[1]).map(q => q[0] + ':' + q[1].n + ':' + (q[1].why || '')), mem: stream.done.size, chunks: queue.length + busy } }); return; }
   queue.push(d); pump();
 };

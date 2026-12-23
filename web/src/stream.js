@@ -4,10 +4,10 @@ export const mercX = lon => (lon + 180) / 360, mercY = lat => { const s = Math.s
 const NAME = 'earth-tiles-1';
 /** cache-first fetch. Returns a Response-like {ok, blob(), arrayBuffer()} or throws. */
 export class Store {
-  constructor(mb) { this.limit = mb * 1048576; this.puts = 0; this.box = typeof caches === 'undefined' ? Promise.resolve(null) : caches.open(NAME).catch(() => null); this.hits = 0; this.miss = 0; this.line = []; this.busy = 0; }
+  constructor(mb) { this.limit = mb * 1048576; this.puts = 0; this.box = typeof caches === 'undefined' ? Promise.resolve(null) : caches.open(NAME).catch(() => null); this.hits = 0; this.miss = 0; this.line = []; this.busy = 0; this.took = 0; this.hosts = {}; }
   /** Network line, newest request first: what the camera needs now overtakes what it flew past. Old requests fall off the end. */
-  net(url, ms) { return new Promise((ok, no) => { this.line.push([url, ms, ok, no]); if (this.line.length > 160) this.line.shift()[3](Object.assign(Error('dropped'), { dropped: true })); this.run(); }); }
-  run() { while (this.busy < 14 && this.line.length) { const [url, ms, ok, no] = this.line.pop(); this.busy++; fetch(url, { signal: AbortSignal.timeout(ms), mode: 'cors', credentials: 'omit' }).then(ok, no).finally(() => { this.busy--; this.run(); }); } }
+  net(url, ms) { return new Promise((ok, no) => { this.line.push([url, ms, ok, no]); if (this.line.length > 160) this.dropped = (this.dropped || 0) + 1, this.line.shift()[3](Object.assign(Error('dropped'), { dropped: true })); this.run(); }); }
+  run() { while (this.busy < 14 && this.line.length) { const [url, ms, ok, no] = this.line.pop(); this.busy++; const t0 = performance.now(), H = this.hosts[url.split('/')[2]] ||= [0, 0, 0]; fetch(url, { signal: AbortSignal.timeout(ms), mode: 'cors', credentials: 'omit' }).then(r => { H[0]++; ok(r); }, e => { H[2]++; no(e); }).finally(() => { const d = performance.now() - t0; this.took += d; H[1] += Math.round(d); this.busy--; this.run(); }); } }
   async get(url, ms = 12000) {
     const c = await this.box; if (c) { const r = await c.match(url).catch(() => null); if (r) { this.hits++; return r; } }
     const r = await this.net(url, ms); if (!r.ok) throw Object.assign(Error('HTTP ' + r.status), { status: r.status }); this.miss++;
@@ -43,7 +43,7 @@ export class Stream {
     const n = 2 ** z; x = ((x % n) + n) % n; if (y < 0 || y >= n) return Promise.resolve(null); const k = `${kind}/${z}/${x}/${y}`; let t = this.mem.get(k); if (t) { this.mem.delete(k); this.mem.set(k, t); return t; }
     if (this.off(kind)) return Promise.resolve(null);
     t = this.load(kind, z, x, y)
-      .then(v => { this.down[kind] = null; return v; }, e => { if (e.status === 404 || e.status === 403) return null; if (e.dropped) { this.mem.delete(k); return undefined; } const f = this.down[kind] ||= { n: 0 }; f.n++; f.until = performance.now() + 15000; this.mem.delete(k); this.failed = (this.failed || 0) + 1; return undefined; }).then(v => { if (v !== undefined && this.mem.has(k)) this.done.set(k, v); return v; });
+      .then(v => { this.down[kind] = null; return v; }, e => { if (e.status === 404 || e.status === 403) return null; if (e.dropped) { this.mem.delete(k); return undefined; } const f = this.down[kind] ||= { n: 0 }; f.n++; f.why = String(e.message).slice(0, 60); f.until = performance.now() + 15000; this.mem.delete(k); this.failed = (this.failed || 0) + 1; return undefined; }).then(v => { if (v !== undefined && this.mem.has(k)) this.done.set(k, v); return v; });
     this.mem.set(k, t); if (this.mem.size > 190) this.forget(this.mem.keys().next().value); if (kind === 'vector' || kind === 'fine') { const v = [...this.mem.keys()].filter(q => q[0] === kind[0]); if (v.length > (kind === 'fine' ? 24 : 16)) this.forget(v[0]); } return t;
   }
   async pixels(url, size = 256) { const r = await this.store.get(url), im = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), g = (this.cv[size] ||= new OffscreenCanvas(size, size).getContext('2d', { willReadFrequently: true })); g.clearRect(0, 0, size, size); g.drawImage(im, 0, 0, size, size); im.close(); return g.getImageData(0, 0, size, size).data; }
