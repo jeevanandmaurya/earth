@@ -11,7 +11,7 @@ vec3 lightPlant(vec3 c,float leaf,vec3 n,float ao,float sh,vec3 V,vec3 up,float 
  float sky=(.60+.40*dot(n,up))*mix(ao,1.,.06);vec3 bounce=vec3(.055,.060,.035)*L*max(mu,0.)*(.5-.5*dot(n,up))*(.25+.75*ao);
  vec3 H=normalize(V+uSun);float spec=leaf*gloss*pow(sat(dot(n,H)),18.)*.055*sh*open;
  float in_=mix(.45,1.,open); // light that got past the sprays above
- return (c*front*mix(1.,.82,leaf)+thr)*L*sh*in_+c*(A*sky*mix(1.25,1.7,leaf)+bounce)+c*L*max(mu,0.)*.045*leaf*ao+spec*L+c*vec3(.006,.0075,.01)*uMoonLit*smoothstep(.02,-.1,mu);}
+ return (c*front*mix(1.,.82,leaf)+thr)*L*sh*in_+c*(A*sky*mix(1.25,1.7,leaf)+bounce)+c*L*max(mu,0.)*vec3(.065,.066,.048)*mix(.5,1.,ao)+spec*L+c*vec3(.006,.0075,.01)*uMoonLit*smoothstep(.02,-.1,mu);}
 `;
 const INST = `layout(location=3)in vec4 iP;layout(location=4)in vec4 iR; // foot and height; yaw, tint, random, rank or dryness
 uniform mat4 uVP;uniform float uLog;uniform vec3 uUp;uniform vec3 uEast;uniform vec3 uNorth;uniform vec3 uBase;
@@ -23,10 +23,10 @@ float girth(float h,float r){return pow(clamp(h/uAllo.x,.25,3.),uAllo.y)*(.86+.2
 `;
 export const PLANT_VS = COMMON + INST + SIZE + `
 layout(location=0)in vec3 aPos;layout(location=1)in vec3 aNor;layout(location=2)in vec2 aUV;layout(location=5)in vec4 aOff;layout(location=6)in vec4 aMisc; // aOff: from own centre, rank; aMisc: leaf?, open sky, hue
-uniform float uWindK;uniform float uKeep;uniform float uFade;
+uniform float uWindK;uniform float uKeep;uniform float uFull;uniform float uFade;
 out vec3 vP;out vec3 vN;out vec2 vUV;out vec4 vM;flat out vec4 vR;out float vH;
 void main(){vec3 b=uBase+iP.xyz;float H=iP.w,dist=length(b+uUp*H*.4),leaf=step(.5,aMisc.x);
- float px=H/(max(dist,.5)*uPix),keep=uKeep>0.?uKeep:clamp(px/520.,.30,1.),go=uFade>0.?1.-smoothstep(uFade*.62,uFade,dist):uFade<0.?1.:1.-smoothstep(meshReach(H)*.93,meshReach(H)*1.02,dist);
+ float px=H/(max(dist,.5)*uPix),keep=uKeep>0.?uKeep:clamp(px/uFull,.30,1.),go=uFade>0.?1.-smoothstep(uFade*.62,uFade,dist):uFade<0.?1.:1.-smoothstep(meshReach(H)*.93,meshReach(H)*1.02,dist);
  vec3 mid=aPos-aOff.xyz,off=aOff.xyz;float w=girth(H,iR.z);
  float grow=mix(1.,min(sat((keep*1.12-aOff.w)/.12)*pow(keep,-.5),1.85),leaf)*go;
  mid.xy*=w;off.xy*=mix(pow(clamp(H/uAllo.x,.25,3.),uAllo.z),w,leaf);off*=grow;if(uFade>0.)mid.z*=mix(.0,1.,go);
@@ -61,7 +61,7 @@ void main(){vec3 g=normalize(vN),up=uUp;bool leaf=vM.x>.5;vec4 t=leaf?texture(uL
  vec3 v=mat3(uFrame)*n;if(v.z<0.)v.z*=-1.;v=normalize(v);o=vec4(pow(c,vec3(1./2.2)),1.);o1=vec4(v.xy*.5+.5,leaf&&!stalk?1.:0.,ao);
 #else
  vec3 V=normalize(-vP);float sn=uSnowT*smoothstep(.15,.65,dot(n,up))*(leaf?.55+.35*ao:.6)*smoothstep(.2,.5,ao);c=mix(c,vec3(.80,.84,.90),sn);
- float lf=leaf&&!stalk?1.-sn:0.;o=vec4(lightPlant(c,lf,n,ao,shadow(vP,leaf?normalize(g+uSun*.6):g),V,up,uGloss),1.);
+ float lf=leaf&&!stalk?1.-sn:0.;o=vec4(lightPlant(c,lf,n,ao,shadow(vP+(leaf?uSun*.25:vec3(0)),g),V,up,uGloss),1.);
 #endif
 #endif
 }`;

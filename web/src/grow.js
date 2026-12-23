@@ -16,8 +16,8 @@ class Mesh {
     let prev = null, len = 0, a = null; const I = [], n = pts.length, rep = o.rep || Math.max(1, Math.round(rad[0] * TAU * (o.bark || 14)));
     for (let i = 0; i < n; i++) {
       const p = pts[i], d = norm(sub(pts[Math.min(i + 1, n - 1)], pts[Math.max(i - 1, 0)])); if (i) len += Math.hypot(...sub(p, pts[i - 1]));
-      a = a ? norm(add(a, d, -dot(a, d))) : norm(cross(d, Math.abs(d[2]) > .9 ? [1, 0, 0] : [0, 0, 1])); const b = cross(d, a), ring = [];
-      for (let s = 0; s <= sides; s++) { const t = s / sides * TAU, c = Math.cos(t), q = Math.sin(t), nn = [a[0] * c + b[0] * q, a[1] * c + b[1] * q, a[2] * c + b[2] * q], r = rad[i] * (o.shape ? o.shape(t, i, n) : 1), off = [nn[0] * r, nn[1] * r, nn[2] * r]; ring.push(this.vert(add(p, off), nn, s / sides * rep, len * (o.bark || 14), off, 0, WOOD, o.ao ?? .8, o.hue ?? .5)); }
+      a = a ? norm(add(a, d, -dot(a, d))) : norm(cross(d, Math.abs(d[2]) > .9 ? [1, 0, 0] : [0, 0, 1])); const b = cross(d, a), ring = [], ao = o.sky ? Math.min(.8, o.sky(p)) : o.ao ?? .8;
+      for (let s = 0; s <= sides; s++) { const t = s / sides * TAU, c = Math.cos(t), q = Math.sin(t), nn = [a[0] * c + b[0] * q, a[1] * c + b[1] * q, a[2] * c + b[2] * q], r = rad[i] * (o.shape ? o.shape(t, i, n) : 1), off = [nn[0] * r, nn[1] * r, nn[2] * r]; ring.push(this.vert(add(p, off), nn, s / sides * rep, len * (o.bark || 14), off, 0, WOOD, ao, o.hue ?? .5)); }
       if (prev) for (let s = 0; s < sides; s++) I.push(prev[s], prev[s + 1], ring[s], prev[s + 1], ring[s + 1], ring[s]); prev = ring;
     }
     if (o.cap) { const p = pts[n - 1], d = norm(sub(p, pts[n - 2])), c = this.vert(p, d, .5, .5, [0, 0, 0], 0, WOOD, 1, o.hue ?? .5); for (let s = 0; s < sides; s++) I.push(prev[s], prev[s + 1], c); }
@@ -69,13 +69,14 @@ function skeleton(sp, r, targets, stems) {
   }
   const E = 2.35; for (let i = nodes.length - 1; i >= 0; i--) { const n = nodes[i]; n.r = n.r ? Math.pow(n.r, 1 / E) : 1; if (n.up >= 0) nodes[n.up].r += Math.pow(n.r, E); } return nodes;
 }
-function limbs(M, nodes, sp, T, roots, sky) { // chains along the thickest child, drawn as tubes
+function limbs(M, nodes, sp, T, roots, sky) {
+  if (sp.bottle) T *= .5; // limbs of a bottle trunk are far thinner than the bottle // chains along the thickest child, drawn as tubes
   const kids = nodes.map(() => []), base = Math.max(...nodes.filter(n => n.up < 0).map(n => n.r)); nodes.forEach((n, i) => { if (n.up >= 0) kids[n.up].push(i); }); const R = n => T * Math.pow(n.r / base, .92);
   const todo = [], stack = nodes.map((n, i) => n.up < 0 ? [i, null] : null).filter(Boolean); while (stack.length) { let [i, from] = stack.pop(); const ch = []; if (from !== null) ch.push(from); while (i !== undefined) { ch.push(i); const k = kids[i].sort((a, b) => nodes[b].r - nodes[a].r); for (let j = 1; j < k.length; j++) stack.push([k[j], i]); i = k[0]; }
     const r0 = R(nodes[ch[from !== null ? 1 : 0]]); if (r0 < T * .045 || ch.length < 2) continue; const pts = [], rad = []; for (let j = 0; j < ch.length; j++) { const n = nodes[ch[j]], q = R(n); if (j > 2 && j < ch.length - 1 && j % 2 && r0 < T * .6) continue; pts.push(n.p); rad.push(j === 0 && from !== null ? Math.min(q, r0 * 1.15) : q); } rad[rad.length - 1] *= .5;
     todo.push([r0, pts, rad, from === null && r0 > T * .5]); }
   todo.sort((a, b) => b[0] - a[0]); let left = sp.woodTris || (sp.form === 'shrub' ? 200 : 1500); // thickest first, until the budget is spent
-  for (const [r0, pts, rad, trunk] of todo) { const sides = trunk ? (sp.form === 'shrub' ? 5 : 10) : sp.form === 'shrub' ? 3 : r0 > T * .25 ? 6 : r0 > T * .1 ? 4 : 3; if ((left -= (pts.length - 1) * sides * 2) < 0) break; if (trunk) { rad[0] *= 1.35; if (rad.length > 1) rad[1] *= 1.08; } M.tube(pts, rad, sides, { size: r0, bark: sp.barkScale, shape: trunk && roots ? roots : undefined, ao: trunk ? .75 : sky ? sky(pts[pts.length >> 1]) * .8 : .6, hue: trunk ? .5 : lerp(.12, .5, clamp(r0 / T * 1.6, 0, 1)) }); }
+  for (const [r0, pts, rad, trunk] of todo) { const sides = trunk ? (sp.form === 'shrub' ? 4 : 10) : sp.form === 'shrub' ? 3 : r0 > T * .25 ? 6 : r0 > T * .1 ? 4 : 3; const cost = (pts.length - 1) * sides * 2; if (cost > left) continue; left -= cost; if (trunk) { rad[0] *= 1.35; if (rad.length > 1) rad[1] *= 1.08; } M.tube(pts, rad, sides, { size: r0, bark: sp.barkScale, shape: trunk && roots ? roots : undefined, sky: trunk && sky ? sky : null, ao: sky ? sky(pts[pts.length >> 1]) * .8 : trunk ? .75 : .6, hue: trunk ? .5 : lerp(.12, .5, clamp(r0 / T * 1.6, 0, 1)) }); }
   return { R, kids };
 }
 const bottle = (T, k) => (z, top) => T * (k ? (z < top * .55 ? 1 : lerp(1, .5, clamp((z / top - .55) / .45, 0, 1))) : 1);

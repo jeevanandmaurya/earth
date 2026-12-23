@@ -12,7 +12,7 @@ oak:
   bark: { color: [0.185, 0.155, 0.125], pattern: furrows, tile_m: 0.9 }
   leaf: { shape: lobed, size_m: 0.11, color: [0.062, 0.100, 0.036], autumn: [0.27, 0.155, 0.055], lai: 4.6, cards: 760 }
   phenology: cold_deciduous
-beech:        { extends: oak, height_m: [18, 36], crown: [0.30, 0.26], outline: oval, trunk: 0.016, leader: 0.5, clumps: 42, tropism: 0.12, flat: 0.45, bark: { color: [0.33, 0.33, 0.315], pattern: smooth, tile_m: 1.8 }, leaf: { shape: oval, size_m: 0.08, color: [0.060, 0.108, 0.034], autumn: [0.36, 0.185, 0.045], lai: 6 } }
+beech:        { extends: oak, height_m: [18, 36], crown: [0.30, 0.26], outline: oval, trunk: 0.0115, leader: 0.5, clumps: 42, tropism: 0.12, flat: 0.45, bark: { color: [0.33, 0.33, 0.315], pattern: smooth, tile_m: 1.8 }, leaf: { shape: oval, size_m: 0.08, color: [0.060, 0.108, 0.034], autumn: [0.36, 0.185, 0.045], lai: 6 } }
 silver_beech: { extends: beech, height_m: [14, 30], crown: [0.28, 0.22], clumps: 30, irregular: 1.8, flat: 0.35, bark: { color: [0.27, 0.255, 0.235], pattern: smooth, tile_m: 1.4 }, leaf: { size_m: 0.03, color: [0.044, 0.074, 0.032], lai: 4 }, phenology: evergreen }   # Nothofagus
 sugar_maple:  { extends: oak, height_m: [16, 32], crown: [0.27, 0.27], outline: oval, trunk: 0.017, leader: 0.45, tropism: 0.18, bark: { color: [0.215, 0.195, 0.170], pattern: furrows, tile_m: 1.1 }, leaf: { shape: palmate, size_m: 0.12, color: [0.060, 0.108, 0.034], autumn: [0.50, 0.135, 0.035], lai: 5.5 } }
 red_maple:    { extends: sugar_maple, height_m: [12, 26], leaf: { autumn: [0.44, 0.050, 0.030] } }
