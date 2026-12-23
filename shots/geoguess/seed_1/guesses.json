@@ -1,0 +1,52 @@
+{
+ "01": {
+  "lat": 21.5,
+  "lon": 80.0,
+  "why": "drives on the left, green and black auto-rickshaws, dry red-brown fields before the monsoon: central India"
+ },
+ "02": {
+  "lat": 12.7,
+  "lon": 104.1,
+  "why": "sugar palms over rice fields, drives on the right, yellow centre line, big water to the east: Cambodia, west of Tonle Sap"
+ },
+ "03": {
+  "lat": 28.3,
+  "lon": -110.0,
+  "why": "saguaro cactus, yellow centre line, pickup, irrigated fields in dry hills: Sonora, Mexico"
+ },
+ "04": {
+  "lat": 55.5,
+  "lon": 27.0,
+  "why": "bare birch woods and pines in mid April, cracked road, white posts with a dark top and red reflector: Baltics or Belarus"
+ },
+ "05": {
+  "lat": 48.9,
+  "lon": 2.6,
+  "why": "dashed edge lines, white posts with a red band, shutters, rapeseed in flower, open plain: northern France"
+ },
+ "06": {
+  "lat": 5.5,
+  "lon": 13.5,
+  "why": "kapok trees with buttresses, orange soil, right-hand traffic, yellow taxi, no edge lines: Cameroon or nearby"
+ },
+ "07": {
+  "lat": 37.0,
+  "lon": 127.5,
+  "why": "yellow and black striped poles, blue and green roofs, brick houses, yellow centre line: South Korea"
+ },
+ "08": {
+  "lat": 33.3,
+  "lon": -83.0,
+  "why": "double yellow line, wooden poles with transformers, pickup, azaleas under oak and pine: Georgia, United States"
+ },
+ "09": {
+  "lat": 36.5,
+  "lon": 110.0,
+  "why": "blue number plate, yellow centre line, deeply cut tan hills with broadleaf forest: Loess Plateau, China"
+ },
+ "10": {
+  "lat": -18.5,
+  "lon": 30.0,
+  "why": "drives on the left, shadows fall south-west so the sun is in the north, dry savanna with small fields: Zimbabwe or nearby"
+ }
+}

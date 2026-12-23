@@ -1,0 +1,109 @@
+{
+ "seed": 1,
+ "quality": "medium",
+ "signs": false,
+ "build": "d9c3b860dd5a",
+ "date": "15 April, 10:00 local solar time",
+ "answers": {
+  "10": {
+   "lat": -22.1095,
+   "lon": 147.1485,
+   "country": "australia",
+   "water": false,
+   "height_m": 230,
+   "climate": "BSh",
+   "biome": "hot_steppe",
+   "province": "australia"
+  },
+  "01": {
+   "lat": 12.8976,
+   "lon": 79.4458,
+   "country": "india",
+   "water": false,
+   "height_m": 130,
+   "climate": "Aw",
+   "biome": "tropical_savanna",
+   "province": "deccan"
+  },
+  "02": {
+   "lat": 10.5443,
+   "lon": 107.5144,
+   "country": "vietnam",
+   "water": false,
+   "height_m": 22,
+   "climate": "Aw",
+   "biome": "tropical_savanna",
+   "province": "indochina"
+  },
+  "03": {
+   "lat": 30.9882,
+   "lon": -110.5528,
+   "country": "mexico",
+   "water": false,
+   "height_m": 1200,
+   "climate": "BSk",
+   "biome": "cold_steppe",
+   "province": "sonora"
+  },
+  "04": {
+   "lat": 57.8191,
+   "lon": 69.191,
+   "country": "russia",
+   "water": false,
+   "height_m": 38,
+   "climate": "Dfb",
+   "biome": "continental_mixed",
+   "province": "west_siberia"
+  },
+  "05": {
+   "lat": 49.654,
+   "lon": 3.6001,
+   "country": "france",
+   "water": false,
+   "height_m": 65,
+   "climate": "Cfb",
+   "biome": "temperate_broadleaf",
+   "province": "atlantic_europe"
+  },
+  "06": {
+   "lat": 0.9716,
+   "lon": 11.2627,
+   "country": "gabon",
+   "water": false,
+   "height_m": 569,
+   "climate": "As",
+   "biome": "tropical_savanna",
+   "province": "guineo_congolian"
+  },
+  "07": {
+   "lat": 37.8355,
+   "lon": 127.531,
+   "country": "south_korea",
+   "water": false,
+   "height_m": 119,
+   "climate": "Dwa",
+   "biome": "continental_mixed",
+   "province": "manchuria_korea"
+  },
+  "08": {
+   "lat": 35.7763,
+   "lon": -89.1301,
+   "country": "united_states",
+   "water": false,
+   "height_m": 97,
+   "climate": "Cfa",
+   "biome": "humid_subtropical",
+   "province": "eastern_us"
+  },
+  "09": {
+   "lat": 36.0699,
+   "lon": 104.9655,
+   "country": "china",
+   "water": false,
+   "height_m": 1424,
+   "climate": "BSk",
+   "biome": "cold_steppe",
+   "province": "north_china"
+  }
+ }
+}
