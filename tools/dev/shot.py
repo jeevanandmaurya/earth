@@ -9,7 +9,7 @@ def main():
     with sync_playwright() as p:
         b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
         for j in jobs:
-            w,h=j.get('size',[960,600]); ctx=b.new_context(viewport={"width":w,"height":h}); ctx.route("**/*",lambda r: mock.route(r) if any(k in r.request.url for k in ("amazonaws","eox.at","openfreemap","mapterhorn","geo.admin.ch","pdok.nl")) else r.continue_()); pg=ctx.new_page(); errs=[]
+            w,h=j.get('size',[960,600]); ctx=b.new_context(viewport={"width":w,"height":h}); ctx.route("**/*",lambda r: (time.sleep(float(__import__('os').environ.get('LAG','0'))),mock.route(r))[1] if any(k in r.request.url for k in ("amazonaws","eox.at","openfreemap","mapterhorn","geo.admin.ch","pdok.nl")) else r.continue_()); pg=ctx.new_page(); errs=[]
             pg.on('console',lambda m: errs.append(m.text) if m.type in('error','warning') else None); pg.on('pageerror',lambda e: errs.append('PAGE '+str(e)))
             t=time.time(); pg.goto('http://localhost:'+(__import__('os').environ.get('PORT','8080'))+'/?still=1&'+j['q'])
             try: pg.wait_for_function("window.earth&&earth.planet&&earth.planet.workers.length>0&&document.getElementById('load').style.opacity==='0'||document.getElementById('msg').textContent.startsWith('Earth could')",timeout=120000)

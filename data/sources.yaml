@@ -6,10 +6,11 @@ terrain:
   max_zoom: 14
   credit: Terrain Tiles (Mapzen, AWS Open Data)
   link: https://registry.opendata.aws/terrain-tiles/
-# Lidar terrain down to about 1 m where countries publish it. 512 px tiles, so its zoom z holds what others hold at z+1.
+# First choice for heights: 30 m worldwide, lidar down to about 1 m where countries publish it. 512 px tiles, so its zoom z holds
+# what others hold at z+1. `terrain` above is the reserve, and the source for sea floors.
 terrain_fine:
   url: https://tiles.mapterhorn.com/{z}/{x}/{y}.webp
-  min_zoom: 13
+  global_zoom: 12
   max_zoom: 16
   credit: Mapterhorn
   link: https://mapterhorn.com/attribution
