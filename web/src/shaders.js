@@ -136,7 +136,7 @@ void main(){
  vec3 res=col*lit;
  if(wet>.01){float wf=smoothstep(3.,.1,px);vec2 rp=((textureLod(uNoise,q/19.+uTime*.004,log2(max(px*26.,1.))).rg-.5)+(textureLod(uNoise,q.yx/7.-uTime*.007,log2(max(px*70.,1.))).ba-.5)*.6)*wf;vec3 wn=normalize(up+un(rp*.16,ax,up)),H=normalize(V+uSun);float F=.02+.98*pow(1.-max(dot(V,wn),0.),5.);vec3 sky=skyAmbient(mu)*vec3(1.5,1.75,2.05);res=mix(res,res*(1.-F)+sky*F*mix(1.,.55,cloudShade(up,mu)<.7?1.:0.)+L*pow(max(dot(wn,H),0.),mix(900.,140.,wf))*mix(2.,6.,1.-wf)*sh,wet);}
  // people at night
- float nt=smoothstep(.03,-.12,mu);if(nt>0.){vec3 nl2=textureLod(uNight,g,max(0.,lod)).rgb;float li=max(nl2.r-.02,0.);float pat=1.;if(dist<200000.){if(vI.x<30.){float as=paved;vec2 lp=mod(Q,34.)-17.;pat=.10+as*(.05+.55*exp(-dot(lp,lp)*.010));}else pat=mix(.35+1.6*nb.g*nc.r*2.,1.,smoothstep(40000.,200000.,dist));}res+=vec3(1.,.62,.28)*pow(li,1.35)*1.5*pat*nt*uPeople*(1.-wet);}
+ float nt=smoothstep(.03,-.12,mu);if(nt>0.){vec3 nl2=textureLod(uNight,g,max(0.,lod)).rgb;float li=max(nl2.r-.02,0.);float pat=1.;if(dist<200000.){if(vI.x<30.){float as=paved;vec2 lp=mod(Q,34.)-17.;pat=.012+as*(.05+.55*exp(-dot(lp,lp)*.010));}else pat=mix(.35+1.6*nb.g*nc.r*2.,1.,smoothstep(40000.,200000.,dist));}res+=vec3(1.,.62,.28)*pow(li,1.35)*1.5*pat*nt*uPeople*(1.-wet);}
  o=vec4(res,1.);}`;
 
 // ---------------------------------------------------------------- water
