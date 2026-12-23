@@ -30,7 +30,8 @@ export class Local {
     this.each(this.haze, m, (i, q, n) => { F.aod[i] += q; F.ang[i] += q * n.angstrom; F.sr[i] += q * n.single_scatter[0]; F.sg[i] += q * n.single_scatter[1]; F.sb[i] += q * n.single_scatter[2]; F.g[i] += q * n.forward; F.H[i] += q * n.scale_height_km; });
     this.each(this.regimes, m, (i, q, n) => { cw[i] += q; F.cover[i] += q * n.cover; F.layered[i] += q * n.layered; F.base[i] += q * n.base_km; F.top[i] += q * n.top_km; F.cirrus[i] += q * n.cirrus; F.streets[i] += q * n.streets; F.fog[i] += q * n.fog; });
     this.each(this.waters, m, (i, q, n) => { tw[i] += q; F.type[i] += q * n.type; }); this.each(this.swell, m, (i, q, n) => { hw[i] += q; F.wave[i] += q * n.height_m; });
-    for (let i = 0; i < N; i++) { const a = F.aod[i] || 1; for (const k of ['ang', 'sr', 'sg', 'sb', 'g', 'H']) F[k][i] /= a; const c = cw[i] || 1, up = this.high[i] / 1000; for (const k of ['cover', 'layered', 'cirrus', 'streets', 'fog', 'base', 'top']) F[k][i] /= c; F.top[i] = F.base[i] + up + Math.max(.2, (F.top[i] - F.base[i]) * (1 - .08 * up)); F.base[i] += up; F.type[i] = Math.min(6, F.type[i] / tw[i] + this.coast.type * Math.min(1, this.near[i] * 1.6)); F.wave[i] /= hw[i]; }
+    for (let i = 0; i < N; i++) { const a = F.aod[i] || 1; for (const k of ['ang', 'sr', 'sg', 'sb', 'g', 'H']) F[k][i] /= a; const c = cw[i] || 1, up = this.high[i] / 1000; for (const k of ['cover', 'layered', 'cirrus', 'streets', 'fog', 'base', 'top']) F[k][i] /= c; F.top[i] = F.base[i] + up + Math.max(.2, (F.top[i] - F.base[i]) * (1 - .08 * up)); F.base[i] += up; { const t = F.type[i] / tw[i]; F.type[i] = Math.max(t, Math.min(4.4, t + this.coast.type * Math.min(1, this.near[i] * 1.6))); } // land alone never makes a brown river plume
+      F.wave[i] /= hw[i]; }
     return F;
   }
   /** one point, from the last filled month */
