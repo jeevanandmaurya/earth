@@ -1,16 +1,16 @@
 // The terrain function: real map + data tree -> any point on Earth at any detail.
 // Pure and deterministic. Used by the chunk workers, by earth.query() and by the tests.
-import { A, RAD, DEG, clamp, smooth, lerp, faceDir, dirFace, place, dot, normal, hash } from './math.js';
+import { A, RAD, DEG, clamp, smooth, lerp, faceDir, dirFace, place, dot, normal, hash, toGeo } from './math.js';
 import { value as noise } from './noise.js';
 import { BW, TH, T, TB, DRY, bilin, cubic } from './raster.js';
-import { Settlement } from './settle.js';
+import { Settlement } from './settle.js'; import { Flora } from './flora.js';
 import { FACES } from './math.js'; import { Farm } from './farm.js';
 import { Landforms, P as NUM, L0, OCT, LAM } from './landform.js';
 const G1 = 129, GB = 131, N1 = 257; // samples per chunk edge; with border
 
 export class Terrain {
   constructor(tree, base, places) {
-    this.towns = new Settlement(tree, places); this.farm = base ? new Farm(tree, base) : null; this.tree = tree; this.base = base; const lf = tree.spheres.geosphere.landforms, bio = tree.spheres.biosphere.biomes;
+    this.towns = new Settlement(tree, places); this.farm = base ? new Farm(tree, base) : null; this.flora = new Flora(tree); this.tree = tree; this.base = base; const lf = tree.spheres.geosphere.landforms, bio = tree.spheres.biosphere.biomes;
     this.lf = lf; this.land = new Landforms(tree, base);
     this.biomes = tree.climate_index.biome.map(id => { const b = bio[id], g = b.ground; return { id, cover: b.trees.cover, farm: b.farm, sand: g.sand || 0, dry: (g.dry_grass || 0) + (g.soil || 0) * .8 + (g.gravel || 0) * .6 + (g.sand || 0), ice: id === 'ice_cap' ? 1 : 0, gravel: g.gravel || 0 }; });
     this.epoch = { sea_level_m: 0, temperature_c: 0, people: 1 }; this.river = tree.spheres.hydrosphere.water.river.depth_ratio;
@@ -28,10 +28,12 @@ export class Terrain {
   /** how much of the synthetic height survives: little near the shore (the real coastline stays put) and under the sea */
   damp(rel) { return rel < 0 ? this.lf.sea_floor.damping * clamp(-rel / 60, .06, 1) : clamp(rel / 45, .08, 1); }
   sampleAt(lat, lon, tile) { const b = this.base, i = tile ? (clamp(tile.hy(lat) + .5, 0, TH - 1) | 0) * TH + (clamp(tile.hx(lon) + .5, 0, TH - 1) | 0) : b.idx(lat, lon), t = tile || b; return { code: t.kg[i], level: t.level[i] }; }
+  /** mean of the coldest month (C) at height h */
+  coldest(lat, lon, h) { let t = 99; for (let m = 0; m < 12; m += 1) t = Math.min(t, this.base.temperature(lat, lon, m)); return t - 6 * Math.max(0, h) / 1000 + this.epoch.temperature_c; }
   /** Everything about one point (used by query). tile may be null. */
   point(lat, lon, tile, cell = 1.2, real = null) {
     const n = normal(lat, lon), b = this.base, L = this.land, near = L.near(n, 10, b), src = tile || b, o = this._o || (this._o = new Float64Array(L.size)), base = L.sharpen(src.height(lat, lon), n, near), s0 = this.sampleAt(lat, lon, tile), codes = this.tree.climate_index.codes; let level = s0.level === 0 ? this.epoch.sea_level_m : s0.level, B = this.biomes[s0.code - 1];
-    const dry = level === DRY, k = this.place(o, 0, lat, lon, n, src, near, B, dry ? null : level), relief = k.relief0; if (B.cover > .1 && k.warm < 10) B = this.biomes[codes.indexOf('ET')]; const form = this.formName(o, base, B.ice, dry ? null : level), r = { base, relief, climate: codes[s0.code - 1], biome: B.id, landform: form };
+    const dry = level === DRY, k = this.place(o, 0, lat, lon, n, src, near, B, dry ? null : level), relief = k.relief0; if (B.cover > .1 && k.warm < 10) B = this.biomes[codes.indexOf('ET')]; const form = this.formName(o, base, B.ice, dry ? null : level), r = { base, relief, climate: codes[s0.code - 1], biome: B.id, ...this.flora.species(lat, lon, B.id), landform: form };
     if (real !== null) return { ...r, base: real, height: real, level: dry || real > level + .5 ? null : level };
     const S = [0, k.gx, k.gy, k.gz, 1, 0, 0], px = n[0] * A, py = n[1] * A, pz = n[2] * A, rel = dry ? 1e4 : base - level; L.all = L.F.map((_, i) => i); L.octaves(S, o, 0, px, py, pz, n, 0, OCT, cell, L0, this.damp(rel)); const q = L.finish(S, o, 0, px, py, pz, n, lat, lon, base, dry ? null : level, cell, false); if (q.lake !== null) level = q.lake;
     return { ...r, height: rel < 0 && rel > -40 ? Math.min(q.h, level + 3) : q.h, level: level === DRY || (q.lake !== null && q.h > level) ? null : level };
@@ -141,7 +143,7 @@ let cc = cov * (1 - urb * .8); if (q) cc *= 1 - q.paint; cc = clamp(cc + (cell <
     let rad = 0; for (let i = 0; i < pos.length; i += 4) rad = Math.max(rad, pos[i] ** 2 + pos[i + 1] ** 2 + pos[i + 2] ** 2);
     let bare = null; if (cell < 6) { bare = new Uint8Array(G1 * G1); for (let j = 0, o = 0; j < G1; j++) for (let k = 0; k < G1; k++, o++) { const a = t1[(j * 2 * N1 + k * 2) * 4 + 3]; bare[o] = a > 110 ? 1 : t0[o * 4 + 3] > 107 ? 2 : 0; } } // 1 road, pavement or water: nothing grows here; 2 a field: only its crop does
     const out = { texel: LI ? 40075016 * Math.cos(Math.asin(cd[2])) / LI.s : 0, bare, pos, t0, t1, t2, center: c, radius: Math.sqrt(rad), minH, maxH, minD };
-    if (l === SCATTER) out.scatter = this.scatter(f, l, x, y, c, pos, t0, t2, LA, LO, cell, this.biomes[(tiles[GB * 65 + 65][0] ? sampleKG(tiles[GB * 65 + 65][0], LA[GB * 65 + 65], LO[GB * 65 + 65]) : b.kg[b.idx(LA[GB * 65 + 65], LO[GB * 65 + 65])]) - 1].id, URB, bare);
+    if (l === SCATTER) out.scatter = this.scatter(f, l, x, y, c, pos, t0, t2, LA, LO, cell, this.biomes[(tiles[GB * 65 + 65][0] ? sampleKG(tiles[GB * 65 + 65][0], LA[GB * 65 + 65], LO[GB * 65 + 65]) : b.kg[b.idx(LA[GB * 65 + 65], LO[GB * 65 + 65])]) - 1].id, URB, bare, !!LI);
     if (l === SCATTER && LV?.length && LV[0]) out.build = this.footprints(live, f, l, x, y, u0, v0, S, c, cd, pos);
     return out;
   }
@@ -155,19 +157,12 @@ let cc = cov * (1 - urb * .8); if (q) cc *= 1 - q.paint; cc = clamp(cc + (cell <
     const toEN = (t, X, Y) => [(t.x * 4096 + X - GX) * mpu, (GY - t.y * 4096 - Y) * mpu], own = (t, X, Y) => { const q = toEN(t, X, Y), g = inv(q[0], q[1]); return g[0] >= 0 && g[1] >= 0 && g[0] < 64 && g[1] < 64; }; return live.buildings(T, own, toEN, at, [e, n, up], this.towns.style(lat, lon));
   }
   /** What stands on a level-14 chunk (~610 m): trees and boulders by species, houses on the street grid. Same seed, same forest. */
-  scatter(f, l, x, y, c, pos, t0, t2, LA, LO, cell, biome, URB, bare) {
-    const W0 = o => bare && bare[o] === 1;
-    const sph = this.tree.spheres, B = sph.biosphere.biomes[biome], plants = sph.biosphere.plants, lat = LA[GB * 65 + 65], lon = LO[GB * 65 + 65], size = cell * 128, out = {}, tmp = {};
-    let mix = Object.entries(B.trees.mix); for (const r of Object.values(sph.biosphere.regions)) if (lon > r.box[0] && lon < r.box[2] && lat > r.box[1] && lat < r.box[3]) mix = mix.map(([k, w]) => [r.swap[k] || k, w]);
-    const tot = mix.reduce((a, m) => a + m[1], 0), n = Math.max(4, Math.round(size / B.trees.spacing_m)), st = 128 / n, E = [0, 0, 0, 0];
+  scatter(f, l, x, y, c, pos, t0, t2, LA, LO, cell, biome, URB, bare, live) {
+    const W0 = o => bare && bare[o] === 1, plants = this.tree.spheres.biosphere.plants;
+    const mid = GB * 65 + 65, lat = LA[mid], lon = LO[mid], size = cell * 128, out = {}, tmp = {}, E = [0, 0, 0, 0], q0 = (32 * 65 + 32) * 4, top = toGeo([c[0] + pos[q0], c[1] + pos[q0 + 1], c[2] + pos[q0 + 2]]).h; if (this.biomes[this.tree.climate_index.biome.indexOf(biome)].cover > .1 && this.base.warmest(lat, lon, top) + this.epoch.temperature_c < 9.5) biome = 'tundra';
     const at = (gx, gy) => { const a = Math.min(63, gx / 2 | 0), b = Math.min(63, gy / 2 | 0), u = gx / 2 - a, v = gy / 2 - b, o = (b * 65 + a) * 4; for (let k = 0; k < 4; k++) E[k] = (pos[o + k] * (1 - u) + pos[o + 4 + k] * u) * (1 - v) + (pos[o + 260 + k] * (1 - u) + pos[o + 264 + k] * u) * v; return E; };
     const put = (id, p, s, yaw, r1, r2, r3 = 0) => (tmp[id] || (tmp[id] = [])).push([p[0], p[1], p[2], s, yaw, r1, r2, r3]);
-    if (B.trees.cover > 0) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-      const h = hash(f, x * n + i, y * n + j, 5), R = k => ((hash(h, k) & 0xffff) / 65536), gx = (i + .1 + R(1) * .8) * st, gy = (j + .1 + R(2) * .8) * st, o = ((gy | 0) * G1 + (gx | 0)) * 4;
-      if (R(3) > t2[o] / 255) continue; const p = at(gx, gy); if (p[3] < .4) continue;
-      let q = (R(4) * .55 + .45 * clamp(noise((c[0] + p[0]) / 90, (c[1] + p[1]) / 90, (c[2] + p[2]) / 90) * .9 + .5, 0, .999)) * tot, id = mix[0][0]; for (const [k, w] of mix) { if (q < w) { id = k; break; } q -= w; }
-      const H = plants[id].height_m; put(id, p, lerp(H[0], H[1], Math.pow(R(5), 1.3)), R(6) * 6.283, R(7), R(8));
-    }
+    const V = {}, veg = (gx, gy) => { const o = ((gy | 0) * G1 + (gx | 0)) * 4; V.tree = t2[o] / 255; V.dry = t2[o + 1] / 255; V.sand = t2[o + 2] / 255; V.crop = t0[o + 3] / 255; V.urb = URB[((gy | 0) + 1) * GB + (gx | 0) + 1] / 255; return V; }, grown = this.flora.scatter({ f, x, y, l, size, lat, lon, biome, live, farm: false, coldest: this.coldest(lat, lon, top), at, veg, org: c });
     const m = Math.round(size / 13), sm = 128 / m; for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { // boulders below cliffs and on bare ground
       const h = hash(f, x * m + i, y * m + j, 9), R = k => ((hash(h, k) & 0xffff) / 65536), gx = (i + R(1)) * sm, gy = (j + R(2)) * sm, o = ((gy | 0) * G1 + (gx | 0)) * 4, bare = (t2[o + 1] / 255) * (1 - t2[o] / 255) * (1 - t2[o + 2] / 340) * (1 - t2[o + 3] / 255) * (1 - t0[o + 3] / 255), cav = Math.abs(t0[o + 2] - 128) / 128;
       if (R(3) > bare * .05 + cav * .35 * (1 - t2[o + 3] / 255)) continue; const p = at(gx, gy); if (p[3] < -1.5) continue; put('boulder', p, .35 + Math.pow(R(4), 5) * 4.2, R(5) * 6.283, R(6), R(7)); }
@@ -184,7 +179,8 @@ let cc = cov * (1 - urb * .8); if (q) cc *= 1 - q.paint; cc = clamp(cc + (cell <
         if (T.street(la, lo).r < 1) return; const core = T.core(near, la, lo), s = d.s, st = s.storeys, tall = core > .3 && R(4) < (core - .2) * s.towers; let fl = lerp(st[0], st[1], clamp(core * 1.6 + (R(2) - .5) * .8, 0, 1)); if (tall) fl = lerp(st[1], st[2], core * (.35 + .65 * R(5))) * (R(8) < .12 ? 1.7 : 1); fl = Math.max(1, Math.round(fl)); const fill = lerp(s.fill, .95, core), W = w * (.55 + .45 * R(6)) * lerp(.95, 1, core) * Math.sqrt(fill) * 1.05, D = Math.min(dp * fill, tall ? 38 : 17 + 14 * core), gable = fl <= 4 && R(7) < s.gable; put(gable ? 'gable' : 'house', P, fl * sm + (gable ? 2.6 : .6), th, Math.min(W, w * .98), R(3), D); });
     }
     for (const k in tmp) { const a = tmp[k]; for (let i = a.length - 1; i > 0; i--) { const j = hash(i, 31) % (i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } const F = new Float32Array(a.length * 8); a.forEach((r, i) => F.set(r, i * 8)); out[k] = F; } // shuffled, so any prefix is an even thinning
-    return { list: out, biome, style };
+    for (const k in grown.list) if (!out[k]) out[k] = new Float32Array(grown.list[k]); else { const A = out[k], B2 = grown.list[k], F = new Float32Array(A.length + B2.length); F.set(A); F.set(B2, A.length); out[k] = F; }
+    return { list: out, biome, style, community: grown.community, province: grown.province };
   }
   /** Distance to the nearest river centre line, rasterised segment by segment over the chunk grid. */
   carve(f, u0, v0, st, cell, P, tiles, roads) {

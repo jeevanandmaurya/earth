@@ -1,0 +1,35 @@
+# Rules every plant obeys: proportions, light, and the calendar. Read by web/src/flora.js and web/src/plants.js.
+allometry:
+  # Small trees are relatively wide, tall trees relatively stout. Exponents from the Tallo database
+  # (Jucker et al. 2022): crown radius ~ height^0.695, height ~ stem diameter^0.581.
+  crown_radius_height_exponent: 0.695
+  height_diameter_exponent: 0.581
+  # Share of trees near full height: heights are drawn as u^size_skew between the species' limits.
+  size_skew: 0.75
+optics:
+  # Visible light that passes through a leaf, over light it reflects (Majasalmi & Bright 2019: broadleaf
+  # deciduous R .08 T .06, needles R .08 T .04, grass R .05 T .34 per blade; grass lowered here, blades overlap).
+  through_broad: 0.72
+  through_needle: 0.50
+  through_grass: 1.10
+  through_tint: [1.25, 1.10, 0.35]     # light comes out of a leaf yellower than it went in; estimated
+# ---- calendars. Temperatures are the running monthly mean at that height, so latitude, altitude and
+# hemisphere need no rules of their own. [starts, complete] in degrees C.
+evergreen: {}
+cold_deciduous:
+  flush_c: [7.5, 12.0]       # rising year
+  turn_c: [13.0, 8.0]        # falling year: autumn colour
+  fall_c: [8.5, 3.5]         # falling year: leaves down
+dry_deciduous:
+  flush_lead_days: 32        # new leaves come about a month BEFORE the rains (Adole et al. 2018: 29 days N, 36 S)
+  turn_days: 45              # colours this long after the last rain
+  bare: 0.92                 # share of leaves lost at the height of the dry season
+brief_dry_deciduous: { extends: dry_deciduous, turn_days: 95, bare: 0.35 }
+rains:
+  # First and last day of the rains north of the equator; the south is half a year away. Estimated from the
+  # march of the tropical rain belt: onset 1 April near 5 degrees, mid-June near 23.
+  onset_day: 91
+  onset_days_per_degree: 4.0
+  end_day: 325
+  end_days_per_degree: -3.0
+  reference_lat: 5

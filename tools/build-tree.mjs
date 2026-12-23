@@ -1,9 +1,11 @@
 // Compile data/**/*.yaml into web/assets/earth.json: resolve inheritance, check every reference.
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import yaml from 'js-yaml'; import { createHash } from 'node:crypto';
+import { checkFlora } from './check-flora.mjs';
 const D = new URL('../data/', import.meta.url).pathname, OUT = new URL('../web/assets/earth.json', import.meta.url).pathname;
 const read = f => yaml.load(readFileSync(f, 'utf8'));
-const WHOLE = new Set(['mix', 'when', 'ground', 'understory', 'species', 'edge']); // a child replaces these whole instead of mixing them with its parent's
+const WHOLE = new Set(['mix', 
+'when', 'ground', 'understory', 'species', 'edge', 'field', 'street', 'planted']); // a child replaces these tables whole instead of extending its parent's
 const merge = (a, b) => { const o = structuredClone(a); for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && o[k] && !WHOLE.has(k) ? merge(o[k], b[k]) : b[k]; return o; };
 const errors = [], need = (ok, msg) => ok || errors.push(msg);
 function branch(sphere, name) {
@@ -21,18 +23,15 @@ function branch(sphere, name) {
 }
 const root = read(D + 'earth.yaml'), tree = { name: root.name, figure: root.figure, spheres: {} };
 for (const [s, v] of Object.entries(root.spheres)) { tree.spheres[s] = { title: v.title }; for (const b of v.branches) tree.spheres[s][b] = branch(s, b); }
-const { biomes, plants, regions } = tree.spheres.biosphere, mats = tree.spheres.geosphere.materials;
+const { biomes, plants } = tree.spheres.biosphere, mats = tree.spheres.geosphere.materials;
 const KG = 'Af Am As Aw BSh BSk BWh BWk Cfa Cfb Cfc Csa Csb Csc Cwa Cwb Cwc Dfa Dfb Dfc Dfd Dsa Dsb Dsc Dsd Dwa Dwb Dwc Dwd EF ET'.split(' ');
 const byKG = {};
 for (const [id, b] of Object.entries(biomes)) {
   for (const c of b.climate) { need(KG.includes(c), `${id}: climate ${c}`); need(!byKG[c], `${c} claimed by ${byKG[c]} and ${id}`); byKG[c] = id; }
-  for (const k in b.trees.mix) need(plants[k], `${id}: tree ${k}`);
-  for (const k in b.understory) need(plants[k], `${id}: understory ${k}`);
   for (const k in b.ground) need(mats[k], `${id}: ground ${k}`);
 }
 for (const c of KG) need(byKG[c], `no biome for climate ${c}`);
-for (const [id, r] of Object.entries(regions)) for (const [a, b] of Object.entries(r.swap)) need(plants[a] && plants[b], `${id}: swap ${a} -> ${b}`);
-for (const [id, p] of Object.entries(plants)) need(p.form && p.height_m && p.leaf, `${id}: needs form, height_m, leaf`);
+checkFlora(tree.spheres.biosphere, need, D);
 // places: the `where` grammar shared by haze, clouds, seas and sea state (data/atmosphere/haze.yaml explains it)
 const { haze, clouds } = tree.spheres.atmosphere, { seas } = tree.spheres.hydrosphere, WK = 'at spread belt climate on months rest season aod weight'.split(' ');
 const places = (branch, nodes, amount, needs) => { for (const [id, n] of Object.entries(nodes)) { for (const k of needs) need(typeof n[k] === 'number' || Array.isArray(n[k]), `${branch}/${id}: needs ${k}`); need(Array.isArray(n.where) && n.where.length, `${branch}/${id}: needs where`); for (const w of n.where || []) {
