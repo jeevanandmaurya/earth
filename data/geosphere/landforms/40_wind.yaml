@@ -3,7 +3,7 @@
 #   stoss, lee  slope (rise / run) of the side facing the wind and of the slip face (sand stands near 32 degrees, 0.62)
 #   mottle    how patchy the field is      minor  height of the small dunes riding on the big ones, as a share
 sand_sheet:       { extends: plain, when: { zone: true }, weight: 1, amplitude: 0.35, floor: 2, carve: 0.0, soil: 0.8, soil_m: 300, sand: 1 }
-linear_dunes:     { extends: sand_sheet, ridges: { spacing_m: 1000, height_m: 22, wind: 0, along: true, stretch: 5, stoss: 0.42, lee: 0.42, mottle: 0.15, minor: 0.10 } }
+linear_dunes:     { extends: sand_sheet, ridges: { spacing_m: 1000, height_m: 22, wind: 0, along: true, stretch: 5, stoss: 0.30, lee: 0.30, mottle: 0.0, minor: 0.20 } }
 transverse_dunes: { extends: sand_sheet, ridges: { spacing_m: 420, height_m: 22, wind: 0, along: false, stretch: 1.7, stoss: 0.10, lee: 0.62, mottle: 0.3, minor: 0.08 } }
 megadunes:        { extends: transverse_dunes, ridges: { spacing_m: 2300, height_m: 145, stretch: 1.6, stoss: 0.17, minor: 0.16 } }
 barchans:         { extends: sand_sheet, barchan: { spacing_m: 340, height_m: 11, wind: 0, share: 0.6 } }

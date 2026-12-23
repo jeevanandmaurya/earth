@@ -11,7 +11,7 @@ The question: which facts about a place must be stored, and which can be grown? 
 ## Decision chain for one point on the ground
 
 1. **Height**: bicubic map height, plus noise octaves from 4.2 km down to twice the sample spacing.
-2. **Landform**: measured relief picks two neighbouring nodes in `geosphere/landforms.yaml` and blends them on a log scale. Roughness follows relief felt within 1.3 km, so a plateau stays flat beside a canyon.
+2. **Landform**: rock class, zone, relief, dryness, warmth and past ice give each of ~40 forms a weight; see `docs/research/landforms.md`.
 3. **Climate**: a Koppen-Geiger code (30 classes) selects one of 19 biomes. Codes blend across cell edges.
 4. **Treeline**: where the warmest month averages under about 10 C, trees disappear, whatever the climate code says.
 5. **Region**: evolution, not climate, decides species. `regions.yaml` swaps acacia for eucalyptus in Australia, thorn scrub for saguaro in the Sonoran desert, and so on.
@@ -21,15 +21,7 @@ The question: which facts about a place must be stored, and which can be grown? 
 
 ## Calibration
 
-Terrain roughness was tuned until mean slope on a 90 m grid came near published values (`node tools/slopes.mjs`):
-
-| Region | Map alone | Finished terrain |
-|---|---|---|
-| High Himalaya | 12.5 | 31.5 |
-| Swiss Alps | 11.5 | 27.6 |
-| Appalachians | 8.5 | 21.3 |
-| Colorado Rockies | 6.0 | 14.8 |
-| Kansas | 0.2 | 0.8 |
+Run `node tools/slopes.mjs` for slope, relief and valley spacing at twelve places against wanted ranges.
 
 The target for active mountains is the "threshold hillslope" of about 30 to 35 degrees.
 
