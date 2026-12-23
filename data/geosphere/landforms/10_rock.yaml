@@ -45,7 +45,7 @@ karst_plain: { extends: lowland, when: { rock: [limestone], relief: [0, 20] }, w
 # Towers and cones: see zones.yaml for where. Mean area per peak in Guilin is 0.18 km2, so spacing is about 420 m;
 # fengcong peaks average 467 m against 312 m for the hollows between (Remote Sensing 11, 1950).
 tower_karst: { extends: karst_plain, when: { zone: true }, weight: 1, floor: 3, soil: 0.4,
-  bumps: { spacing_m: 430, height_m: 190, radius: 0.55, share: 0.95, wall: 0.36, top: 0.50, clump_m: 5200, rough: 1.0, tint: [0.78, 0.80, 0.78] } }
+  bumps: { spacing_m: 430, height_m: 230, radius: 0.55, share: 0.95, wall: 0.26, top: 0.42, clump_m: 5200, rough: 1.0, tint: [0.78, 0.80, 0.78] } }
 cone_karst: { extends: tower_karst, floor: 8, bumps: { spacing_m: 330, height_m: 120, radius: 0.54, share: 1.0, wall: 1.0, top: 0.0, clump_m: 0, rough: 0.2, tint: [0.92, 0.95, 0.9] } }
 granite_mountains: { extends: mountains, when: { rock: [granite], relief: [110, 5000] }, weight: 1.6, ridged: 0.30, carve: 0.6, soil: 0.35, trough: 0.2 }
 # Bornhardts: bare domes that shed curved sheets. Yosemite's Half Dome stands 1444 m above the valley, Sugarloaf 396 m.

@@ -1,7 +1,7 @@
 // The terrain function: real map + data tree -> any point on Earth at any detail.
 // Pure and deterministic. Used by the chunk workers, by earth.query() and by the tests.
 import { A, RAD, DEG, clamp, smooth, lerp, faceDir, dirFace, place, dot, normal, hash } from './math.js';
-import { noise, N } from './noise.js';
+import { value as noise } from './noise.js';
 import { BW, TH, T, TB, DRY, bilin, cubic } from './raster.js';
 import { Settlement } from './settle.js';
 import { FACES } from './math.js';
@@ -71,10 +71,10 @@ export class Terrain {
       BS[i] = last ? last.height(lat, lon) : b.height(lat, lon); if (near) BS[i] = land.sharpen(BS[i], n, near);
     }
     // ---- live tiles: real height and imagery on this grid
-    const LH = live?.height, LI = live?.image, LV = live?.vec, map = LV?.length ? live.paint(LV, t => this.affine(f, u0, v0, S, t), cell / 2, Math.asin(cd[2]) * DEG) : null; let MX, MY, lam0 = L0, SL = null, sea = false;
+    const LH = live?.height, LI = live?.image, LV = live?.vec, map = LV?.length ? live.paint(LV, t => this.affine(f, u0, v0, S, t), cell / 2, Math.asin(cd[2]) * DEG) : null; let MX, MY, lam0 = L0, SL = null, sea = false, grid = 0; // grid: true spacing of streamed heights: 30 m satellite data up to zoom 14, finer where lidar exists
     if (LH || LI) { MX = new Float64Array(GB * GB); MY = new Float64Array(GB * GB); const m0 = live.mercX(LO[GB * 65 + 65]); for (let i = 0; i < GB * GB; i++) { let q = live.mercX(LO[i]); if (q - m0 > .5) q -= 1; if (q - m0 < -.5) q += 1; MX[i] = q; MY[i] = live.mercY(LA[i]); } }
     const mk = (i, c2) => { const k = clamp(i % GB - 1, 0, 128) * 2, j = clamp((i / GB | 0) - 1, 0, 128) * 2; return map.mask[(j * N1 + k) * 4 + c2]; };
-    if (LH) { const px = 40075016 * Math.cos(Math.asin(cd[2])) / LH.s; lam0 = Math.max(px * 3, cell * 2.01); SL = new Float32Array(GB * GB * 3); const smoothH = cell < px * .7; for (let i = 0; i < GB * GB; i++) { const X = MX[i] * LH.s - LH.a * 256 - .5, Y = MY[i] * LH.s - LH.b * 256 - .5, old = BS[i]; let h = smoothH ? cubic(LH.d, LH.w, LH.h, X, Y, false) : bilin(LH.d, LH.w, LH.h, clamp(X, 0, LH.w - 1.01), Y, false); if (!map && h < 0 && old > 3) h = .6; BS[i] = h; }
+    if (LH) { const px = 40075016 * Math.cos(Math.asin(cd[2])) / LH.s; lam0 = Math.max(px * 3, cell * 2.01); grid = px < 6 ? px : Math.max(px, 30); SL = new Float32Array(GB * GB * 3); const smoothH = cell < px * .7; for (let i = 0; i < GB * GB; i++) { const X = MX[i] * LH.s - LH.a * 256 - .5, Y = MY[i] * LH.s - LH.b * 256 - .5, old = BS[i]; let h = smoothH ? cubic(LH.d, LH.w, LH.h, X, Y, false) : bilin(LH.d, LH.w, LH.h, clamp(X, 0, LH.w - 1.01), Y, false); if (!map && h < 0 && old > 3) h = .6; BS[i] = h; }
       const c1 = Math.cos(Math.asin(cd[2])), pm = 40075016 * c1 / LH.s, w = 3; for (let i = 0; i < GB * GB; i++) { const X = MX[i] * LH.s - LH.a * 256 - .5, Y = MY[i] * LH.s - LH.b * 256 - .5, g = (a, b) => bilin(LH.d, LH.w, LH.h, clamp(X + a, 0, LH.w - 1.01), clamp(Y + b, 0, LH.h - 1.01), false), ge = (g(w, 0) - g(-w, 0)) / (2 * w * pm), gn = (g(0, -w) - g(0, w)) / (2 * w * pm), nx = P[i * 3], ny = P[i * 3 + 1], nz = P[i * 3 + 2], r = Math.hypot(nx, ny) || 1e-9, co = nx / r, so = ny / r; SL[i * 3] = -so * ge - nz * co * gn; SL[i * 3 + 1] = co * ge - nz * so * gn; SL[i * 3 + 2] = r * gn; } }
     const form = cell < L0 / 2 ? this.forms(f, u0, v0, st, cell, tileAt, useTiles, near, LH ? OCT : 0, BS) : null, O = form?.row, ST = [0, 0, 0, 0, 1, 0, 0];
     const riv = anyTile && cell < 900 && !LI ? this.carve(f, u0, v0, st, cell, P, seen.keys(), 0) : null, way = anyTile && cell < 45 && !LI ? this.carve(f, u0, v0, st, cell, P, seen.keys(), 1) : null, URB = new Uint8Array(GB * GB), painted = cell < 30 && !LI, towns = this.towns;
@@ -93,7 +93,7 @@ export class Terrain {
       if (form) { // the landform: shapes finer than the map
         const jj = i / GB | 0, kk = i - jj * GB; if (!kk) form.seek(jj); form.at(kk, ST); if (SL) { ST[0] = ST[6] = ST[5] = 0; ST[4] = 1; const sl = Math.hypot(ST[1] = SL[i * 3], ST[2] = SL[i * 3 + 1], ST[3] = SL[i * 3 + 2]); O[NUM.relief] = Math.min(relief * 1.2 + 8, sl * 900 + relief * .08); }
         relief = O[NUM.relief]; const own = (1 - .8 * urb) * (SL ? (1 - .9 * pave) * (1 - wat) : 1), px = n[0] * A, py = n[1] * A, pz = n[2] * A; land.octaves(ST, O, 0, px, py, pz, n, form.split, OCT, cell, lam0, this.damp(rel0) * own * (SL ? .55 : 1));
-        q = land.finish(ST, O, 0, px, py, pz, n, lat, lon, base, level === DRY ? null : level, cell, !!SL, own); h = q.h; s = Math.max(s, q.sand); if (q.lake !== null) level = q.lake; if (rel0 < 0) s = Math.max(s, land.onReef);
+        q = land.finish(ST, O, 0, px, py, pz, n, lat, lon, base, level === DRY ? null : level, cell, grid, own); h = q.h; s = Math.max(s, q.sand); if (q.lake !== null) level = q.lake; if (rel0 < 0) s = Math.max(s, land.onReef);
       }
       if (rel0 < 0 && rel0 > -40 && !near) h = Math.min(h, level + 3);
       if (riv && riv.w[i] > 0) { // flat-bottomed channel cut into the smoothed valley
