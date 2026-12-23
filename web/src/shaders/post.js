@@ -7,8 +7,8 @@ uniform vec4 uGlowS;uniform vec3 uGlowC;uniform float uAur;uniform vec3 uPole;un
 vec3 aurora(vec3 d,float tg,float sky){vec3 S=vec3(0);float r0=length(uCK);vec2 hi=ray2(uCK,d,RE+uOval.w),lo=ray2(uCK,d,RE+uOval.z);if(hi.y<0.||hi.x>1e8)return S;
  float jn=ign(gl_FragCoord.xy+mod(uFrame,32.)*5.588);for(int s=0;s<2;s++){float t0,t1;if(lo.x>1e8){if(s==1)break;t0=max(hi.x,0.);t1=hi.y;}else if(s==0){t0=max(hi.x,0.);t1=lo.x;}else{t0=max(lo.y,0.);t1=hi.y;}if(t1<=t0||t0>tg)continue;float dt=(t1-t0)/10.;
   for(int i=0;i<10;i++){float t=t0+dt*(float(i)+jn);vec3 p=uCK+d*t;float r=length(p),h=r-RE;vec3 q=p/r;float c=dot(q,uPole),th=degrees(acos(min(abs(c),1.)));vec3 sn=normalize(uSun-uPole*dot(uSun,uPole)),qn=normalize(q-uPole*c);float night=-dot(qn,sn),dk=smoothstep(-.02,-.22,dot(q,uSun));if(dk<=0.)continue;
-   vec3 m=qn*3.+vec3(uDay*3.,uDay*2.,0.);float wob=(textureLod(uN3,m*.11,0.).r-.5)*5.+(textureLod(uN3,m*.61+.3,0.).r-.5)*1.5,x=th-uOval.x-night*1.0*uOval.y*1.-wob*.7,w=2.6;float env=exp(-x*x/(w*w));if(env<.02)continue;
-   float f=abs(fract(x*.62+wob*.35)-.5)*2.,arc=pow(f,9.)*2.6+.10,ray=.55+.9*textureLod(uN3,vec3(qn.xy*47.,uDay*40.),0.).g,H=(h-uOval.z)/(uOval.w-uOval.z);
+   vec3 m=qn*3.+vec3(uDay*3.,uDay*2.,0.);float wob=(textureLod(uN3,m*.11,0.).r-.5)*7.+(textureLod(uN3,m*.61+.3,0.).r-.5)*1.5,x=th-uOval.x-night*1.0*uOval.y*1.-wob*.7,w=2.6;float env=exp(-x*x/(w*w));if(env<.02)continue;
+   float gap=smoothstep(.36,.66,textureLod(uN3,qn*.95+vec3(uDay*5.,x*.05,.3),0.).r),f=abs(fract(x*.42+wob*.55)-.5)*2.,arc=(pow(f,7.)*2.8+.14)*gap,ray=.55+.9*textureLod(uN3,vec3(qn.xy*47.,uDay*40.),0.).g,H=(h-uOval.z)/(uOval.w-uOval.z);
    S+=dt*env*arc*ray*dk*(uAurL*exp(-H*H*22.)*smoothstep(0.,.04,H)+uAurH*.22*smoothstep(.2,.55,H)*exp(-(H-.5)*3.));}}return S*uAur*.02;}
 void main(){ivec2 ip=ivec2(gl_FragCoord.xy);vec4 v=uInv*vec4(vUV*2.-1.,-1.,1.);vec3 d=normalize(v.xyz);float z=unlogz(texelFetch(uDepth,ip,0).r);bool sky=z>5e8;float vz=max(.05,dot(d,uViewZ)),tg=sky?1e9:z*.001/vz;
  vec3 c=sky?vec3(0):texelFetch(uColor,ip,0).rgb;vec4 cl=vec4(0,0,0,1);float tc=1e9;
@@ -41,11 +41,11 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),n=ivec2(uRes)-1;vec4 c0=texelFetch(uC
 export const FINAL_VS = `out vec2 vUV;flat out float vE;uniform sampler2D uBloom;uniform float uMeter;
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);vUV=p;gl_Position=vec4(p*2.-1.,0.,1.);
  float s=0.,w=0.;for(int j=0;j<7;j++)for(int i=0;i<7;i++){vec2 u=(vec2(i,j)+.5)/7.;vec3 c=textureLod(uBloom,u,0.).rgb;float k=exp(-3.*dot(u-.5,u-.5));s+=k*log2(clamp(dot(c,vec3(.25,.6,.15)),.004,8.));w+=k;}
- vE=exp2(clamp((log2(.20)-s/w)*.42,-.9,.75)*uMeter);}`; // the camera corrects under half of what its meter asks, so noon stays bright and dusk stays dim
+ vE=exp2(clamp((log2(.17)-s/w)*.42,-.4,.8)*uMeter);}`; // the camera corrects under half of what its meter asks, so noon stays bright and dusk stays dim
 export const FINAL_FS = COMMON + `in vec2 vUV;flat in float vE;out vec4 o;uniform sampler2D uColor;uniform sampler2D uBloom;uniform vec2 uRes;
 // Film-like response: a straight middle, a soft shoulder over six stops, and colours that pale as they burn out instead of changing hue.
 vec3 mixw(vec3 c,float k){return c*(1.-k)+dot(c,vec3(.27,.56,.17))*k;}
-vec3 tone(vec3 x){x=max(mixw(x*vE,.15),1e-5);vec3 s=(log2(x/.18))*.103;vec3 hi=s/pow(1.+pow(abs(s)/.545,vec3(1.9)),vec3(1./1.9)),lo=s/pow(1.+pow(abs(s)/.47,vec3(2.6)),vec3(1./2.6));vec3 y=.462+mix(lo,hi,step(0.,s));y=pow(clamp(y,0.,1.),vec3(2.2));y=clamp((y-dot(y,vec3(.27,.56,.17))*.19)/.81,0.,1.);return mix(12.92*y,1.055*pow(y,vec3(1./2.4))-.055,step(.0031308,y));}
+vec3 tone(vec3 x){x=max(mixw(x*vE,.12),1e-5);vec3 s=(log2(x/.18))*.137;vec3 hi=s/pow(1.+pow(abs(s)/.545,vec3(1.9)),vec3(1./1.9)),lo=s/pow(1.+pow(abs(s)/.47,vec3(2.6)),vec3(1./2.6));vec3 y=.462+mix(lo,hi,step(0.,s));y=pow(clamp(y,0.,1.),vec3(2.2));y=clamp((y-dot(y,vec3(.27,.56,.17))*.17)/.83,0.,1.);return mix(12.92*y,1.055*pow(y,vec3(1./2.4))-.055,step(.0031308,y));}
 vec3 s(vec2 u){return texture(uColor,u).rgb;}
 void main(){vec2 p=1./vec2(textureSize(uColor,0));vec3 M=s(vUV),a=s(vUV+vec2(p.x,0)),b=s(vUV-vec2(p.x,0)),c=s(vUV+vec2(0,p.y)),d=s(vUV-vec2(0,p.y));vec3 mn=min(M,min(min(a,b),min(c,d))),mx=max(M,max(max(a,b),max(c,d)));
  vec3 k=sqrt(clamp(min(mn,1.-min(mx,1.))/max(mx,1e-4),0.,1.))*-.11;vec3 r=(M+(a+b+c+d)*k)/(1.+4.*k);r=clamp(r,mn*.9,mx*1.1);

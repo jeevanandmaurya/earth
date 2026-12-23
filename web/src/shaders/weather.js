@@ -38,18 +38,19 @@ float n3r(vec3 m,float per){return textureLod(uN3,m/per,max(0.,log2(gFoot*64./pe
 vec3 drift(vec3 p){return p+vec3(uDay*160.,uDay*70.,0.);}
 // h: km above sea level. Threshold rises with height, so heaps get a flat base and a domed top; sheets stay full.
 float cloudAt(vec3 p,float h,float det,out float x){float base=gV.x*8.,th=max(gW.y*16.-base,.2);x=(h-base)/th;if(x<0.||x>1.||gW.x<.015)return 0.;
- vec3 m=drift(p);float a=n3r(m,11.),b=n3r(m,53.),t=smoothstep(2.5,8.,th),lay=gV.y;float n=mix(mix(a*.68+b*.32,b*.62+a*.38,t),b*.5+a*.3+.12,lay);
+ vec3 m=drift(p);float a=n3r(m,8.3),b=n3r(m,53.),t=smoothstep(2.5,8.,th),lay=gV.y;float n=mix(mix(a*.68+b*.32,b*.62+a*.38,t),b*.52+a*.34+.06,lay);
  float st=gV.z*smoothstep(4.,1.2,gFoot);if(st>.02)n+=st*.13*sin(asin(clamp(p.z/length(p),-1.,1.))*6371.*.97+b*5.);
- float soft=mix(.10,.42,smoothstep(.6,7.,gFoot)),rise=mix(.30,.10,lay)*pow(x,1.5)-t*.16*smoothstep(.74,.95,x);float thr=mix(.86,mix(.40,.16,lay),pow(gW.x,.8))+rise-soft*.35;
+ float soft=mix(.10,.42,smoothstep(.6,7.,gFoot)),rise=mix(.30,.24,lay)*pow(x,1.5)-t*.16*smoothstep(.74,.95,x);float thr=mix(.86,mix(.40,.16,lay),pow(gW.x,.8))+rise-soft*.35;
+ if(n<=thr)return 0.;
+ if(det>0.){float e=textureLod(uN3,m/2.7,max(0.,log2(gFoot*64./2.7))).g,e2=textureLod(uN3,m.yzx/.62,max(0.,log2(gFoot*64./.62))).g;n-=(1.-mix(e,e2,.34))*.27*det*mix(1.,.4,lay)*mix(.35,1.,x)*(1.-smoothstep(.25,.5,n-thr));}
  float d=smoothstep(thr,thr+soft,n)*smoothstep(0.,.05,x)*smoothstep(1.,.93,x);
- if(d>0.&&det>0.){float e=textureLod(uN3,m/2.7,max(0.,log2(gFoot*64./2.7))).g,e2=textureLod(uN3,m.yzx/.62,max(0.,log2(gFoot*64./.62))).g;e=mix(.55,mix(e,e2,.32),det);d=sat(d-(1.-d)*(1.-e)*.95*mix(1.,.45,lay));}
  return d;}`;
 export const CLOUD_FS = COMMON + AIR + CLOUDFN + `
 in vec2 vUV;layout(location=0)out vec4 o;layout(location=1)out vec4 o2;uniform sampler2D uDepth;uniform mat4 uInv;uniform vec3 uCK;uniform float uSteps;uniform float uFrame;uniform vec3 uViewZ;uniform vec2 uSlab;uniform float uFar;uniform vec3 uMoonC;uniform float uRainOn;
 vec3 lightOf(vec3 sl,float od,float cs){ // three orders of scattering, each softer and less directional than the last
- vec3 S=vec3(0);float a=1.,b=1.,g=1.;for(int i=0;i<3;i++){float ph=mix(phaseM(cs,-.22*g),phaseM(cs,.80*g),.62);S+=b*exp(-od*a)*(ph+(i==2?.035:0.));a*=.28;b*=.62;g*=.45;}return sl*S*6.6;}
+ vec3 S=vec3(0);float a=1.,b=1.,g=1.;for(int i=0;i<3;i++){float ph=mix(phaseM(cs,-.22*g),phaseM(cs,.80*g),.62);S+=b*exp(-od*a)*(ph+(i==2?.10:.01));a*=.26;b*=.68;g*=.45;}return sl*S*9.;}
 // seen from orbit a cloud field is a relief map: shade its slope and let high parts shade low ones
-vec2 relief(vec3 q,float foot,float fine){wx(q);gFoot=foot;vec3 m=drift(q*RE);float a=n3r(m.zxy,860.),b=n3r(m,210.),c=n3r(m,53.),e=n3r(m.yzx,13.),lay=gV.y;float n=a*.22+b*.34+c*.28+e*.16;float cv=gW.x,thr=mix(.84,mix(.34,.10,lay),cv),d=smoothstep(thr,thr+mix(.44,.30,lay),n+(n-.5)*.5);
+vec2 relief(vec3 q,float foot,float fine){wx(q);gFoot=foot;vec3 m=drift(q*RE);float a=n3r(m.zxy,860.),b=n3r(m,210.);m+=(vec3(b,a,n3r(m.yzx,330.))-.5)*95.;float c=n3r(m,53.),e=n3r(m.yzx,13.),lay=gV.y;float n=mix(a*.34+b*.20+c*.27+e*.19,a*.12+b*.16+c*.44+e*.28,lay*gW.x);float cv=gW.x,thr=mix(.86,mix(.45,.24,lay),cv),d=smoothstep(thr,thr+mix(.44,.30,lay),n+(n-.5)*.5);
  float base=gV.x*8.,th=gW.y*16.-base;return vec2(d*mix(mix(5.,16.,lay),46.,smoothstep(2.,10.,th)),base+th*d);}
 vec4 sheet(vec3 d,float t,out float tt){tt=1e9;vec2 a=ray2(uCK,d,RE+3.);if(a.x<=0.||a.x>1e8)return vec4(0,0,0,1);vec3 p=uCK+d*a.x,q=normalize(p);float foot=max(1.,a.x*uPix*1.1/max(.25,-dot(d,q)*.8+.2));vec2 r=relief(q,foot,1.);tt=a.x;float mu=dot(q,uSun);if(r.x<.02)return vec4(0,0,0,1);
  vec3 E=normalize(cross(vec3(0,0,1),q)),N=cross(q,E);float s=max(foot*1.2,5.);float hx=relief(normalize(q+E*s/RE),foot,0.).y,hy=relief(normalize(q+N*s/RE),foot,0.).y;vec2 g=clamp(vec2(hx-r.y,hy-r.y)/s,-1.2,1.2)*1.5;vec3 n=normalize(q-E*g.x-N*g.y);
@@ -60,6 +61,8 @@ void main(){vec4 v=uInv*vec4(vUV*2.-1.,-1.,1.);vec3 d=normalize(v.xyz);float z=u
  float r0=length(uCK);if(r0>RE+90.)tg=1e9;float cs=dot(d,uSun),rn=fract(ign(gl_FragCoord.xy)+mod(uFrame,32.)*.61803);vec3 C=vec3(0);float T=1.,tc=0.,ts=0.;vec2 a=ray2(uCK,d,RE+uSlab.x),b=ray2(uCK,d,RE+uSlab.y);
  if(uFar<1.&&b.y>0.&&b.x<1e8){float t0,t1;if(r0>RE+uSlab.y){t0=b.x;t1=a.x<1e8?a.x:b.y;}else if(r0<RE+uSlab.x){t0=a.y;t1=b.y;}else{t0=0.;t1=a.x>0.&&a.x<1e8?a.x:b.y;}
   t0=max(t0,0.);t1=min(min(t1,tg),t0+420.);
+  // tighten to the clouds that are really along this ray, so few steps land inside them
+  if(t1>t0){float lo=99.,hi=0.,k=clamp(log((t1+2.)/(t0+2.)),.02,5.),ek=exp(k)-1.;for(int i=0;i<5;i++){vec3 p=uCK+d*(t0+(t1-t0)*(exp(k*float(i)*.25)-1.)/ek);wx(normalize(p));if(gW.x>.015){float bs=gV.x*8.;lo=min(lo,bs);hi=max(hi,gW.y*16.);}}if(hi<=lo)t1=t0;else{lo-=.03;hi+=.05;vec2 A=ray2(uCK,d,RE+lo),B=ray2(uCK,d,RE+hi);float s0,s1;if(r0>RE+hi){s0=B.x;s1=A.x<1e8?A.x:B.y;if(B.x>1e8)s1=-1.;}else if(r0<RE+lo){s0=A.y;s1=B.y;}else{s0=0.;s1=A.x>0.&&A.x<1e8?A.x:B.y;}t0=max(t0,s0);t1=min(t1,s1);}}
   if(t1>t0&&!(t0>9000.&&r0<RE+80.)){float ln=t1-t0,k=clamp(log((t1+2.)/(t0+2.)),.02,5.),ek=exp(k)-1.,pt=t0,x;vec3 um=normalize(uCK+d*(t0+ln*.3));float mu=dot(um,uSun);vec3 sl=sunLight(RE+(uSlab.x+min(uSlab.y,6.))*.5,mu),am=skyAmbient(mu)+uMoonC*max(dot(um,uMoon),0.)*smoothstep(.02,-.12,mu)*.7;
    for(float i=0.;i<uSteps;i++){float t2=t0+ln*(exp(k*(i+1.)/uSteps)-1.)/ek,dt=t2-pt,t=pt+dt*rn;pt=t2;vec3 p=uCK+d*t;float r=length(p),h=r-RE;gFoot=max(t*uPix*2.,min(dt*.22,1.6));wx(p/r);float dn=cloudAt(p,h,smoothstep(70.,14.,t),x);
     if(dn>.004){float th=max(gW.y*16.-gV.x*8.,.3),s=min(th*.16,.5),od=0.,y;vec3 q=p+uSun*s;od+=cloudAt(q,length(q)-RE,0.,y)*s*1.6;q=p+uSun*s*3.2;od+=cloudAt(q,length(q)-RE,0.,y)*s*3.2;q=p+uSun*s*8.;od+=cloudAt(q,length(q)-RE,0.,y)*s*5.;od*=uLayer.x*.8;

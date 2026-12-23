@@ -13,7 +13,7 @@ winter_stratus:
     where: [ { climate: [Cfb, Cfc, Dfb, Dfa, Dfc], season: winter, weight: 0.9 }, { climate: [Csa, Csb, Cfa], season: winter, weight: 0.35 } ] }
 mediterranean_summer:   { extends: usual, cover: -0.30, layered: 0.1, base_km: 1.8, top_km: 3.0, where: [ { climate: [Csa, Csb, Csc, Dsa, Dsb], season: summer, weight: 1.6 } ] }
 trade_cumulus:          # rows of small heaps, base very steady near 600 m, tops cut off by the trade inversion
-  { extends: usual, cover: 0.0, layered: 0.04, base_km: 0.65, top_km: 2.2, cirrus: -0.12, streets: 0.6,
+  { extends: usual, cover: 0.10, layered: 0.04, base_km: 0.65, top_km: 2.2, cirrus: -0.12, streets: 0.6,
     where: [ { on: sea, belt: [17, 8, 4], weight: 1 }, { on: sea, belt: [-17, 9, 4], weight: 1 } ] }
 stratocumulus_deck:     # cold water under warm sinking air, off western coasts
   { extends: usual, cover: 0.40, layered: 1.0, base_km: 0.6, top_km: 1.05, cirrus: -0.25, streets: 0.0,
@@ -34,7 +34,7 @@ rainforest_afternoon:
   { extends: rain_belt, cover: 0.12, base_km: 0.9, top_km: 11.0, where: [ { climate: [Af, Am], weight: 1.2 }, { climate: [Aw, As], season: summer, weight: 1.2 } ] }
 savanna_dry_season:     { extends: usual, cover: -0.34, layered: 0.0, base_km: 2.2, top_km: 3.2, where: [ { climate: [Aw, As, Cwb, BSh], season: winter, weight: 1.6 } ] }
 monsoon:
-  { extends: rain_belt, cover: 0.36, layered: 0.5, base_km: 0.7, top_km: 12.5, cirrus: 0.32,
+  { extends: rain_belt, cover: 0.20, layered: 0.35, base_km: 0.7, top_km: 12.5, cirrus: 0.32,
     where: [ { at: [19, 80], spread: [8, 11], months: [7.6, 1.6], weight: 6 }, { at: [16, 98], spread: [8, 7], months: [7.6, 1.8], weight: 4 }, { at: [10, 0], spread: [4, 14], months: [8.2, 1.5], weight: 4 },
       { at: [31, 117], spread: [4, 9], months: [6.6, 0.8], weight: 4 }, { at: [-14, 132], spread: [4, 9], months: [1.9, 1.5], weight: 5 } ] }
 storm_track:            # fronts: layers ahead, a sharp bright edge, broken cold-air heaps behind

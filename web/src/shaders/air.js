@@ -18,7 +18,7 @@ float gHaze=1.;vec3 gDust=vec3(1); // haze here compared with the camera's, set 
 vec3 scatter(vec3 o,vec3 d,float t0,float t1,int N,float tc,float ct,out vec3 T){float cs=dot(d,uSun),pr=phaseR(cs),pm=mix(phaseM(cs,uMieG),phaseM(cs,uMieG*.35),.32),pl=phaseR(dot(d,uMoon))+.08;vec3 S=vec3(0);T=vec3(1);float ln=t1-t0;float prev=t0;
  for(int i=0;i<N;i++){float x=(float(i)+1.)/float(N);float t=t0+ln*x*x;float dt=t-prev,m=prev+dt*.5;prev=t;vec3 p=o+d*m;float r=length(p);vec3 k=airDensity(max(0.,r-RE));k.y*=gHaze;vec3 e=extinct(k);float mu=dot(p,uSun)/r;vec3 sl=sunLight(r,mu);
   float f=uFog.x>0.?uFog.x*smoothstep(uFog.y+uFog.z,uFog.y-uFog.z,r-uFog.w):0.;vec3 sm=uMieS*gDust*k.y;
-  vec3 ms=skyAmbient(mu)*.62;vec3 s=(uRay*k.x*pr+sm*pm+f*(pm*.35+.05))*sl+(uRay*k.x+sm*1.25+f*1.6)*ms*.4;s+=uMoonC*max(dot(p,uMoon)/r+.1,0.)*smoothstep(.02,-.12,mu)*(uRay*k.x+sm+f)*pl;
+  vec3 ms=skyAmbient(mu)*.62,mh=mix(ms,dot(ms,vec3(.3,.5,.2))*vec3(1.10,1.,.86),.75);vec3 s=(uRay*k.x*pr+sm*pm+f*(pm*.35+.05))*sl+(uRay*k.x*.9*ms+(sm*2.2+f*2.4)*mh)*.4;s+=uMoonC*max(dot(p,uMoon)/r+.1,0.)*smoothstep(.02,-.12,mu)*(uRay*k.x+sm+f)*pl;
   e+=f;vec3 a=exp(-e*dt);S+=mix(1.,ct,sat((t-tc)/max(dt,1e-4)))*T*s*(1.-a)/max(e,vec3(1e-7));T*=a;}return S*10.;}`;
 export const SKYLUT_FS = COMMON + AIR + SKYFN + `in vec2 vUV;out vec4 o;uniform vec3 uCK;uniform vec3 uCU;uniform vec3 uCS;uniform vec3 uCR;void main(){float el=vUV.y*vUV.y,az=vUV.x*PI,c=sqrt(1.-el*el);vec3 d=uCU*el+(uCS*cos(az)+uCR*sin(az))*c,T;o=vec4(scatter(uCK,d,0.,ray2(uCK,d,RT).y,16,1e9,1.,T),1.);}`;
 export const LIGHT = AIR + `

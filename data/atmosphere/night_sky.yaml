@@ -6,5 +6,5 @@ aurora:
   height_km: [100, 240]
   low_color: [0.16, 1.0, 0.38]          # oxygen green, 100 to 150 km
   high_color: [0.85, 0.16, 0.30]        # oxygen red, above 200 km
-  brightness: 0.0055
+  brightness: 0.018
 moon: { light: [0.0060, 0.0075, 0.0100] }  # full moon on white ground, already stretched

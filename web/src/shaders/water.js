@@ -25,7 +25,7 @@ void main(){float dep=-vW;if(dep<=0.)discard;vec3 pe=uCam+vP,up=normalize(pe);fl
  float T=textureLod(uTemp,g,0.).r*128.-64.+uDT;vec3 sand=mix(uBed,uCoral,smoothstep(uBedT.x,uBedT.y,T));float pat=texture(uNoise,q/90.).r*.6+texture(uNoise,Q/900.).g*.5;sand*=mix(1.,.28,smoothstep(.50,.66,pat)*smoothstep(1.,5.,dep)*.8); // weed, coral heads
  vec3 bot=hi>.5?lin(t1.rgb):sand;bot=mix(sand,bot*1.1,.35)*(.8+.4*texture(uNoise,q/23.).r);
  float path=dep*(1.+.85/max(.4,nv));vec3 tr=exp(-kd*path);float cau=1.+(texture(uWave,q/9.+uTime*.05).b-.5)*1.1*smoothstep(8.,1.,dep)*f3;
- vec3 irr=L*max(mu,0.)*3.1+skyAmbient(mu)*3.1;vec3 body=glow*(1.-exp(-kd*path*1.0))*1.5+bot*tr*cau;
+ vec3 irr=L*max(mu,0.)*3.1+skyAmbient(mu)*3.1;vec3 body=glow*(1.-exp(-kd*path))+bot*tr*cau;
  // whitecaps: share of sea covered follows the wind; far away it is only a paler sea
  float W=min(.12,uCap.x*pow(U*gust,uCap.y)),cr=texture(uWave,q/128.+uTime*vec2(.016,.011)).b*.55+texture(uWave,q.yx/64.-uTime*vec2(.021,.017)).b*.45,fo=texture(uNoise,q/7.).r*.5+texture(uNoise,q/27.+uTime*.01).b*.5;
  float lim=mix(.80,.50,sat(W*14.)),foam=mix(W*1.6,smoothstep(lim,lim+.10,cr)*smoothstep(.42,.62,fo)*sat(W*90.),f1)*open;
