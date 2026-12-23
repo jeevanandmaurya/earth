@@ -1,0 +1,55 @@
+# What hangs in the air, by place and month. Each node is a kind of particle; its plumes add up.
+#   angstrom          colour: high = small particles, blue haze and red sun; near 0 = coarse dust, white to yellow haze
+#   single_scatter    share of light scattered rather than absorbed, (r, g, b)
+#   forward           asymmetry g: how strongly it glows around the sun
+#   scale_height_km   how deep the layer is; mountains stand above shallow haze
+# `where` lists the places. Every entry has `aod` (optical depth at 550 nm, monthly mean) and any of
+#   at: [lat, lon], spread: [dlat, dlon]   a soft ellipse, degrees
+#   belt: [lat, width, shift]              a soft latitude band; shift = degrees it follows the sun, June to December half-swing
+#   climate: [Koppen codes]                land with that climate
+#   on: sea | land
+#   months: [peak, half_width], rest: share that remains out of season. 1.0 = 1 January, 7.5 = mid July.
+#   season: summer | winter | spring | autumn   the same, but flips with the hemisphere
+# Levels follow AERONET climatology (Holben et al. 2001) where a station exists; the shapes of plumes are estimates.
+sea_salt:
+  { angstrom: 0.5, single_scatter: [0.99, 0.99, 0.99], forward: 0.78, scale_height_km: 1.0,
+    where: [ { on: sea, aod: 0.06 }, { on: sea, belt: [-52, 10, 2], aod: 0.06 }, { on: sea, belt: [52, 9, 2], aod: 0.05 } ] }
+background:       # soil, pollen, plants' own vapours: the blue of distant hills
+  { angstrom: 1.3, single_scatter: [0.95, 0.96, 0.96], forward: 0.68, scale_height_km: 1.7,
+    where: [
+      { climate: [Af, Am, Aw, As], aod: 0.13 },
+      { climate: [Cfa, Cwa, Cwb, Dfa, Dwa], aod: 0.11, season: summer, rest: 0.55 },
+      { climate: [Cfb, Cfc, Csa, Csb, Csc, Cwc, Dfb, Dsa, Dsb, Dwb], aod: 0.08, season: summer, rest: 0.6 },
+      { climate: [BSh, BSk, BWh, BWk], aod: 0.05 },
+      { climate: [Dfc, Dfd, Dsc, Dsd, Dwc, Dwd, ET], aod: 0.045 },
+      { climate: [EF], aod: 0.015 } ] }
+arctic_haze:
+  { extends: background, scale_height_km: 3.0, where: [ { belt: [78, 10, 0], aod: 0.08, months: [4.0, 1.8] } ] }
+city_smog:
+  { angstrom: 1.35, single_scatter: [0.90, 0.92, 0.91], forward: 0.70, scale_height_km: 0.9,
+    where: [
+      { at: [27.5, 79], spread: [3.0, 7], aod: 0.35 }, { at: [27.5, 79], spread: [3.2, 8], aod: 0.40, months: [12.4, 1.8] }, # Indo-Gangetic plain
+      { at: [23.5, 90], spread: [3, 4], aod: 0.35, months: [1.5, 3], rest: 0.5 },
+      { at: [34, 115], spread: [6, 6], aod: 0.42 }, { at: [30, 105], spread: [2.5, 3], aod: 0.35 },
+      { at: [38.5, -80], spread: [6, 8], aod: 0.28, months: [7.5, 2.2], rest: 0.25 },
+      { at: [45.2, 10.3], spread: [1, 3.5], aod: 0.15, months: [1.0, 3], rest: 0.5 }, { at: [50.5, 14], spread: [4, 12], aod: 0.07 },
+      { at: [-6.8, 109], spread: [2, 5], aod: 0.18 }, { at: [19.5, -99], spread: [1, 1.5], aod: 0.15 }, { at: [30.3, 31.2], spread: [1.6, 1.6], aod: 0.2 },
+      { at: [34.1, -118], spread: [0.8, 1.2], aod: 0.08 } ] }
+desert_dust:
+  { angstrom: 0.12, single_scatter: [0.975, 0.945, 0.880], forward: 0.74, scale_height_km: 2.4,
+    where: [
+      { at: [19, 4], spread: [7, 17], aod: 0.42, months: [5.5, 3], rest: 0.4 }, { at: [16.5, 17], spread: [3, 5], aod: 0.35, months: [3.0, 3], rest: 0.5 },
+      { at: [12, 2], spread: [4, 11], aod: 0.36, months: [4.2, 1.8], rest: 0.4 },
+      { at: [17, -28], spread: [6, 16], aod: 0.26, months: [7.0, 2], rest: 0.35 }, { at: [16, -58], spread: [5, 14], aod: 0.10, months: [7.0, 1.6], rest: 0.1 },
+      { at: [22, 50], spread: [8, 9], aod: 0.32, months: [6.3, 2.5], rest: 0.4 }, { at: [31, 45], spread: [4, 4], aod: 0.2, months: [6.0, 2.5], rest: 0.4 },
+      { at: [27, 71], spread: [3.5, 4], aod: 0.35, months: [6.2, 1.6], rest: 0.2 }, { at: [39, 83], spread: [3, 6], aod: 0.38, months: [4.5, 2], rest: 0.4 },
+      { at: [42, 106], spread: [5, 10], aod: 0.18, months: [4.3, 1.3], rest: 0.1 }, { at: [-27, 136], spread: [6, 9], aod: 0.05, months: [11.5, 3], rest: 0.4 } ] }
+smoke:
+  { angstrom: 1.8, single_scatter: [0.89, 0.92, 0.93], forward: 0.66, scale_height_km: 1.9,
+    where: [
+      { at: [-10, -57], spread: [6, 8], aod: 1.15, months: [9.3, 1.1] }, { at: [-14, 23], spread: [7, 9], aod: 0.52, months: [9.4, 1.8] },
+      { at: [-9, 5], spread: [6, 8], aod: 0.22, months: [9.0, 1.5] }, { at: [7, 8], spread: [4, 13], aod: 0.30, months: [1.3, 1.5] },
+      { at: [-2, 109], spread: [4, 6], aod: 0.35, months: [9.8, 1.1] }, { at: [19.5, 101], spread: [4, 5], aod: 0.45, months: [3.7, 1.0] },
+      { at: [61, 112], spread: [6, 20], aod: 0.14, months: [7.7, 1.2] }, { at: [58, -112], spread: [6, 14], aod: 0.12, months: [7.8, 1.2] } ] }
+view:             # people go out, and photographs are taken, on the clearer days
+  { clear_day: 0.62, max_extinction_per_km: 0.30 }

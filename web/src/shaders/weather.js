@@ -1,47 +1,89 @@
-// Global weather map and volumetric clouds. Units: metres relative to the camera; air and clouds in km from Earth's centre.
+// Global weather map and clouds. Units: metres relative to the camera; air and clouds in km from Earth's centre.
 import { COMMON } from './common.js';
-import { AIR } from './air.js';
+import { AIR, SKYFN } from './air.js';
+// weather map, two layers. A: cover, top/16 km, rain, high ice cloud. B: base/8 km, layered, streets, morning fog.
 export const WEATHER_FS = COMMON + `
-in vec2 vUV;out vec4 o;uniform float uDay;uniform float uDec;uniform vec4 uBelt[5];uniform vec3 uWind;uniform vec4 uCyc[18];uniform vec4 uCyc2[18];uniform float uTwist;uniform sampler2D uTemp;uniform sampler2D uDry;
+in vec2 vUV;layout(location=0)out vec4 o;layout(location=1)out vec4 o2;uniform float uDay;uniform vec3 uWind;uniform vec4 uCyc[18];uniform vec4 uCyc2[18];uniform float uTwist;uniform float uCycTop;uniform sampler2D uDry;uniform sampler2D uLocA;uniform sampler2D uLocB;
 float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
-float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.07+7.3;a*=.52;}return s/.97;}
+float fbm(vec3 p,int n){float a=.5,s=0.,t=0.;for(int i=0;i<n;i++){s+=a*vn(p);t+=a;p=p.yzx*2.07+7.3;a*=.55;}return s/t;}
 vec3 rot(vec3 d,float a){float c=cos(a),s=sin(a);return vec3(d.x*c-d.y*s,d.x*s+d.y*c,d.z);}
 vec3 rotAx(vec3 v,vec3 k,float a){float c=cos(a),s=sin(a);return v*c+cross(k,v)*s+k*dot(k,v)*(1.-c);}
 vec2 field(vec3 d,float seed){ // x cover, y streaks
- vec3 q=d*3.1+seed*3.7;vec3 w=vec3(fbm(q+vec3(0,3,1)),fbm(q+vec3(5,1,2)),fbm(q+vec3(2,7,4)))-.5;
- vec3 r=d*vec3(5.2,5.2,7.6)+w*2.4+seed*11.;float a=fbm(r),b=fbm(r*3.1+w*4.);return vec2(a*.66+b*.34,fbm(d*vec3(4.,4.,15.)+w*3.5+seed*5.));}
+ vec3 q=d*3.1+seed*3.7;vec3 w=vec3(fbm(q+vec3(0,3,1),4),fbm(q+vec3(5,1,2),4),fbm(q+vec3(2,7,4),4))-.5;
+ vec3 r=d*vec3(5.2,5.2,7.6)+w*2.6+seed*11.;float a=fbm(r,5);vec3 w2=vec3(a,fbm(r*2.3+4.,3),w.x+.5)-.5;float b=fbm(r*3.3+w*4.+w2*3.,6);return vec2(a*.56+b*.44,fbm(d*vec3(4.,4.,15.)+w*3.5+seed*5.,5));}
 void main(){
  float lon=(vUV.x-.5)*2.*PI,colat=vUV.y*PI,lat=90.-degrees(colat);vec3 d=vec3(sin(colat)*cos(lon),sin(colat)*sin(lon),cos(colat));
  float al=abs(lat),u=mix(uWind.x,uWind.y,smoothstep(22.,42.,al));u=mix(u,uWind.z,smoothstep(62.,74.,al)); // m/s, eastward
- vec3 e=d;float storm=0.,arms=0.;
+ vec4 A=texture(uLocA,vUV),B=texture(uLocB,vUV);float cover=A.x*2.-1.,lay=A.y,base=A.z*8.,top=A.w*16.;
+ vec3 e=d;float storm=0.,arms=0.,dry=0.;
  for(int i=0;i<18;i++){vec4 c=uCyc[i];float x=acos(clamp(dot(d,c.xyz),-1.,1.))/c.w;if(x<1.){float s=uCyc2[i].x,k=(1.-x)*(1.-x);e=rotAx(e,c.xyz,-uCyc2[i].y*uTwist*k*s);
-   vec3 t=normalize(cross(vec3(0,0,1),c.xyz)),b=cross(c.xyz,t);float an=atan(dot(d,b),dot(d,t))*uCyc2[i].y,sp=an+log(x+.06)*2.4+uCyc2[i].z;float arm=pow(.5+.5*cos(sp),2.2)*smoothstep(1.,.55,x)*smoothstep(.02,.16,x);arms=max(arms,arm*s);storm=max(storm,s*smoothstep(.34,.0,x)*.8);}}
+   vec3 t=normalize(cross(vec3(0,0,1),c.xyz)),b=cross(c.xyz,t);float an=atan(dot(d,b),dot(d,t))*uCyc2[i].y,sp=an+log(x+.06)*2.4+uCyc2[i].z;float cs=.5+.5*cos(sp),env=smoothstep(1.,.5,x)*smoothstep(.02,.16,x);float arm=pow(cs,2.6)*env;arms=max(arms,arm*s);dry=max(dry,pow(.5+.5*cos(sp+1.7),2.)*env*s);storm=max(storm,s*smoothstep(.32,.0,x)*.8);}}
  float per=5.,ph=uDay/per,ang=u*86400.*per/(6.371e6*max(.28,cos(radians(lat))));
  float f0=fract(ph),f1=fract(ph+.5),k0=floor(ph),k1=floor(ph+.5);vec2 a=field(rot(e,-ang*(f0-.5)),mod(k0,97.)),b=field(rot(e,-ang*(f1-.5)),mod(k1,97.)+41.);
  float w=abs(f0*2.-1.);vec2 f=mix(a,b,w);f.x=(f.x-.5)/sqrt(w*w+(1.-w)*(1.-w))+.5; // keep contrast while cross-fading
- float bias=0.;for(int i=0;i<5;i++){float c=uBelt[i].x+uBelt[i].w*uDec/23.44,z=(lat-c)/uBelt[i].y;bias+=uBelt[i].z*exp(-z*z);}
- vec2 dr=texture(uDry,vUV).rg; // r dryness over land, g land
- float conv=dr.g*(1.-dr.r)*.05;bias+=-.16*dr.r*dr.g+conv;
- float cov=smoothstep(.34,.86,f.x+bias*.55+arms*.30+storm*.28);
- float tall=sat(smoothstep(12.,0.,abs(lat-uDec*.35))*.75+storm*.6+arms*.35+f.x*.4-.1);
- float cir=smoothstep(.5,.85,f.y+bias*.25+arms*.12)*.7;
- float rain=smoothstep(.72,1.,cov)*smoothstep(.62,.86,f.x+arms*.3+storm*.3);
- o=vec4(cov,tall,rain,cir);}`;
-export const CLOUD_FS = COMMON + AIR + `
-in vec2 vUV;layout(location=0)out vec4 o;layout(location=1)out vec4 o2;uniform sampler2D uDepth;uniform sampler2D uWeather;uniform sampler3D uN3;uniform mat4 uInv;uniform vec3 uCK;uniform vec4 uLayer;uniform float uSteps;uniform float uFrame;uniform vec3 uViewZ;uniform float uDay;
-float gFoot;float lodK(float per){return max(0.,log2(gFoot*64./per));}
-float dens(vec3 p,float det,out float h){float r=length(p);h=(r-RE-uLayer.x)/(uLayer.y-uLayer.x);if(h<0.||h>1.)return 0.;vec4 w=textureLod(uWeather,geoUV(p/r),0.);if(w.r<.02)return 0.;
- vec3 m=p+vec3(uDay*160.,uDay*70.,0.);float big=textureLod(uN3,m/420.,lodK(420.)).r,mid=textureLod(uN3,m/74.,lodK(74.)).r;float top=mix(.22,1.,w.g*w.g)*mix(.6,1.,big),prof=smoothstep(0.,.08,h)*smoothstep(top,top*.45,h);
- float s=textureLod(uN3,m/17.,lodK(17.)).r,n=big*.38+mid*.37+s*.25,c=w.r*.86;float d=sat((n*mix(.55,1.,prof)*prof-(1.-c))/max(c,.05));float far=smoothstep(2.5,14.,gFoot);if(far>0.)d=mix(d,pow(smoothstep(.10,1.,w.r),2.)*prof*(.25+.75*smoothstep(.25,.75,mix(big,mid,.5)))*.22,far);if(d>0.&&det>0.){float e=textureLod(uN3,m/3.1,0.).g;d=sat((d-(1.-e)*.32*det)/(1.-.32*det));}return mix(min(1.,d*2.4)*(.3+.7*c),d,far);}
+ vec2 dr=texture(uDry,vUV).rg;float heat=smoothstep(-.25,.55,dot(d,rot(uSun,.45)));cover+=dr.g*(1.-lay)*mix(-.20,.10,heat); // land grows its heaps in the afternoon and loses them at night
+ float sy=max(arms,storm);cover=mix(cover,max(cover,.15),sy)+arms*.42+storm*.36-dry*.26;lay=mix(lay,.75,sat(sy*1.3));lay=mix(lay,.1,dry*.7);top=mix(top,max(top,uCycTop),sat(sy*1.4-.15));
+ float g=(f.x-.5)*2.3+.42+cover*.95;float cov=mix(smoothstep(.12,1.05,g),smoothstep(.30,.62,g),lay);
+ top=base+(top-base)*mix(.55,1.1,sat(f.x*1.7-.35));
+ float cir=smoothstep(.46,.85,f.y+(B.x*2.-1.)*.45+arms*.2)*.75;
+ float rain=smoothstep(.62,.95,cov)*smoothstep(3.,8.,top-base)*smoothstep(.55,.95,g*.8);
+ o=vec4(cov,top/16.,rain,cir);o2=vec4(base/8.,lay,B.y,B.z);}`;
+// density of cloud at a point: shared by the picture of the clouds and by their shadows on the ground
+export const CLOUDFN = `
+uniform sampler2D uWeather;uniform sampler2D uWeather2;uniform sampler3D uN3;uniform vec4 uLayer;uniform float uDay;vec4 gW,gV;float gFoot;
+vec4 wtex(sampler2D s,vec2 g){vec2 n=vec2(textureSize(s,0)),x=g*n-.5,f=fract(x);return textureLod(s,(floor(x)+f*f*(3.-2.*f)+.5)/n,0.);}
+void wx(vec3 dir){vec2 g=geoUV(dir);gW=wtex(uWeather,g);gV=wtex(uWeather2,g);}
+float n3r(vec3 m,float per){return textureLod(uN3,m/per,max(0.,log2(gFoot*64./per))).r;}
+vec3 drift(vec3 p){return p+vec3(uDay*160.,uDay*70.,0.);}
+// h: km above sea level. Threshold rises with height, so heaps get a flat base and a domed top; sheets stay full.
+float cloudAt(vec3 p,float h,float det,out float x){float base=gV.x*8.,th=max(gW.y*16.-base,.2);x=(h-base)/th;if(x<0.||x>1.||gW.x<.015)return 0.;
+ vec3 m=drift(p);float a=n3r(m,11.),b=n3r(m,53.),t=smoothstep(2.5,8.,th),lay=gV.y;float n=mix(mix(a*.68+b*.32,b*.62+a*.38,t),b*.5+a*.3+.12,lay);
+ float st=gV.z*smoothstep(4.,1.2,gFoot);if(st>.02)n+=st*.13*sin(asin(clamp(p.z/length(p),-1.,1.))*6371.*.97+b*5.);
+ float soft=mix(.10,.42,smoothstep(.6,7.,gFoot)),rise=mix(.30,.10,lay)*pow(x,1.5)-t*.16*smoothstep(.74,.95,x);float thr=mix(.86,mix(.40,.16,lay),pow(gW.x,.8))+rise-soft*.35;
+ float d=smoothstep(thr,thr+soft,n)*smoothstep(0.,.05,x)*smoothstep(1.,.93,x);
+ if(d>0.&&det>0.){float e=textureLod(uN3,m/2.7,max(0.,log2(gFoot*64./2.7))).g,e2=textureLod(uN3,m.yzx/.62,max(0.,log2(gFoot*64./.62))).g;e=mix(.55,mix(e,e2,.32),det);d=sat(d-(1.-d)*(1.-e)*.95*mix(1.,.45,lay));}
+ return d;}`;
+export const CLOUD_FS = COMMON + AIR + CLOUDFN + `
+in vec2 vUV;layout(location=0)out vec4 o;layout(location=1)out vec4 o2;uniform sampler2D uDepth;uniform mat4 uInv;uniform vec3 uCK;uniform float uSteps;uniform float uFrame;uniform vec3 uViewZ;uniform vec2 uSlab;uniform float uFar;uniform vec3 uMoonC;uniform float uRainOn;
+vec3 lightOf(vec3 sl,float od,float cs){ // three orders of scattering, each softer and less directional than the last
+ vec3 S=vec3(0);float a=1.,b=1.,g=1.;for(int i=0;i<3;i++){float ph=mix(phaseM(cs,-.22*g),phaseM(cs,.80*g),.62);S+=b*exp(-od*a)*(ph+(i==2?.035:0.));a*=.28;b*=.62;g*=.45;}return sl*S*6.6;}
+// seen from orbit a cloud field is a relief map: shade its slope and let high parts shade low ones
+vec2 relief(vec3 q,float foot,float fine){wx(q);gFoot=foot;vec3 m=drift(q*RE);float a=n3r(m.zxy,860.),b=n3r(m,210.),c=n3r(m,53.),e=n3r(m.yzx,13.),lay=gV.y;float n=a*.22+b*.34+c*.28+e*.16;float cv=gW.x,thr=mix(.84,mix(.34,.10,lay),cv),d=smoothstep(thr,thr+mix(.44,.30,lay),n+(n-.5)*.5);
+ float base=gV.x*8.,th=gW.y*16.-base;return vec2(d*mix(mix(5.,16.,lay),46.,smoothstep(2.,10.,th)),base+th*d);}
+vec4 sheet(vec3 d,float t,out float tt){tt=1e9;vec2 a=ray2(uCK,d,RE+3.);if(a.x<=0.||a.x>1e8)return vec4(0,0,0,1);vec3 p=uCK+d*a.x,q=normalize(p);float foot=max(1.,a.x*uPix*1.1/max(.25,-dot(d,q)*.8+.2));vec2 r=relief(q,foot,1.);tt=a.x;float mu=dot(q,uSun);if(r.x<.02)return vec4(0,0,0,1);
+ vec3 E=normalize(cross(vec3(0,0,1),q)),N=cross(q,E);float s=max(foot*1.2,5.);float hx=relief(normalize(q+E*s/RE),foot,0.).y,hy=relief(normalize(q+N*s/RE),foot,0.).y;vec2 g=clamp(vec2(hx-r.y,hy-r.y)/s,-1.2,1.2)*1.5;vec3 n=normalize(q-E*g.x-N*g.y);
+ float sh=1.;if(mu>-.05){vec3 T=uSun-q*mu;float el=max(mu,.03)/max(length(T),.05);T=normalize(T);for(int i=0;i<2;i++){float l=(i==0?1.6:4.5)*s;float h=relief(normalize(q+T*l/RE),foot,0.).y;sh*=1.-.6*smoothstep(0.,2.2,h-r.y-l*el);}}
+ float refl=r.x*.15/(1.6+r.x*.15),al=1.-exp(-r.x*.34*(1.+.6*(1.-abs(dot(d,q)))));vec3 sl=sunLight(RE+r.y,mu),am=skyAmbient(mu);float nl=sat(dot(n,uSun)*.88+.12*smoothstep(-.05,.2,mu));
+ vec3 C=(sl*(nl*sh*2.5+.12*sat(mu))+am*.9)*(.38+.95*refl)+uMoonC*max(dot(n,uMoon),0.)*smoothstep(.02,-.12,mu)*1.9*(.4+refl);return vec4(C*al,1.-al);}
 void main(){vec4 v=uInv*vec4(vUV*2.-1.,-1.,1.);vec3 d=normalize(v.xyz);float z=unlogz(textureLod(uDepth,vUV,0.).r),tg=z>5e8?1e9:z*.001/max(.05,dot(d,uViewZ));
- float r0=length(uCK);if(r0>RE+90.)tg=1e9;vec2 a=ray2(uCK,d,RE+uLayer.x),b=ray2(uCK,d,RE+uLayer.y);o=vec4(0,0,0,1);o2=vec4(65000.);if(b.y<0.)return;float t0,t1;
- if(r0>RE+uLayer.y){t0=b.x;t1=a.x<1e8?a.x:b.y;}else if(r0<RE+uLayer.x){t0=a.y;t1=b.y;}else{t0=0.;t1=a.x>0.&&a.x<1e8?a.x:b.y;}
- t0=max(t0,0.);t1=min(min(t1,tg),t0+260.);if(t1<=t0||t0>9000.&&r0<RE+80.)return;
- float N=uSteps;float ln=t1-t0;float dt=ln/N;float j=mix(ign(gl_FragCoord.xy+mod(uFrame,8.)*5.588),.5,smoothstep(150.,900.,t0));float det=smoothstep(160.,25.,t0),T=1.,h,tc=0.,ts=0.;vec3 C=vec3(0);
- float cs=dot(d,uSun);float ph=mix(phaseM(cs,.55)*.75+phaseM(cs,-.25)*.35+.02,.0795,.35);vec3 um=normalize(uCK+d*(t0+ln*.5));float mu=dot(um,uSun);vec3 sl=sunLight(RE+uLayer.y*.6,mu),am=skyAmbient(mu);
- for(float i=0.;i<N;i++){float t=t0+(i+j)*dt;gFoot=max(t*uPix*2.5,min(dt*.35,2.));vec3 p=uCK+d*t;float x=dens(p,det,h);if(x>.004){float od=0.,hh;od+=dens(p+uSun*.35,0.,hh)*.5;od+=dens(p+uSun*1.1,0.,hh)*1.0;od+=dens(p+uSun*2.6,0.,hh)*1.8;od*=uLayer.z*.55;
-   float ext=x*uLayer.z*dt*.62,st=1.-exp(-ext);float ms=exp(-od)+.42*exp(-od*.22)+.16*exp(-od*.05);vec3 S=sl*ms*(ph*7.+.42)*(1.-.35*exp(-x*7.))+am*(.9+1.1*h);C+=T*st*S;ts+=T*st*t;tc+=T*st;T*=1.-st;if(T<.02)break;}}
- // high ice cloud, one thin sheet
- vec2 c=ray2(uCK,d,RE+10.5);float tt=r0>RE+10.5?c.x:c.y;if(tt>0.&&tt<1e8&&tt<tg){vec3 p=uCK+d*tt;vec4 w=textureLod(uWeather,geoUV(normalize(p)),0.);float s=textureLod(uN3,(p+vec3(uDay*300.,0,0))/vec3(90.,130.,60.),max(0.,log2(tt*uPix*2.5))).r,s2=textureLod(uN3,p/vec3(16.,26.,12.),max(0.,log2(tt*uPix*13.))).r;float k=w.a*smoothstep(.35,.85,s*.7+s2*.4)*.42/max(.3,abs(dot(d,normalize(p)))+.2);k=sat(k)*.8;float q=r0>RE+10.5?1.:T;C=mix(C,vec3(0),r0>RE+10.5?k:0.)+q*k*(sl*(ph*6.+.5)+am*1.4);T*=1.-k;ts+=k*tt*q;tc+=k*q;}
- T=T<.02?0.:T;o=vec4(C,T);o2=vec4(tc>0.?ts/tc:65000.);}`;
+ float r0=length(uCK);if(r0>RE+90.)tg=1e9;float cs=dot(d,uSun),rn=fract(ign(gl_FragCoord.xy)+mod(uFrame,32.)*.61803);vec3 C=vec3(0);float T=1.,tc=0.,ts=0.;vec2 a=ray2(uCK,d,RE+uSlab.x),b=ray2(uCK,d,RE+uSlab.y);
+ if(uFar<1.&&b.y>0.&&b.x<1e8){float t0,t1;if(r0>RE+uSlab.y){t0=b.x;t1=a.x<1e8?a.x:b.y;}else if(r0<RE+uSlab.x){t0=a.y;t1=b.y;}else{t0=0.;t1=a.x>0.&&a.x<1e8?a.x:b.y;}
+  t0=max(t0,0.);t1=min(min(t1,tg),t0+420.);
+  if(t1>t0&&!(t0>9000.&&r0<RE+80.)){float ln=t1-t0,k=clamp(log((t1+2.)/(t0+2.)),.02,5.),ek=exp(k)-1.,pt=t0,x;vec3 um=normalize(uCK+d*(t0+ln*.3));float mu=dot(um,uSun);vec3 sl=sunLight(RE+(uSlab.x+min(uSlab.y,6.))*.5,mu),am=skyAmbient(mu)+uMoonC*max(dot(um,uMoon),0.)*smoothstep(.02,-.12,mu)*.7;
+   for(float i=0.;i<uSteps;i++){float t2=t0+ln*(exp(k*(i+1.)/uSteps)-1.)/ek,dt=t2-pt,t=pt+dt*rn;pt=t2;vec3 p=uCK+d*t;float r=length(p),h=r-RE;gFoot=max(t*uPix*2.,min(dt*.22,1.6));wx(p/r);float dn=cloudAt(p,h,smoothstep(70.,14.,t),x);
+    if(dn>.004){float th=max(gW.y*16.-gV.x*8.,.3),s=min(th*.16,.5),od=0.,y;vec3 q=p+uSun*s;od+=cloudAt(q,length(q)-RE,0.,y)*s*1.6;q=p+uSun*s*3.2;od+=cloudAt(q,length(q)-RE,0.,y)*s*3.2;q=p+uSun*s*8.;od+=cloudAt(q,length(q)-RE,0.,y)*s*5.;od*=uLayer.x*.8;
+     float ext=dn*uLayer.x*dt,st=1.-exp(-ext);vec3 S=lightOf(sl,od+dn*.5,cs)*(1.-.55*exp(-dn*9.))+am*mix(.55,1.75,smoothstep(0.,.9,x))*mix(1.,.72,smoothstep(1.,6.,th));C+=T*st*S;ts+=T*st*t;tc+=T*st;T*=1.-st;if(T<.015){T=0.;break;}}}}
+  if(uRainOn>.5&&T>.02&&r0<RE+uSlab.x+2.){float e=min(min(a.y>0.?a.y:1e9,tg),70.);float od=0.,tm=0.;for(int i=0;i<4;i++){float t=e*(float(i)+rn)/4.;vec3 p=uCK+d*t;wx(normalize(p));gFoot=.5;float h=length(p)-RE;if(h<gV.x*8.+.1&&h>-.5){float s=textureLod(uN3,vec3(drift(p).xy/9.,p.z/9.),1.).r;od+=gW.z*smoothstep(.35,.75,s)*uLayer.z*e/4.;tm+=t*.25;}}
+   float k=1.-exp(-od);vec3 up=normalize(uCK);float mu=dot(up,uSun);vec3 rc=skyAmbient(mu)*.95+sunLight(RE+1.,mu)*.05;C=C*(1.-k)+rc*k;ts=ts*(1.-k)+tm*k;tc=tc*(1.-k)+k;T*=1.-k;}}
+ // high ice cloud, one thin sheet of fibres
+ {vec2 c=ray2(uCK,d,RE+uLayer.y);bool over=r0>RE+uLayer.y;float tt=over?c.x:c.y;if(tt>0.&&tt<1e8&&tt<tg&&uFar<1.){vec3 p=uCK+d*tt;vec3 q=normalize(p);float mu=dot(q,uSun);vec4 w=wtex(uWeather,geoUV(q));vec3 m=p+vec3(uDay*300.,0,0);gFoot=tt*uPix*2.5;float s=n3r(m/vec3(1.,1.45,.7),90.),s1=n3r(m.yxz/vec3(2.6,.55,1.)+s*9.,24.),s2=n3r(m/vec3(1.7,.6,.6)+s1*3.,6.5);float k=w.a*smoothstep(.38,.92,s*.55+s1*.35+s2*.25)*.5/max(.24,abs(dot(d,q))+.12);k=sat(k)*.72;float qk=over?1.:T;vec3 ic=lightOf(sunLight(RE+uLayer.y,mu),.25,cs)*.55+skyAmbient(mu)*.8;C=C*(over?1.-k:1.)+qk*k*ic;T*=1.-k;ts+=k*tt*qk;tc+=k*qk;}}
+ if(uFar>0.){float tt;vec4 s=sheet(d,0.,tt);vec2 c=ray2(uCK,d,RE+uLayer.y);if(c.x>0.&&c.x<1e8){vec3 q=normalize(uCK+d*c.x);float mu=dot(q,uSun);vec4 w=wtex(uWeather,geoUV(q));gFoot=c.x*uPix*1.5;vec3 m=q*RE;float fi=n3r(m/vec3(1.,1.6,.6),420.)*.5+n3r(m/vec3(1.8,.7,.8),140.)*.5,k=w.a*smoothstep(.30,.85,fi)*.55;s=vec4(s.rgb*(1.-k)+(sunLight(RE+uLayer.y,mu)*sat(mu*1.2+.1)*1.25+skyAmbient(mu))*k,s.a*(1.-k));}
+  C=mix(C,s.rgb,uFar);T=mix(T,s.a,uFar);if(tt<1e8){ts=mix(ts,tt*(1.-s.a),uFar);tc=mix(tc,1.-s.a,uFar);}}
+ o=vec4(C,T);o2=vec4(tc>.0005?ts/tc:65000.);}`;
+// keep last frames' clouds: each frame marches at a different offset, the average is smooth
+export const CLOUDACC_FS = COMMON + `
+in vec2 vUV;layout(location=0)out vec4 o;layout(location=1)out vec4 o2;uniform sampler2D uColor;uniform sampler2D uCloudT;uniform sampler2D uHist;uniform sampler2D uHistT;uniform mat4 uInv;uniform mat4 uPrev;uniform vec3 uMove;uniform float uKeep;
+void main(){ivec2 p=ivec2(gl_FragCoord.xy),n=textureSize(uColor,0)-1;vec4 c=texelFetch(uColor,p,0),m=vec4(0),m2=m;float t=texelFetch(uCloudT,p,0).r;float ta=0.,tw=0.;for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){ivec2 q=clamp(p+ivec2(i,j),ivec2(0),n);vec4 x=texelFetch(uColor,q,0);x.rgb=x.rgb/(1.+x.rgb);m+=x;m2+=x*x;float tt=texelFetch(uCloudT,q,0).r;if(tt<6e4){ta+=tt*(1.001-x.a);tw+=1.001-x.a;}}m/=9.;m2=sqrt(max(m2/9.-m*m,0.));t=tw>0.?ta/tw:65000.;
+ vec4 v=uInv*vec4(vUV*2.-1.,-1.,1.);vec3 d=normalize(v.xyz);vec4 h=uPrev*vec4(d*(t<6e4?t*1000.:1e8)+uMove,1.);vec2 u=h.xy/h.w*.5+.5;float k=1.;c.rgb=c.rgb/(1.+c.rgb);vec4 r=c;
+ if(uKeep>.5&&h.w>0.&&all(greaterThan(u,vec2(0)))&&all(lessThan(u,vec2(1)))){vec4 H=texture(uHist,u);H.rgb=H.rgb/(1.+H.rgb);float N=texture(uHistT,u).g;vec4 lo=m-m2*1.5-.012,hi=m+m2*1.5+.012,K=clamp(H,lo,hi);float off=sat(length(K-H)*4.);N=min(N*(1.-off*.7)+1.,uKeep);k=1./N;r=mix(K,c,k);o2.g=N;}else o2.g=1.;
+ r.rgb=r.rgb/max(1.-r.rgb,.004);o=max(r,0.);o2.r=t;o2.ba=vec2(0);}`;
+// half resolution: how much sky each point sees (x) and the shadow of single clouds on the ground (y)
+export const SHADE_FS = COMMON + CLOUDFN + `
+in vec2 vUV;out vec4 o;uniform sampler2D uDepth;uniform mat4 uInv;uniform vec3 uViewZ;uniform vec3 uCK;uniform float uFrame;uniform vec2 uRes;uniform float uCloudK;uniform float uCloudOn;uniform float uAO;
+float zAt(vec2 u){return unlogz(textureLod(uDepth,u,0.).r);} vec3 ray(vec2 u){return (uInv*vec4(u*2.-1.,-1.,1.)).xyz;}
+void main(){float z=zAt(vUV);o=vec4(1.,1.,min(z,6e4),1.);if(z>5e8)return;vec3 rv=ray(vUV),P=rv*z;vec2 px=1./uRes;
+ if(uAO>.5&&z<3e4){vec2 e=px*1.5;vec3 xr=ray(vUV+vec2(e.x,0))*zAt(vUV+vec2(e.x,0))-P,xl=P-ray(vUV-vec2(e.x,0))*zAt(vUV-vec2(e.x,0)),yu=ray(vUV+vec2(0,e.y))*zAt(vUV+vec2(0,e.y))-P,yd=P-ray(vUV-vec2(0,e.y))*zAt(vUV-vec2(0,e.y));vec3 dx=dot(xr,xr)<dot(xl,xl)?xr:xl,dy=dot(yu,yu)<dot(yd,yd)?yu:yd,n=normalize(cross(dx,dy));if(dot(n,rv)>0.)n=-n;
+  float R=clamp(z*.05,.35,60.),rp=min(R/(z*uPix)*px.y,.12),a0=ign(gl_FragCoord.xy+mod(uFrame,16.)*5.588)*6.2832,oc=0.;for(int i=0;i<8;i++){float l=(float(i)+.5)/8.,a=a0+float(i)*2.39996;vec2 u=vUV+vec2(cos(a)*px.x/px.y,sin(a))*l*rp;vec3 q=ray(u)*zAt(u)-P;float dd=dot(q,q);oc+=max(0.,dot(q,n)/sqrt(dd+1e-6)-.12)*sat(1.5-dd/(R*R)*1.0);}
+  o.x=mix(pow(sat(1.-oc/8.*2.0),1.25),1.,smoothstep(1.2e4,3e4,z));}
+ if(uCloudOn>.5&&uCloudK>0.){vec3 p=uCK+P*.001;float r=length(p),mu=dot(p,uSun)/r;if(mu>.03){wx(p/r);vec4 W=gW;float base=gV.x*8.,th=gW.y*16.-base,s=max(0.,(base+min(th*.3,.8)-(r-RE))/max(mu,.08)),x;gFoot=max(z*uPix*.0015,.06);vec3 q=p+uSun*s;float rq=length(q);wx(q/rq);float od=cloudAt(q,rq-RE,0.,x);q+=uSun*min(th*.3,1.2)/max(mu,.2);rq=length(q);od=max(od,cloudAt(q,rq-RE,0.,x)*.9);float coarse=mix(1.,.34,smoothstep(.15,.95,W.x)),f=mix(1.,.24,smoothstep(.02,.6,od));o.y=mix(1.,clamp(f/coarse,.2,1.9),uCloudK*smoothstep(.03,.12,mu)*smoothstep(1.6e5,6e4,z));}}}`;
