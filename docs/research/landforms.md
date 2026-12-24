@@ -32,7 +32,7 @@ With streamed heights, only shapes the height grid cannot show are added: octave
 - The `want` ranges in the calibration report, apart from the threshold slope of steep ranges (30 to 35 degrees, see RESEARCH.md).
 
 ## Calibration
-`node tools/slopes.mjs` prints slope, relief per km and valley spacing for twelve places against wanted ranges.
+`node tools/slopes.mjs` prints slope, relief per km and valley spacing for 22 places beside the real ground, measured on Copernicus GLO-30 heights.
 
 ## Data licences
 Natural Earth (regions, playas, reefs, glaciers): public domain. Volcano list: NOAA / Smithsonian Global Volcanism Program, through the plotly/datasets repository; credit both.

@@ -1,10 +1,12 @@
 // Decodes and samples the real-world base maps (byte layout: docs/DATA.md).
 import { clamp, normal, A, enu } from './math.js';
-import { decode } from './wavelet.js';
+import { decode, quant } from './wavelet.js';
 export const BW = 3600, BH = 1800, T = 450, TB = 454, TH = 227, DRY = -32000;
 export const gunzip = async b => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 const planes = (b, o, n) => { const r = new Int16Array(n); for (let i = 0; i < n; i++) r[i] = b[o + i] | b[o + n + i] << 8; return r; };
 const undelta = (r, w) => { for (let i = 0; i < r.length; i++) if (i % w) r[i] += r[i - 1]; return r; };
+/** middle (unit direction) and radius in metres of a line, points in tiles from the corner of tile tx, ty */
+const extent = (p, tx, ty) => { let a = 9, b = 9, c = -9, d = -9; for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]); b = Math.min(b, p[i + 1]); c = Math.max(c, p[i]); d = Math.max(d, p[i + 1]); } const at = (x, y) => normal(90 - (y + ty) * 7.5, (x + tx) * 7.5 - 180), n = at((a + c) / 2, (b + d) / 2); let r = 0; for (const [x, y] of [[a, b], [c, b], [a, d], [c, d]]) { const m = at(x, y); r = Math.max(r, Math.hypot(m[0] - n[0], m[1] - n[1], m[2] - n[2]) * A); } return { n, r }; };
 export const expand = v => v < 0 ? -v * v / 64 : v * v / 64;           // stored = sign(h) * sqrt(|h|) * 8
 const rnd = x => { const f = Math.floor(x), d = x - f; return d > .5 || (d === .5 && (f & 1)) ? f + 1 : f; }; // numpy's half-to-even
 
@@ -55,11 +57,24 @@ export function cubic(a, w, h, x, y, wrap) { // Catmull-Rom: passes through the 
   const row = k => { const r = clamp(y0 + k, 0, h - 1) * w; return a[r + i0] * w0 + a[r + i1] * w1 + a[r + i2] * w2 + a[r + i3] * w3; };
   return row(-1) * s * (-.5 + s * (1 - .5 * s)) + row(0) * (1 + s * s * (1.5 * s - 2.5)) + row(1) * s * (.5 + s * (2 - 1.5 * s)) + row(2) * s * s * (.5 * s - .5);
 }
+// ---- the fine level: heights every 15 arc seconds (460 m), 1800 x 1800 a tile, kept as 4 x 4 blocks that are decoded when somebody first asks.
+// A block is the cubic prediction from the one-minute heights plus a coded difference, all in whole half metres.
+export const TF = 1800; const FINE = new Map(), KEEP = 24; let serial = 0, last = -1; /* the block asked for last */
+/** 1024 x the four Catmull-Rom weights for fine sample 0..3 inside its minute */
+const W4 = [[-45, 399, 745, -75], [-7, 93, 987, -49], [-49, 987, 93, -7], [-75, 745, 399, -45]];
+function predict(v, y0, x0) {
+  const out = new Int32Array(TB * TB), row = new Int32Array(TB * TB), at = o => { const m = o >> 2, f = o & 3; return [m + 1 - (f < 2 ? 1 : 0), W4[f]]; }, C = k => clamp(k, 0, TB - 1);
+  for (let x = 0; x < TB; x++) { const [m, w] = at(x0 + x), a = C(m), b = C(m + 1), c = C(m + 2), d = C(m + 3); for (let y = 0, o = 0; y < TB; y++, o += TB) row[o + x] = v[o + a] * w[0] + v[o + b] * w[1] + v[o + c] * w[2] + v[o + d] * w[3]; }
+  for (let y = 0; y < TB; y++) { const [m, w] = at(y0 + y), a = C(m) * TB, b = C(m + 1) * TB, c = C(m + 2) * TB, d = C(m + 3) * TB; for (let x = 0, o = y * TB; x < TB; x++, o++) { const r = row[a + x] * w[0] + row[b + x] * w[1] + row[c + x] * w[2] + row[d + x] * w[3] + 524288 >> 20; out[o] = r < 0 ? -(r * r + 16 >> 5) : r * r + 16 >> 5; } }
+  return out;
+}
+const Q16 = new Float64Array(16);
 export class Tile {
-  /** wave: elevation bitstream, b: the unzipped rest */
-  constructor(tx, ty, wave, b, base) {
-    this.tx = tx; this.ty = ty; const n = TB * TB, m = TH * TH; let o = 0;
-    const r = decode(wave, TB); this.h = new Float32Array(n);
+  /** wave: elevation bitstream, b: the unzipped rest, fine: the fine level or null */
+  constructor(tx, ty, wave, b, base, fine = null) {
+    this.tx = tx; this.ty = ty; const n = TB * TB, m = TH * TH; let o = 0; this.fine = fine?.length ? fine : null; this.id = serial++ * 16; this.far = false; /* far: use the one-minute level only */ this.look = null; /* (tx, ty) => the tile next door, or null */ this.summits = [];
+    if (this.fine) { const d = new DataView(fine.buffer, fine.byteOffset), k = d.getUint16(2, true); this.at = []; let p = 4; for (let i = 0; i < k; i++, p += 8) { const x = d.getInt16(p, true) / 8, y = d.getInt16(p + 2, true) / 8, lat = 90 - (ty + y / TF) * 7.5, lon = (tx + x / TF) * 7.5 - 180; this.summits.push({ lat, lon, n: normal(lat, lon), h: d.getInt16(p + 4, true), crater: d.getUint16(p + 6, true) }); } let q = p + 64; for (let i = 0; i < 16; i++, p += 4) { const u = d.getUint32(p, true), len = u & 0xFFFFFF; this.at.push(len ? [q, len, (u >>> 24) * 4] : null); q += len; } }
+    const r = decode(wave, TB, this.fine ? quant(fine[0] * 4) : undefined); this.h = new Float32Array(n);
     for (let y = 0, i = 0; y < TB; y++) { // rebuild the bilinear prediction, then add the residual
       const gy = clamp(ty * T + y - 2, 0, 10799), v = clamp((gy + .5) / 6 - .5, 0, BH - 1), v0 = v | 0, fv = v - v0, R0 = v0 * BW, R1 = Math.min(v0 + 1, BH - 1) * BW;
       for (let x = 0; x < TB; x++, i++) {
@@ -70,11 +85,40 @@ export class Tile {
     }
     this.kg = undelta(b.slice(o, o + m), TH); o += m; this.level = undelta(planes(b, o, m), TH); o += 2 * m; this.urban = undelta(b.slice(o, o + m), TH); o += m;
     const dv = new DataView(b.buffer, b.byteOffset), end = o + 4 + dv.getUint32(o, true); o += 4; this.rivers = []; this.roads = [];
-    while (o < end) { const w = dv.getUint16(o, true), k = dv.getUint16(o + 2, true), p = new Float32Array(k * 2); o += 4; for (let i = 0; i < k * 2; i++) p[i] = dv.getUint16(o + i * 2, true) / 21845 - 1; o += k * 4; w & 0xC000 ? this.roads.push({ w: w & 0x3FFF, rail: (w & 0x4000) !== 0, p }) : this.rivers.push({ w, p }); }
+    while (o < end) {
+      const w = dv.getUint16(o, true), k = dv.getUint16(o + 2, true), p = new Float32Array(k * 2); o += 4;
+      if ((w & 0xE000) === 0x2000) { // a river with a width and a water surface at every point, running downstream
+        const U = 1 / 131072; let x = dv.getInt32(o, true), y = dv.getInt32(o + 4, true); o += 8; const [dx, dy, W, z] = [0, 1, 2, 3].map(i => planes(b, o + i * 2 * k, k)); o += 8 * k; const Z = new Float32Array(k), W2 = new Uint16Array(k); let m = 0;
+        for (let i = 0, a = 0, c = 0; i < k; i++) { p[i * 2] = (x += dx[i]) * U; p[i * 2 + 1] = (y += dy[i]) * U; W2[i] = a += W[i]; m = Math.max(m, W2[i]); Z[i] = (c += z[i]) / 4; } this.rivers.push({ w: m, p, W: W2, Z, ...extent(p, tx, ty) }); continue; }
+      for (let i = 0; i < k * 2; i++) p[i] = dv.getUint16(o + i * 2, true) / 21845 - 1; o += k * 4; w & 0xC000 ? this.roads.push({ w: w & 0x3FFF, rail: (w & 0x4000) !== 0, p }) : this.rivers.push({ w, p });
+    }
     this.color = null;
   }
-  height(lat, lon) { return cubic(this.h, TB, TB, ((lon + 180) / 7.5 - this.tx) * T + 1.5, ((90 - lat) / 7.5 - this.ty) * T + 1.5, false); }
+  height(lat, lon) {
+    const u = (lon + 180) / 7.5 - this.tx, v = (90 - lat) / 7.5 - this.ty; if (!this.fine || this.far) return this.patch(this.h, u * T + 1.5, v * T + 1.5, 0, 0, TB, this.minute);
+    const x = u * TF - .5, y = v * TF - .5, i = clamp(x / T | 0, 0, 3), j = clamp(y / T | 0, 0, 3); return this.patch(this.block(j * 4 + i), x - i * T + 2, y - j * T + 2, i * T - 2, j * T - 2, TB, this.half) / 2;
+  }
+  /** cubic from one block; near its edge the samples come one by one from whoever owns them, so blocks and tiles meet without a step */
+  patch(a, x, y, i0, j0, w, get) {
+    const x0 = Math.floor(x), y0 = Math.floor(y); if (x0 > 2 && y0 > 2 && x0 < w - 4 && y0 < w - 4) return cubic(a, w, w, x, y, false);
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) Q16[j * 4 + i] = get.call(this, i0 + x0 - 1 + i, j0 + y0 - 1 + j); return cubic(Q16, 4, 4, x - x0 + 1, y - y0 + 1, false);
+  }
+  /** the tile that holds sample (i, j) of a grid with n samples a tile, if it is loaded */
+  owner(i, j, n) { const a = Math.floor(i / n), b = Math.floor(j / n); return a || b ? this.look && this.look((this.tx + a + 48) % 48, this.ty + b) : null; }
+  minute(i, j) { const t = this.owner(i - 2, j - 2, T); if (t) return t.h[(((j - 2) % T + T) % T + 2) * TB + ((i - 2) % T + T) % T + 2]; return this.h[clamp(j, 0, TB - 1) * TB + clamp(i, 0, TB - 1)]; }
+  half(i, j) { const t = this.owner(i, j, TF); if (t && t.fine) return t.half((i + TF) % TF, (j + TF) % TF); const a = clamp(i / T | 0, 0, 3), b = clamp(j / T | 0, 0, 3); return this.block(b * 4 + a)[clamp(j - b * T + 2, 0, TB - 1) * TB + clamp(i - a * T + 2, 0, TB - 1)]; }
+  /** 454 x 454 half metres, with a border of 2 */
+  block(k) {
+    const id = this.id + k; let a = FINE.get(id); if (a) { if (id !== last) { FINE.delete(id); FINE.set(id, a); last = id; } return a; }
+    const v = new Int32Array(TB * TB); for (let i = 0; i < v.length; i++) { const h = this.h[i], r = Math.round(Math.sqrt(Math.abs(h) * 64)); v[i] = h < 0 ? -r : r; }
+    const p = predict(v, (k >> 2) * T - 2, (k & 3) * T - 2), s = this.at[k]; a = new Int16Array(TB * TB); if (s) { const r = decode(this.fine.subarray(s[0], s[0] + s[1]), TB, quant(s[2])); for (let i = 0; i < a.length; i++) a[i] = p[i] + r[i]; } else a.set(p);
+    FINE.set(id, a); last = id; if (FINE.size > KEEP) FINE.delete(FINE.keys().next().value); return a;
+  }
   hx(lon) { return ((lon + 180) / 7.5 - this.tx) * 225 + .5; } hy(lat) { return ((90 - lat) / 7.5 - this.ty) * 225 + .5; }
 }
-/** splits a pack into {tx, ty, bin, webp} */
-export function unpack(b) { const d = new DataView(b.buffer, b.byteOffset), out = []; let n; for (let i = 0, o = 4; i < d.getUint32(0, true); i++, o += 20) { const u = k => d.getUint32(o + k, true); out.push({ tx: b[o], ty: b[o + 1], wave: b.subarray(u(4) + 4, u(4) + 4 + (n = d.getUint32(u(4), true))), rest: b.subarray(u(4) + 4 + n, u(4) + u(8)), webp: b.subarray(u(12), u(12) + u(16)) }); } return out; }
+/** splits a pack into {tx, ty, wave, fine, rest, webp} */
+export function unpack(b) {
+  const d = new DataView(b.buffer, b.byteOffset), out = [], cut = (o, n) => b.subarray(o, o + n);
+  for (let i = 0, o = 4; i < d.getUint32(0, true); i++, o += 20) { const u = k => d.getUint32(o + k, true), a = u(4), n = d.getUint32(a, true); let r = a + 4 + n, fine = null; if (b[o + 2] & 1) { const m = d.getUint32(r, true); fine = cut(r + 4, m); r += 4 + m; } out.push({ tx: b[o], ty: b[o + 1], wave: cut(a + 4, n), fine, rest: b.subarray(r, a + u(8)), webp: cut(u(12), u(16)) }); }
+  return out;
+}
