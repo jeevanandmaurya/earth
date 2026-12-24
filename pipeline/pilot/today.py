@@ -23,7 +23,7 @@ if __name__ == '__main__':
     print('railways: now', rail, 'bytes; as steps, simplified to 40 m:', new, 'bytes; km', round(km))
     rng = np.random.default_rng(7)
     for name in ('uttar_pradesh', 'netherlands', 'switzerland', 'namibia'):
-        E = []; S = []; M = 0; N = 0
+        E = []; Q = []; M = 0; N = 0
         for box in json.load(open(f'{g.WORK}/work/{name}.json')):
             G, C, F = g.load(box, 4)
             if not G: continue
@@ -31,5 +31,5 @@ if __name__ == '__main__':
             for w, p in T.get((tx, ty), []):
                 if w & 0x8000 and len(p) > 1: q = p / 21845 - 1; L.append(shapely.intersection(shapely.linestrings(m(np.stack([(q[:, 0] + tx) * 7.5 - 180, 90 - (q[:, 1] + ty) * 7.5], 1))), bx))
             L = [l for l in L if l.length > 0]; big = np.array(C) <= 2; tb = [true[i] for i in np.flatnonzero(big)]; M += sum(x.length for x in tb) / 1000; N += sum(l.length for l in L) / 1000
-            for l in L: E.append(shapely.distance(np.array([1]), 0) if 0 else np.array(t.query_nearest(shapely.line_interpolate_point(l, rng.random(max(1, int(l.length / 2000))) * l.length), return_distance=True, all_matches=False)[1]))
-        e = np.concatenate(E); print(name, 'app km', round(N), '| real motorway+trunk+primary km (both sides)', round(M), '| app road to nearest real road: median', round(np.median(e)), 'm, 95 %', round(np.percentile(e, 95)), 'm, over 100 m', f'{(e > 100).mean():.0%}')
+            for l in L: E.append(np.array(t.query_nearest(shapely.line_interpolate_point(l, rng.random(max(1, int(l.length / 2000))) * l.length), return_distance=True, all_matches=False)[1])); Q.append((round(float(E[-1].max())), l.length, box))
+        e = np.concatenate(E); print(name, 'app km', round(N), '| real motorway+trunk+primary km (both sides)', round(M), '| app road to nearest real road: median', round(np.median(e)), 'm, 95 %', round(np.percentile(e, 95)), 'm, over 100 m', f'{(e > 100).mean():.0%}'); far = sum(q[1] for q in Q if q[0] > 5000) / 1000; print('   lines that go more than 5 km from any real road:', round(far), 'km; by cell', {(q[2][0], q[2][1]) for q in Q if q[0] > 5000})

@@ -17,6 +17,7 @@ export MAP_WORK=/some/empty/folder
 | 6 | `check.py [--fix] out/name` | compares with the map before cleaning; `--fix` writes the list of repairs, then pack again with `one` = 2 and check again |
 | 7 | `world.py` | from the 48 cells to the world, with a range |
 | | `water.py`, `water.mjs` | do packed roads get wet more often than the real ones? |
+| | `seams.py` | do roads meet where two cells touch? |
 | | `source_check.py region` | the ready extract against a raw OpenStreetMap file `raw/osm/region.pbf` |
 | | `arcs.py`, `path_lines.py`, `path.mjs` | the formats that lost: arcs, and paths over the app's terrain |
 | | `today.py`, `budget.mjs`, `room.py`, `wobble.mjs` | the app as it is: error of its roads, what the bytes are spent on, where room could be made |

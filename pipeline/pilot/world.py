@@ -8,4 +8,4 @@ for f in sorted(glob.glob('work/out/world_*.json')):
         i=int((c['box'][1]+90)/1.875)*192+int((c['box'][0]+180)/1.875); r.append(c['n']/pps[i]); x.append(w[:cl,i].sum()/pps[i])
     r,x=np.array(r),np.array(x); W=w[:4].sum(); e=r.mean()*W; ratio=r.mean()/x.mean()*tot
     b=[(lambda j:(r[j].mean()/x[j].mean()*tot))(rng.integers(0,len(r),len(r))) for _ in range(4000)]
-    print(f[16:-5],'world km',round(tot/1e6,2),'M | MB',round(ratio/1e6,2),'95% range',np.round(np.percentile(b,[2.5,97.5])/1e6,1),'B/km',round(ratio/tot,2))
+    print(f[15:-5],'world km',round(tot/1e6,2),'M | MB',round(ratio/1e6,2),'95% range',np.round(np.percentile(b,[2.5,97.5])/1e6,1),'B/km',round(ratio/tot,2))
