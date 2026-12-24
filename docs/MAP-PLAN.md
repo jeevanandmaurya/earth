@@ -70,7 +70,7 @@ App roads that run more than 5 km from any real main road: 1,168 km in the Uttar
 | Climate, water level, town share | 1.31 | 1.02 with a stronger packer; reserve |
 | Program, tree of definitions, night lights, rest | 1.9 | no |
 
-Two pictures were compared by number only (quality 82 changes a colour by about 2.4 of 255). Nobody has looked at them in the app yet.
+The picture sizes in this table come from a third of the pictures. All pictures were packed later: quality 88 gives **12.9 MB**, quality 82 gives **9.3 MB**. They were then compared in the app, see section 7.
 
 **Everything that reads roads or places** (each must be checked in the build)
 
@@ -287,6 +287,34 @@ Note: `docs/PLAN.md` says that when room is short, names of the smallest places 
 
 If the real size comes out at the high end, reserves are: stronger packing of `base.bin` and grids (about 0.9 MB), then quality 78.
 
+### Colour check in the real app
+
+Sheet: [research/colour-quality.jpg](research/colour-quality.jpg). 14 places on all continents, seen from 2, 20 and 200 km up, with today's pictures, quality 88 and quality 82. The last picture of each group shows the difference of 82, made **eight times stronger**. Each crop is taken where 82 differs most. Nothing in `web/` was changed. Programs: `colour_packs.py`, `colour_views.mjs`, `colour_sheet.py`.
+
+Mean change of a colour (of 255), over 14 views at each height:
+
+| Seen from | Today, drawn a second time | Quality 88 | Quality 82 |
+|---|---|---|---|
+| 2 km | 1.0 | 1.9 | 1.8 |
+| 20 km | 0.5 | 0.8 | 1.0 |
+| 200 km | 0.5 | 1.0 | 1.3 |
+
+- The second column is chance: the app never draws exactly the same picture twice here.
+- From 2 and 20 km I could see no loss. Fields, streets and trees come from functions, not from the pictures.
+- From 200 km, quality 82 is slightly softer in the finest spots if one looks closely (Sahara, Utah). No blocks, stripes or false colours were seen.
+- The worst single view is the Netherlands from 2 km, but it differs as much when today's app is drawn twice.
+- Limits: drawn without a graphics card, 640 x 400 pixels, one hour of the day, no clouds. Whoever decides should look at the sheet, best also in the app on a real screen.
+
+**If the pictures may not lose quality**
+
+| Pictures | To secondary | What must go to stay under 100 MB |
+|---|---|---|
+| Quality 82 | 97.2 MB | nothing |
+| Quality 88 | 100.8 MB | about a quarter of the secondary roads (then about 99 MB) |
+| As now | 107.7 MB | **all** secondary roads, and that is still about 100.2 MB. The stronger packing of `base.bin` and the grids (0.9 MB) is needed too |
+
+These are estimates with the same range as above, about 1.3 MB up or down for roads to secondary. Rule for leaving secondary roads out: by program, first those without a road number in the cells with the most road, so that no country loses its only links. This rule is not tested.
+
 ## 8. Steps, in order
 
 Each step is one commit on `real-map`, with its tests. `next` and `main` are not touched.
@@ -311,7 +339,7 @@ Computing the roads of the whole world should take about 2 to 4 hours on this ma
 | Risk | What we do |
 |---|---|
 | Roads come out larger than 15.3 MB | reserves in section 7; then a looser limit for secondary roads only |
-| Colour looks worse at quality 82 | `tools/geoguess.mjs` before and after; the pictures now are already compressed once, so the loss adds up |
+| Colour looks worse at quality 82 | first check in section 7: hardly visible; `tools/geoguess.mjs` before and after; the pictures now are already compressed once, so the loss adds up |
 | Slower loading: a map tile covers 16 road cells, together about 100 ms of work | unpack only cells near the viewer, in the workers, and keep them; measure on your PC. This touches your loading-time work, so please commit that first |
 | Roads and invented streets do not fit together | invented streets now start from true roads; tests in `street` and `towns` cover the joins |
 | Wrong water under real roads (Netherlands) | lift the ground under roads; list the places in the report |

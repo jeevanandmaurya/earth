@@ -21,6 +21,7 @@ export MAP_WORK=/some/empty/folder
 | | `source_check.py region` | the ready extract against a raw OpenStreetMap file `raw/osm/region.pbf` |
 | | `arcs.py`, `path_lines.py`, `path.mjs` | the formats that lost: arcs, and paths over the app's terrain |
 | | `today.py`, `budget.mjs`, `room.py`, `wobble.mjs` | the app as it is: error of its roads, what the bytes are spent on, where room could be made |
+| | `colour_packs.py 88 82`, `colour_views.mjs now` (then `again`, `88`, `82`), `colour_sheet.py out.jpg` | smaller colour pictures, seen in the real app |
 | Places | `admin_codes.py`, `places_dump.mjs`, `tree.py 2`, `tree.mjs $MAP_WORK 2`, `search.py` | codes in GeoNames, the packed tree, "Rampur, Uttar Pradesh" |
 | | `outlines_fetch.py`, `gaps.py` | can mapped outlines fill missing districts? |
 
