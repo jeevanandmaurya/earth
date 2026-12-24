@@ -10,4 +10,4 @@ export class Store {
   }
 }
 /** earlier versions streamed map tiles and kept up to 800 MB of them: give that space back */
-export const tidy = () => typeof caches === 'undefined' ? null : caches.delete('earth-tiles-1').catch(() => null);
+export const tidy = async build => { if (typeof caches === 'undefined') return; try { await caches.delete('earth-tiles-1'); const c = await caches.open(NAME); for (const k of await c.keys()) if (!k.url.endsWith('v=' + build)) await c.delete(k); } catch { /* private mode */ } }; // and the files of older builds

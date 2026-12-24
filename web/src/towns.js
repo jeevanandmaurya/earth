@@ -1,0 +1,55 @@
+// Where people live: the settlements of places.bin turned into ground. One worker (places.js) reads the file for everybody; this asks it, remembers
+// the last answers, and says how built-up any point is. Every settlement stands where it really is, as large as the buildings seen from space around it.
+import { A, RAD, clamp, smooth, normal, faceDir, dot, FACES, DEG } from './math.js'; import { value as noise } from './noise.js'; import { UNIT, Places } from './places.js';
+const CELL = 16 * UNIT, KM = 111.2;
+/** people in the middle of each size class, and square metres of village per person: 60 of roof (the worldwide median), a quarter of the ground being roof */
+const MID = [8, 30, 170, 550, 1700, 5500, 17000, 55000, 220000, 1e6], EACH = 240, ROOF = .25, WIDEST = 3000, MARGIN = (WIDEST * 1.3) / 1000 + 5;
+/** asks the places worker, through a worker or a port, and keeps the newest answers */
+export class Link {
+  constructor(port, max = 12) { this.port = port; this.max = max; this.id = 0; this.jobs = new Map(); this.kept = new Map(); port.onmessage = e => { const d = e.data, j = this.jobs.get(d.id); if (!j) return; if (d.more) return j.more?.(d.more); this.jobs.delete(d.id); d.error ? j.no(Error(d.error)) : j.ok(d.r); }; }
+  ask(q, more) { return new Promise((ok, no) => { const id = ++this.id; this.jobs.set(id, { ok, no, more }); this.port.postMessage({ ...q, id }); }); }
+  keep(key, q) { let p = this.kept.get(key); this.kept.delete(key); if (!p) { p = this.ask(q); p.catch(() => this.kept.delete(key)); } this.kept.set(key, p); if (this.kept.size > this.max) this.kept.delete(this.kept.keys().next().value); return p; }
+  info() { return this.head ||= this.ask({ info: 1 }).catch(e => { this.head = null; throw e; }); }
+  area(i, names) { return this.keep((names ? 'n' : 'a') + i, { area: i, names }); }
+  /** areas that touch a circle, nearest first */
+  async areas(lat, lon, km) {
+    const { boxes } = await this.info(), c = Math.max(.02, Math.cos(lat * RAD)), dy = km / KM, dx = Math.min(180, dy / c), o = []; for (let i = 0; i * 4 < boxes.length; i++) { const x = boxes[i * 4] * UNIT - 180, y = 90 - boxes[i * 4 + 1] * UNIT, w = boxes[i * 4 + 2] * UNIT, h = boxes[i * 4 + 3] * UNIT; let e = 1e9; for (const t of [-360, 0, 360]) e = Math.min(e, Math.max(x + t - lon, lon - x - w - t, 0)); const n = Math.max(lat - y, y - h - lat, 0); if (e <= dx && n <= dy) o.push([i, Math.hypot(e * c, n)]); }
+    return o.sort((a, b) => a[1] - b[1]).map(v => v[0]);
+  }
+  /** everything needed to say how built-up the ground within km of a point is */
+  async around(lat, lon, km, blobs = true, names = false) {
+    const info = await this.info(), r = km + (blobs ? MARGIN : 6), c = Math.max(.02, Math.cos(lat * RAD)), dx = r / KM / c, dy = r / KM, tiles = new Map(), jobs = [];
+    for (let b = Math.max(0, Math.floor((90 - lat - dy) / CELL) >> 8), b1 = Math.min(31, Math.floor((90 - lat + dy) / CELL) >> 8); b <= b1; b++) for (let a = Math.floor((lon - dx + 180) / CELL) >> 8, a1 = Math.floor((lon + dx + 180) / CELL) >> 8; a <= a1; a++) { const k = b * 64 + (a & 63); if (info.has[k] && !tiles.has(k)) { tiles.set(k, null); jobs.push(this.keep('t' + k, { tile: k }).then(t => tiles.set(k, t))); } }
+    const list = []; if (blobs) jobs.push(this.areas(lat, lon, r).then(async ids => { for (const a of await Promise.all(ids.map(i => this.area(i, names)))) list.push(a); })); await Promise.all(jobs); return new Ground(info.share, tiles, list, lat, lon, r);
+  }
+}
+export class Ground {
+  constructor(share, tiles, areas, lat, lon, km) {
+    this.share = share; this.tiles = tiles; this.list = []; const c = Math.cos(lat * RAD), sum = new Map(), key = (x, y) => (y >> 4) * 16384 + (x >> 4); this.c = c; this.lon = lon;
+    for (const a of areas) for (let i = 0; i < a.x.length; i++) { const la = Places.lat(a.y[i]), lo = Places.lon(a.x[i]); let e = lo - lon; if (e > 180) e -= 360; if (e < -180) e += 360; if (Math.abs(la - lat) * KM > km || Math.abs(e) * KM * c > km) continue; const s = a.size[i], k = key(a.x[i], a.y[i]); sum.set(k, (sum.get(k) || 0) + MID[s] * EACH); this.list.push({ lat: la, lon: lo, x: a.x[i] >> 4, y: a.y[i] >> 4, size: s, kind: a.kind[i], name: a.names?.[i], r: 0 }); }
+    for (const p of this.list) { // the settlements of 3 x 3 cells share the ground that is really built on there
+      let want = 0, have = 0; for (let b = -1; b <= 1; b++) for (let d = -1; d <= 1; d++) { want += sum.get((p.y + b) * 16384 + ((p.x + d) & 16383)) || 0; have += Math.min(1, this.cell(p.x + d, p.y + b) / ROOF); } have *= (CELL * KM * 1000) ** 2 * Math.cos(p.lat * RAD); p.r = clamp(Math.sqrt(MID[p.size] * EACH * clamp(have / want, .3, 2.5) / Math.PI), 50, WIDEST); }
+  }
+  cell(x, y) { x &= 16383; if (y < 0 || y > 8191) return 0; const t = this.tiles.get((y >> 8) * 64 + (x >> 8)); return t ? this.share[t.g[(y & 255) * 256 + (x & 255)]] : 0; }
+  /** share of the ground under buildings, smoothly from cell to cell */
+  roofs(lat, lon) { const u = (lon + 180) / CELL - .5, v = (90 - lat) / CELL - .5, a = Math.floor(u), b = Math.floor(v), fx = u - a, fy = v - b; return (this.cell(a, b) * (1 - fx) + this.cell(a + 1, b) * fx) * (1 - fy) + (this.cell(a, b + 1) * (1 - fx) + this.cell(a + 1, b + 1) * fx) * fy; }
+  /** where one town runs into the next there is no village edge left to draw */
+  static full(roofs) { return .75 * smooth(.10, .24, roofs); }
+  /** 0..1 at a point; the same everywhere it is asked */
+  at(lat, lon) { const n = normal(lat, lon); let v = Ground.full(this.roofs(lat, lon)); for (const p of this.list) { const d = Math.hypot((lat - p.lat) * KM, (lon - p.lon) * KM * Math.cos(p.lat * RAD)) * 1000; if (d < p.r * 1.6) v = Math.max(v, blob(p, d, p.r, n)); } return v; }
+  /** the same for a grid of a chunk: w x w points at LA, LO, about `cell` metres apart, with find(lat, lon) giving a grid position or null */
+  paint(LA, LO, w, cell, find) {
+    const o = new Float32Array(w * w); for (let i = 0; i < o.length; i++) o[i] = Ground.full(this.roofs(LA[i], LO[i]));
+    if (this.list.length) for (const p of this.list) {
+      const g = find(p.lat, p.lon); if (!g) continue; const r = Math.max(p.r, cell * .7), k = (p.r / r) ** 2, R = r * 1.6 / (cell * .68) + 1; if (g[0] < -R || g[1] < -R || g[0] > w + R || g[1] > w + R) continue; const cl = Math.cos(p.lat * RAD);
+      for (let j = Math.max(0, Math.ceil(g[1] - R)), j1 = Math.min(w - 1, Math.floor(g[1] + R)); j <= j1; j++) for (let i = Math.max(0, Math.ceil(g[0] - R)), i1 = Math.min(w - 1, Math.floor(g[0] + R)); i <= i1; i++) { const q = j * w + i; let e = LO[q] - p.lon; if (e > 180) e -= 360; if (e < -180) e += 360; const d = Math.hypot((LA[q] - p.lat) * KM, e * KM * cl) * 1000; if (d < r * 1.6) { const v = k * blob(p, d, r, normal(LA[q], LO[q])); if (v > o[q]) o[q] = v; } }
+    }
+    return o;
+  }
+}
+/** one settlement: solid in the middle, frayed at the edge, never a circle */
+const blob = (p, d, r, n) => { const f = A / Math.max(70, r * .75), t = d / r * (1 + .55 * noise(n[0] * f, n[1] * f, n[2] * f)); return .75 * smooth(1.25, .72, t); };
+/** the ground under one chunk, or null when the file cannot be read; names only where road signs can stand */
+export async function under(link, f, l, x, y) { const S = 2 / (1 << l), n = faceDir(f, -1 + (x + .5) * S, -1 + (y + .5) * S), size = A * Math.PI / 2 / (1 << l) / 1000; return link.around(Math.asin(n[2]) * DEG, Math.atan2(n[1], n[0]) * DEG, size * .85, l >= 9, l > 14); }
+/** position on the grid of a chunk, also a little outside it */
+export const finder = (f, l, x, y) => (la, lo) => { const n = normal(la, lo), F = FACES[f], m = dot(n, F[0]), S = 1 << l, g = k => Math.atan(dot(n, F[k]) / m) * 4 / Math.PI; return m < .3 ? null : [((g(1) + 1) / 2 * S - x) * 128 + 1, ((g(2) + 1) / 2 * S - y) * 128 + 1]; };

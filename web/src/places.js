@@ -1,6 +1,6 @@
 // Every town and village of the world: position, kind, size and name, from places.bin (built by pipeline/build_places.py, layout in docs/DATA.md).
 // The world is cut into areas; one area is decoded on its own, or after its key area, from which it has learned the names of the region.
-// Decoder for pipeline/places.c. Whole numbers only, so every machine reads the same bytes. Not yet used by the drawing code.
+// Decoder for pipeline/places.c. Whole numbers only, so every machine reads the same bytes.
 const NC = 6, NW = NC + 1, TB = 18, AT = [0, 1 << TB - 1, 3 << TB - 1, 5 << TB - 1, 7 << TB - 1, 9 << TB - 1, (9 << TB - 1) + 65536], K1 = 0, KN = 512, CC = 20480, CE = 20736, KI = 20800, PS = 22000, SZ = 24000, CO = 56000, GOLD = 0x9E3779B1 | 0, MUL = 2654435761 | 0, MIX = 0x2c1b3c6d;
 const SQ = [1, 2, 3, 6, 10, 16, 27, 45, 73, 120, 194, 310, 488, 747, 1101, 1546, 2047, 2549, 2994, 3348, 3607, 3785, 3901, 3975, 4022, 4050, 4068, 4079, 4085, 4089, 4092, 4093, 4094, 4094];
 const squash = d => { if (d > 2047) return 4095; if (d < -2047) return 1; const w = d & 127, i = (d >> 7) + 16; return (SQ[i] * (128 - w) + SQ[i + 1] * w + 64) >> 7; };
@@ -17,7 +17,9 @@ const lg = v => 31 - Math.clz32(v | 1);
 /** what the decoder has learned so far; an area starts from a copy of its key area's */
 class Model {
   constructor(w0) { this.t = new Uint16Array(AT[NC]); this.u = new Uint32Array(this.t.buffer); this.w = Int32Array.from(w0, v => v * 16); this.s = new Uint16Array(4096 * 33); this.a = new Uint32Array(131072).fill(0x80000000); this.v = new Int32Array(1024).fill(26000); for (let i = 0; i < 4096; i++) for (let j = 0; j < 33; j++) this.s[i * 33 + j] = squash((j - 16) * 128) * 16; }
-  copy() { const m = Object.create(Model.prototype); m.t = this.t.slice(); m.u = new Uint32Array(m.t.buffer); m.w = this.w.slice(); m.s = this.s.slice(); m.a = this.a.slice(); m.v = this.v.slice(); return m; }
+  /** only what positions, kinds and sizes teach: enough for the ground, which needs no names */
+  static bare() { const m = Object.create(Model.prototype); m.a = new Uint32Array(131072).fill(0x80000000); m.v = new Int32Array(1024).fill(26000); return m; }
+  copy() { const m = Object.create(Model.prototype); if (!this.t) { m.a = this.a.slice(); m.v = this.v.slice(); return m; } m.t = this.t.slice(); m.u = new Uint32Array(m.t.buffer); m.w = this.w.slice(); m.s = this.s.slice(); m.a = this.a.slice(); m.v = this.v.slice(); return m; }
 }
 class Reader {
   constructor(src, m) { this.src = src; this.pos = 1; this.range = 0x7FFFFFFF; this.code = 0; this.m = m; for (let i = 0; i < 4; i++) this.code = this.code << 8 | src[this.pos++]; }
@@ -91,6 +93,8 @@ function tile(src) {
   }
   return { g, h };
 }
+/** letters without accents or capitals, as people type them */
+export const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const keep = (map, k, v, max) => { map.delete(k); map.set(k, v); if (map.size > max) map.delete(map.keys().next().value); return v; };
 export class Places {
   /** src: the file as a Blob (only the parts needed are read) or as bytes */
@@ -106,7 +110,7 @@ export class Places {
     // areas: offset, places, key area, home country, checksum; then the cuts that divide the world, depth first; then the grid
     this.areas = []; for (let i = 0; i < j.areas; i++, o += 4) this.areas.push({ from: u32[o], to: 0, n: u32[o + 1] & 0xffff, key: u32[o + 1] >>> 16, home: u32[o + 2], crc: u32[o + 3] }); this.areas.forEach((a, i) => { a.to = i + 1 < j.areas ? this.areas[i + 1].from : j.grid; });
     let k = 0; const cut = (x, y, w, h) => { const v = u32[o++]; if (v === 0xffffffff) { this.areas[k].box = [x, y, w, h]; return k++; } const ax = v >>> 31, m = v & 0x7fffffff; return ax ? { ax, m, a: cut(x, y, w, m - y), b: cut(x, m, w, y + h - m) } : { ax, m, a: cut(x, y, m - x, h), b: cut(m, y, x + w - m, h) }; }; this.tree = cut(0, 0, 262144, 131072);
-    this.tiles = u32.subarray(o, o + 2049); this.start = Int16Array.from(j.weights); this.models = new Map(); this.done = new Map(); this.grids = new Map();
+    this.tiles = u32.subarray(o, o + 2049); this.start = Int16Array.from(j.weights); this.models = new Map(); this.done = new Map(); this.lean = new Map(); this.sites = new Map(); this.grids = new Map();
   }
   /** number of the area a point lies in */
   find(lat, lon) { const x = Math.min(262143, Math.max(0, Math.floor((lon + 180) / UNIT))), y = Math.min(131071, Math.max(0, Math.floor((90 - lat) / UNIT))); let t = this.tree; while (typeof t === 'object') t = (t.ax ? y : x) < t.m ? t.a : t.b; return t; }
@@ -118,7 +122,7 @@ export class Places {
       const k = kind[i] = r.tree(KI + (k1 * 4 + (k2 === k1 ? 1 : 0) + (k2 === 15 ? 2 : 0)) * 16, 4); k2 = k1; k1 = k; if (k !== 15) named++; if (!r.bit(CE)) c1 = r.tree(CC, 8); country[i] = c1;
       if (i < nf) { const p = state[i] = r.tree(PS + (p1 * 4 + p2) * 4 + (k === 15 ? 64 : 0), 2); p2 = p1; p1 = p; } const g = k === 15 ? 0 : k > 3 && k < 10 ? 1 : 2; c[0] = SZ + ((s1 + s2) * 3 + g) * 16; c[1] = SZ + (100 + (s1 * 16 + s2) * 3 + g) * 16; c[2] = SZ + (900 + c1 * 3 + g) * 16; c[3] = SZ + (1700 + (s1 + s2 + s3 + s4) * 3 + g) * 16; const s = size[i] = r.mix(c, g * 16, 4); s4 = s3; s3 = s2; s2 = s1; s1 = s;
     }
-    return { n, x: o.x, y: o.y, kind, size, state, country, names: null, s: r.names(this.al, named) };
+    return { n, x: o.x, y: o.y, kind, size, state, country, names: null, s: m.t ? r.names(this.al, named) : null };
   }
   /** symbols to text, only for areas that are asked for: a key area may be read just for what it teaches */
   text(a) {
@@ -129,6 +133,21 @@ export class Places {
     const old = this.done.get(i); if (old) return this.text(keep(this.done, i, old, 24)); const q = this.areas[i], fresh = () => (this.blank ||= new Model(this.start)).copy(), read = async (k, m) => keep(this.done, k, this.decode(k, await this.read(this.areas[k].from, this.areas[k].to), m), 24);
     if (q.key === i) { const m = fresh(), a = await read(i, m); keep(this.models, i, m, 4); return this.text(a); }
     let m = this.models.get(q.key); if (!m) await read(q.key, m = fresh()); keep(this.models, q.key, m, 4); return this.text(await read(i, m.copy()));
+  }
+  /** the same without the names, in about a tenth of the time */
+  async site(i) {
+    const old = this.done.get(i) || this.sites.get(i); if (old) return old; const q = this.areas[i], read = async (k, m) => this.decode(k, await this.read(this.areas[k].from, this.areas[k].to), m); let m = q.key !== i && this.lean.get(q.key); // a key area always starts from nothing
+    if (!m) { m = Model.bare(); const a = await read(q.key, m); keep(this.lean, q.key, m, 6); if (q.key === i) return keep(this.sites, i, a, 24); } return keep(this.sites, i, await read(i, m.copy()), 24);
+  }
+  /** looks for a name in the whole world, starting around a point: put(hits, share of the world read) after each area; go() false stops it */
+  async search(text, lat, lon, put, go = () => true) {
+    const q = plain(text), c = Math.cos(lat * Math.PI / 180), far = this.areas.map(a => { const [x, y, w, h] = a.box; let e = Math.abs(Places.lon(x + w / 2) - lon); if (e > 180) e = 360 - e; return Math.hypot(e * c, Places.lat(y + h / 2) - lat); }), key = new Map(); this.areas.forEach((a, i) => key.set(a.key, Math.min(key.get(a.key) ?? 1e9, far[i])));
+    const order = far.map((_, i) => i).sort((a, b) => key.get(this.areas[a].key) - key.get(this.areas[b].key) || this.areas[a].key - this.areas[b].key || far[a] - far[b]); let n = 0;
+    for (const i of order) {
+      const a = await this.area(i), hits = []; if (!go()) return; a.plain ||= '\n' + plain(a.names.join('\n')) + '\n'; const t = a.plain; let line = 0, from = 0;
+      for (let p = t.indexOf(q); p >= 0; p = t.indexOf(q, p + 1)) { for (let k = t.indexOf('\n', from); k >= 0 && k < p; k = t.indexOf('\n', from)) { line++; from = k + 1; } const k = line - 1; if (hits.length && hits[hits.length - 1].k === k) continue; const starts = t[p - 1] === '\n'; hits.push({ k, name: a.names[k], lat: Places.lat(a.y[k]), lon: Places.lon(a.x[k]), size: a.size[k], kind: a.kind[k], country: this.info.countries[a.country[k]], fit: starts ? t[p + q.length] === '\n' ? 2 : 1 : 0 }); }
+      put(hits, ++n / order.length);
+    }
   }
   static lat(y) { return 90 - (y + .5) * UNIT; }
   static lon(x) { return (x + .5) * UNIT - 180; }
@@ -146,7 +165,15 @@ export class Places {
     const i = (y & 255) * 256 + (x & 255); return { share: this.info.share[t.g[i]], height: t.h[i] };
   }
 }
-// As a worker, new Worker('places.js', { type: 'module', name: 'places' }): send { open: url or Blob }, then { id, area } or { id, lat, lon }; each answer carries the id and the area
+// The one worker that reads the file for the page and for every terrain worker: new Worker('places.js', { type: 'module', name: 'places' }).
+// Send { open: Blob } or { fail: reason } once, and { port } for each further customer; then questions with an id (Link in towns.js asks them):
+// { info }, { area, names }, { tile }, { find, lat, lon }. A search answers { more: { hits, part } } as it goes; a newer search ends it.
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope && self.name === 'places') {
-  let p; onmessage = async e => { const d = e.data; try { if (d.open) { p = Places.open(d.open instanceof Blob ? d.open : await (await fetch(d.open, { mode: 'same-origin' })).blob()); postMessage({ ready: (await p).info }); return; } const q = await p, i = d.area ?? q.find(d.lat, d.lon); postMessage({ id: d.id, area: i, places: await q.area(i) }); } catch (x) { postMessage({ id: d.id, error: String(x.message || x) }); } };
+  let open, last = 0; const ready = new Promise((ok, no) => { open = d => d.open ? Places.open(d.open).then(ok, no) : no(Error(d.fail)); }); ready.catch(() => { /* each question hears it */ });
+  const answer = async (d, port) => {
+    const p = await ready; if (d.info) return { countries: p.info.countries, share: p.info.share, boxes: Int32Array.from(p.areas.flatMap(a => a.box)), has: Uint8Array.from({ length: 2048 }, (_, k) => p.tiles[k] === p.tiles[k + 1] ? 0 : 1) };
+    if (d.tile !== undefined) return p.tile(d.tile); if (d.find !== undefined) { const me = ++last; if (d.find) await p.search(d.find, d.lat, d.lon, (hits, part) => port.postMessage({ id: d.id, more: { hits, part } }), () => me === last); return me === last; }
+    const { x, y, kind, size, state, country, names } = d.names ? await p.area(d.area) : await p.site(d.area); return { x, y, kind, size, state, country, names: d.names ? names : null };
+  };
+  const listen = port => { port.onmessage = async e => { const d = e.data; if (d.open || d.fail) return open(d); if (d.port) return listen(d.port); try { port.postMessage({ id: d.id, r: await answer(d, port) }); } catch (x) { port.postMessage({ id: d.id, error: String(x.message || x) }); } }; }; listen(self);
 }

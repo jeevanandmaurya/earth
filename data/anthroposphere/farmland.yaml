@@ -16,7 +16,8 @@
 #                trees: species weights, gap_m between them
 #   track        lines between blocks: width_m, color, water: 1 for canals
 #   tram_m       distance between tractor wheelings (0 = no tractors)
-#   homes        plan village|farms|none; radius_m of a village, or share of blocks with a farm
+#   homes        plan farms: lone farms, radius_m of the yard, share of blocks with one; plan village: people live in the
+#                villages of places.bin and none is invented here (radius_m, share: what is usual, for reference)
 #   field_trees  trees left standing in the fields: species, per_ha
 #   crops        [share, crop, sown, harvested, (second crop, sown, harvested)...] months as 1.0 = 1 January.
 #                Perennials give only the month their year starts.

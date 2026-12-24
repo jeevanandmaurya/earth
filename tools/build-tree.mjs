@@ -65,7 +65,7 @@ for (const [id, f] of Object.entries(soc.facades)) need(WALLS.includes(f.wall) &
 { const seen = {}; for (const [id, k] of Object.entries(rawKits)) for (const c of [].concat(k.iso || [])) { need(!seen[c], `${c} claimed by ${seen[c]} and ${id}`); seen[c] = id; } }
 soc.countries = rawKits; // shipped as differences; web/src/kit.js resolves them
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
-const as = fileURLToPath(new URL('../web/assets/', import.meta.url)); tree.build = createHash('sha1').update(['base.bin', 'people.bin', 'countries.bin', 'index.json', 'night.webp', ...[0, 1, 2, 3].map(i => `season_${i}.webp`), ...readdirSync(as + 'packs').sort().map(f => 'packs/' + f)].map(f => createHash('sha1').update(readFileSync(as + f)).digest('hex')).join()).digest('hex').slice(0, 10);
+const as = fileURLToPath(new URL('../web/assets/', import.meta.url)); tree.build = createHash('sha1').update(['base.bin', 'people.bin', 'countries.bin', 'places.bin', 'index.json', 'night.webp', ...[0, 1, 2, 3].map(i => `season_${i}.webp`), ...readdirSync(as + 'packs').sort().map(f => 'packs/' + f)].map(f => createHash('sha1').update(readFileSync(as + f)).digest('hex')).join()).digest('hex').slice(0, 10);
 tree.climate_index = { codes: KG, biome: KG.map(c => byKG[c]) };
 writeFileSync(OUT, JSON.stringify(tree));
 let n = 0; for (const s of Object.values(tree.spheres)) for (const b of Object.values(s)) if (typeof b === 'object') n += Object.keys(b).length;

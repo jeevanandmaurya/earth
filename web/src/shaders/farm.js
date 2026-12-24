@@ -25,8 +25,7 @@ bool field(vec2 d,vec4 an,out float cr,out Field F){
  for(int n=0;n<9;n++){if(z.x*z.y<area*exp2((hu(h,5)-.5)*2.*spread)*1.42)break;float cut=.5+jit*(hu(h,6)-.5);if(z.x*asp>z.y){float m=z.x*cut,k=clamp(m+jit*.7*(hu(h,16)-.5)*z.x*((q.y-o.y)/z.y-.5),z.x*.12,z.x*.88),v=q.x-o.x;q.x=o.x+(v<k?v*m/k:z.x-(z.x-v)*(z.x-m)/(z.x-k));if(q.x-o.x>m){o.x+=m;z.x-=m;h=hs(int(h),2,0,0);}else{z.x=m;h=hs(int(h),1,0,0);}}else{float m=z.y*cut,k=clamp(m+jit*.7*(hu(h,16)-.5)*z.y*((q.x-o.x)/z.x-.5),z.y*.12,z.y*.88),v=q.y-o.y;q.y=o.y+(v<k?v*m/k:z.y-(z.y-v)*(z.y-m)/(z.y-k));if(q.y-o.y>m){o.y+=m;z.y-=m;h=hs(int(h),2,0,0);}else{z.y=m;h=hs(int(h),1,0,0);}}}
  vec2 f=q-o,e=min(f,z-f);F.id=h;F.ph=ph;F.bh=bh;F.f=f;F.sz=z;F.ed=min(e.x,e.y);F.bd=min(min(bd.x,bd.y),pd);F.slot=int((h>>4)&15u);F.need=.30+.12*hu(h,7);F.yard=0.;F.pv=false;F.off=false;F.rr=0.;
  if(hu(h,8)<piv&&max(z.x,z.y)<1.3*min(z.x,z.y)){F.pv=true;F.rr=length(f-z*.5);F.off=F.rr>min(z.x,z.y)*.5-8.;}
- if(gPlan==2){if(hu(ph,10)<hsr){float R=gHr*(.55+.9*hu(ph,11)),dd=length(l)+26.*sin(l.x*.021+s0)*sin(l.y*.017+s1);F.yard=sat((R-dd)/(R*.25)+.5);}}
- else if(gPlan==1&&hu(bh,10)<hsr){vec2 hp=vec2(bq.x-B.x*(hu(bh,12)<.5?.27:.73),bq.y-gHr-gTW);if(max(abs(hp.x),abs(hp.y))<gHr){F.yard=1.;F.h=hp;}}
+ if(gPlan==1&&hu(bh,10)<hsr){vec2 hp=vec2(bq.x-B.x*(hu(bh,12)<.5?.27:.73),bq.y-gHr-gTW);if(max(abs(hp.x),abs(hp.y))<gHr){F.yard=1.;F.h=hp;}}
  return true;}
 float cover1(float d,float w,float fp){return sat((.5*max(w,fp)-d)/fp+.5)*min(1.,w/fp);} // share of a pixel fp wide covered by a band of width w whose centre is d away
 `;

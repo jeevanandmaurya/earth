@@ -5,9 +5,9 @@ import { value as noise } from './noise.js';
 import { BW, TH, T, TB, DRY, bilin, cubic } from './raster.js';
 import { Settlement } from './settle.js'; import { Flora } from './flora.js';
 import { FACES } from './math.js'; import { Farm } from './farm.js'; import { Kits } from './kit.js'; import { Builder, Props } from './house.js'; import { buildings, outlines } from './mapdata.js';
-import { street, frame, tileRoads, townRoads, mapRoads, roadWidth, Grid } from './street.js';
+import { finder } from './towns.js'; import { street, frame, tileRoads, townRoads, mapRoads, roadWidth, Grid } from './street.js';
 
-import { Landforms, P as NUM, L0, L1, OCT, LAM } from './landform.js';
+import { Landforms, under, P as NUM, L0, L1, OCT, LAM } from './landform.js';
 const G1 = 129, GB = 131, N1 = 257; // samples per chunk edge; with border
 
 export class Terrain {
@@ -36,10 +36,10 @@ export class Terrain {
   coldest(lat, lon, h) { let t = 99; for (let m = 0; m < 12; m += 1) t = Math.min(t, this.base.temperature(lat, lon, m)); return t - 6 * Math.max(0, h) / 1000 + this.epoch.temperature_c; }
   /** Everything about one point (used by query). tile may be null. */
   point(lat, lon, tile, cell = 1.2, real = null) {
-    const n = normal(lat, lon), b = this.base, L = this.land; if (tile) tile.far = false; const near = tile ? L.tops(L.near(n, 10, b), tile, n, 1500) : L.near(n, 10, b), map = tile && tile.fine ? 460 : 0, src = tile || b, o = this._o || (this._o = new Float64Array(L.size)), base = L.sharpen(src.height(lat, lon), n, near, src), peak = L.peak, s0 = this.sampleAt(lat, lon, tile), codes = this.tree.climate_index.codes; let level = s0.level === 0 ? this.epoch.sea_level_m : s0.level, B = this.biomes[s0.code - 1];
+    const n = normal(lat, lon), b = this.base, L = this.land; if (tile) tile.far = false; const near = tile ? L.tops(L.near(n, 10, b), tile, n, 1500) : L.near(n, 10, b), map = tile && tile.fine ? 460 : 0, src = tile || b, o = this._o || (this._o = new Float64Array(L.size)), base = L.sharpen(src.height(lat, lon), n, near, src), peak = L.peak, cap = L.cap, s0 = this.sampleAt(lat, lon, tile), codes = this.tree.climate_index.codes; let level = s0.level === 0 ? this.epoch.sea_level_m : s0.level, B = this.biomes[s0.code - 1];
     const dry = level === DRY, k = this.place(o, 0, lat, lon, n, src, near, B, dry ? null : level), relief = k.relief0; if (B.cover > .1 && k.warm < 10) B = this.biomes[codes.indexOf('ET')]; const form = this.formName(o, base, B.ice, dry ? null : level), r = { base, relief, climate: codes[s0.code - 1], biome: B.id, ...this.flora.species(lat, lon, B.id), landform: form };
     if (real !== null) return { ...r, base: real, height: real, level: dry || real > level + .5 ? null : level };
-    const S = [0, k.gx, k.gy, k.gz, 1, 0, 0], px = n[0] * A, py = n[1] * A, pz = n[2] * A, rel = this.above(base, level); L.all = L.F.map((_, i) => i); L.octaves(S, o, 0, px, py, pz, n, 0, OCT, cell, map ? L1 : L0, this.damp(rel)); const q = L.finish(S, o, 0, px, py, pz, n, lat, lon, base, dry ? null : level, cell, false, 1, map); q.h = lerp(q.h, base, peak); if (q.lake !== null) level = q.lake;
+    const S = [0, k.gx, k.gy, k.gz, 1, 0, 0], px = n[0] * A, py = n[1] * A, pz = n[2] * A, rel = this.above(base, level); L.all = L.F.map((_, i) => i); L.octaves(S, o, 0, px, py, pz, n, 0, OCT, cell, map ? L1 : L0, this.damp(rel)); const q = L.finish(S, o, 0, px, py, pz, n, lat, lon, base, dry ? null : level, cell, false, 1, map); q.h = under(lerp(q.h, base, peak), cap); if (q.lake !== null) level = q.lake;
     return { ...r, height: !dry && rel < 0 && rel > -40 ? Math.min(q.h, level + 3) : q.h, level: level === DRY || (q.lake !== null && q.h > level) ? null : level };
   }
   sand(n, s) { return s <= 0 ? 0 : clamp(s + noise(n[0] * 90, n[1] * 90, n[2] * 90) * .9 - .12, 0, 1); }
@@ -65,16 +65,16 @@ export class Terrain {
       seek(j) { const v = j - 1 + 2 * step, a = Math.floor(v / step), e = v / step - a, w = W4[v % step], a1 = Math.min(a + 1, ns - 1); for (let k = 0; k < ns; k++) { for (let c = 0; c < nc; c++) { const m = cols[c]; R[k * sz + m] = O[(a * ns + k) * sz + m] * (1 - e) + O[(a1 * ns + k) * sz + m] * e; } const o = k * 7; for (let m = 1; m < 6; m++) Q[o + m] = S[(a * ns + k) * 7 + m] * (1 - e) + S[(a1 * ns + k) * 7 + m] * e; for (let m = 0; m < 7; m += 6) { let z = 0; for (let r = 0; r < 4; r++) if (w[r]) z += w[r] * S[((a - 1 + r) * ns + k) * 7 + m]; Q[o + m] = z; } } },
       at(kk, out) { const v = kk - 1 + 2 * step, a = Math.floor(v / step), e = v / step - a, w = W4[v % step], a1 = Math.min(a + 1, ns - 1), p = a * sz, q = a1 * sz; for (let c = 0; c < nc; c++) { const m = cols[c]; row[m] = R[p + m] * (1 - e) + R[q + m] * e; } for (let m = 1; m < 6; m++) out[m] = Q[a * 7 + m] * (1 - e) + Q[a1 * 7 + m] * e; for (let m = 0; m < 7; m += 6) { let z = 0; for (let r = 0; r < 4; r++) if (w[r]) z += w[r] * Q[(a - 1 + r) * 7 + m]; out[m] = z; } } };
   }
-  /** Build one quadtree chunk. tileAt(tx, ty) returns a decoded Tile or null. */
-  chunk(f, l, x, y, tileAt, live = null) {
+  /** Build one quadtree chunk. tileAt(tx, ty) returns a decoded Tile or null; lived: the settlements around it (towns.js), else the coarse town map is used */
+  chunk(f, l, x, y, tileAt, live = null, lived = null) {
     const S = 2 / (1 << l), u0 = -1 + x * S, v0 = -1 + y * S, st = S / 128, cell = A * Math.PI / 2 / (1 << l) / 128, useTiles = l >= 4, tree = this.epoch.people;
     const H = new Float32Array(GB * GB), W = new Float32Array(GB * GB), pos = new Float32Array(65 * 65 * 4), t0 = new Uint8Array(G1 * G1 * 4), t1 = new Uint8Array(N1 * N1 * 4), t1s = live?.image ? null : new Uint8Array(G1 * G1 * 4), t2 = new Uint8Array(G1 * G1 * 4);
-    const cd = faceDir(f, u0 + S / 2, v0 + S / 2), land = this.land; let near = l >= 5 ? land.near(cd, cell * 100, this.base) : null, PK = new Float32Array(GB * GB); const P = new Float64Array(GB * GB * 3), LA = new Float64Array(GB * GB), LO = new Float64Array(GB * GB), BS = new Float32Array(GB * GB), tiles = new Array(GB * GB);
+    const cd = faceDir(f, u0 + S / 2, v0 + S / 2), land = this.land; let near = l >= 5 ? land.near(cd, cell * 100, this.base) : null, PK = new Float32Array(GB * GB), CAP = new Float32Array(GB * GB).fill(1e9); const P = new Float64Array(GB * GB * 3), LA = new Float64Array(GB * GB), LO = new Float64Array(GB * GB), BS = new Float32Array(GB * GB), tiles = new Array(GB * GB);
     const b = this.base; let last = null, ltx = -1, lty = -1, anyTile = false; const seen = new Map();
     for (let j = 0, i = 0; j < GB; j++) for (let k = 0; k < GB; k++, i++) {
       const n = faceDir(f, u0 + (k - 1) * st, v0 + (j - 1) * st), lat = Math.asin(clamp(n[2], -1, 1)) * DEG, lon = Math.atan2(n[1], n[0]) * DEG; P[i * 3] = n[0]; P[i * 3 + 1] = n[1]; P[i * 3 + 2] = n[2]; LA[i] = lat; LO[i] = lon;
       if (useTiles) { const tx = clamp((lon + 180) / 7.5 | 0, 0, 47), ty = clamp((90 - lat) / 7.5 | 0, 0, 23); if (tx !== ltx || ty !== lty) { ltx = tx; lty = ty; last = tileAt(tx, ty); if (last && !seen.has(last)) { anyTile = true; seen.set(last, 1); last.look = tileAt; last.far = cell > 700; near = land.tops(near, last, cd, cell * 100); } } tiles[i] = last; }
-      BS[i] = last ? last.height(lat, lon) : b.height(lat, lon); if (near) { BS[i] = land.sharpen(BS[i], n, near, last); PK[i] = land.peak; }
+      BS[i] = last ? last.height(lat, lon) : b.height(lat, lon); if (near) { BS[i] = land.sharpen(BS[i], n, near, last); PK[i] = land.peak; CAP[i] = land.cap; }
     }
     // ---- live tiles: real height and imagery on this grid
     const LH = live?.height, LI = live?.image, LV = live?.vec, map = LV?.length ? live.paint(LV, t => this.affine(f, u0, v0, S, t), cell / 2, Math.asin(cd[2]) * DEG, this.kits.at(Math.asin(cd[2]) * DEG, Math.atan2(cd[1], cd[0]) * DEG)) : null; let MX, MY, lam0 = L0, SL = null, sea = false, grid = 0; // grid: true spacing of streamed heights: 30 m satellite data up to zoom 14, finer where lidar exists
@@ -84,7 +84,7 @@ export class Terrain {
       const c1 = Math.cos(Math.asin(cd[2])), pm = 40075016 * c1 / LH.s, w = 3; for (let i = 0; i < GB * GB; i++) { const X = MX[i] * LH.s - LH.a * 256 - .5, Y = MY[i] * LH.s - LH.b * 256 - .5, g = (a, b) => bilin(LH.d, LH.w, LH.h, clamp(X + a, 0, LH.w - 1.01), clamp(Y + b, 0, LH.h - 1.01), false), ge = (g(w, 0) - g(-w, 0)) / (2 * w * pm), gn = (g(0, -w) - g(0, w)) / (2 * w * pm), nx = P[i * 3], ny = P[i * 3 + 1], nz = P[i * 3 + 2], r = Math.hypot(nx, ny) || 1e-9, co = nx / r, so = ny / r; SL[i * 3] = -so * ge - nz * co * gn; SL[i * 3 + 1] = co * ge - nz * so * gn; SL[i * 3 + 2] = r * gn; } }
     const form = cell < L0 / 2 ? this.forms(f, u0, v0, st, cell, tileAt, useTiles, near, LH ? OCT : 0, BS) : null, O = form?.row, ST = [0, 0, 0, 0, 1, 0, 0];
     const quiet = LI || live?.wait; // real pictures are here or on their way: invent no towns, roads or fields
-    const riv = anyTile && cell < 900 && !quiet ? this.carve(f, u0, v0, st, cell, P, seen.keys(), 0) : null, way = anyTile && cell < 45 && !quiet ? this.carve(f, u0, v0, st, cell, P, seen.keys(), 1) : null, URB = new Uint8Array(GB * GB), painted = cell < 30 && !quiet, towns = this.towns;
+    const riv = anyTile && cell < 900 && !quiet ? this.carve(f, u0, v0, st, cell, P, seen.keys(), 0) : null, way = anyTile && cell < 45 && !quiet ? this.carve(f, u0, v0, st, cell, P, seen.keys(), 1) : null, URB = new Uint8Array(GB * GB), painted = cell < 30 && !quiet, towns = this.towns, BU = lived && lived.paint(LA, LO, GB, cell, finder(f, l, x, y)); this.lived = lived;
     let minD = 1e9, minH = 1e9, maxH = -1e9; const veg = new Float32Array(GB * GB * 4), 
 TI = LI ? null : new Float32Array(GB * GB * 3).fill(1), STEEP = new Uint8Array(GB * GB);
     for (let i = 0; i < GB * GB; i++) {
@@ -93,7 +93,7 @@ TI = LI ? null : new Float32Array(GB * GB * 3).fill(1), STEEP = new Uint8Array(G
         gx = clamp(gx, 0, w - 1.001); gy = clamp(gy, 0, h - 1.001); const a = gx | 0, c2 = gy | 0, fx = gx - a, fy = gy - c2;
         for (let q = 0; q < 4; q++) { const wt = (q & 1 ? fx : 1 - fx) * (q & 2 ? fy : 1 - fy); if (wt <= 0) continue; const B = this.biomes[kg[(c2 + (q >> 1)) * w + a + (q & 1)] - 1]; cov += wt * B.cover; sand += wt * B.sand; ice += wt * B.ice; farm += wt * B.farm; dry += wt * B.dry; }
       };
-      if (t) { const hx = t.hx(lon), hy = t.hy(lat); mix(t.kg, TH, TH, hx, hy); level = t.level[(clamp(hy + .5, 0, TH - 1) | 0) * TH + (clamp(hx + .5, 0, TH - 1) | 0)]; urb = bilin(t.urban, TH, TH, hx, hy, false) / 255 * tree; }
+      if (t) { const hx = t.hx(lon), hy = t.hy(lat); mix(t.kg, TH, TH, hx, hy); level = t.level[(clamp(hy + .5, 0, TH - 1) | 0) * TH + (clamp(hx + .5, 0, TH - 1) | 0)]; urb = (BU ? BU[i] : bilin(t.urban, TH, TH, hx, hy, false) / 255) * tree; }
       else { mix(b.kg, BW, 1800, (lon + 180) * 10 - .5, (90 - lat) * 10 - .5); level = b.level[b.idx(lat, lon)]; }
       const lake = level; if (LH && level !== 0) level = DRY; if (level === 0) level = this.epoch.sea_level_m;
       let wat = 0, pave = 0, woods = 0; if (map) { const g = mk(i, 1) / 255, bl = mk(i, 2) / 255, oc = g > .5 && bl > .5; pave = mk(i, 0) / 255; woods = g < .5 && bl > .5 ? bl : 0; if (oc) { sea = true; } else { wat = g; if (level !== DRY && g < .5 && BS[i] < .8) BS[i] = .8; if (g >= .5) { level = DRY; if (lake > DRY && lake !== 0) BS[i] = Math.max(BS[i], lake); } } if (oc) BS[i] = Math.min(BS[i], -1.4); }
@@ -101,7 +101,7 @@ TI = LI ? null : new Float32Array(GB * GB * 3).fill(1), STEEP = new Uint8Array(G
       if (form) { // the landform: shapes finer than the map
         const jj = i / GB | 0, kk = i - jj * GB; if (!kk) form.seek(jj); form.at(kk, ST); if (SL) { ST[0] = ST[6] = ST[5] = 0; ST[4] = 1; const sl = Math.hypot(ST[1] = SL[i * 3], ST[2] = SL[i * 3 + 1], ST[3] = SL[i * 3 + 2]); O[NUM.relief] = Math.min(relief * 1.2 + 8, sl * 900 + relief * .08); }
         relief = O[NUM.relief]; const own = (1 - .8 * urb) * (SL ? (1 - .9 * pave) * (1 - wat) : 1), px = n[0] * A, py = n[1] * A, pz = n[2] * A, map = !SL && t && t.fine ? 460 : 0; land.octaves(ST, O, 0, px, py, pz, n, form.split, OCT, cell, map ? L1 : lam0, this.damp(this.above(base, level)) * own * (SL ? .55 : 1));
-        q = land.finish(ST, O, 0, px, py, pz, n, lat, lon, base, level === DRY ? null : level, cell, grid, own, map); if (PK[i]) q.h = lerp(q.h, base, PK[i]); h = q.h; s = Math.max(s, q.sand); if (q.lake !== null) level = q.lake; if (rel0 < 0) s = Math.max(s, land.onReef);
+        q = land.finish(ST, O, 0, px, py, pz, n, lat, lon, base, level === DRY ? null : level, cell, grid, own, map); if (PK[i]) q.h = lerp(q.h, base, PK[i]); if (CAP[i] < 1e8) q.h = under(q.h, CAP[i]); h = q.h; s = Math.max(s, q.sand); if (q.lake !== null) level = q.lake; if (rel0 < 0) s = Math.max(s, land.onReef);
       }
       if (rel0 < 0 && rel0 > -40 && !near) h = Math.min(h, level + 3);
       if (riv && riv.w[i] > 0) { // flat-bottomed channel cut into the smoothed valley
@@ -171,7 +171,7 @@ let cc = cov * (1 - urb * .8); if (q) cc *= 1 - q.paint; cc = clamp(cc + (cell <
       for (const t of packs) if (t) mapRoads(t, F, f, half, pad, R); const main = R.slice(); if (urb > 26) { const b = [1e9, 1e9, -1e9, -1e9], w = half + 40; for (const [e, n] of [[-w, -w], [w, -w], [-w, w], [w, w]]) { const g = F.toLL(e, n); b[0] = Math.min(b[0], g.lon); b[1] = Math.min(b[1], g.lat); b[2] = Math.max(b[2], g.lon); b[3] = Math.max(b[3], g.lat); } if (b[2] - b[0] < 90) { townRoads(this.towns, F, half, pad, urban, R); this.houses(F, b, urban, h => { if (near(main, h.R[0], 16)) return; G.fill([h.R], 1); }); } }
       if (!R.length) return null; if (main.length) { const cut = R.filter(r => r.plan); for (const r of cut) r.P.forEach(p => { if (near(main, p, 14)) p[3] = 0; }); for (let i = R.length - 1; i >= 0; i--) if (R[i].plan) { const runs = []; let q = null; for (const p of R[i].P) { if (p[3]) (q ||= (runs.push([]), runs[runs.length - 1])).push(p); else q = null; } R.splice(i, 1, ...runs.filter(P => P.length > 1).map(P => ({ ...R[i], P }))); } } }
     for (const r of R) if (r.rank >= -1) for (let i = 1; i < r.P.length; i++) G.band(r.P[i - 1], r.P[i], r.hw - .1, 2);
-    const names = this.towns.places, towards = (dx, dy, h) => { const cl = Math.cos(F.lat * RAD); let best = null, m = 1e9; for (const p of names) { const a = (p[2] - F.lon) * 111.3 * cl, b = (p[1] - F.lat) * 111.3, d = Math.hypot(a, b); if (d < 3 || d > 400 || (a * dx + b * dy) / d < .6) continue; const s = d / Math.pow(p[3], .3) * (1 + (h & 7) * .02); if (s < m) { m = s; best = [p[0], d]; } } return best ? best[0].replace(/[|]/g, ' ') + '~' + Math.round(best[1]) : ''; };
+    const names = this.towns.places, local = (this.lived?.list || []).filter(p => p.name && p.size > 1 && p.kind !== 2), towards = (dx, dy, h) => { const cl = Math.cos(F.lat * RAD); let best = null, m = 1e9; for (const p of names) { const a = (p[2] - F.lon) * 111.3 * cl, b = (p[1] - F.lat) * 111.3, d = Math.hypot(a, b); if (d < 3 || d > 400 || (a * dx + b * dy) / d < .6) continue; const s = d / Math.pow(p[3], .3) * (1 + (h & 7) * .02); if (s < m) { m = s; best = [p[0], d]; } } if (h % 5 < 3) for (const p of local) { /* most signs name the next village, the others a city */ const a = (p.lon - F.lon) * 111.3 * cl, b = (p.lat - F.lat) * 111.3, d = Math.hypot(a, b); if (d < 1.2 || d > 9 || (a * dx + b * dy) / d < .75) continue; const s = d / (1 + p.size) * .02; if (s < m) { m = s; best = [p.name, d]; } } return best ? best[0].replace(/[|]/g, ' ') + '~' + Math.round(best[1]) : ''; };
     return street({ F, roads: R, kit, grid: G, coarse: l > 15 ? 0 : 1, toTile, towards });
   }
   /** invented houses inside a lat/lon box, on the same street plan the ground painter uses: put({R outline, floors, sd, front, core}) in the chunk's plane */

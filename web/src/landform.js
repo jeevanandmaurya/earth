@@ -11,6 +11,7 @@ import { A, RAD, clamp, smooth, lerp, hash, normal } from './math.js';
 import { noise, value, N } from './noise.js';
 export const L0 = 4200, LAC = 2.03, OCT = 14, LAM = [...Array(OCT)].map((_, i) => L0 / LAC ** i); 
 export const L1 = 920; // where the map holds heights every 460 m, noise starts below the shortest wave they can show: the first rung is 502 m
+const RIB = 2; // but the ribs and gullies of great rock faces are 1 km apart, and the map's cell means flatten them: this rung returns where the map is steeper than 21 degrees
 const LN = Math.log(LAC), LLAM = LAM.map(Math.log);
 
 // ---- cheap trigonometry in turns, identical on every device
@@ -51,7 +52,10 @@ const NUM = ['amplitude', 'floor', 'hurst', 'ridged', 'hetero', 'limit', 'carve'
 export const P = { amp: 0, floor: 1, hurst: 2, ridged: 3, hetero: 4, limit: 5, carve: 6, spacing: 7, soil: 8, soilm: 9, trough: 10, flat: 11, sand: 12, wiggle: 13, cliff: 14, beach: 15, csand: 16, relief: 17, rough: 18, tr: 19, tg: 20, tb: 21, ice: 22, gx: 23, gy: 24, gz: 25, W: 26 };
 const mergeInto = (a, b) => { const o = { ...a }; for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && o[k] ? mergeInto(o[k], b[k]) : b[k]; return o; };
 
-const TOP = 700, APRON = 450; // metres around a summit that rise with it
+const TOP = 700, SPUR = 1.45, DIRS = 16, APRON = 450; // metres around a summit that rise with it; ridges reach SPUR times as far; directions looked at
+
+/** near a surveyed summit nothing may overtop it: what stands above the cap keeps a sixth of its excess */
+export const under = (h, cap) => h > cap ? cap + (h - cap) / 6 : h;
 
 export class Landforms {
   constructor(tree, base) {
@@ -77,14 +81,23 @@ export class Landforms {
   }
   /** adds the surveyed summits of a tile that lie within reach. Each is raised by what the map lacks right there. */
   tops(near, t, c, rad) {
-    if (!t.fine || t.far) return near; for (const s of t.summits) if (Math.hypot(s.n[0] - c[0], s.n[1] - c[1], s.n[2] - c[2]) * A < rad + TOP + s.crater) { near ||= { V: [], R: [], S: [], K: [] }; s.t = t; s.k = s.h - t.height(s.lat, s.lon); near.S.push(s); } return near;
+    if (!t.fine || t.far) return near; for (const s of t.summits) if (Math.hypot(s.n[0] - c[0], s.n[1] - c[1], s.n[2] - c[2]) * A < rad + TOP * SPUR + s.crater) { near ||= { V: [], R: [], S: [], K: [] }; if (s.t !== t) { s.t = t; s.k = s.h - t.height(s.lat, s.lon); if (!s.crater) this.spurs(s, t); } near.S.push(s); } return near;
   }
-  /** map height with summits, cones, craters and reefs put in. Sets this.vol (0..1) and this.vk (kind) for node(), this.peak (1 on a surveyed summit). t: the map tile, if any */
+  /** Which way do the ridges of a summit run? Read from the map: the ground 600 and 1100 m away, in 16 directions, says where it stays high. s.R: how far the lift reaches in each */
+  spurs(s, t) {
+    const c = Math.cos(s.lat * RAD), z = new Float64Array(DIRS), H = (r, a) => t.height(s.lat + r * Math.cos(a) / 111320, s.lon + r * Math.sin(a) / (111320 * c)); let lo = 1e9, hi = -1e9, m = 0; s.e = [-s.n[1] / c, s.n[0] / c]; s.R = new Float64Array(DIRS);
+    for (let i = 0; i < DIRS; i++) { const a = i / DIRS * 6.283185307179586; z[i] = H(600, a) * .6 + H(1100, a) * .4; m += z[i] / DIRS; }
+    const id = hash(Math.round(s.lat * 1e4), Math.round(s.lon * 1e4), 5), arms = 3 + (id & 1), f0 = (id >>> 8 & 255) / 256; for (let i = 0; i < DIRS; i++) { const near = (z[(i + 1) % DIRS] + z[(i + DIRS - 1) % DIRS]) / 2; z[i] = (z[i] - m) * .5 + (z[i] - near) * 1.6 + Math.max(20, .12 * (s.h - m)) * sinT(i / DIRS * arms + f0); lo = Math.min(lo, z[i]); hi = Math.max(hi, z[i]); }
+    for (let i = 0; i < DIRS; i++) { const q = (z[i] - lo) / (hi - lo || 1); s.R[i] = TOP * lerp(.5, SPUR, q * q); }
+  }
+  /** map height with summits, cones, craters and reefs put in. Sets this.vol (0..1) and this.vk (kind) for node(), this.peak (1 on a surveyed summit), this.cap (nothing near a summit stands higher). t: the map tile, if any */
   sharpen(h, n, near, t) {
-    this.vol = 0; this.onReef = 0; this.peak = 0; if (!near) return h; const fine = !!(t && t.fine && !t.far);
-    for (const s of near.S) { if (s.t !== t || !fine) continue; const d = Math.hypot(s.n[0] - n[0], s.n[1] - n[1], s.n[2] - n[2]) * A, rc = s.crater, e = d - rc; if (e >= TOP) continue;
-      if (rc) { const rim = s.h + 12 * value(n[0] * A / 260, n[1] * A / 260, n[2] * A / 260) * Math.min(1, rc / 200) - 12; h = e > 0 ? lerp(rim, h, smooth(0, TOP, e)) : rim - .6 * rc * Math.min(1, 1.35 * (1 - (d / rc) ** 2)); } else h += s.k * smooth(TOP, 0, d);
-      this.peak = Math.max(this.peak, smooth(360, 60, Math.abs(e))); }
+    this.vol = 0; this.onReef = 0; this.peak = 0; this.cap = 1e9; if (!near) return h; const fine = !!(t && t.fine && !t.far); let cap = -1e9, dn = 1e9;
+    for (const s of near.S) { if (s.t !== t || !fine) continue; const d = Math.hypot(s.n[0] - n[0], s.n[1] - n[1], s.n[2] - n[2]) * A, rc = s.crater, e = d - rc; if (e >= (rc ? TOP : TOP * SPUR)) continue;
+      if (rc) { const rim = s.h + 12 * value(n[0] * A / 260, n[1] * A / 260, n[2] * A / 260) * Math.min(1, rc / 200) - 12; h = e > 0 ? lerp(rim, h, smooth(0, TOP, e)) : rim - .6 * rc * Math.min(1, 1.35 * (1 - (d / rc) ** 2)); this.peak = Math.max(this.peak, smooth(360, 60, Math.abs(e))); continue; }
+      const c = Math.sqrt(1 - s.n[2] * s.n[2]), x = (n[0] * s.e[0] + n[1] * s.e[1]) * A, y = (n[2] * c - (n[0] * s.n[0] + n[1] * s.n[1]) * s.n[2] / c) * A, a = (Math.atan2(x, y) / 6.283185307179586 + 1) * DIRS, i = Math.floor(a), f = a - i, r = lerp(s.R[i % DIRS], s.R[(i + 1) % DIRS], f), q = d / r;
+      if (q < 1) h += s.k * (1 - q) ** 1.5; this.peak = Math.max(this.peak, 1 - d / 200); cap = Math.max(cap, s.h - .3 * d - 600 * smooth(TOP, TOP * SPUR, d)); dn = Math.min(dn, d); }
+    if (dn < 1e9) { this.cap = cap += 500 * smooth(400, TOP * SPUR, dn); h = under(h, cap); }
     for (const v of near.V) { const e = this.volc[v.kind].edifice, d = Math.hypot(v.n[0] - n[0], v.n[1] - n[1], v.n[2] - n[2]) * A, q = d / e.reach_m; if (q >= 1) continue; if (fine) { const w = smooth(1, .35, q); if (w > this.vol) { this.vol = w; this.vk = v.kind; } continue; } // measured cones need no help
       const H = v.h - v.foot, w = 1 - smooth(.35, 1, q), rc = Math.min(e.crater * H * .9, e.reach_m * .3), c = v.foot + (H + rc * e.steep * H / e.reach_m * .9) * Math.pow(1 - q, e.steep); let y = Math.min(c, v.h + 20);
       if (d < rc * 1.25) { const rim = v.h + 12 * value(n[0] * A / 260, n[1] * A / 260, n[2] * A / 260) * Math.min(1, rc / 200); y = Math.min(rim, c); if (d < rc) y = rim - e.bowl * rc * Math.min(1, 1.35 * (1 - (d / rc) ** 2)); }
@@ -116,7 +129,7 @@ export class Landforms {
     else rw[0] = 1;
     let sum = 0; const W = at + P.W, ground = k.level === null || k.h > k.level - 2, slope = Math.sqrt(k.gx * k.gx + k.gy * k.gy + k.gz * k.gz);
     for (let i = 0; i < F.length; i++) { const f = F[i], w = f.w; let v = 0;
-      if (f.zone >= 0) { for (let c = 0; c < 4; c++) if (ZI[c] === f.zone) v += ZW[c]; if (v > 0) { v = smooth(.05, .75, v) * f.weight; if (f.f.sand || f.f.flat) v *= smooth(.16, .05, slope); } } // sand and salt lie on flat ground
+      if (f.zone >= 0) { for (let c = 0; c < 4; c++) if (ZI[c] === f.zone) v += ZW[c]; if (v > 0) { v = smooth(.05, .75, v) * f.weight; if (f.f.sand || f.f.flat) v *= smooth(.19, .06, slope); } } // sand and salt lie on flat ground
       else if (f.volcano >= 0) v = k.vol > 0 && k.vk === f.volcano ? smooth(.0, .5, k.vol) * f.weight : 0;
       else { v = f.weight; if (f.rock) { let r = 0; for (let c = 0; c < f.rock.length; c++) if (f.rock[c]) r += rw[c]; v *= r * r; } if (v > 0) { v *= insideLog(k.relief0, w.relief); if (w.dry) v *= inside(k.dry, w.dry, .12); if (w.warm) v *= inside(k.warm, w.warm, 1.5); if (w.iced) v *= smooth(.2, .8, iced); } }
       o[W + i] = v; sum += v; }
@@ -136,8 +149,8 @@ export class Landforms {
     const hurst = o[at + P.hurst], ridged = o[at + P.ridged], hetero = o[at + P.hetero], limit = o[at + P.limit] * 1.6, carve = o[at + P.carve], lsp = o[at + P.spacing], soil = o[at + P.soil], lsoil = o[at + P.soilm], trough = o[at + P.trough], U = Math.max(0, trough), V = Math.max(0, -trough);
     const amp0 = (o[at + P.amp] * o[at + P.relief] + o[at + P.floor]) * damp; let h = S[0], sx = S[1], sy = S[2], sz = S[3], w = S[4], val = S[5]; const n0 = n[0], n1 = n[1], n2 = n[2]; if (amp0 <= 0) return; const typ = Math.min(.5, o[at + P.relief] / 1500);
     for (let i = i0; i < i1; i++) {
-      const lam = LAM[i]; if (lam <= cell * 2) break; if (lam > lam0) continue; const ll = LLAM[i], k = 1 / lam, fade = Math.min(1, lam / (cell * 2) - 1), s2 = sx * sx + sy * sy + sz * sz, sl = Math.sqrt(s2);
-      let a = amp0 * Math.exp(-hurst * i * LN) * fade; if (ll < lsoil) a *= Math.exp((ll - lsoil) * soil * (1 - .8 * smooth(.6, .95, sl))); if (a < .004) continue;
+      const lam = LAM[i]; if (lam <= cell * 2) break; const rib = lam0 === L1 && i === RIB; if (lam > lam0 && !rib) continue; const ll = LLAM[i], k = 1 / lam, fade = Math.min(1, lam / (cell * 2) - 1), s2 = sx * sx + sy * sy + sz * sz, sl = Math.sqrt(s2);
+      let a = amp0 * Math.exp(-hurst * i * LN) * fade; if (rib) a *= .75 * smooth(.38, .8, sl); if (ll < lsoil) a *= Math.exp((ll - lsoil) * soil * (1 - .8 * smooth(.6, .95, sl))); if (a < .004) continue;
       const e = 1 / (1 + limit * s2), r = Math.max(typ, i && LAM[i - 1] < lam0 ? Math.min(.8, amp0 * Math.exp(-hurst * (i - 1) * LN) * 4.5 / LAM[i - 1]) : 0), c = carve > 0 ? carve * smooth(.35, -.35, ll - lsp) * smooth(.01 + .06 * r, .06 + .4 * r, sl) : 0; let dh = 0;
       if (c > .02) { // gullies: stripes that run down the slope, forking off the larger ones already there
         const il = 1 / sl, cx = (n1 * sz - n2 * sy) * il, cy = (n2 * sx - n0 * sz) * il, cz = (n0 * sy - n1 * sx) * il, m = stripes(px, py, pz, cx, cy, cz, lam, lam * 1.05, i * 31 + 5), C = sC, co = smooth(.03, .4, m);
@@ -177,7 +190,7 @@ export class Landforms {
       if ((t = f.lakes) && !real && cell < 900 && w > .4 && rel0 > 3) { const k = smooth(.4, .6, w), sg = (o[at + P.amp] * o[at + P.relief] + o[at + P.floor]) * .62, g0 = Math.hypot(o[at + P.gx], o[at + P.gy], o[at + P.gz]), thr = -sg * (1.55 - 2.6 * t.fill) - sg * 6 * smooth(t.max_slope * .5, t.max_slope, g0) - sg * 4 * (1 - k); if (h - base < thr + 3) out.lake = base + thr; }
     }
     // glaciers: smooth, cracked where they steepen, striped with rubble along the flow
-    let ice = o[at + P.ice]; if (ice > -.6 && !wet) { const G = this.ice.valley_glacier; ice = smooth(-.04, .10, ice - G.tongue * .5 * S[5] * (ice < .8 ? 1 : 0) * smooth(80, 320, o[at + P.relief]) - .10 * (sl0 > .7 ? 1 : 0)) * smooth(1.0, .62, sl0);
+    let ice = o[at + P.ice]; if (ice > -.6 && !wet) { const G = this.ice.valley_glacier; ice = smooth(-.04, .10, ice - G.tongue * .5 * S[5] * (ice < .8 ? 1 : 0) * smooth(80, 320, o[at + P.relief]) - .10 * (sl0 > .7 ? 1 : 0)) * smooth(1.0, .62, sl0); if (map && ice > 0) { const s = Math.hypot(o[at + P.gx], o[at + P.gy], o[at + P.gz]); ice *= lerp(smooth(.58, .30, s), 1, smooth(260, 60, o[at + P.relief])); } // valley glaciers lie below about 25 degrees; steeper faces and the ridges between them stay rock under snow
       if (ice > .01) { const flat2 = smooth(260, 60, o[at + P.relief]); let y = base + S[6] * .8 + (S[0] - S[6]) * G.roughness; if (flat2 > .5) y = base + S[0] * this.ice.ice_sheet.damping; if (!real) h = lerp(h, y, ice); else h = base + S[0] * (1 - ice * .8); out.ice = ice; let dirt = 0, c = 1;
         const gx = o[at + P.gx], gy = o[at + P.gy], gz = o[at + P.gz], g = Math.sqrt(gx * gx + gy * gy + gz * gz); if (g > .01 && flat2 < .6) { const il = 1 / g, ax = gx * il, ay = gy * il, az = gz * il, cx = n[1] * az - n[2] * ay, cy = n[2] * ax - n[0] * az, cz = n[0] * ay - n[1] * ax;
           const M = G.moraine; if (cell < 160) { const m = stripes(px, py, pz, cx, cy, cz, M.spacing_m, M.spacing_m * 5, 901), v = smooth(1 - M.share * .7, 1, sC) * smooth(.1, .5, m) * smooth(.16, .06, g * .5) * smooth(-.3, .2, value(px / 5000, py / 5000, pz / 5000) + .1); h += ice * M.height_m * v * seen(M.spacing_m); dirt = v; }

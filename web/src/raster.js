@@ -69,6 +69,15 @@ function predict(v, y0, x0) {
   return out;
 }
 const Q16 = new Float64Array(16);
+/** The map gives the mean of each 460 m cell, which cuts ridges down and fills ravines. This puts most of it back, in steep country only: every sample
+ *  moves away from the mean of its four neighbours. Ground is never lowered past its lowest neighbour, so lake shores and valley floors stay dry. */
+export const CRISP = .15;
+function crisp(a) {
+  const o = a.slice(); for (let y = 1; y < TB - 1; y++) for (let x = 1, i = y * TB + 1; x < TB - 1; x++, i++) {
+    const h = a[i], l = a[i - 1], r = a[i + 1], u = a[i - TB], d = a[i + TB], lap = l + r + u + d - 4 * h; if (h < 40 || (lap < 40 && lap > -40)) continue;
+    const w = clamp((Math.abs(r - l) + Math.abs(d - u) + Math.abs(lap) - 170) / 260, 0, 1), v = h - CRISP * w * lap; o[i] = Math.round(lap > 0 ? Math.max(v, Math.min(h, l, r, u, d)) : v); }
+  return o;
+}
 export class Tile {
   /** wave: elevation bitstream, b: the unzipped rest, fine: the fine level or null */
   constructor(tx, ty, wave, b, base, fine = null) {
@@ -118,7 +127,7 @@ export class Tile {
   block(k) {
     const id = this.id + k; let a = FINE.get(id); if (a) { if (id !== last) { FINE.delete(id); FINE.set(id, a); last = id; } return a; }
     const v = new Int32Array(TB * TB); for (let i = 0; i < v.length; i++) { const h = this.h[i], r = Math.round(Math.sqrt(Math.abs(h) * 64)); v[i] = h < 0 ? -r : r; }
-    const p = predict(v, (k >> 2) * T - 2, (k & 3) * T - 2), s = this.at[k]; a = new Int16Array(TB * TB); if (s) { const r = decode(this.fine.subarray(s[0], s[0] + s[1]), TB, quant(s[2])); for (let i = 0; i < a.length; i++) a[i] = p[i] + r[i]; } else a.set(p);
+    const p = predict(v, (k >> 2) * T - 2, (k & 3) * T - 2), s = this.at[k]; a = new Int16Array(TB * TB); if (s) { const r = decode(this.fine.subarray(s[0], s[0] + s[1]), TB, quant(s[2])); for (let i = 0; i < a.length; i++) a[i] = p[i] + r[i]; } else a.set(p); a = crisp(a);
     FINE.set(id, a); last = id; if (FINE.size > KEEP) FINE.delete(FINE.keys().next().value); return a;
   }
   hx(lon) { return ((lon + 180) / 7.5 - this.tx) * 225 + .5; } hy(lat) { return ((90 - lat) / 7.5 - this.ty) * 225 + .5; }

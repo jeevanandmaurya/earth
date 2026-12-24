@@ -75,7 +75,7 @@ Rules: raw files never enter the repository. Every job is a script in `pipeline/
 
 ### State of D1 and D5 (24 December 2026, branch `data-places`)
 
-Done, not yet used by the drawing code. Measured unless marked otherwise.
+Done, and drawn since 25 December 2026 (`web/src/towns.js`): labels, search, road signs and built-up ground. Measured unless marked otherwise.
 
 | | |
 |---|---|

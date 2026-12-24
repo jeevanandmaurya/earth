@@ -44,17 +44,19 @@ void main(){
  mac=live>.5?mac:pow(mac,vec3(.93))*mix(1.45,1.2,smoothstep(3e5,3e6,dist));int ax=int(vI.z);vec2 q=pl(vO,ax),Q=pl(vB,ax);float px=dist*uPix;
  float sinl=up.z,alt=length(pe)-6378137.*(1.-.00335281*sinl*sinl),slope=1.-dot(n,up);
  vec4 tm=textureLod(uTemp,g,0.);float T=tm.r*128.-64.+uDT-uLapse*max(alt,0.)*.001;
+ float Tw=g.y<.87?tm.b*128.-64.+uDT-uLapse*max(alt,0.)*.001:20.; // warmest month: below about 5 C nothing green grows on a slope
  vec4 nz=texture(uNoise,q/512.),nb=texture(uNoise,Q/4096.),nc=texture(uNoise,Q/23000.);
+ float bare=smoothstep(6.5,3.,Tw+(nb.r-.5)*3.)*(1.-step(1.5,vI.w));mac=mix(mac,vec3(mac.r,min(mac.g,mac.r*.96),max(mac.b,mac.r*.82)),bare);
  float fine=smoothstep(2600.,500.,dist);vec2 qx=dFdx(q),qy=dFdy(q);float fp=max(sqrt(length(qx)*length(qy)),1e-4),near=smoothstep(.15,.03,fp); // fp: ground covered by one pixel; it alone decides what is too small to see
  vec3 soil=vS.rgb*exp((nb.a-.5)*.5+(nz.b-.5)*.22);soil=max(mix(vec3(dot(soil,vec3(.21,.72,.07))),soil,1.+(nc.r-.5)*.5+(nb.r-.5)*.3),vec3(.004));vec4 G=vec4(.5,.003,.3,.02);
  // what is on the ground here
- float tree=t2.r,dry=t2.g,sand=t2.b,urb=t2.a,crop=t0.a,hold=.10*sat((T+2.)*.2)*(1.-dry*.7),rock=smoothstep(.11+hold,.27+hold,slope+(nz.r-.5)*.10+(nb.g-.5)*.05);
- float cold=smoothstep(3.,-6.,T),scree=smoothstep(.045,.10,slope+(nz.g-.5)*.05)*(1.-rock)*max(cold,dry*.8)*(1.-sand),gravel=sat(smoothstep(.05,.12,slope)*.3+(nz.g-.55)*.8*dry);
+ float tree=t2.r,dry=t2.g,sand=t2.b,urb=t2.a,crop=t0.a,hold=.10*sat((T+2.)*.2)*(1.-dry*.7)*(1.-bare),rock=smoothstep(.11+hold,.27+hold,slope+.035*bare+(nz.r-.5)*.10+(nb.g-.5)*.05);
+ float cold=smoothstep(3.,-6.,T),scree=smoothstep(.045,.10,slope+(nz.g-.5)*.05)*(1.-rock)*max(max(cold,dry*.8),bare)*(1.-sand),gravel=sat(smoothstep(.05,.12,slope)*.3+(nz.g-.55)*.8*dry);
  // a photo is here: it rules until its texels grow past two pixels; materials then add relief, and only later their own colour
  float mag=exp2(vI.w-10.)/px,rel=live>.5?smoothstep(1.2,4.,mag)*(1.-paved*.8):1.;if(live>.5){rock*=rel;scree*=rel;}
  vec3 col=mac;Mat m=Mat(vec3(0),vec2(0),0.,0.,vec4(0));vec2 dn=vec2(0);float hgt=.5;shuffle(texture(uNoise,q/64.).r);
  if(dist<30000.){
-  float gr=(1.-dry)*(1.-sand),dg=dry*(1.-sand),li=tree*tree*.8,so=(.16+.6*dg)*smoothstep(.45,.75,nz.a),playa=smoothstep(.55,.75,dry)*(1.-sand)*smoothstep(.0012,.0002,slope)*smoothstep(.55,.72,nb.b);gr*=1.-li*.7;
+  float gr=(1.-dry)*(1.-sand),dg=dry*(1.-sand),li=tree*tree*.8,so=(.16+.6*dg)*smoothstep(.45,.75,nz.a),playa=smoothstep(.55,.75,dry)*(1.-sand)*smoothstep(.0012,.0002,slope)*smoothstep(.55,.72,nb.b);gr*=(1.-li*.7)*(1.-.9*bare);so+=.35*bare;
   float bald=smoothstep(.55,.92,vS.a),hard=dg*bald*(1.-playa);dg*=1.-bald;gr*=1.-bald;vec4 pn=texture(uNoise,q/13.),pk=exp2((pn-.5)*7.*smoothstep(.6,.1,fp));gravel=max(gravel,hard*1.3);so+=hard*.8;
   vec3 sd=mix(uAlb[4],soil*1.15,.6);
   mat(0,q,uAlb[0],gr*(.5+nz.b)*pk.x,near,m);mat(1,q,mix(uAlb[1],soil*1.2,.25),dg*(.5+nz.r)*(1.-playa)*pk.y,near,m);mat(2,q,uAlb[2],li*(.4+nz.g)*pk.z,near,m);mat(3,q,soil,so*pk.w,near,m);
@@ -101,10 +103,10 @@ void main(){
    fc=mix(fc,ec,w);open=mix(open,ditch?.75:0.,w);dn*=1.-w*.5*float(!(big>.5));}
   float on=smoothstep(F.need-.05,F.need+.05,crop);
   if(gTW>0.&&F.pv==false||gTW>0.){float w=cover1(F.bd,gTW,fm)*el;vec3 tc=gTC*(.85+.3*nz.a);if(gTWat<.5&&gTW<9.){float gm=cover1(F.bd,.7,fm);tc=mix(tc,vec3(.07,.10,.03),gm*.6);}fc=mix(fc,tc,w);open=mix(open,gTWat*.9,w);on=max(on,w*smoothstep(.15,.3,crop));}
-  // farmyards and villages
-  if(F.yard>.01){float g0=gPlan==2?27.:24.;vec2 hc=floor(F.h/g0),hd=F.h-(hc+.5)*g0;uint h=hs(int(F.ph),int(hc.x),int(hc.y),gPlan==2?40:int(F.id));bool bigY=gPlan==1&&gHr>40.;float hr=gPlan==2?step(hu(h,1),.72*F.yard):step(-1.,hc.x)*step(hc.x,0.)*step(-1.,hc.y)*step(hc.y,0.)*step(hu(h,1),hc.x==0.&&hc.y==0.?1.:bigY?.7:.35);vec2 hz=bigY&&hc.x!=0.?vec2(7.5,14.):gHr<30.?vec2(3.,4.):vec2(4.5,6.2);
+  // farmyards
+  if(F.yard>.01){float g0=24.;vec2 hc=floor(F.h/g0),hd=F.h-(hc+.5)*g0;uint h=hs(int(F.ph),int(hc.x),int(hc.y),int(F.id));bool bigY=gHr>40.;float hr=step(-1.,hc.x)*step(hc.x,0.)*step(-1.,hc.y)*step(hc.y,0.)*step(hu(h,1),hc.x==0.&&hc.y==0.?1.:bigY?.7:.35);vec2 hz=bigY&&hc.x!=0.?vec2(7.5,14.):gHr<30.?vec2(3.,4.):vec2(4.5,6.2);
    vec3 yc=mix(soil*1.05,vec3(.075,.110,.036),sat(.80-.75*dry+.3*(nz.g-.5)));yc=mix(yc,vec3(.045,.075,.022),smoothstep(.5,.62,nz.b)*.7*(1.-dry*.5));vec3 rf=mix(vec3(.34,.16,.10),vec3(.30,.29,.28),step(.55,hu(h,3)+dry*.2))*(.8+.4*hu(h,6));
-   vec2 ov=sat3(vec3((hz-abs(hd))/fm+.5,0.)).xy;float roof=ov.x*ov.y*hr*smoothstep(uTreeFar*.7,uTreeFar,dist);yc=mix(yc,rf,roof);yc=mix(yc,gTC*(1.-gTWat)+soil*gTWat,(gPlan==2?cover1(min(g0*.5-abs(hd.x)+step(.5,mod(hc.x,2.))*99.,g0*.5-abs(hd.y)+step(.5,mod(hc.y,3.))*99.),4.5,fm):0.));fc=mix(fc,yc,smoothstep(.2,.6,F.yard));open*=1.-F.yard;fn*=1.-F.yard;on=max(on,smoothstep(.25,.4,crop)*smoothstep(.2,.6,F.yard));yard=F.yard*on;}
+   vec2 ov=sat3(vec3((hz-abs(hd))/fm+.5,0.)).xy;float roof=ov.x*ov.y*hr*smoothstep(uTreeFar*.7,uTreeFar,dist);yc=mix(yc,rf,roof);fc=mix(fc,yc,smoothstep(.2,.6,F.yard));open*=1.-F.yard;fn*=1.-F.yard;on=max(on,smoothstep(.25,.4,crop)*smoothstep(.2,.6,F.yard));yard=F.yard*on;}
   float bv=hu(F.bh,15),vb=1.-smoothstep(.3,1.2,fm/150.);fc=mix(mean*(1.+.16*(bv-.5)*vb),fc,vis); // too small to see: the exact average of the crop mix, with a whisper of block tone
   on*=(1.-rock)*(1.-.9*smoothstep(.45,.8,tree))*smoothstep(240000.,90000.,dist)*(1.-paved);
   {float ab=.30+.58*smoothstep(60000.,2500.,dist);vec3 far=mac*pow(clamp(fc/max(mean,vec3(.012)),.25,3.2),vec3(mix(.45,1.,smoothstep(90000.,9000.,dist)))),nr=fc*clamp(dot(mac,vec3(.3,.6,.1))/max(dot(mean,vec3(.3,.6,.1)),.02),.8,1.25);col=mix(col,mix(far,nr,ab),on);pond=open*on*vis;fcv=on;rock*=1.-on*.6;}

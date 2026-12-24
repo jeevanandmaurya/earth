@@ -2,8 +2,8 @@
 import { Base, Tile, unpack, gunzip } from './raster.js';
 import { Terrain } from './terrain.js';
 import { faceDir, DEG, clamp } from './math.js';
-import { Store } from './store.js'; import { Ground } from './ground.js';
-let terrain, root, have, store, ground, build = ''; const tiles = new Map(), packs = new Map(), queue = []; let busy = 0;
+import { Link, under } from './towns.js'; import { Store } from './store.js'; import { Ground } from './ground.js';
+let towns, terrain, root, have, store, ground, build = ''; const tiles = new Map(), packs = new Map(), queue = []; let busy = 0;
 async function loadPack(k) { const r = await store.get(`${root}packs/${k}.bin?v=${build}`, 60000); const out = new Map(); for (const e of unpack(new Uint8Array(await r.arrayBuffer()))) out.set(e.tx + '_' + e.ty, e); return out; }
 async function tile(tx, ty) {
   if (have[ty * 48 + tx] !== '1') return null; const k = tx + '_' + ty; let t = tiles.get(k); if (t) { tiles.delete(k); tiles.set(k, t); return t; }
@@ -26,13 +26,13 @@ let bye = false; const line = new MessageChannel(), turns = []; line.port1.onmes
 async function run(q) {
   try {
     if (q.query) { const { lat, lon } = q.query, tx = clamp((lon + 180) / 7.5 | 0, 0, 47), ty = clamp((90 - lat) / 7.5 | 0, 0, 23); const m = new Map(), jobs = []; around(m, jobs, lat, lon); await Promise.all(jobs); const T = m.get(tx + '_' + ty) || null; if (T) T.look = (a, b) => m.get(a + '_' + b) || null; if (q.query.road) { postMessage({ id: q.id, point: terrain.road(T, lat, lon) }); return; } postMessage({ id: q.id, point: terrain.point(lat, lon, T, q.query.cell) }); return; }
-    let t = performance.now(); const id = [q.f, q.l, q.x, q.y].join('/'); let r = ground.get(id); const old = !!r; if (!r) { const m = await need(q.f, q.l, q.x, q.y); t = performance.now(); r = terrain.chunk(q.f, q.l, q.x, q.y, (a, b) => m.get(a + '_' + b) || null); await turn(); if (!bye) ground.put(id, r); }
+    let t = performance.now(); const id = [q.f, q.l, q.x, q.y].join('/'); let r = ground.get(id); const old = !!r; if (!r) { const want = towns && q.l >= 7; const [m, lived] = await Promise.all([need(q.f, q.l, q.x, q.y), want ? under(towns, q.f, q.l, q.x, q.y).catch(() => null) : null]); t = performance.now(); r = terrain.chunk(q.f, q.l, q.x, q.y, (a, b) => m.get(a + '_' + b) || null, null, lived); await turn(); if (!bye && (lived || !want)) ground.put(id, r); /* ground without its villages is shown, never kept */ }
     r.ms = performance.now() - t; r.old = old; r.saved = ground.at.has(id); postMessage({ id: q.id, chunk: r }, [...(r.bare ? [r.bare.buffer] : []), r.pos.buffer, r.t0.buffer, r.t1.buffer, r.t2.buffer, ...(r.build ? [r.build.v, r.build.i.buffer] : []), ...Object.values(r.props || {}).map(a => a.buffer), ...(r.street ? [r.street.v, r.street.i.buffer, r.street.wire.buffer, r.street.mids.buffer, ...Object.values(r.street.props).map(a => a.buffer)] : []), ...(r.scatter ? Object.values(r.scatter.list).map(a => a.buffer) : [])]);
   } catch (e) { postMessage({ id: q.id, error: String(e.message || e) }); }
 }
 async function pump() { while (busy < 8 && queue.length) { const q = queue.shift(); busy++; run(q).finally(() => { busy--; pump(); }); } }
 onmessage = async e => {
   const d = e.data;
-  if (d.init) { root = d.root; have = d.tiles; terrain = new Terrain(d.tree, new Base(d.base), d.places, d.countries); terrain.people = d.people; Object.assign(terrain.epoch, d.epoch); build = d.build; store = new Store(); ground = new Ground(); Ground.when(g => { if (bye) return g.close(); ground = g; postMessage({ keys: [...g.at.keys()] }); }, d.version && `${d.version}-${d.epochId}`, d.i, d.n); postMessage({ ready: 1 }); return; }
+  if (d.init) { if (d.towns) towns = new Link(d.towns, 10); root = d.root; have = d.tiles; terrain = new Terrain(d.tree, new Base(d.base), d.places, d.countries); terrain.people = d.people; Object.assign(terrain.epoch, d.epoch); build = d.build; store = new Store(); ground = new Ground(); Ground.when(g => { if (bye) return g.close(); ground = g; postMessage({ keys: [...g.at.keys()] }); }, d.version && `${d.version}-${d.epochId}`, d.i, d.n); postMessage({ ready: 1 }); return; }
   if (d.bye) { bye = true; queue.length = 0; ground.close(); return; } queue.push(d); pump();
 };

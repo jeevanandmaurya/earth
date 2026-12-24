@@ -19,7 +19,7 @@
 | Coast, lakes, towns, roads, railways, peaks, places | Natural Earth 1:10m | public domain |
 | Rock regions, playas, reefs, glaciers | Natural Earth 1:10m | public domain |
 | Volcanoes (place, height, type) | NOAA / Smithsonian GVP list, via plotly/datasets | credit NOAA and Smithsonian |
-| Places: names and positions (not yet used by the drawing code) | GeoNames `allCountries.zip` of 24 December 2026, 422.6 MB, download.geonames.org | CC BY 4.0, credit GeoNames |
+| Places: names and positions | GeoNames `allCountries.zip` of 24 December 2026, 422.6 MB, download.geonames.org | CC BY 4.0, credit GeoNames |
 | Built-up land, hole filling, size of places | GHSL R2023A, European Commission JRC: GHS_BUILT_S E2020 (2,057 MB) and GHS_BUILT_H ANBH E2018 (1,621 MB), 100 m Mollweide, from JRC's own bucket `jrc-ghsl.s3.eu-central-1.amazonaws.com` (`ghs-built-s/r2023a/54009/100m/2020/`, `ghs-built-h-anbh/r2023a/54009/100m/2018/`) | CC BY 4.0, credit the European Commission, JRC |
 | Stars | d3-celestial star catalogue (HIP) | BSD-3 |
 

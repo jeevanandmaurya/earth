@@ -1,6 +1,6 @@
 # Earth
 
-A real-scale Earth in the browser: orbit to grass in one continuous zoom, running on real time. Real data is the reference; what ships is about 50 MB of compressed data and the functions that grow everything else from it. Nothing is streamed: the app never contacts another site.
+A real-scale Earth in the browser: orbit to grass in one continuous zoom, running on real time. Real data is the reference; what ships is under 100 MB of compressed data and the functions that grow everything else from it. Nothing is streamed: the app never contacts another site.
 
 **Goal:** anyone, person or program, dropped at a random place should be able to tell where on Earth it is. `tools/geoguess.mjs` measures that.
 
