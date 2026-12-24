@@ -1,0 +1,3 @@
+// PILOT. How far the app bends roads sideways today (the formula of terrain.js and street.js)
+import {value as noise} from '../../web/src/noise.js'; import {normal,A} from '../../web/src/math.js'; import fs from 'fs';
+let d=[],m=0; for(let i=0;i<400000;i++){const n=normal(Math.asin(2*Math.random()-1)*180/Math.PI,Math.random()*360-180),a=n[0]*A,b=n[1]*A,c=n[2]*A; const x=(noise(a/2600,b/2600,c/2600)*330+noise(a/600,b/600,c/600)*70)*.45,y=(noise(a/2600+9,b/2600,c/2600)*330+noise(a/600,b/600+9,c/600)*70)*.45; d.push(Math.hypot(x,y))} d.sort((a,b)=>a-b); console.log('wobble m: median',d[2e5|0],'p95',d[38e4],'max',d.at(-1));
