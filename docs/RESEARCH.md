@@ -21,7 +21,7 @@ The question: which facts about a place must be stored, and which can be grown? 
 
 ## Calibration
 
-Run `node tools/slopes.mjs` for slope, relief and valley spacing at twelve places against wanted ranges.
+Run `node tools/slopes.mjs` for slope, relief and valley spacing at 22 places beside the real ground.
 
 The target for active mountains is the "threshold hillslope" of about 30 to 35 degrees.
 
