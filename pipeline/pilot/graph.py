@@ -132,6 +132,25 @@ def single(n, lim):
             if m != v: out.E.append([v, m, np.array([out.xy[v], out.xy[m]]), e[3], '', 0.])
     out.E = [e for e in out.E if len(e[2]) > 1]; return out, gone
 def parts(n): a = np.array([[e[0], e[1]] for e in n.E]); return components(coo_matrix((np.ones(len(a)), a.T), (len(n.xy),) * 2))[1], a
+def attach(n, cut, L):
+    """cut: {line: [(where along it, node)]}; L: the lines as shapes. The nodes are tied to the lines there, by a new junction"""
+    for i, l in cut.items():
+        e = n.E[i]; sp = np.concatenate([[0], np.cumsum(np.hypot(*(e[2][1:] - e[2][:-1]).T))]); a_, pa, sa = e[0], [e[2][0]], 0.
+        for s, v in sorted(l):
+            if s <= sa + .01: m = a_
+            elif s >= sp[-1] - .01: m = e[1]
+            else: p = np.array(shapely.line_interpolate_point(L[i], s).coords[0]); m = n.node(p); pa += [x for x, z in zip(e[2], sp) if sa < z < s] + [p]; n.E.append([a_, m, np.array(pa), *e[3:]]); a_, pa, sa = m, [p], s
+            if m != v and np.hypot(*np.subtract(n.xy[v], n.xy[m])) >= 0: n.E.append([v, m, np.array([n.xy[v], n.xy[m]]), e[3], '', 0.])
+        n.E[i] = [a_, e[1], np.array(pa + [x for x, z in zip(e[2], sp) if z > sa]), *e[3:]]
+def mend(n, was, reach=100.):
+    """a line that went on in the original and now ends in nothing (what it joined was folded into the other carriageway) is tied to the nearest line. was: how many lines met at each original junction"""
+    d = np.bincount([v for e in n.E for v in e[:2]], minlength=len(n.xy)); at = {v: i for i, e in enumerate(n.E) for v in e[:2]}; loose = [v for v in range(len(was)) if d[v] == 1 and was[v] > 1]
+    if not loose: return n
+    L = shapely.linestrings(np.concatenate([e[2] for e in n.E]), indices=np.repeat(np.arange(len(n.E)), [len(e[2]) for e in n.E])); P = shapely.points(np.array([n.xy[v] for v in loose])); q, t = shapely.STRtree(L).query(P, predicate='dwithin', distance=reach); own = np.array([at[v] for v in loose]); ok = t != own[q]; q, t = q[ok], t[ok]; dd = shapely.distance(P[q], L[t]); done = set(); cut = collections.defaultdict(list)
+    for i in np.argsort(dd):
+        if q[i] in done: continue
+        done.add(q[i]); cut[t[i]].append((float(shapely.line_locate_point(L[t[i]], P[q[i]])), loose[q[i]]))
+    attach(n, cut, L); n.E = [e for e in n.E if len(e[2]) > 1]; return n
 def rejoin(n, was, reach=150.):
     """what the map joins stays joined: every piece that lost its connection when a side was folded away gets it back at the nearest point. was: the piece each original junction belonged to"""
     for turn in range(6):
@@ -146,14 +165,7 @@ def rejoin(n, was, reach=150.):
             w, z = lc[q[i]], ec[t[i]]
             if w in done or (z in done and size[z] < size[w]): continue
             done.add(w); cut[t[i]].append((float(shapely.line_locate_point(L[t[i]], P[q[i]])), loose[q[i]]))
-        for i, l in cut.items():
-            e = n.E[i]; sp = np.concatenate([[0], np.cumsum(np.hypot(*(e[2][1:] - e[2][:-1]).T))]); a_, pa, sa = e[0], [e[2][0]], 0.
-            for s, v in sorted(l):
-                if s <= sa + .01: m = a_
-                elif s >= sp[-1] - .01: m = e[1]
-                else: p = np.array(shapely.line_interpolate_point(L[i], s).coords[0]); m = n.node(p); pa += [x for x, z in zip(e[2], sp) if sa < z < s] + [p]; n.E.append([a_, m, np.array(pa), *e[3:]]); a_, pa, sa = m, [p], s
-                if m != v and np.hypot(*np.subtract(n.xy[v], n.xy[m])) >= 0: n.E.append([v, m, np.array([n.xy[v], n.xy[m]]), e[3], '', 0.])
-            n.E[i] = [a_, e[1], np.array(pa + [x for x, z in zip(e[2], sp) if z > sa]), *e[3:]]
+        attach(n, cut, L)
         n.E = [e for e in n.E if len(e[2]) > 1]
     return n
 def shrink(n, lim, edge):

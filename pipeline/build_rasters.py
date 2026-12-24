@@ -185,7 +185,7 @@ for f in json.load(open(p('ne_10m_rivers_lake_centerlines_scale_rank.geojson')))
                     pts = np.clip(np.round((np.stack([lu[i:j + 1], lv[i:j + 1]], 1) + 1) * 21845), 0, 65535).astype(np.uint16)
                     rv[ty * TX + tx].append(struct.pack('<HH', w, len(pts)) + pts.tobytes()); i = j
 
-# real highways and railways share the river format: bit 15 of the width marks a road, bit 14 a railway
+# railways share the river format here, marked by bit 14 of the width; repack.py turns them into steps. Roads: pipeline/roads
 def lines(gj, flag, width):
     for f in json.load(open(p(gj)))['features']:
         g, pr = f['geometry'], f['properties']
@@ -206,7 +206,6 @@ def lines(gj, flag, width):
                         while j < len(s0) and s0[j]: j += 1
                         pts = np.clip(np.round((np.stack([lu[i:j + 1], lv[i:j + 1]], 1) + 1) * 21845), 0, 65535).astype(np.uint16)
                         rv[ty * TX + tx].append(struct.pack('<HH', flag | w, len(pts)) + pts.tobytes()); i = j
-lines('ne_10m_roads.geojson', 0x8000, lambda q: 0 if 'Ferry' in (q.get('type') or '') else 26 if int(q.get('expressway') or 0) or q.get('type') == 'Major Highway' else 13)
 lines('ne_10m_railroads.geojson', 0x4000, lambda q: 8)
 
 # ---------- tiles ----------

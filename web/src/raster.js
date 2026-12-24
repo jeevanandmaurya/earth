@@ -96,10 +96,15 @@ export class Tile {
     const dv = new DataView(b.buffer, b.byteOffset), end = o + 4 + dv.getUint32(o, true); o += 4; this.rivers = []; this.roads = [];
     while (o < end) {
       const w = dv.getUint16(o, true), k = dv.getUint16(o + 2, true); o += 4;
-      if ((w & 0xE000) === 0x2000) { this.readRivers(b, o + 4, k); o += 4 + dv.getUint32(o, true); continue; }
+      if ((w & 0xE000) === 0x2000) { w === 0x2001 ? this.readRails(b, o + 4, k) : this.readRivers(b, o + 4, k); o += 4 + dv.getUint32(o, true); continue; }
       const p = new Float32Array(k * 2); for (let i = 0; i < k * 2; i++) p[i] = dv.getUint16(o + i * 2, true) / 21845 - 1; o += k * 4; w & 0xC000 ? this.roads.push({ w: w & 0x3FFF, rail: (w & 0x4000) !== 0, p }) : this.rivers.push({ w, p });
     }
     this.color = null;
+  }
+  /** railways, as steps of 1 / 21845 tile (layout: rails() in pipeline/land.py) */
+  readRails(b, o, count) {
+    const u = (o, n, i) => b[o + i] | b[o + n + i] << 8, f = v => v >>> 1 ^ -(v & 1); let N = 0, s = 0; for (let r = 0; r < count; r++) N += u(o, count, r) - 1; const q = o + 6 * count;
+    for (let r = 0; r < count; r++) { const k = u(o, count, r), p = new Float32Array(k * 2); let x = u(o + 2 * count, count, r), y = u(o + 4 * count, count, r); for (let i = 0; i < k; i++) { if (i) { x += f(u(q, N, s)); y += f(u(q + 2 * N, N, s++)); } p[i * 2] = x / 21845 - 1; p[i * 2 + 1] = y / 21845 - 1; } this.roads.push({ w: 8, rail: true, p, ...extent(p, this.tx, this.ty) }); }
   }
   /** all rivers of the tile, running downstream, with a width and a water surface at every point (layout: rivers() in pipeline/land.py) */
   readRivers(b, o, count) {

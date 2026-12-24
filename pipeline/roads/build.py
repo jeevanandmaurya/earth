@@ -1,7 +1,7 @@
 """Builds web/assets/roads. MAP_WORK=folder python build.py nets | match | pack | write     (cells="cx,cy cx,cy" limits the first and third step)
 nets: every cell cleaned (work/w/net). match: what crosses a border gets one position for both sides. pack: steps, sides, bridges; what is over the limit goes back in; tested on what the app would draw. write: files."""
 import sys, os, json, math, time, ctypes, subprocess, pickle, base64, gzip, struct, collections, zlib, numpy as np, shapely
-from multiprocessing import Pool; from scipy.spatial import cKDTree; from scipy.optimize import linear_sum_assignment
+from numba import njit; from multiprocessing import Pool; from scipy.spatial import cKDTree; from scipy.optimize import linear_sum_assignment
 import net; g = net.g; S = g.SIZE; W = g.WORK; HERE = os.path.dirname(os.path.abspath(__file__)); SO = W + '/work/roads.so'; LIM = 50; APART = [0, 10, 20, 30, 42, 60]; OUT = HERE + '/../../web/assets/roads'; START = W + '/work/start_1_50_4.npy'; TICKS = 8192
 P = lambda kind, c: f'{W}/work/w/{kind}/{c[0]}_{c[1]}.pkl'
 def save(f, v): pickle.dump(v, open(f + '.tmp', 'wb'), 4); os.rename(f + '.tmp', f)
@@ -78,8 +78,63 @@ def vary(v):
 def pts(p, w, h): p = np.array(p, float).reshape(-1, 2); return (p / [w, h] - .5)
 def segs(L): return shapely.STRtree(shapely.linestrings(np.stack([np.concatenate([p[:-1] for p in L]), np.concatenate([p[1:] for p in L])], 1)))        # every straight piece by itself: a tree of long lines is slow to ask
 def every(p):
-    """points at most 10 m apart, with all corners"""
-    d = np.hypot(*(p[1:] - p[:-1]).T); n = np.maximum(1, np.ceil(d / 10).astype(int)); i = np.repeat(np.arange(len(d)), n); t = np.arange(len(i)) - np.repeat(np.cumsum(n) - n, n); return np.concatenate([p[i] + (p[i + 1] - p[i]) * (t / n[i])[:, None], p[-1:]])
+    """points at most 15 m apart, with all corners"""
+    d = np.hypot(*(p[1:] - p[:-1]).T); n = np.maximum(1, np.ceil(d / 15).astype(int)); i = np.repeat(np.arange(len(d)), n); t = np.arange(len(i)) - np.repeat(np.cumsum(n) - n, n); return np.concatenate([p[i] + (p[i + 1] - p[i]) * (t / n[i])[:, None], p[-1:]])
+C_ = 64.
+@njit(cache=True)
+def fill(a, b, x0, y0, nx, ny):
+    """which straight pieces touch which 64 m square: start[square] .. start[square + 1] in item"""
+    n = np.zeros(nx * ny + 1, np.int64)
+    for turn in range(2):
+        if turn: s = np.cumsum(n); st = np.concatenate((np.zeros(1, np.int64), s[:-1])); it = np.empty(s[-1], np.int32); at = st.copy()
+        for i in range(len(a)):
+            x, y, ex, ey = a[i, 0], a[i, 1], b[i, 0] - a[i, 0], b[i, 1] - a[i, 1]; k = max(1, int(np.ceil(np.sqrt(ex * ex + ey * ey) / 32.))); last = -1
+            for q in range(k + 1):
+                c = min(ny - 1, max(0, int((y + ey * q / k - y0) / C_))) * nx + min(nx - 1, max(0, int((x + ex * q / k - x0) / C_)))
+                if c == last: continue
+                last = c
+                if turn: it[at[c]] = i; at[c] += 1
+                else: n[c] += 1
+    return st, it
+def grid(L):
+    a, b = np.concatenate([p[:-1] for p in L]), np.concatenate([p[1:] for p in L]); lo = np.minimum(a.min(0), b.min(0)); hi = np.maximum(a.max(0), b.max(0)); nx, ny = (int(v) + 1 for v in (hi - lo) / C_); return (a, b, lo[0], lo[1], nx, ny, *fill(a, b, lo[0], lo[1], nx, ny))
+@njit(cache=True)
+def near(P, a, b, x0, y0, nx, ny, st, it):
+    """distance of each point to the nearest piece, 64 at most (a piece is looked for in the 5 x 5 squares around, so a square passed only at its corner does not matter)"""
+    out = np.empty(len(P))
+    for i in range(len(P)):
+        x, y = P[i, 0], P[i, 1]; m = C_ * C_; cx, cy = int(np.floor((x - x0) / C_)), int(np.floor((y - y0) / C_))
+        for ring in range(3):
+            if ring == 2 and m < (C_ * .8) ** 2: break
+            for v in range(max(0, cy - ring), min(ny, cy + ring + 1)):
+                for u in range(max(0, cx - ring), min(nx, cx + ring + 1)):
+                    if max(abs(u - cx), abs(v - cy)) != ring: continue
+                    for k in range(st[v * nx + u], st[v * nx + u + 1]):
+                        j = it[k]; px, py, ex, ey = x - a[j, 0], y - a[j, 1], b[j, 0] - a[j, 0], b[j, 1] - a[j, 1]; l = ex * ex + ey * ey; t = min(1., max(0., (px * ex + py * ey) / l)) if l > 0 else 0.; px -= ex * t; py -= ey * t; l = px * px + py * py
+                        if l < m: m = l
+        out[i] = np.sqrt(m)
+    return out
+def nearest(P, L): return near(P, *grid(L))
+def tie(xy, E, new):
+    """puts pieces of the real map back in, both ends joined to the nearest line within 100 m, so that they are part of the network"""
+    L = shapely.linestrings(np.concatenate([e[2] for e in E]), indices=np.repeat(np.arange(len(E)), [len(e[2]) for e in E])); P = shapely.points(np.array([q for p, _, _ in new for q in (p[0], p[-1])])); (a, b), d = shapely.STRtree(L).query_nearest(P, max_distance=100., return_distance=True, all_matches=False); cut = collections.defaultdict(list); node = {}; gone = set(); more = []
+    for q, t in zip(a, b): cut[int(t)].append((float(shapely.line_locate_point(L[t], P[q])), int(q)))
+    for t, l in cut.items():
+        e = E[t]; sp = np.concatenate([[0], np.cumsum(np.hypot(*(e[2][1:] - e[2][:-1]).T))]); v, pa, sa = e[0], [e[2][0]], 0.; gone.add(t)
+        for s_, q in sorted(l):
+            if s_ <= sa + 5: m = v
+            elif s_ >= sp[-1] - 5: m = e[1]
+            else: p = np.array(shapely.line_interpolate_point(L[t], s_).coords[0]); xy.append(tuple(p)); m = len(xy) - 1; more.append([v, m, np.array(pa + [x for x, z in zip(e[2], sp) if sa < z < s_] + [p]), *e[3:]]); v, pa, sa = m, [p], s_
+            node[q] = m
+        more.append([v, e[1], np.array(pa + [x for x, z in zip(e[2], sp) if z > sa]), *e[3:]])
+    out = [e for i, e in enumerate(E) if i not in gone] + more
+    for i, (p, c, r) in enumerate(new):
+        v = [node.get(2 * i), node.get(2 * i + 1)]
+        for k in (0, 1):
+            if v[k] is None: xy.append(tuple(p[-k])); v[k] = len(xy) - 1
+            elif np.hypot(*(np.array(xy[v[k]]) - p[-k])) > .01: p = np.concatenate([p, [xy[v[1]]]]) if k else np.concatenate([[xy[v[0]]], p])
+        out.append([v[0], v[1], p, c, r, 0.])
+    return out
 def do_pack(c):
     global TT
     t0 = time.time(); f = P('pack', c)
@@ -87,9 +142,9 @@ def do_pack(c):
     if TT is None: TT = read(W + '/work/w/ticks.pkl')
     n = read(P('net', c)); cx, cy = c
     if not n or not n['E']: r = dict(main=b'', refs=[], edge=b'', side=b'', span=b'', fact=dict(c=c, n=0, km=0)); save(f, r); return r['fact']
-    w, h, s = size(cy); k = n['k']; F = np.array([S * g.R * k, S * g.R]); box = net.box_of(*c); org = np.array([(box[0] + box[2]) / 2, (box[1] + box[3]) / 2]); G, C, RF = net.load(box); true = [(q - org) * [g.R * k, g.R] for q in G]; al = [every(q) for q in true]; cut = np.concatenate([[0], np.cumsum([len(q) for q in al])]); A = np.concatenate(al); Ap = shapely.points(A); raw = segs(true)
+    w, h, s = size(cy); k = n['k']; F = np.array([S * g.R * k, S * g.R]); box = net.box_of(*c); org = np.array([(box[0] + box[2]) / 2, (box[1] + box[3]) / 2]); G, C, RF = net.load(box); true = [(q - org) * [g.R * k, g.R] for q in G]; al = [every(q) for q in true]; cut = np.concatenate([[0], np.cumsum([len(q) for q in al])]); A = np.concatenate(al); Ap = shapely.points(A); raw = grid(true)
     xy, E = list(map(tuple, n['xy'])), list(n['E']); tick = TT.get(c, {}); extra = 0; best = None; border = [(v, e, t) for v, (e, t) in tick.items()]
-    for turn in range(7):
+    for turn in range(9):
         main, refs = encode(xy, E, cy); d = regen(cy, src=main); lo = d['loose']; edge = np.zeros(len(lo) + 1, np.uint8); missed = 0
         for e in range(4):                                                       # which loose end is which crossing
             i = [q for q, l in enumerate(lo) if l[1] == e]; j = [q for q in border if q[1] == e]
@@ -107,15 +162,20 @@ def do_pack(c):
         d = regen(cy, src=main, edge=eb); L = [l for l in d['lines'] if len(l[5]) >= 4]; bits = []                       # the side of the second carriageway: where the real roads are
         for l in L:
             if not l[4]: continue
-            p = pts(l[5], w, h) * F; q, u, _ = g.dense(p, 40.); o = np.c_[-u[:, 1], u[:, 0]] * APART[l[4]]; q, o = (q[1:-1], o[1:-1]) if len(q) > 4 else (q, o); e = [np.minimum(raw.query_nearest(shapely.points(q + z * o), return_distance=True, all_matches=False)[1], 60).sum() for z in (1, -1)]; bits.append(e[0] <= e[1])
-        side = np.packbits(np.array(bits, np.uint8), bitorder='little').tobytes() if bits else b''; d = regen(cy, src=main, edge=eb, side=side); O = d['out']; T = segs([pts(o[6], w, h) * F for o in O]); (a, b), e = T.query_nearest(Ap, return_distance=True, all_matches=False); er = np.empty(len(A)); er[a] = e; bad = er > 49.9
+            p = pts(l[5], w, h) * F; q, u, _ = g.dense(p, 60.); o = np.c_[-u[:, 1], u[:, 0]] * APART[l[4]]; q, o = (q[1:-1], o[1:-1]) if len(q) > 4 else (q, o); e = [near(q + z * o, *raw).sum() for z in (1, -1)]; bits.append(e[0] <= e[1])
+        side = np.packbits(np.array(bits, np.uint8), bitorder='little').tobytes() if bits else b''; d = regen(cy, src=main, edge=eb, side=side); O = d['out']; er = nearest(A, [pts(o[6], w, h) * F for o in O]); bad = er > 49.9
         if best is None or bad.sum() < best[0]: best = (int(bad.sum()), main, refs, eb, side, d, er, missed, len(E))
-        if not bad.any() or turn == 6: break
+        if not bad.any() or turn == 8: break
+        new = []
         for i in np.unique(np.searchsorted(cut, np.flatnonzero(bad), 'right') - 1):
-            z = np.flatnonzero(np.diff(np.r_[0, bad[cut[i]:cut[i + 1]].astype(int), 0])); far = 1 + 2 * turn
+            z = np.flatnonzero(np.diff(np.r_[0, bad[cut[i]:cut[i + 1]].astype(int), 0])); far = 1 + min(turn, 3)
             for u, v in zip(z[::2], z[1::2]):
-                p = al[i][max(0, u - far):v + far]
-                if len(p) > 1: E.append([len(xy), len(xy) + 1, p, int(C[i]), RF[i], 0.]); xy += [tuple(p[0]), tuple(p[-1])]; extra += 1
+                p = al[i][max(0, u - far):v + far]; p = p[np.r_[True, np.hypot(*(p[1:] - p[:-1]).T) > 1e-6]]
+                if len(p) > 1: new.append([p, int(C[i]), RF[i]])
+        extra += len(new)
+        if turn < 2: E = tie(xy, E, new)                                         # tying cuts lines, which are then packed anew and may stray elsewhere; so the last few pieces stand by themselves
+        else:
+            for p, k_, r_ in new: E.append([len(xy), len(xy) + 1, p, k_, r_, 0.]); xy += [tuple(p[0]), tuple(p[-1])]
     over, main, refs, eb, side, d, er, missed, _ = best; L = [l for l in d['lines'] if len(l[5]) >= 4]; sp = []; base = 0; H = collections.defaultdict(list)
     if n['span']:                                                                # long bridges and tunnels, by distance along the drawn lines
         Lp = [pts(l[5], w, h) * F for l in L]; T = shapely.STRtree([shapely.linestrings(p) for p in Lp]); Lu = [np.array(l[5], float).reshape(-1, 2) for l in L]

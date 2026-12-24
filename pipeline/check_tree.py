@@ -1,0 +1,15 @@
+"""The finished tree against GeoNames itself: every named place, then 25,000 random "name, state or district" questions. MAP_WORK=folder python pipeline/check_tree.py -> docs/research/tree_check.json"""
+import os, sys, json, pickle, subprocess, collections, unicodedata, numpy as np
+W = os.environ['MAP_WORK'] + '/work/'; HERE = os.path.dirname(os.path.abspath(__file__)); rows, A1, A2, ADM = pickle.load(open(W + 'rows.pkl', 'rb')); A3 = ADM['ADM3']; got = np.load(W + 'match.npy'); filled = np.fromfile(W + 'tree_filled.bin', np.uint8); D = json.load(open(HERE + '/../docs/research/districts.json'))['countries']; CN = {l.split('\t')[0]: l.split('\t')[4] for l in open(os.environ['MAP_WORK'] + '/geonames/countryInfo.txt', encoding='utf8') if l[0] != '#'}
+Q = [subprocess.Popen(['node', HERE + '/check_tree.mjs', str(k), '3', f'{W}check_{k}.tsv']) for k in range(3)]; assert not any(q.wait() for q in Q); U = json.load(open(W + 'check_0.tsv.units')); wrong = invented = fills = badfill = n = 0; tree = collections.defaultdict(list); true = collections.defaultdict(list); ex = []; S = 360 / 262144
+plain = lambda s: ''.join(c for c in unicodedata.normalize('NFD', s) if not '\u0300' <= c <= '\u036f').lower()
+for k in range(3):
+    for l in open(f'{W}check_{k}.tsv', encoding='utf8'):
+        i, u, x, y, name = l.rstrip('\n').split('\t'); i = int(i); d, s, c = U[int(u)]; r = rows[got[i]]; n += 1; k1 = f'{r[5]}.{r[6]}'; ts = A1.get(k1, '') if r[6] not in ('', '00') else ''; k2 = f'{k1}.{r[7]}'; td = (A3[f'{k2}.{r[8]}'][1] if r[8] and f'{k2}.{r[8]}' in A3 else '') if D[r[5]]['level'] == 3 else A2.get(k2, '') if r[7] else ''; td = td if ts else ''
+        if filled[i]: fills += 1; badfill += D[r[5]].get('outlines') != 'accepted' or bool(td) or not d or (bool(ts) and ts != s)
+        elif (d, s, c) != (td, ts, CN.get(r[5], c)): wrong += 1; invented += bool(d and not td) or bool(s and not ts); ex.append((name, d, s, c, td, ts))
+        at = (90 - (int(y) + .5) * S, (int(x) + .5) * S - 180)
+        for a in {d, s} - {''}: tree[name, a].append(at)
+        for a in ({d, s} if filled[i] else {td, ts}) - {''}: true[r[1], a].append((r[2], r[3]))
+def same(a, b): b = list(b); return len(a) == len(b) and all(any(abs(p[0] - q[0]) < .0098 and abs(p[1] - q[1]) < .0098 for q in b) for p in a)   # places with rounded coordinates were moved onto buildings
+K = list(true); rng = np.random.default_rng(5); pick = rng.choice(len(K), 25000, False); miss = [(*K[i], tree.get(K[i], []), true[K[i]]) for i in pick if not same(tree.get(K[i], []), true[K[i]])]; ok = 25000 - len(miss); q = ('Rāmpur', 'Uttar Pradesh'); J = dict(named_places=n, units=len(U), wrong=wrong, invented=invented, filled_from_outlines=fills, filled_against_the_rule=badfill, questions=25000, answered_exactly=ok, rampur_uttar_pradesh=(len(tree[q]), len(true[q]), same(tree[q], true[q])), examples=ex[:5], questions_missed=miss[:5]); print(json.dumps(J, ensure_ascii=False)); json.dump(J, open(HERE + '/../docs/research/tree_check.json', 'w'), ensure_ascii=False, indent=0); sys.exit(bool(wrong or badfill or ok < 25000 or not same(tree[q], true[q])))

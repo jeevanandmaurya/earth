@@ -32,7 +32,7 @@ def build(cx, cy, lim=50):
     """-> crossings of the border and lines in metres from the middle of the cell"""
     box = box_of(cx, cy); org = np.array([(box[0] + box[2]) / 2, (box[1] + box[3]) / 2]); k = math.cos(math.radians(org[1])); e = STRIP / max(.02, k); big = (max(-180, box[0] - e), box[1] - STRIP, min(180, box[2] + e), box[3] + STRIP); G, C, F, B = load(big, 4, True)
     if not G: return None
-    n = g.network(G, C, F, org, k); was = g.parts(n)[0]; n, gone = g.single(n, lim); n = g.rejoin(n, was); hw, hh = S / 2 * R * k, S / 2 * R; cell = shapely.box(-hw, -hh, hw, hh); E = []; edge = lambda p: abs(abs(p[0]) - hw) < .01 and abs(p[1]) < hh + .01 or abs(abs(p[1]) - hh) < .01 and abs(p[0]) < hw + .01
+    n = g.network(G, C, F, org, k); was = g.parts(n)[0]; met = np.bincount([v for q in n.E for v in q[:2]], minlength=len(n.xy)); n, gone = g.single(n, lim); n = g.rejoin(g.mend(n, met), was); hw, hh = S / 2 * R * k, S / 2 * R; cell = shapely.box(-hw, -hh, hw, hh); E = []; edge = lambda p: abs(abs(p[0]) - hw) < .01 and abs(p[1]) < hh + .01 or abs(abs(p[1]) - hh) < .01 and abs(p[0]) < hw + .01
     for q in n.E:
         lo, hi = q[2].min(0), q[2].max(0)
         if lo[0] >= -hw and lo[1] >= -hh and hi[0] <= hw and hi[1] <= hh: E.append(q); continue
