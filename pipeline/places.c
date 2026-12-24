@@ -1,14 +1,15 @@
 /* Place codec: positions, kinds and names of one area of the world, and the grid of built-up land.
-   Adaptive binary range coder; names are predicted by eight contexts mixed with learned weights. Whole numbers only: the decoder,
+   Adaptive binary range coder; names are predicted by six contexts mixed with learned weights. Whole numbers only: the decoder,
    web/src/places.js, must do exactly the same steps, or everything after the first difference is noise.
    gcc -O3 -shared -fPIC -o places.so pipeline/places.c        Called from pipeline/build_places.py */
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 typedef uint32_t u32; typedef int32_t i32; typedef uint16_t u16; typedef uint8_t u8;
-#define NC 8  /* contexts */
-static const int AT[]={0,1<<17,(1<<17)+(1<<19),(1<<17)+(2<<19),(1<<17)+(3<<19),(1<<17)+(4<<19),(1<<17)+(5<<19),(1<<17)+(5<<19)+(1<<13),(1<<17)+(5<<19)+(1<<13)+(1<<16)}; /* where each context's slots of 16 bits start, in groups of 8 */
-#define NT ((1<<17)+(5<<19)+(1<<13)+(1<<16))
+#define NC 6  /* contexts */
+#define TB 18
+static const int AT[]={0,1<<(TB-1),3<<(TB-1),5<<(TB-1),7<<(TB-1),9<<(TB-1),(9<<(TB-1))+(1<<16)}; /* where each context's slots of 16 bits start, in groups of 8 */
+#define NT ((9<<(TB-1))+(1<<16))
 #define NA 131072
 #define NV 256
 /* ---- range coder: p = chance of a one, 1..4095 of 4096. The range stays under 2^31, so that the reader never leaves 32-bit whole numbers */
@@ -47,11 +48,13 @@ static void split(M*m,RC*r,const i32*x,const i32*y,int*ix,int n,int x0,int y0,in
 typedef struct { const u16*fold; const u32*code; const u8*len,*gap; } AL;
 static void name(M*m,RC*r,const AL*al,const u16*s,int64_t*wn,double*ws){ u32 h=0,w=0,pw=0; int pos=0,gap=1;
   for(;;){ int c=*s++,up=0,sy=c; if(gap&&c&&al->fold[c]!=c){ up=1; sy=al->fold[c]; }
-    u32 H[NC]={ HH(h&0xffff,2000), HH(h&0xffffff,77), HH(h,99777), HH(w,123456), HH(w*31+pw,3334567), HH(h&0xffff00,771177), HH(gap*4+(pos<3?pos:3),77123), HH((h&0xff)|(pos<7?pos:7)<<8,1213) };
+    u32 H[NC]={ HH(h&0xffff,2000), HH(h,99777), HH(w,123456), HH(w*31+pw,3334567), HH(h&0xffff00,771177), HH((h&0xff)|(pos<7?pos:7)<<8,1213) };
     int nd=1,L=al->len[sy],os=!pos?0:gap?1:pos<4?2:3,at=1,cf=0; u32 cd=al->code[sy]; u16*sl[NC];
     for(int b=gap?L:L-1,g3=0;b>=0;b--){ int y=b==L?up:cd>>b&1,N=b==L?0:nd,x[NC+1];
       if(!g3){ g3=N?3:1; at=1; cf=0;   /* a new group: 7 nodes, three levels of the tree (the question "capital?" has its own) */
-        for(int k=0;k<NC;k++){ u32 g=H[k]+(u32)N*0x9E3779B1u; g^=g>>15; g*=0x2c1b3c6du; g^=g>>13; u16*p=m->t+AT[k]+((g&((AT[k+1]-AT[k]>>3)-1))<<3),ck=g>>16; if(p[0]!=ck){ p[0]=ck; for(int i=1;i<8;i++)p[i]=2048<<4; } else if(k>0&&k<5)cf|=1<<(k-1); sl[k]=p; } }
+        for(int k=0;k<NC;k++){ u32 g=H[k]+(u32)N*0x9E3779B1u; g^=g>>15; g*=0x2c1b3c6du; g^=g>>13; u16*p=m->t+AT[k]+((g&((AT[k+1]-AT[k]>>3)-1))<<3),ck=g>>16; if(p[0]!=ck){ u16*o=m->t+((p-m->t)^8); /* not here: in the other group of the pair? Else the one seen less often makes room */
+            if(o[0]==ck)p=o; else{ if((o[1]&15)<(p[1]&15))p=o; p[0]=ck; for(int i=1;i<8;i++)p[i]=2048<<4; sl[k]=p; continue; } }
+          if(k>0&&k<5)cf|=1<<(k-1); sl[k]=p; } }
       for(int k=0;k<NC;k++)x[k]=X[sl[k][at]];
       x[NC]=256; i32*W=m->w+(cf*4+os)*(NC+1); u32 dot=0; for(int k=0;k<=NC;k++)dot+=(u32)x[k]*(u32)W[k]; int d=(i32)dot>>16; if(d>2047)d=2047; if(d<-2047)d=-2047; int p=squash(d);
       if(wn){ wn[cf*4+os]++; for(int k=0;k<=NC;k++)ws[(cf*4+os)*(NC+1)+k]+=W[k]; }

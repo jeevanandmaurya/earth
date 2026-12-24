@@ -3,8 +3,16 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import { 
 import { unpack } from '../web/src/raster.js'; import { decode, quant } from '../web/src/wavelet.js';
 const file = f => fileURLToPath(new URL(f, import.meta.url)), cc = ['cc', 'gcc', 'clang'].find(c => spawnSync(c, ['--version']).status === 0), N = 454;
 const MAIN = `#include <stdio.h>
+#ifdef _WIN32
+#include <io.h>
+#include <fcntl.h>
+#endif
 #include "${file('../pipeline/wavelet.c').replaceAll('\\', '/')}"
-int main(int c, char **v) { int32_t h[2], q[5][3]; static int16_t a[${N * N}]; uint8_t *b; while (fread(h, 4, 2, stdin) == 2) { if (fread(q, 4, 15, stdin) != 15) return 1; if (h[1]) { b = malloc(h[0] + 16); if (fread(b, 1, h[0], stdin) != (size_t)h[0]) return 1; decode_steps(b, h[0], ${N}, q, a); free(b); fwrite(a, 2, ${N * N}, stdout); }
+int main(int c, char **v) {
+#ifdef _WIN32 // else Windows takes byte 26 for the end of the data
+  _setmode(0, _O_BINARY); _setmode(1, _O_BINARY);
+#endif
+  int32_t h[2], q[5][3]; static int16_t a[${N * N}]; uint8_t *b; while (fread(h, 4, 2, stdin) == 2) { if (fread(q, 4, 15, stdin) != 15) return 1; if (h[1]) { b = malloc(h[0] + 16); if (fread(b, 1, h[0], stdin) != (size_t)h[0]) return 1; decode_steps(b, h[0], ${N}, q, a); free(b); fwrite(a, 2, ${N * N}, stdout); }
   else { b = malloc(${N * N * 3 + 4096}); if (fread(a, 2, ${N * N}, stdin) != ${N * N}) return 1; int32_t n = encode_steps(a, ${N}, q, b); fwrite(&n, 4, 1, stdout); fwrite(b, 1, n, stdout); free(b); } } return 0; }
 `;
 const bytes = a => Buffer.from(a.buffer, a.byteOffset, a.byteLength), flat = s => bytes(new Int32Array(s.flat()));
