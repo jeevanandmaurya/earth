@@ -1,7 +1,7 @@
 // Every town and village of the world: position, kind, size and name, from places.bin (built by pipeline/build_places.py, layout in docs/DATA.md).
 // The world is cut into areas; one area is decoded on its own, or after its key area, from which it has learned the names of the region.
 // Decoder for pipeline/places.c. Whole numbers only, so every machine reads the same bytes. Not yet used by the drawing code.
-const NC = 8, NW = NC + 1, AT = [0, 1 << 17, 5 << 17, 9 << 17, 13 << 17, 17 << 17, 21 << 17, (21 << 17) + 8192, (21 << 17) + 73728], K1 = 0, KN = 512, CC = 20480, CE = 20736, KI = 20800, PS = 22000, SZ = 24000, CO = 56000, GOLD = 0x9E3779B1 | 0, MUL = 2654435761 | 0, MIX = 0x2c1b3c6d;
+const NC = 6, NW = NC + 1, TB = 18, AT = [0, 1 << TB - 1, 3 << TB - 1, 5 << TB - 1, 7 << TB - 1, 9 << TB - 1, (9 << TB - 1) + 65536], K1 = 0, KN = 512, CC = 20480, CE = 20736, KI = 20800, PS = 22000, SZ = 24000, CO = 56000, GOLD = 0x9E3779B1 | 0, MUL = 2654435761 | 0, MIX = 0x2c1b3c6d;
 const SQ = [1, 2, 3, 6, 10, 16, 27, 45, 73, 120, 194, 310, 488, 747, 1101, 1546, 2047, 2549, 2994, 3348, 3607, 3785, 3901, 3975, 4022, 4050, 4068, 4079, 4085, 4089, 4092, 4093, 4094, 4094];
 const squash = d => { if (d > 2047) return 4095; if (d < -2047) return 1; const w = d & 127, i = (d >> 7) + 16; return (SQ[i] * (128 - w) + SQ[i + 1] * w + 64) >> 7; };
 const ST = new Int32Array(4096), X = new Int16Array(65536), N0 = new Uint16Array(65536), N1 = new Uint16Array(65536), DT = new Int32Array(64), SQT = new Int32Array(4096);
@@ -11,13 +11,13 @@ const ST = new Int32Array(4096), X = new Int16Array(65536), N0 = new Uint16Array
 export const UNIT = 360 / 262144, KINDS = ['place', 'locality', 'part of a town', 'farm village', 'seat 5', 'seat 4', 'seat 3', 'seat 2', 'seat 1', 'capital', 'religious', 'several', 'seat of government', '', '', 'no known name'];
 /** people, roughly, from which each size class starts; class 0: no buildings seen from space */
 export const PEOPLE = [0, 1, 100, 300, 1000, 3000, 10000, 30000, 100000, 500000];
-const T1 = AT[1], T2 = AT[2], T3 = AT[3], T4 = AT[4], T5 = AT[5], T6 = AT[6], T7 = AT[7], M0 = 16383, M1 = 65535, M6 = 1023, M7 = 8191;
+const T1 = AT[1], T2 = AT[2], T3 = AT[3], T4 = AT[4], T5 = AT[5], M0 = (1 << TB - 4) - 1, M1 = (1 << TB - 3) - 1, M5 = 8191;
 const lg = v => 31 - Math.clz32(v | 1);
 
 /** what the decoder has learned so far; an area starts from a copy of its key area's */
 class Model {
-  constructor(w0) { this.t = new Uint16Array(AT[NC]); this.w = Int32Array.from(w0, v => v * 16); this.s = new Uint16Array(4096 * 33); this.a = new Uint32Array(131072).fill(0x80000000); this.v = new Int32Array(1024).fill(26000); for (let i = 0; i < 4096; i++) for (let j = 0; j < 33; j++) this.s[i * 33 + j] = squash((j - 16) * 128) * 16; }
-  copy() { const m = Object.create(Model.prototype); m.t = this.t.slice(); m.w = this.w.slice(); m.s = this.s.slice(); m.a = this.a.slice(); m.v = this.v.slice(); return m; }
+  constructor(w0) { this.t = new Uint16Array(AT[NC]); this.u = new Uint32Array(this.t.buffer); this.w = Int32Array.from(w0, v => v * 16); this.s = new Uint16Array(4096 * 33); this.a = new Uint32Array(131072).fill(0x80000000); this.v = new Int32Array(1024).fill(26000); for (let i = 0; i < 4096; i++) for (let j = 0; j < 33; j++) this.s[i * 33 + j] = squash((j - 16) * 128) * 16; }
+  copy() { const m = Object.create(Model.prototype); m.t = this.t.slice(); m.u = new Uint32Array(m.t.buffer); m.w = this.w.slice(); m.s = this.s.slice(); m.a = this.a.slice(); m.v = this.v.slice(); return m; }
 }
 class Reader {
   constructor(src, m) { this.src = src; this.pos = 1; this.range = 0x7FFFFFFF; this.code = 0; this.m = m; for (let i = 0; i < 4; i++) this.code = this.code << 8 | src[this.pos++]; }
@@ -49,32 +49,30 @@ class Reader {
   }
   /** n names, as symbols with a 0 after each */
   names(al, n) {
-    const { t, w: W, s: S } = this.m, { fold, gap, next } = al, src = this.src; let out = new Uint16Array(n * 16 + 64), o = 0, range = this.range, code = this.code, pos = this.pos;
+    const { t, u: T, w: W, s: S } = this.m, { fold, gap, next } = al, src = this.src; let out = new Uint16Array(n * 16 + 64), o = 0, range = this.range, code = this.code, pos = this.pos;
     let h = 0, w = 0, pw = 0, len = 0, gp = 1;
     while (n) {
-      const h0 = Math.imul((h & 0xffff) + 2000, MUL), h1 = Math.imul((h & 0xffffff) + 77, MUL), h2 = Math.imul(h + 99777, MUL), h3 = Math.imul(w + 123456, MUL), h4 = Math.imul(Math.imul(w, 31) + pw + 3334567, MUL), h5 = Math.imul((h & 0xffff00) + 771177, MUL), h6 = Math.imul(gp * 4 + (len < 3 ? len : 3) + 77123, MUL), h7 = Math.imul((h & 0xff | (len < 7 ? len : 7) << 8) + 1213, MUL), os = !len ? 0 : gp ? 1 : len < 4 ? 2 : 3;
-      let nd = gp ? 0 : 1, up = 0, at = 0, sy = -1, left = 0, k = 1, cf = 0, b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, b7 = 0;
+      const h0 = Math.imul((h & 0xffff) + 2000, MUL), h1 = Math.imul(h + 99777, MUL), h2 = Math.imul(w + 123456, MUL), h3 = Math.imul(Math.imul(w, 31) + pw + 3334567, MUL), h4 = Math.imul((h & 0xffff00) + 771177, MUL), h5 = Math.imul((h & 0xff | (len < 7 ? len : 7) << 8) + 1213, MUL), os = !len ? 0 : gp ? 1 : len < 4 ? 2 : 3;
+      let nd = gp ? 0 : 1, up = 0, at = 0, sy = -1, left = 0, k = 1, cf = 0, b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0;
       do {
         if (left === 0) {                                                      // a new group: three levels of the tree; node 0 asks "capital letter?" at the start of a word
-          left = nd ? 3 : 1; k = 1; cf = 0; const G = Math.imul(nd, GOLD); let g;
-          g = h0 + G | 0; g ^= g >>> 15; g = Math.imul(g, MIX); g ^= g >>> 13; b0 = ((g & M0) << 3); if (t[b0] !== g >>> 16) { t[b0] = g >>> 16; for (let i = b0 + 1; i < b0 + 8; i++) t[i] = 32768; }
-          g = h1 + G | 0; g ^= g >>> 15; g = Math.imul(g, MIX); g ^= g >>> 13; b1 = T1 + ((g & M1) << 3); if (t[b1] !== g >>> 16) { t[b1] = g >>> 16; for (let i = b1 + 1; i < b1 + 8; i++) t[i] = 32768; } else cf |= 1;
-          g = h2 + G | 0; g ^= g >>> 15; g = Math.imul(g, MIX); g ^= g >>> 13; b2 = T2 + ((g & M1) << 3); if (t[b2] !== g >>> 16) { t[b2] = g >>> 16; for (let i = b2 + 1; i < b2 + 8; i++) t[i] = 32768; } else cf |= 2;
-          g = h3 + G | 0; g ^= g >>> 15; g = Math.imul(g, MIX); g ^= g >>> 13; b3 = T3 + ((g & M1) << 3); if (t[b3] !== g >>> 16) { t[b3] = g >>> 16; for (let i = b3 + 1; i < b3 + 8; i++) t[i] = 32768; } else cf |= 4;
-          g = h4 + G | 0; g ^= g >>> 15; g = Math.imul(g, MIX); g ^= g >>> 13; b4 = T4 + ((g & M1) << 3); if (t[b4] !== g >>> 16) { t[b4] = g >>> 16; for (let i = b4 + 1; i < b4 + 8; i++) t[i] = 32768; } else cf |= 8;
-          g = h5 + G | 0; g ^= g >>> 15; g = Math.imul(g, MIX); g ^= g >>> 13; b5 = T5 + ((g & M1) << 3); if (t[b5] !== g >>> 16) { t[b5] = g >>> 16; for (let i = b5 + 1; i < b5 + 8; i++) t[i] = 32768; }
-          g = h6 + G | 0; g ^= g >>> 15; g = Math.imul(g, MIX); g ^= g >>> 13; b6 = T6 + ((g & M6) << 3); if (t[b6] !== g >>> 16) { t[b6] = g >>> 16; for (let i = b6 + 1; i < b6 + 8; i++) t[i] = 32768; }
-          g = h7 + G | 0; g ^= g >>> 15; g = Math.imul(g, MIX); g ^= g >>> 13; b7 = T7 + ((g & M7) << 3); if (t[b7] !== g >>> 16) { t[b7] = g >>> 16; for (let i = b7 + 1; i < b7 + 8; i++) t[i] = 32768; }
+          left = nd ? 3 : 1; k = 1; cf = 0; const G = Math.imul(nd, GOLD); let g, c;
+          g = h0 + G | 0; g ^= g >>> 15; g = Math.imul(g, MIX); g ^= g >>> 13; b0 = ((g & M0) << 3); c = g >>> 16; if (t[b0] !== c) { const o = b0 ^ 8; if (t[o] === c) { b0 = o; } else { if ((t[o + 1] & 15) < (t[b0 + 1] & 15)) b0 = o; const i = b0 >> 1; T[i] = c | 0x80000000; T[i + 1] = T[i + 2] = T[i + 3] = 0x80008000; } }
+          g = h1 + G | 0; g ^= g >>> 15; g = Math.imul(g, MIX); g ^= g >>> 13; b1 = T1 + ((g & M1) << 3); c = g >>> 16; if (t[b1] !== c) { const o = b1 ^ 8; if (t[o] === c) { b1 = o; cf |= 1; } else { if ((t[o + 1] & 15) < (t[b1 + 1] & 15)) b1 = o; const i = b1 >> 1; T[i] = c | 0x80000000; T[i + 1] = T[i + 2] = T[i + 3] = 0x80008000; } } else cf |= 1;
+          g = h2 + G | 0; g ^= g >>> 15; g = Math.imul(g, MIX); g ^= g >>> 13; b2 = T2 + ((g & M1) << 3); c = g >>> 16; if (t[b2] !== c) { const o = b2 ^ 8; if (t[o] === c) { b2 = o; cf |= 2; } else { if ((t[o + 1] & 15) < (t[b2 + 1] & 15)) b2 = o; const i = b2 >> 1; T[i] = c | 0x80000000; T[i + 1] = T[i + 2] = T[i + 3] = 0x80008000; } } else cf |= 2;
+          g = h3 + G | 0; g ^= g >>> 15; g = Math.imul(g, MIX); g ^= g >>> 13; b3 = T3 + ((g & M1) << 3); c = g >>> 16; if (t[b3] !== c) { const o = b3 ^ 8; if (t[o] === c) { b3 = o; cf |= 4; } else { if ((t[o + 1] & 15) < (t[b3 + 1] & 15)) b3 = o; const i = b3 >> 1; T[i] = c | 0x80000000; T[i + 1] = T[i + 2] = T[i + 3] = 0x80008000; } } else cf |= 4;
+          g = h4 + G | 0; g ^= g >>> 15; g = Math.imul(g, MIX); g ^= g >>> 13; b4 = T4 + ((g & M1) << 3); c = g >>> 16; if (t[b4] !== c) { const o = b4 ^ 8; if (t[o] === c) { b4 = o; cf |= 8; } else { if ((t[o + 1] & 15) < (t[b4 + 1] & 15)) b4 = o; const i = b4 >> 1; T[i] = c | 0x80000000; T[i + 1] = T[i + 2] = T[i + 3] = 0x80008000; } } else cf |= 8;
+          g = h5 + G | 0; g ^= g >>> 15; g = Math.imul(g, MIX); g ^= g >>> 13; b5 = T5 + ((g & M5) << 3); c = g >>> 16; if (t[b5] !== c) { const o = b5 ^ 8; if (t[o] === c) { b5 = o; } else { if ((t[o + 1] & 15) < (t[b5 + 1] & 15)) b5 = o; const i = b5 >> 1; T[i] = c | 0x80000000; T[i + 1] = T[i + 2] = T[i + 3] = 0x80008000; } }
         }
-        const i0 = b0 + k, i1 = b1 + k, i2 = b2 + k, i3 = b3 + k, i4 = b4 + k, i5 = b5 + k, i6 = b6 + k, i7 = b7 + k, v0 = t[i0], v1 = t[i1], v2 = t[i2], v3 = t[i3], v4 = t[i4], v5 = t[i5], v6 = t[i6], v7 = t[i7], x0 = X[v0], x1 = X[v1], x2 = X[v2], x3 = X[v3], x4 = X[v4], x5 = X[v5], x6 = X[v6], x7 = X[v7];
-        const u = (cf * 4 + os) * NW, w0 = W[u], w1 = W[u + 1], w2 = W[u + 2], w3 = W[u + 3], w4 = W[u + 4], w5 = W[u + 5], w6 = W[u + 6], w7 = W[u + 7], w8 = W[u + 8];
-        let d = (Math.imul(x0, w0) + Math.imul(x1, w1) + Math.imul(x2, w2) + Math.imul(x3, w3) + Math.imul(x4, w4) + Math.imul(x5, w5) + Math.imul(x6, w6) + Math.imul(x7, w7) + (w8 << 8) | 0) >> 16; if (d > 2047) d = 2047; if (d < -2047) d = -2047; d += 2048;
+        const i0 = b0 + k, i1 = b1 + k, i2 = b2 + k, i3 = b3 + k, i4 = b4 + k, i5 = b5 + k, v0 = t[i0], v1 = t[i1], v2 = t[i2], v3 = t[i3], v4 = t[i4], v5 = t[i5], x0 = X[v0], x1 = X[v1], x2 = X[v2], x3 = X[v3], x4 = X[v4], x5 = X[v5];
+        const u = (cf * 4 + os) * NW, w0 = W[u], w1 = W[u + 1], w2 = W[u + 2], w3 = W[u + 3], w4 = W[u + 4], w5 = W[u + 5], w6 = W[u + 6];
+        let d = (Math.imul(x0, w0) + Math.imul(x1, w1) + Math.imul(x2, w2) + Math.imul(x3, w3) + Math.imul(x4, w4) + Math.imul(x5, w5) + (w6 << 8) | 0) >> 16; if (d > 2047) d = 2047; if (d < -2047) d = -2047; d += 2048;
         const p = SQT[d], r = d & 127; let j = (nd < 64 ? (h & 63) * 64 + nd : nd & 4095) * 33 + (d >> 7), pf = (p + ((S[j] * (128 - r) + S[j + 1] * r) >> 11) + 1) >> 1; if (r >= 64) j++; if (pf < 1) pf = 1; if (pf > 4095) pf = 4095;
         const b = Math.imul(range >> 12, pf); let y;
-        if (code < b) { range = b; y = 1; t[i0] = N1[v0]; t[i1] = N1[v1]; t[i2] = N1[v2]; t[i3] = N1[v3]; t[i4] = N1[v4]; t[i5] = N1[v5]; t[i6] = N1[v6]; t[i7] = N1[v7]; S[j] += (65535 - S[j]) >> 6; }
-        else { code -= b; range -= b; y = 0; t[i0] = N0[v0]; t[i1] = N0[v1]; t[i2] = N0[v2]; t[i3] = N0[v3]; t[i4] = N0[v4]; t[i5] = N0[v5]; t[i6] = N0[v6]; t[i7] = N0[v7]; S[j] += -S[j] >> 6; }
+        if (code < b) { range = b; y = 1; t[i0] = N1[v0]; t[i1] = N1[v1]; t[i2] = N1[v2]; t[i3] = N1[v3]; t[i4] = N1[v4]; t[i5] = N1[v5]; S[j] += (65535 - S[j]) >> 6; }
+        else { code -= b; range -= b; y = 0; t[i0] = N0[v0]; t[i1] = N0[v1]; t[i2] = N0[v2]; t[i3] = N0[v3]; t[i4] = N0[v4]; t[i5] = N0[v5]; S[j] += -S[j] >> 6; }
         while (range < 8388608) { range <<= 8; code = code << 8 | src[pos++]; }
-        const e = (y << 12) - p; if (e > 60 || e < -60) { W[u] = w0 + ((Math.imul(x0, e) + 2048) >> 12); W[u + 1] = w1 + ((Math.imul(x1, e) + 2048) >> 12); W[u + 2] = w2 + ((Math.imul(x2, e) + 2048) >> 12); W[u + 3] = w3 + ((Math.imul(x3, e) + 2048) >> 12); W[u + 4] = w4 + ((Math.imul(x4, e) + 2048) >> 12); W[u + 5] = w5 + ((Math.imul(x5, e) + 2048) >> 12); W[u + 6] = w6 + ((Math.imul(x6, e) + 2048) >> 12); W[u + 7] = w7 + ((Math.imul(x7, e) + 2048) >> 12); W[u + 8] = w8 + ((256 * e + 2048) >> 12); }
+        const e = (y << 12) - p; if (e > 60 || e < -60) { W[u] = w0 + ((Math.imul(x0, e) + 2048) >> 12); W[u + 1] = w1 + ((Math.imul(x1, e) + 2048) >> 12); W[u + 2] = w2 + ((Math.imul(x2, e) + 2048) >> 12); W[u + 3] = w3 + ((Math.imul(x3, e) + 2048) >> 12); W[u + 4] = w4 + ((Math.imul(x4, e) + 2048) >> 12); W[u + 5] = w5 + ((Math.imul(x5, e) + 2048) >> 12); W[u + 6] = w6 + ((256 * e + 2048) >> 12); }
         left--; k = k * 2 + y; if (nd === 0) { up = y; nd = 1; left = 0; } else { at = next[at + y]; if (at < 0) { sy = ~at; break; } nd = nd * 2 + y; }
       } while (true);
       if (o === out.length) { const b = new Uint16Array(o * 2); b.set(out); out = b; }
@@ -101,7 +99,7 @@ export class Places {
     const f = await p.read(0, 12), d = new DataView(f.buffer, f.byteOffset); if (d.getUint32(0, true) !== 0x31434C50) throw Error('not a places file'); const len = d.getUint32(4, true), size = d.getUint32(8, true); p.head(JSON.parse(new TextDecoder().decode(await p.read(12, 12 + len))), (await p.read(12 + len, size)).slice()); return p;
   }
   head(j, b) {
-    this.info = j; const L = [...j.letters], n = L.length + 1, u32 = new Uint32Array(b.buffer, 0, b.length >> 2); this.letters = ['', ...L]; let o = 0;
+    this.info = j; const L = [...j.letters], n = L.length + 1, u32 = new Uint32Array(b.buffer, 0, b.length >> 2); this.units = Uint16Array.from(['\n', ...L], c => c.charCodeAt(0)); let o = 0;
     const al = this.al = { fold: Uint16Array.from({ length: n }, (_, i) => i), upper: Uint16Array.from({ length: n }, (_, i) => i), gap: new Uint8Array(n) }; for (let i = 0; i < j.fold.length; i += 2) { al.fold[j.fold[i]] = j.fold[i + 1]; al.upper[j.fold[i + 1]] = j.fold[i]; } for (const i of j.gaps) al.gap[i] = 1;
     // canonical code from the depths: next[node + bit] is the next node, or ~symbol
     const depth = [...j.depth].map(c => parseInt(c, 36)), next = [0, 0], order = depth.map((_, i) => i).sort((a, b) => depth[a] - depth[b] || a - b); let c = 0, l = 0; for (const s of order) { c <<= depth[s] - l; l = depth[s]; let at = 0; for (let b = l - 1; b > 0; b--) { const k = at + (c >> b & 1); if (!next[k]) { next[k] = next.length; next.push(0, 0); } at = next[k]; } next[at + (c & 1)] = ~s; c++; } al.next = Int32Array.from(next);
@@ -120,27 +118,32 @@ export class Places {
       const k = kind[i] = r.tree(KI + (k1 * 4 + (k2 === k1 ? 1 : 0) + (k2 === 15 ? 2 : 0)) * 16, 4); k2 = k1; k1 = k; if (k !== 15) named++; if (!r.bit(CE)) c1 = r.tree(CC, 8); country[i] = c1;
       if (i < nf) { const p = state[i] = r.tree(PS + (p1 * 4 + p2) * 4 + (k === 15 ? 64 : 0), 2); p2 = p1; p1 = p; } const g = k === 15 ? 0 : k > 3 && k < 10 ? 1 : 2; c[0] = SZ + ((s1 + s2) * 3 + g) * 16; c[1] = SZ + (100 + (s1 * 16 + s2) * 3 + g) * 16; c[2] = SZ + (900 + c1 * 3 + g) * 16; c[3] = SZ + (1700 + (s1 + s2 + s3 + s4) * 3 + g) * 16; const s = size[i] = r.mix(c, g * 16, 4); s4 = s3; s3 = s2; s2 = s1; s1 = s;
     }
-    const s = r.names(this.al, named), L = this.letters, names = new Array(n); let e = 0; for (let i = 0; i < n; i++) { let t = ''; if (kind[i] !== 15) { while (s[e]) t += L[s[e++]]; e++; } names[i] = t; }
-    return { n, x: o.x, y: o.y, kind, size, state, country, names };
+    return { n, x: o.x, y: o.y, kind, size, state, country, names: null, s: r.names(this.al, named) };
+  }
+  /** symbols to text, only for areas that are asked for: a key area may be read just for what it teaches */
+  text(a) {
+    if (a.names) return a; const { s, kind, n } = a, u = new Uint16Array(s.length); for (let i = 0; i < u.length; i++) u[i] = this.units[s[i]]; const t = new TextDecoder('utf-16le', { ignoreBOM: true }).decode(u).split('\n'); let e = 0; a.names = new Array(n); for (let i = 0; i < n; i++) a.names[i] = kind[i] === 15 ? '' : t[e++]; delete a.s; return a;
   }
   /** one area: n places with x, y (whole units), kind (KINDS), size (PEOPLE), state (0 as surveyed, 1 moved to the nearest buildings, 2 good to 1-2 km only), country (info.countries), names */
   async area(i) {
-    const old = this.done.get(i); if (old) return keep(this.done, i, old, 24); const q = this.areas[i], lone = q.key === i; let m = this.models.get(q.key);
-    if (!m) { m = new Model(this.start); const a = this.decode(q.key, await this.read(this.areas[q.key].from, this.areas[q.key].to), m); keep(this.done, q.key, a, 24); keep(this.models, q.key, m, 4); if (lone) return a; } else { keep(this.models, q.key, m, 4); if (lone) { const a = this.decode(i, await this.read(q.from, q.to), new Model(this.start)); return keep(this.done, i, a, 24); } }
-    return keep(this.done, i, this.decode(i, await this.read(q.from, q.to), m.copy()), 24);
+    const old = this.done.get(i); if (old) return this.text(keep(this.done, i, old, 24)); const q = this.areas[i], fresh = () => (this.blank ||= new Model(this.start)).copy(), read = async (k, m) => keep(this.done, k, this.decode(k, await this.read(this.areas[k].from, this.areas[k].to), m), 24);
+    if (q.key === i) { const m = fresh(), a = await read(i, m); keep(this.models, i, m, 4); return this.text(a); }
+    let m = this.models.get(q.key); if (!m) await read(q.key, m = fresh()); keep(this.models, q.key, m, 4); return this.text(await read(i, m.copy()));
   }
   static lat(y) { return 90 - (y + .5) * UNIT; }
   static lon(x) { return (x + .5) * UNIT - 180; }
   /** places within km of a point, nearest first */
   async near(lat, lon, km) {
-    const c = Math.max(.01, Math.cos(lat * Math.PI / 180)), dy = km / 111.2, dx = Math.min(180, dy / c), hit = [], b = [(lon - dx + 180) / UNIT, (90 - lat - dy) / UNIT, (lon + dx + 180) / UNIT, (90 - lat + dy) / UNIT];
-    for (let i = 0; i < this.areas.length; i++) { const [x, y, w, h] = this.areas[i].box; if (x > b[2] || y > b[3] || x + w < b[0] || y + h < b[1]) continue; const a = await this.area(i); for (let k = 0; k < a.n; k++) { const e = (Places.lon(a.x[k]) - lon) * 111.2 * c, n = (Places.lat(a.y[k]) - lat) * 111.2, d = Math.sqrt(e * e + n * n); if (d <= km) hit.push({ name: a.names[k], lat: Places.lat(a.y[k]), lon: Places.lon(a.x[k]), kind: a.kind[k], size: a.size[k], state: a.state[k], country: this.info.countries[a.country[k]], km: d }); } }
+    const c = Math.max(.01, Math.cos(lat * Math.PI / 180)), dy = km / 111.2, dx = Math.min(180, dy / c), hit = [], turn = 262144, b = [(lon - dx + 180) / UNIT, (90 - lat - dy) / UNIT, (lon + dx + 180) / UNIT, (90 - lat + dy) / UNIT];
+    for (let i = 0; i < this.areas.length; i++) { const [x, y, w, h] = this.areas[i].box; if (y > b[3] || y + h < b[1] || ![-turn, 0, turn].some(t => x + t <= b[2] && x + w + t >= b[0])) continue; const a = await this.area(i); for (let k = 0; k < a.n; k++) { const g = Places.lon(a.x[k]) - lon, e = (g > 180 ? g - 360 : g < -180 ? g + 360 : g) * 111.2 * c, n = (Places.lat(a.y[k]) - lat) * 111.2, d = Math.sqrt(e * e + n * n); if (d <= km) hit.push({ name: a.names[k], lat: Places.lat(a.y[k]), lon: Places.lon(a.x[k]), kind: a.kind[k], size: a.size[k], state: a.state[k], country: this.info.countries[a.country[k]], km: d }); } }
     return hit.sort((p, q) => p.km - q.km);
   }
-  /** built-up land at a point: share (0..1, the middle of its class) and height class 0..3 (info.height_m) */
+  /** one tile of the grid: 256 x 256 cells, or null where nothing is built */
+  async tile(k) { const a = this.tiles[k], b = this.tiles[k + 1]; return a === b ? null : keep(this.grids, k, this.grids.get(k) || tile(await this.read(a, b)), 16); }
+  /** built-up land at a point: share (0..1, the middle of its class) and height class 0..3 (from info.floors_m up) */
   async built(lat, lon) {
-    const x = Math.min(16383, Math.max(0, Math.floor((lon + 180) / UNIT / 16))), y = Math.min(8191, Math.max(0, Math.floor((90 - lat) / UNIT / 16))), k = (y >> 8) * 64 + (x >> 8), a = this.tiles[k], b = this.tiles[k + 1]; if (a === b) return { share: 0, height: 0 };
-    const t = this.grids.get(k) || tile(await this.read(a, b)); keep(this.grids, k, t, 16); const i = (y & 255) * 256 + (x & 255); return { share: this.info.share[t.g[i]], height: t.h[i] };
+    const x = Math.min(16383, Math.max(0, Math.floor((lon + 180) / UNIT / 16))), y = Math.min(8191, Math.max(0, Math.floor((90 - lat) / UNIT / 16))), t = await this.tile((y >> 8) * 64 + (x >> 8)); if (!t) return { share: 0, height: 0 };
+    const i = (y & 255) * 256 + (x & 255); return { share: this.info.share[t.g[i]], height: t.h[i] };
   }
 }
 // As a worker, new Worker('places.js', { type: 'module', name: 'places' }): send { open: url or Blob }, then { id, area } or { id, lat, lon }; each answer carries the id and the area

@@ -1,6 +1,6 @@
-"""Every town and village of the world in one file. Run build_built.py first; this takes about 5 minutes on 4 cores.
-WORK IN PROGRESS: the coverage maps, the list of holes, the local-script report and tests/places.json are not written yet (see docs/PLAN.md).
-usage: build_places.py RAW web/assets      reads RAW/geonames/{allCountries.zip,alternateNamesV2.zip,countryInfo.txt} and RAW/built/, writes places.bin.
+"""Every town and village of the world in one file. Run build_built.py first; this takes about 8 minutes on 4 cores.
+usage: build_places.py RAW web/assets      reads RAW/geonames/{allCountries.zip,alternateNamesV2.zip,countryInfo.txt,admin1CodesASCII.txt} and RAW/built/, writes
+places.bin, tests/places.json (what the file must read back as), docs/research/coverage.md and docs/research/coverage/ (maps, list of holes).
 Steps are kept in RAW/places/; delete that folder to start afresh.
 
 GeoNames (geonames.org), CC BY 4.0: names and positions. GHSL R2023A (European Commission, JRC), CC BY 4.0: buildings. Byte layout: docs/DATA.md.
@@ -8,7 +8,9 @@ GeoNames (geonames.org), CC BY 4.0: names and positions. GHSL R2023A (European C
 2 settle    places rounded to whole arc minutes (or 0.01 degree) go to the nearest buildings no other place holds, else are marked as imprecise
 3 holes     map squares of a quarter degree where under a quarter of the building patches have a named place; there each other patch becomes a settlement without a name
 4 size      every built cell belongs to its nearest place; that floor space, at the country's own floor space per head, gives the people
-5 pack      areas, key areas, names; the grid of built-up land"""
+5 local     which places have a name in the local script
+6 region    state or province of each place, for the report
+then pack   areas, key areas, names; the grid of built-up land; and the report"""
 import sys, os, io, json, gzip, struct, zipfile, zlib, heapq, glob, ctypes, subprocess, collections, unicodedata, time, numpy as np
 from concurrent.futures import ThreadPoolExecutor
 from multiprocessing import Pool
@@ -83,15 +85,19 @@ def percap():
     for b in range(0, 16384, 1024): s = np.array(S_[b:b + 1024]); r, c = np.nonzero(s); s = s[r, c]; v = s * np.maximum(1, V_[b:b + 1024][r, c] / s / 3); tot += np.bincount(at(90 - (b + r + .5) / 16384 * 180, (c + .5) / 32768 * 360 - 180), v, len(ALL))
     for f in INFO: pop[NUM[ISO[f[0]]]] += float(f[7] or 0)
     ok = (pop > 2e4) & (tot > 0); w = tot[ok].sum() / pop[ok].sum(); return np.where(ok, tot / np.maximum(pop, 1), w).clip(w / 8, w * 8)
-def holes():
-    la, lo = B['lat'], B['lon']; P = np.load(RAW + '/built/points.npy'); c = at(P[:, 0], P[:, 1]); PC = percap(); people = np.where(P[:, 2] < 0, 1e3, P[:, 2] / PC[c]); real = people >= 50; P, c = P[real], c[real]; Q = xyz(P[:, 0], P[:, 1]); near = cKDTree(xyz(la, lo)).query(Q, workers=4)[0] < 1
+def patches(PC):
+    """patches of buildings with 50 people or more (lat, lon, m2), their country, and whether a named place stands within 1 km"""
+    la, lo = B['lat'], B['lon']; P = np.load(RAW + '/built/points.npy'); c = at(P[:, 0], P[:, 1]); people = np.where(P[:, 2] < 0, 1e3, P[:, 2] / PC[c]); real = people >= 50; P, c = P[real], c[real]; Q = xyz(P[:, 0], P[:, 1]); near = cKDTree(xyz(la, lo)).query(Q, workers=4)[0] < 1
     big = np.flatnonzero(A['pop'] > 9000); T = cKDTree(Q)   # a town also covers the land its people fill at 3,000 a square km
     for i, h in zip(big, T.query_ball_point(xyz(la[big], lo[big]), np.sqrt(A['pop'][big].clip(0, 4e7) / 3000 / np.pi), workers=4)): near[h] = True
-    sq = lambda a, o: np.minimum((90 - a) * 4, 719).astype(int) * 1440 + np.minimum((o + 180) * 4, 1439).astype(int); s = sq(P[:, 0], P[:, 1]); n, cov, named = np.bincount(s, minlength=720 * 1440), np.bincount(s, near, 720 * 1440), np.bincount(sq(la, lo), minlength=720 * 1440)
+    return P, c, Q, near
+sq = lambda a, o: np.minimum((90 - a) * 4, 719).astype(int) * 1440 + np.minimum((o + 180) * 4, 1439).astype(int)
+def holes():
+    PC = percap(); P, c, Q, near = patches(PC); la, lo = B['lat'], B['lon']; s = sq(P[:, 0], P[:, 1]); n, cov, named = np.bincount(s, minlength=720 * 1440), np.bincount(s, near, 720 * 1440), np.bincount(sq(la, lo), minlength=720 * 1440)
     hole = ((n >= 3) & (cov < .25 * n)) | ((n > 0) & (named == 0)); add = np.flatnonzero(hole[s] & ~near); o = add[np.argsort(-np.where(P[add, 2] < 0, 1e9, P[add, 2]), kind='stable')]; Tn = cKDTree(Q[o]); keep = np.ones(len(o), bool)
     for i, h in enumerate(Tn.query_ball_point(Q[o], .6, workers=4)):
         if keep[i]: h = np.array(h); keep[h[h > i]] = False
-    o = np.sort(o[keep]); log(f'{real.sum()} patches with 50 people or more, {near.mean():.1%} have a named place; {hole.sum()} squares are holes; {len(o)} settlements without a name added')
+    o = np.sort(o[keep]); log(f'{len(P)} patches with 50 people or more, {near.mean():.1%} have a named place; {hole.sum()} squares are holes; {len(o)} settlements without a name added')
     return dict(lat=P[o, 0], lon=P[o, 1], cc=c[o], patches=n.reshape(720, 1440), covered=cov.reshape(720, 1440), named=named.reshape(720, 1440), hole=hole.reshape(720, 1440), percap=PC)
 
 # ---------- 4 size
@@ -106,7 +112,7 @@ def size():
     s = cl(np.where((est > 0) & (est < 1), 1, est)); known = pop > 0; k = cl(pop); e = np.abs(s[known].astype(int) - k[known]); log(f'size from buildings against {known.sum()} known populations: same class {(e == 0).mean():.0%}, within one {(e <= 1).mean():.0%}'); return dict(size=np.where(known, k, s).astype(np.uint8), built=s, est=est.astype(np.float32))
 
 # ---------- 5 pack
-CAP, NW, SHARE = 8000, 9, [.002, .0045, .01, .022, .05, .1, .2, .35]   # reading time of an area, in names; lower ends of the share classes 1..8
+CAP, NW, SHARE = 4600, 7, [.002, .0045, .01, .022, .05, .1, .2, .35]   # reading time of an area, in names of usual length; lower ends of the share classes 1..8
 FLOORS = [4.5, 9, 18]; UNIT = 360 / 2 ** 18                             # lower ends (m) of height classes 1..3; one unit is 153 m at the equator
 def alphabet(names):
     """symbols by frequency, the capital-to-small pairs, and a Huffman tree over what is really written (small letters at the start of a word)"""
@@ -133,14 +139,14 @@ class Pack:
         s.C = coder(); s.x = np.clip((np.concatenate([B['lon'], H['lon']]) + 180) / UNIT, 0, 2 ** 18 - 1).astype(np.int32); s.y = np.clip((90 - np.concatenate([B['lat'], H['lat']])) / UNIT, 0, 2 ** 17 - 1).astype(np.int32); n, m = len(B['lat']), len(H['lat'])
         s.coarse = np.concatenate([(B['state'] == 2) & rounded(A['lat'], A['lon'])[0], np.zeros(m, bool)]).astype(np.uint8); c = np.flatnonzero(s.coarse); s.x[c] = np.minimum(np.round((A['lon'][c] + 180) * 60).astype(np.int64) * 2 ** 18 // 21600, 2 ** 18 - 1); s.y[c] = np.minimum(np.round((90 - A['lat'][c]) * 60).astype(np.int64) * 2 ** 18 // 21600, 2 ** 17 - 1)
         s.kind = np.concatenate([A['kind'], np.full(m, NONAME, np.uint8)]); s.cc = np.concatenate([A['cc'], H['cc']]).astype(np.uint8); s.state = np.concatenate([B['state'], np.zeros(m, np.uint8)]); s.size = S['size']
-        s.L, s.sym, s.fold, s.gap, s.depth, s.code = alphabet(str(A['name']) + '\n'); end = np.flatnonzero(s.sym == 0); s.off = np.concatenate([[0], end + 1, np.zeros(m, int)]).astype(np.int32)[:n + m]; s.work = np.concatenate([np.ones(n), np.full(m, .1)]); s.w0 = np.full(64 * NW, 65536 * 2 // 7 // 16, np.int16)
-        s.areas, s.boxes, s.cuts = [], [], []; s.cut(np.arange(n + m), [0, 0, 2 ** 18, 2 ** 17], cap); s.home = [int(np.bincount(s.cc[a]).argmax()) if len(a) else 0 for a in s.areas]
-    def cut(s, ix, box, cap):
-        w = s.work[ix]
-        if w.sum() <= cap: s.areas.append(ix); s.boxes.append(box); s.cuts.append(0xffffffff); return
-        ax = int(np.ptp(s.x[ix]) * np.cos(np.radians(90 - s.y[ix].mean() * UNIT)) < np.ptp(s.y[ix])); v = (s.y if ax else s.x)[ix]; o = np.argsort(v, kind='stable'); mid = int(v[o[np.searchsorted(np.cumsum(w[o]), w.sum() / 2)]]); k = v < mid
+        s.L, s.sym, s.fold, s.gap, s.depth, s.code = alphabet(str(A['name']) + '\n'); end = np.flatnonzero(s.sym == 0); s.off = np.concatenate([[0], end + 1, np.zeros(m, int)]).astype(np.int32)[:n + m]; letters = np.diff(np.concatenate([[-1], end])); s.work = np.concatenate([letters / letters.mean(), np.full(m, .1)]); s.w0 = np.full(64 * NW, 65536 * 2 // 6 // 16, np.int16)
+        s.areas, s.boxes, s.cuts = [], [], []; s.cut(np.arange(n + m), [0, 0, 2 ** 18, 2 ** 17], int(np.ceil(s.work.sum() / cap))); s.home = [int(np.bincount(s.cc[a]).argmax()) if len(a) else 0 for a in s.areas]
+    def cut(s, ix, box, parts):
+        """into this many areas that take equally long to read"""
+        if parts < 2: s.areas.append(ix); s.boxes.append(box); s.cuts.append(0xffffffff); return
+        w = s.work[ix]; ax = int(np.ptp(s.x[ix]) * np.cos(np.radians(90 - s.y[ix].mean() * UNIT)) < np.ptp(s.y[ix])); v = (s.y if ax else s.x)[ix]; o = np.argsort(v, kind='stable'); q = parts // 2; mid = int(v[o[np.searchsorted(np.cumsum(w[o]), w.sum() * q / parts)]]); k = v < mid
         if not k.any(): mid += 1; k = v < mid
-        s.cuts.append(ax << 31 | mid); x, y, W, h = box; s.cut(ix[k], [x, y, W, mid - y] if ax else [x, y, mid - x, h], cap); s.cut(ix[~k], [x, mid, W, y + h - mid] if ax else [mid, y, x + W - mid, h], cap)
+        s.cuts.append(ax << 31 | mid); x, y, W, h = box; s.cut(ix[k], [x, y, W, mid - y] if ax else [x, y, mid - x, h], q); s.cut(ix[~k], [x, mid, W, y + h - mid] if ax else [mid, y, x + W - mid, h], parts - q)
     def model(s, old=None):
         m = np.empty(s.C.msize(), np.uint8)
         if old is None: s.C.start(PTR(m), PTR(s.w0))
@@ -158,12 +164,12 @@ class Pack:
             n = sum(r[0] for r in R).repeat(NW); w = sum(r[1] for r in R); s.w0 = np.where(n > 0, np.round(w / np.maximum(n, 1) / 16), s.w0).astype(np.int16)
 def write_grid(C):
     """cells of 2 x 2 in the sums (2.4 km at the equator), tiles of 256 x 256 cells, 32 rows of 64; also the mean share of each class"""
-    S_, V_ = grids(); out = []; tot, num = np.zeros(len(SHARE) + 1), np.zeros(len(SHARE) + 1); two = lambda a: np.array(a).reshape(256, 2, 16384, 2).sum((1, 3))
+    S_, V_ = grids(); out, sums = [], []; tot, num = np.zeros(len(SHARE) + 1), np.zeros(len(SHARE) + 1); two = lambda a: np.array(a).reshape(256, 2, 16384, 2).sum((1, 3))
     for r in range(32):
         lat = 90 - (np.arange(r * 256, r * 256 + 256) + .5) / 8192 * 180; cell = (np.radians(180 / 8192) * 6371008.8) ** 2 * np.cos(np.radians(lat)); s, v = two(S_[r * 512:r * 512 + 512]), two(V_[r * 512:r * 512 + 512]); sh = s / cell[:, None]; c = np.searchsorted(SHARE, sh.ravel(), 'right').astype(np.uint8); tot += np.bincount(c, sh.ravel(), len(tot)); num += np.bincount(c, minlength=len(tot)); c = c.reshape(sh.shape)
         h = np.where(c > 0, np.searchsorted(FLOORS, (v / np.maximum(s, 1)).ravel(), 'right').reshape(sh.shape), 0).astype(np.uint8)
-        for q in range(64): a, b = (np.ascontiguousarray(m[:, q * 256:q * 256 + 256]) for m in (c, h)); buf = np.empty(131072, np.uint8); out.append(buf[:C.grid(PTR(a), PTR(b), 256, PTR(buf))].tobytes() if a.any() else b'')
-    return out, [0] + [round(float(t), 4) for t in tot[1:] / np.maximum(num[1:], 1)]
+        for q in range(64): a, b = (np.ascontiguousarray(m[:, q * 256:q * 256 + 256]) for m in (c, h)); buf = np.empty(131072, np.uint8); out.append(buf[:C.grid(PTR(a), PTR(b), 256, PTR(buf))].tobytes() if a.any() else b''); sums.append(zlib.crc32((a + b * 16).tobytes()) if a.any() else 0)
+    return out, [0] + [round(float(t), 4) for t in tot[1:] / np.maximum(num[1:], 1)], sums
 def keys(P, near):
     """Which areas teach the others? Try, for each area, up to 2 x near neighbours in the same country (or, without any, the nearest areas); then choose the set of
     teachers that makes the file smallest. A teacher is itself written without one, so opening an area never needs more than one other"""
@@ -199,7 +205,7 @@ def pack(cap=CAP, near=20, grid=None):
         if key[i] != i: P.write(int(key[i]), m)
         b, ix, part = P.write(i, m); return b, canon(P, ix), part, ix
     with ThreadPoolExecutor(4) as ex: R = list(ex.map(one, range(n)))
-    g, mean = grid or write_grid(P.C); log(f'grid of built-up land {sum(map(len, g)):,} bytes')
+    g, mean, sums = grid or write_grid(P.C); P.sums = sums; log(f'grid of built-up land {sum(map(len, g)):,} bytes')
     f = [[int(a), int(b)] for a, b in enumerate(P.fold) if a != b]; info = dict(source='GeoNames, CC BY 4.0; GHSL R2023A, European Commission JRC, CC BY 4.0', places=len(A['lat']), unnamed=len(H['lat']), countries=ALL, areas=n, grid=0, share=mean, floors_m=FLOORS, letters=''.join(P.L), depth=''.join(np.base_repr(d, 36).lower() for d in P.depth), fold=sum(f, []), gaps=np.flatnonzero(P.gap).tolist(), weights=P.w0.tolist())
     def head(at):
         info['grid'] = at + sum(len(r[0]) for r in R); j = json.dumps(info, ensure_ascii=False, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); o, d = at, b''
@@ -211,7 +217,14 @@ def pack(cap=CAP, near=20, grid=None):
     while len(h) != len(head(len(h))): h = head(len(h))
     h = head(len(h)); z = h + b''.join(r[0] for r in R) + b''.join(g); p = sum(r[2] - np.array([0, *r[2][:2]]) for r in R); log(f'positions {p[0]:,}, kinds and sizes {p[1]:,}, names {p[2]:,}, head {len(h):,}, all {len(z):,} bytes'); return z, P, R
 
-# ---------- report: names in the local script
+# ---------- what the tests compare with
+def facts(P):
+    """tests/places.json: numbers taken from the sources, not from the packed file"""
+    n = len(A['lat']); N = P.names; row = lambda i: [N[i], ALL[A['cc'][i]], round(float(B['lat'][i]), 5), round(float(B['lon'][i]), 5), int(S['size'][i]), int(A['pop'][i])]
+    v = np.flatnonzero((A['kind'] < 9) & (A['pop'] >= 100) & (A['pop'] < 10000) & (B['state'] == 0)); v = np.random.default_rng(5).choice(v, 1000, replace=False); d = np.abs(S['built'][v].astype(int) - S['size'][v]); log(f'1,000 random villages, size from buildings alone: same class {(d == 0).mean():.1%}, within one {(d <= 1).mean():.1%}')
+    return dict(note='written by pipeline/build_places.py; places: name, country, lat, lon, size class, people', named=np.bincount(A['cc'], minlength=len(ALL)).tolist(), unnamed=np.bincount(H['cc'], minlength=len(ALL)).tolist(), project=CODES, capitals=[row(i) for i in np.flatnonzero(A['kind'] == 9)], villages=[row(i) for i in v], tiles=P.sums)
+
+# ---------- 5 local: names in the local script
 BLOCKS = dict(Arab=((0x600, 0x6ff), (0x750, 0x77f), (0xfb50, 0xfdff), (0xfe70, 0xfeff)), Cyrl=((0x400, 0x52f),), Grek=((0x370, 0x3ff), (0x1f00, 0x1fff)), Hebr=((0x590, 0x5ff),), Armn=((0x530, 0x58f),), Geor=((0x10a0, 0x10ff), (0x1c90, 0x1cbf)), Ethi=((0x1200, 0x139f),), Deva=((0x900, 0x97f),), Beng=((0x980, 0x9ff),), Guru=((0xa00, 0xa7f),), Gujr=((0xa80, 0xaff),), Orya=((0xb00, 0xb7f),), Taml=((0xb80, 0xbff),), Telu=((0xc00, 0xc7f),), Knda=((0xc80, 0xcff),), Mlym=((0xd00, 0xd7f),), Sinh=((0xd80, 0xdff),), Thai=((0xe00, 0xe7f),), Laoo=((0xe80, 0xeff),), Tibt=((0xf00, 0xfff),), Mymr=((0x1000, 0x109f),), Khmr=((0x1780, 0x17ff),), Thaa=((0x780, 0x7bf),), Olck=((0x1c50, 0x1c7f),), Mtei=((0xabc0, 0xabff),), Hang=((0xac00, 0xd7af), (0x1100, 0x11ff)), Kana=((0x3040, 0x30ff),), Hani=((0x3400, 0x9fff), (0xf900, 0xfaff), (0x20000, 0x323af)))
 LOCAL = {**{c: ['Arab'] for c in 'ARE AFG BHR DZA EGY SAH IRN IRQ JOR KWT LBN LBY MAR MRT OMN PAK PSX QAT SAU SDN SYR TUN YEM DJI COM TCD'.split()}, **{c: ['Cyrl'] for c in 'BGR BLR RUS UKR SRB MKD KAZ KGZ TJK MNG MNE BIH'.split()}, 'GRC': ['Grek'], 'CYP': ['Grek'], 'GEO': ['Geor'], 'ARM': ['Armn'], 'ISR': ['Hebr', 'Arab'], 'ETH': ['Ethi'], 'ERI': ['Ethi', 'Arab'],
     'IND': ['Deva', 'Beng', 'Guru', 'Gujr', 'Orya', 'Taml', 'Telu', 'Knda', 'Mlym', 'Arab', 'Olck', 'Mtei', 'Tibt'], 'NPL': ['Deva'], 'BGD': ['Beng'], 'LKA': ['Sinh', 'Taml'], 'MMR': ['Mymr'], 'THA': ['Thai'], 'KHM': ['Khmr'], 'LAO': ['Laoo'], 'MDV': ['Thaa'], 'BTN': ['Tibt'], 'CHN': ['Hani', 'Tibt', 'Arab'], 'TWN': ['Hani'], 'HKG': ['Hani'], 'MAC': ['Hani'], 'JPN': ['Hani', 'Kana'], 'KOR': ['Hang'], 'PRK': ['Hang']}
@@ -238,7 +251,56 @@ def local():
             if (i, k) not in had: had.add((i, k)); seen[ALL[cc[i]], k] += 1
     log('names in the local script:', int((main | alt).sum())); return dict(main=main, alt=alt, wikidata=wd, seen=np.array(json.dumps({' '.join(k): v for k, v in seen.items()})))
 
+# ---------- 6 region, and the report
+def region():
+    r = []
+    for l in io.TextIOWrapper(zipfile.ZipFile(RAW + '/geonames/allCountries.zip').open('allCountries.txt'), encoding='utf8', newline='\n'):
+        f = l.split('\t', 11)
+        if f[6] == 'P' and f[7] not in GONE: r.append(f[8] + '.' + f[10])
+    u, i = np.unique(r, return_inverse=True); return dict(codes=u, of=i.astype(np.int32))
+COLOURS = dict(sea='#ffffff', other='#f3f3f3', land='#dcdcdc', hole='#f47230', low='#84b9f3', mid='#257de0', good='#0f4a96', ink='#191919', soft='#666666')
+LEGEND = [('hole', 'hole: under 25 %'), ('low', '25 to 50 %'), ('mid', '50 to 75 %'), ('good', 'over 75 %'), ('land', 'no patch of 50 people')]
+def picture(path, title, sub, cls, k, tall):
+    """one map: a class number per square of a quarter degree (order of COLOURS), k pixels wide, tall times as high"""
+    from PIL import Image, ImageDraw, ImageFont
+    pal = [tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in COLOURS.values()]; h, w = cls.shape; m = Image.fromarray(cls.astype(np.uint8)).resize((w * k, max(1, round(h * k * tall))), Image.NEAREST); F = lambda z: ImageFont.load_default(z); W = int(max(m.width + 40, 470, F(20).getlength(title) + 40, F(13).getlength(sub) + 40)); im = Image.new('P', (W, m.height + 142), 0); im.putpalette(sum(pal, ())); d = ImageDraw.Draw(im); d.fontmode = '1'
+    d.text((20, 12), title, 7, F(20)); d.text((20, 40), sub, 8, F(13)); im.paste(m, (20, 66)); x, y = 20, m.height + 78
+    for key, t in LEGEND:
+        n = d.textlength(t, F(13))
+        if x + 18 + n > W - 10: x = 20; y += 22
+        d.rectangle([x, y + 2, x + 11, y + 13], list(COLOURS).index(key)); d.text((x + 17, y - 1), t, 8, F(13)); x += 36 + n
+    im.save(path, optimize=True, bits=4)
+def report():
+    D = REPO + '/docs/research/coverage'; os.makedirs(D, exist_ok=True); [os.remove(f) for f in glob.glob(D + '/*.png')]; P, c, Q, near = patches(H['percap']); s = sq(P[:, 0], P[:, 1]); size = 720 * 1440; hole = H['hole'].ravel(); n, cov, named = (H[k].ravel() for k in ('patches', 'covered', 'named')); assert (np.bincount(s, minlength=size) == n).all()
+    NAME = {ISO[f[0]]: f[4] for f in INFO}; NAME.update(CYN='Northern Cyprus', SOL='Somaliland'); ADM = {f[0]: f[1] for f in (l.split('\t') for l in open(RAW + '/geonames/admin1CodesASCII.txt', encoding='utf8'))}; near1 = cKDTree(xyz(B['lat'], B['lon'])).query(Q, workers=4)[1]; reg = R6['of'][near1]
+    pair = np.unique(s * 256 + c, return_counts=True); o = np.lexsort((pair[1], pair[0] // 256)); own = np.full(size, 255); own[pair[0][o] // 256] = pair[0][o] % 256   # a square belongs to the country with most patches in it
+    b = np.frombuffer(gzip.decompress(open(OUT + '/base.bin', 'rb').read()), np.uint8, 2 * 3600 * 1800); up = np.cumsum((b[:6480000].astype(np.uint16) | b[6480000:].astype(np.uint16) << 8).reshape(1800, 3600), 1, dtype=np.uint16).astype(np.int16)
+    yy, xx = np.repeat(90 - (np.arange(720) + .5) / 4, 1440), np.tile((np.arange(1440) + .5) / 4 - 180, 720); dry = up[((90 - yy) * 10).astype(int), ((xx + 180) * 10).astype(int)] > 0; mid = np.where(dry, at(yy, xx), 255); cls = np.where(n == 0, 0, np.where(hole, 3, np.where(cov < .5 * n, 4, np.where(cov < .75 * n, 5, 6))))
+    land = (mid < len(CODES)); world = np.where((cls == 0) & land, 2, cls); picture(D + '/world.png', 'Settlements with a known name', 'share of building patches with 50 people or more that have a named place within 1 km, by quarter degree', world.reshape(720, 1440), 1, 1)
+    T, bad = [], hole[s] & ~near
+    for i, code in enumerate(ALL):
+        m = c == i; mine = own == i; mine = mine if mine.any() else np.bincount(s[m], minlength=size) > 0; u = int(m.sum()); a = int((H['cc'] == i).sum()); top = collections.Counter(reg[m & bad].tolist()).most_common(3); T.append((code, NAME.get(code, code), int((A['cc'] == i).sum()), a, u, near[m].mean() if u else None, int(mine.sum()), int((mine & hole).sum()), int((m & bad).sum()), '; '.join(f"{ADM.get(str(R6['codes'][r]), 'no region given')} {k:,}" for r, k in top)))
+        if not u: continue
+        k = np.flatnonzero(mine | (mid == i)); r0, r1 = max(0, (k // 1440).min() - 1), min(720, (k // 1440).max() + 2); col = np.unique(k % 1440); gap = np.diff(np.append(col, col[0] + 1440)); st = col[(gap.argmax() + 1) % len(col)] - 1; w = 1440 - gap.max() + 3
+        w = min(w, 1440); v = np.where(mine, cls, np.where(mid == i, 2, np.where(land | (n > 0), 1, 0))).reshape(720, 1440); v = np.roll(v, -st, 1)[r0:r1, :w]; tall = 1 / max(.15, np.cos(np.radians(90 - (r0 + r1) / 8))); picture(f'{D}/{code}.png', NAME.get(code, code), f'{near[m].mean():.0%} of {u:,} patches have a named place; {(mine & hole).sum():,} of {mine.sum():,} squares are holes', v, max(1, int(min(700 / w, 700 / ((r1 - r0) * tall), 24))), tall)
+    first = np.full(size, -1); first[s[::-1]] = reg[::-1]
+    with open(D + '/holes.csv', 'w') as f:
+        f.write('country,region,north,west,patches,with_name,named_places\n')
+        for j in sorted(np.flatnonzero(hole), key=lambda j: (ALL[own[j]], cov[j] - n[j])): f.write(f"{ALL[own[j]]},{ADM.get(str(R6['codes'][first[j]]), '').replace(',', ' ')},{90 - j // 1440 / 4:g},{j % 1440 / 4 - 180:g},{n[j]},{int(cov[j])},{named[j]}\n")
+    ind = np.flatnonzero(c == NUM['IND']); rows = []
+    for r in np.unique(reg[ind]):
+        k = ind[reg[ind] == r]
+        if str(R6['codes'][r]).startswith('IN.') and len(k) > 20: rows.append((ADM.get(str(R6['codes'][r]), 'no state given'), len(k), near[k].mean(), len(np.unique(s[k])), len(np.unique(s[k][hole[s[k]]])), int(bad[k].sum())))
+    seen = json.loads(str(N['seen'])); have = N['main'] | N['alt']; L = [(code, int((A['cc'] == NUM[code]).sum()), int(have[A['cc'] == NUM[code]].sum()), int((N['wikidata'] & ~have)[A['cc'] == NUM[code]].sum()), ', '.join(f"{k[4:]} {v:,}" for k, v in sorted(seen.items(), key=lambda q: -q[1]) if k[:3] == code)) for code in LOCAL]
+    t = ['# Where the place file has holes', '', 'Written by `pipeline/build_places.py`; do not edit by hand. Named places: GeoNames of 24 December 2026 (CC BY 4.0). Buildings: GHSL R2023A, European Commission JRC (CC BY 4.0).', '',
+         'A **patch** is a separate group of buildings for 50 people or more, by the floor space per head of its country. It is **covered** if a named place stands within 1 km, or if it lies inside a town as large as its population needs. A **hole** is a square of a quarter degree with under 25 % of its patches covered (3 patches or more), or with patches and no named place at all. In a hole each uncovered patch became a settlement without a name (patches under 600 m apart count once). Patches are an estimate: in rich countries many are farms or works, not villages. Buildings go to the country the own map of this project gives them, so territories that map does not draw apart (31, such as Réunion) show no patches here and are counted with the country they belong to; Antarctica and Tokelau have none of 50 people.', '',
+         f'All together: {len(P):,} patches, {near.mean():.1%} covered; {hole.sum():,} of {(n > 0).sum():,} inhabited squares are holes; {len(H["lat"]):,} settlements without a name. Every hole, with its position: [holes.csv](coverage/holes.csv). A map for each country: `coverage/CODE.png`, linked below.', '', '![World](coverage/world.png)', '', '## Countries, most uncovered patches in holes first', '', '| Code | Country | Named places | Added without name | Patches | Covered | Squares | Holes | Uncovered in holes | Where most (region of the nearest named place) |', '|---|---|--:|--:|--:|--:|--:|--:|--:|---|']
+    t += [f"| {f'[{q[0]}](coverage/{q[0]}.png)' if q[4] else q[0]} | {q[1]} | {q[2]:,} | {q[3]:,} | {q[4]:,} | {'' if q[5] is None else f'{q[5]:.0%}'} | {q[6]:,} | {q[7]:,} | {q[8]:,} | {q[9]} |" for q in sorted(T, key=lambda q: (-q[8], q[0]))]
+    t += ['', '## India by state', '', 'The state is that of the nearest named place.', '', '| State | Patches | Covered | Squares | Holes | Uncovered in holes |', '|---|--:|--:|--:|--:|--:|'] + [f'| {a} | {b:,} | {e:.0%} | {d:,} | {f:,} | {h:,} |' for a, b, e, d, f, h in sorted(rows, key=lambda q: -q[5])]
+    t += ['', '## Names in the local script', '', f'{have.sum():,} of {sum(q[1] for q in L):,} places in the {len(L)} countries that write in another script have a name in it in the GeoNames alternate names. "Wikidata" counts places without one that link to a Wikidata entry, which may have it.', '', '| Code | Places | With local name | Share | Wikidata | By script |', '|---|--:|--:|--:|--:|---|'] + [f'| {a} | {b:,} | {e:,} | {e / max(1, b):.1%} | {d:,} | {f} |' for a, b, e, d, f in sorted(L, key=lambda q: q[2] - q[1])]
+    open(REPO + '/docs/research/coverage.md', 'w').write('\n'.join(t) + '\n'); log('report written')
+
 if __name__ == '__main__':
-    os.makedirs(TMP, exist_ok=True); A = step('1_load', load); B = step('2_settle', settle); H = step('3_holes', holes); S = step('4_size', size); N = step('5_local', local)
+    os.makedirs(TMP, exist_ok=True); A = step('1_load', load); B = step('2_settle', settle); H = step('3_holes', holes); S = step('4_size', size); N = step('5_local', local); R6 = step('6_region', region)
     if len(sys.argv) > 3: exec(open(sys.argv[3]).read()); sys.exit()   # try something on the finished steps
-    open(OUT + '/places.bin', 'wb').write(pack()[0])
+    report(); z, P, _ = pack(); open(OUT + '/places.bin', 'wb').write(z); json.dump(facts(P), open(REPO + '/tests/places.json', 'w'), ensure_ascii=False, separators=(',', ':'))
