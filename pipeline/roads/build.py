@@ -37,13 +37,16 @@ def pair(a, b, k, L):
                 A[i[p]] = round(x * k); B[j[q]] = round(y * k)
     return A, B, len(a) + len(b) - len(A) - len(B)
 def match():
-    have = {c for c in cells() if os.path.exists(P('net', c))}; N = {}; tot = lost = 0; T = collections.defaultdict(dict); miss = []; other = 0
+    have = {c for c in cells() if os.path.exists(P('net', c))}; N = {}; tot = lost = 0; T = collections.defaultdict(dict); miss = []; other = 0; RN = {}
     for c in have:
-        n = read(P('net', c)); N[c] = [x for x in n['X']] if n else []
+        n = read(P('net', c)); N[c] = [x for x in n['X']] if n else []; at = {v: q[4] for q in n['E'] for v in q[:2]} if n else {}; RN[c] = {x[0]: at[x[0]] for x in N[c]}
     for (cx, cy) in have:
         for (e, f, o) in ((1, 0, ((cx + 1) % 192, cy)), (2, 3, (cx, cy + 1))):
             lat = 90 - (cy + 1) * S; a = [x for x in N[cx, cy] if x[1] == e]; b = [x for x in N.get(o, []) if x[1] == f]; k = ticks(e, lat); L = S * g.R * (math.cos(math.radians(lat)) if e == 2 else 1); A, B, un = pair([x[2:] for x in a], [x[2:] for x in b], k, L); tot += len(a) + len(b); lost += un; other += 0 if o in have or not os.environ.get('cells') else un
             if un and (o in have or not os.environ.get('cells')): miss.append(((cx, cy), o, un))
+            for u, v, mine, his, ed in ((a, b, (cx, cy), o, f), (b, a, o, (cx, cy), e)):   # nobody within 95 m: the other side folded this road into another before the border. It gets a short end of its own there (reach)
+                for x in u:
+                    if his in have and x[0] not in T.get(mine, {}) and (A if mine == (cx, cy) else B).get([y[0] for y in u].index(x[0])) is None and min([abs(x[2] - y[2]) * L for y in v] or [9e9]) >= 95: T[mine][x[0]] = (x[1], round(x[2] * k)); T[his].setdefault('+', []).append((ed, x[2], round(x[2] * k), int(x[3]), RN[mine][x[0]]))
             for i, t in A.items(): T[cx, cy][a[i][0]] = (e, t)
             for i, t in B.items(): T[o][b[i][0]] = (f, t)
     save(W + '/work/w/ticks.pkl', dict(T)); print(json.dumps(dict(crossings=tot // 2, ends_beside_cells_not_built=other, ends_without_partner=lost, share_met=round(1 - lost / max(1, tot), 5), worst=sorted(miss, key=lambda m: -m[2])[:5])), flush=True)
@@ -115,12 +118,13 @@ def near(P, a, b, x0, y0, nx, ny, st, it):
         out[i] = np.sqrt(m)
     return out
 def nearest(P, L): return near(P, *grid(L))
-def tie(xy, E, new):
-    """puts pieces of the real map back in, both ends joined to the nearest line within 100 m, so that they are part of the network"""
+def tie(xy, E, new, keep=()):
+    """puts pieces of the real map back in, both ends joined to the nearest line within 100 m, so that they are part of the network. keep: ends at the border of the cell; they stay loose, what arrives there joins 40 m further in"""
     L = shapely.linestrings(np.concatenate([e[2] for e in E]), indices=np.repeat(np.arange(len(E)), [len(e[2]) for e in E])); P = shapely.points(np.array([q for p, _, _ in new for q in (p[0], p[-1])])); (a, b), d = shapely.STRtree(L).query_nearest(P, max_distance=100., return_distance=True, all_matches=False); cut = collections.defaultdict(list); node = {}; gone = set(); more = []
     for q, t in zip(a, b): cut[int(t)].append((float(shapely.line_locate_point(L[t], P[q])), int(q)))
     for t, l in cut.items():
         e = E[t]; sp = np.concatenate([[0], np.cumsum(np.hypot(*(e[2][1:] - e[2][:-1]).T))]); v, pa, sa = e[0], [e[2][0]], 0.; gone.add(t)
+        if sp[-1] > 90: lo, hi = 40. if e[0] in keep else 0., sp[-1] - (40. if e[1] in keep else 0.); l = [(min(hi, max(lo, s_)), q) for s_, q in l]
         for s_, q in sorted(l):
             if s_ <= sa + 5: m = v
             elif s_ >= sp[-1] - 5: m = e[1]
@@ -135,6 +139,19 @@ def tie(xy, E, new):
             elif np.hypot(*(np.array(xy[v[k]]) - p[-k])) > .01: p = np.concatenate([p, [xy[v[1]]]]) if k else np.concatenate([[xy[v[0]]], p])
         out.append([v[0], v[1], p, c, r, 0.])
     return out
+def reach(xy, E, more, true, F):
+    """more: roads of the neighbour that arrive at the border where this cell has no end: (edge, share, tick, class, number). Each gets one, joined to the nearest line; if that is over 100 m away, along the real road until it is near"""
+    border = []; n = g.Net(); n.xy = xy; n.E = E; cut = collections.defaultdict(list); L = shapely.linestrings(np.concatenate([e[2] for e in E]), indices=np.repeat(np.arange(len(E)), [len(e[2]) for e in E])); tree = shapely.STRtree(L)
+    def tie_(v): i = int(tree.nearest(shapely.Point(xy[v]))); p = shapely.Point(xy[v]); ok = L[i].distance(p) <= 100; cut[i].append((float(shapely.line_locate_point(L[i], p)), v)) if ok else None; return ok
+    for ed, share, tick, c, r in more:
+        x = (share - .5) * F[0 if ed > 1 else 1]; q = np.array([(-F[0] / 2, x), (F[0] / 2, x), (x, -F[1] / 2), (x, F[1] / 2)][ed]); xy.append(tuple(q)); v = len(xy) - 1; border.append((v, ed, tick))
+        if tie_(v): continue
+        w = min((t if a == 0 else t[::-1] for t in true for a in (0, -1)), key=lambda t: np.hypot(*(t[0] - q)))
+        if np.hypot(*(w[0] - q)) > 5: border.pop(); continue
+        p, _, _ = g.dense(w, 20.); d = shapely.distance(shapely.points(p), shapely.union_all(L[tree.query(shapely.linestrings(p), predicate='dwithin', distance=100.)])) if len(tree.query(shapely.linestrings(p), predicate='dwithin', distance=100.)) else np.full(len(p), 9e9); z = np.flatnonzero(d < 60); p = p[:z[0] + 1] if len(z) else p
+        if len(p) > 1: xy.append(tuple(p[-1])); n.E = [*n.E, [v, len(xy) - 1, np.concatenate([[q], p[1:]]), c, r, 0.]]; tie_(len(xy) - 1)
+        else: border.pop()
+    g.attach(n, cut, L); return [e for e in n.E if len(e[2]) > 1], border
 def do_pack(c):
     global TT
     t0 = time.time(); f = P('pack', c)
@@ -143,7 +160,8 @@ def do_pack(c):
     n = read(P('net', c)); cx, cy = c
     if not n or not n['E']: r = dict(main=b'', refs=[], edge=b'', side=b'', span=b'', fact=dict(c=c, n=0, km=0)); save(f, r); return r['fact']
     w, h, s = size(cy); k = n['k']; F = np.array([S * g.R * k, S * g.R]); box = net.box_of(*c); org = np.array([(box[0] + box[2]) / 2, (box[1] + box[3]) / 2]); G, C, RF = net.load(box); true = [(q - org) * [g.R * k, g.R] for q in G]; al = [every(q) for q in true]; cut = np.concatenate([[0], np.cumsum([len(q) for q in al])]); A = np.concatenate(al); Ap = shapely.points(A); raw = grid(true)
-    xy, E = list(map(tuple, n['xy'])), list(n['E']); tick = TT.get(c, {}); extra = 0; best = None; border = [(v, e, t) for v, (e, t) in tick.items()]
+    xy, E = list(map(tuple, n['xy'])), list(n['E']); tick = dict(TT.get(c, {})); more = tick.pop('+', []); extra = 0; best = None; border = [(v, e, t) for v, (e, t) in tick.items()]
+    if more: E, b = reach(xy, E, more, true, F); border += b
     for turn in range(9):
         main, refs = encode(xy, E, cy); d = regen(cy, src=main); lo = d['loose']; edge = np.zeros(len(lo) + 1, np.uint8); missed = 0
         for e in range(4):                                                       # which loose end is which crossing
@@ -171,9 +189,10 @@ def do_pack(c):
             z = np.flatnonzero(np.diff(np.r_[0, bad[cut[i]:cut[i + 1]].astype(int), 0])); far = 1 + min(turn, 3)
             for u, v in zip(z[::2], z[1::2]):
                 p = al[i][max(0, u - far):v + far]; p = p[np.r_[True, np.hypot(*(p[1:] - p[:-1]).T) > 1e-6]]
+                if len(p) > 1 and (ln := float(np.hypot(*(p[1:] - p[:-1]).T).sum())) < 60: z_ = p[-1] - p[0]; z_ = z_ / np.hypot(*z_) if np.hypot(*z_) > .01 else np.array([1., 0.]); p = np.clip(np.concatenate([[p[0] - z_ * (30 - ln / 2)], p, [p[-1] + z_ * (30 - ln / 2)]]), -F / 2, F / 2)   # a bit shorter than a step would vanish in the rounding
                 if len(p) > 1: new.append([p, int(C[i]), RF[i]])
         extra += len(new)
-        if turn < 2: E = tie(xy, E, new)                                         # tying cuts lines, which are then packed anew and may stray elsewhere; so the last few pieces stand by themselves
+        if turn < 2: E = tie(xy, E, new, {q[0] for q in border})                                         # tying cuts lines, which are then packed anew and may stray elsewhere; so the last few pieces stand by themselves
         else:
             for p, k_, r_ in new: E.append([len(xy), len(xy) + 1, p, k_, r_, 0.]); xy += [tuple(p[0]), tuple(p[-1])]
     over, main, refs, eb, side, d, er, missed, _ = best; L = [l for l in d['lines'] if len(l[5]) >= 4]; sp = []; base = 0; H = collections.defaultdict(list)
