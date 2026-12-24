@@ -1,0 +1,1789 @@
+subject: farms
+summary: >-
+  A field is recognised by its state in this month, not by its soil: seedling rows, closed green, yellow flower, gold, stubble, flood, ash.
+  The biggest mistakes now: half of what a field shows is bare soil or one flat tint, so India becomes an orange sheet with pale stripes;
+  one farm system called "elsewhere" covers about 41 % of all farmed map cells with northern dates (also in Chile, Paraguay, Cuba and Fiji), and the
+  "west_africa_mosaic" system gives Zambia, Zimbabwe and Mozambique the northern season; Kerala grows cotton instead of coconut and rubber.
+  There is not one animal, bale, straw stack, wire fence, greenhouse, pump house, barn or silo in the farm code. Use the table crop_regions first, then crop_calendar.
+features:
+# ---- the ground plan and its state
+  - id: field_state_by_month
+    name: State of a field in this month
+    size_m: [15, 3000]
+    seen_from_m: 100000
+    where: { world: true, setting: every field of annual crops }
+    never: { setting: "a green maize field in July in the southern winter; a flooded paddy with ripe grain; one state for all fields of a region" }
+    amount: { different_states_within_1_km: [2, 6], share_bare_peak_season: [0.02, 0.15], share_bare_off_season_rainfed: [0.2, 0.7] }
+    numbers: { spread_of_sowing_days_sd: 12, spread_same_village_days_sd: 6, seedling_cover: [0.05, 0.4], closed_cover: [0.85, 0.98], ripe_cover: [0.85, 0.95], stubble_cover: [0.35, 0.75], weed_cover_old_fallow: [0.15, 0.6], months_stubble_stays_no_second_crop: [1, 5], days_between_two_crops_irrigated: [10, 30] }
+    colors: { seedling: ['#7d9a4a'], closed: ['#4f7a30', '#5f8a3a'], ripe_wheat: ['#cfae62'], ripe_rice: ['#c9a548'], stubble: ['#c8b27c', '#b39c6c'], bare_dry: from soil table, ash: ['#3a3633'] }
+    variants: [bare ploughed, seedling rows, closed green, flowering, ripe, stubble with straw, burnt, flooded, weedy fallow]
+    recipe: >-
+      1. Region from crop_regions (box plus climate), else crop_calendar of the country, else default shifted 6 months south of the equator.
+      2. Each field draws one rotation by share, and its own delay from the two spreads. 3. Life share t = (month - sown) / (cut - sown), looked up in the stage table of the crop.
+      4. After the cut go to stubble, then weeds rise by 0.1 cover a month while it rains; go bare only 2 to 4 weeks before the next sowing.
+      5. No region may be more than 70 % bare in any month unless frozen, desert or listed as such.
+    clue: 2
+    status: wrong
+    now: web/src/farm.js cropState knows sown and cut dates, but data/anthroposphere/farmland.yaml has one mix for all of the Deccan and south India, "elsewhere" (41 % of farm cells, a quarter of them south of the equator) always uses northern months, and any gap between crops becomes cover 0.04
+    check: "for every farm cell and month the sown and cut month differ from crop_calendar by at most 1.5 months; at lat < -10 no maize or soy is closed green in July"
+    sure: estimated
+    sources: [1]
+  - id: ploughed_field_surface
+    name: Bare or freshly worked field seen close
+    size_m: [0.01, 500]
+    seen_from_m: 1500
+    where: { world: true, setting: fields between crops }
+    never: { setting: "evenly coloured sheet without furrows, clods, residue or weeds; pale straight stripes wider than 0.5 m on a small hand-worked field" }
+    amount: { clods_over_3_cm_per_m2: [5, 40], straw_bits_per_m2: [10, 200], weed_tufts_per_m2: [0.1, 4] }
+    numbers: { ox_plough_furrow_spacing_m: [0.15, 0.25], ox_furrow_depth_m: [0.05, 0.12], tractor_plough_furrow_m: [0.3, 0.5], tractor_furrow_depth_m: [0.1, 0.25], seedbed_ridge_m: 0.02, ridge_crop_spacing_m: [0.6, 1.0], ridge_height_m: [0.15, 0.3], clod_m: [0.02, 0.2], line_wobble_ox_m: 0.15, line_wobble_tractor_m: 0.03, wet_albedo_factor: [0.5, 0.6], crust_albedo_factor: 1.15, colour_noise_1m: 0.12, colour_noise_30m: 0.18, footpaths_width_m: [0.25, 0.4] }
+    colors: { straw_bits: ['#cdb98a'], weeds: ['#7f8f4b', '#a59a5c'], fresh_furrow: soil colour times 0.75 }
+    variants: [ox ploughed criss-cross, tractor ploughed, harrowed smooth, ridged, crusted after rain, trampled by cattle]
+    recipe: >-
+      Soil colour times three noises (1 m clods, 10 m tillage passes, 60 m wet hollows) before any line pattern. Furrows as height only, lit by the sun, amplitude from numbers, gone where a pixel exceeds half the spacing.
+      Scatter residue and weeds by crop history; darken 20 m strips where last worked. Put a worn footpath diagonally over 1 field in 6 in village lands.
+    clue: 1
+    status: wrong
+    now: web/src/shaders/terrain.js paints row stripes with the pale residue colour on red soil whenever cover is low, which is the likely cause of the orange sheet with pale stripes in India (read from the code, not watched on screen)
+    check: "standard deviation of brightness inside a bare field at 1 m samples is at least 8 % of the mean, and no periodic component carries more than 30 % of the variance"
+    sure: estimated
+    sources: []
+  - id: field_plan
+    name: Size and shape of fields
+    size_m: [15, 3000]
+    seen_from_m: 200000
+    where: { world: true, setting: farmland }
+    never: { setting: "fields over 3 ha in the Ganges plain, Bangladesh, Java, Rwanda or Ethiopia; fields under 5 ha as the rule in Kansas, Mato Grosso, Kazakhstan or the Australian wheat belt" }
+    amount: { fields_per_km2_smallholder: [200, 1500], fields_per_km2_industrial: [0.5, 8] }
+    numbers: { class_limits_ha: [0.64, 2.56, 16, 100], india_typical_ha: [0.1, 0.6], java_typical_ha: [0.03, 0.2], us_corn_belt_ha: [16, 65], brazil_cerrado_ha: [80, 300], aspect_strips: [8, 30], aspect_normal: [1.2, 2.5], pivot_circle_ha: 50, spread_doublings: [0.8, 1.6] }
+    variants: [survey squares, long strips, irregular patches, contour bands, circles, terraces]
+    recipe: Halve blocks until the size of the table farm_look (field_ha) is reached; strips where aspect is over 8; every shared side is a real boundary feature (bund, hedge, wall, wire), never only a colour step.
+    clue: 3
+    status: partly
+    now: web/src/farm.js and shaders/farm.js do this well for 37 systems, but 41 % of farm cells fall to one 2.5 ha default
+    check: median generated field size within a factor of 2 of farm_look.field_ha for every country
+    sure: estimated
+    sources: [3]
+# ---- after the harvest
+  - id: stubble_and_residue
+    name: Stubble and straw left on the field
+    size_m: [0.05, 0.6]
+    seen_from_m: 20000
+    where: { world: true, setting: "1 to 5 months after harvest of wheat, rice, maize, sorghum" }
+    never: { setting: "under plough, in flooded land preparation, or after hand harvest of straw for fodder down to 0.05 m being shown as tall" }
+    amount: { share_of_cut_fields: 0.8 }
+    numbers: { wheat_combine_cut_height_m: [0.12, 0.3], rice_combine_cut_height_m: [0.1, 0.4], sickle_cut_height_m: [0.03, 0.1], maize_stalk_height_m: [0.2, 0.5], sorghum_stalk_height_m: [0.2, 0.6], swath_spacing_big_combine_m: [6, 12], swath_spacing_small_combine_m: [2, 4.5], swath_width_m: [1, 1.8], swath_height_m: [0.1, 0.35], fade_to_grey_months: 2 }
+    colors: { fresh: ['#d8bf82'], old: ['#a99a7c'], rice: ['#c9b477', '#b7a56b'] }
+    recipe: Keep the crop rows but cut them to stubble height with flat straw colour; lay swaths parallel to the long side at combine width; in ricefields hill stumps at 0.2 by 0.15 m, green regrowth 0.1 m after 3 weeks if wet.
+    clue: 1
+    status: partly
+    now: crops.yaml "after" gives a colour and cover, no stumps, no swaths
+    check: within 30 days of the cut month at least half of the cut cereal fields have state stubble
+    sure: estimated
+    sources: [12]
+  - id: stubble_fire
+    name: Burning stubble, smoke and black field
+    size_m: [30, 800]
+    seen_from_m: 15000
+    where: { countries: [IND, PAK, THA, LAO, MMR, KHM, VNM, IDN, CHN, UKR, RUS, KAZ, MEX, BRA, NGA, GHA, ETH, AGO, ZMB, COD, MOZ, MDG], setting: "after harvest; Punjab and Haryana late October to mid November (rice) and early May (wheat); Thailand, Laos and Myanmar February to April; savanna Africa in the local dry season" }
+    never: { countries: [GBR, DEU, FRA, NLD, DNK, JPN, NZL], setting: in the wet season or in standing green crops }
+    amount: { share_of_rice_fields_black_punjab_peak: [0.1, 0.35], active_fires_per_100_km2_at_peak_hour: [0.5, 5] }
+    numbers: { flame_height_m: [0.3, 1.5], fire_front_width_m: [20, 150], front_speed_m_s: [0.02, 0.2], smoke_column_height_m: [50, 600], ash_months_until_ploughed: 0.7, hour_peak: [13, 18], patch_unburnt_share: 0.2 }
+    colors: { ash: ['#2f2c2a', '#4a4541'], smoke: ['#b9b4ac', '#8f8a84'], flame: ['#ff9a2e'] }
+    recipe: State "burnt" for the field, ash with unburnt straw islands (threshold noise) and a pale rim 1 to 3 m wide along the bund; one field in some hundred gets a moving line of flame and a bent smoke ribbon; add regional haze (sky).
+    clue: 2
+    status: missing
+    now: nothing in farm.js
+    check: burnt states occur only in listed countries and months; Punjab box in November has 5 to 35 % black rice fields
+    sure: estimated
+    sources: [13, 14]
+  - id: bales
+    name: Hay and straw bales
+    size_m: [0.35, 2.6]
+    seen_from_m: 1500
+    where: { countries: [USA, CAN, GBR, IRL, FRA, DEU, NLD, BEL, LUX, AUT, CHE, DNK, SWE, NOR, FIN, EST, LVA, LTU, POL, CZE, SVK, HUN, ROU, BGR, SRB, HRV, SVN, ITA, ESP, PRT, GRC, TUR, UKR, BLR, RUS, KAZ, AUS, NZL, ZAF, ARG, URY, BRA, CHL, MEX, ISR, JPN, ISL], setting: "on cut hay and cereal fields for 1 to 6 weeks, then in rows at the field edge or farmyard" }
+    never: { countries: [BGD, NPL, ETH, NER, MLI, TCD, LAO, KHM, COD], setting: standing in green crops }
+    amount: { round_per_ha: [5, 15], small_square_per_ha: [80, 250], share_of_fresh_stubble_with_bales: 0.5, wrapped_stack: [10, 80] }
+    numbers: { round_diameter_m: [1.2, 1.8], round_width_m: [1.2, 1.5], small_square_m: [0.36, 0.46, 0.91], large_square_m: [0.91, 1.22, 2.44], round_mass_kg: [300, 450], spacing_along_swath_m: [25, 70], lying_on_side_share: 0.95, wrapped_diameter_m: [1.2, 1.35] }
+    colors: { straw: ['#d9bf7e'], old: ['#9c927c'], wrap_black: ['#17191a'], wrap_white: ['#e9ebea'], wrap_green: ['#8fb79a'], net: ['#e6e3d6'] }
+    variants: [round net, round wrapped, small square, large square, wrapped tube row]
+    recipe: Cylinder of 20 sides with spiral end texture, axis across the swath, dropped every spacing along swath lines with 3 m jitter. Black wrap in GBR and IRL, white in SWE, FIN, NOR, ISL and EST, pale green in FRA, DEU, AUT and CHE.
+    clue: 2
+    status: missing
+    now: no bale in web/src
+    check: bales stand only on fields in state stubble or cut hay; none in the never list; end faces parallel to swaths within 10 degrees
+    sure: measured
+    sources: [9, 10]
+  - id: loose_stacks
+    name: Straw and hay stacks built by hand
+    size_m: [1.5, 9]
+    seen_from_m: 1200
+    where: { countries: [IND, PAK, BGD, NPL, BTN, LKA, MMR, THA, LAO, KHM, VNM, IDN, PHL, ETH, ERI, SDN, NGA, NER, MLI, BFA, EGY, IRQ, AFG, ROU, MNE, SRB, BIH, ALB, KOS, MKD, BGR, UKR, MDA, GEO, SVN, AUT, CHN, JPN, KOR, MDG, PER, BOL], setting: "beside houses, on threshing floors and field corners after harvest" }
+    never: { countries: [USA, CAN, AUS, NZL, GBR, NLD, DNK], setting: in the middle of a standing crop }
+    amount: { per_farmhouse_south_asia: [0.4, 1], per_km_valley_road_maramures: [5, 40] }
+    numbers: { bangladesh_dome_height_m: [2.5, 4.5], bangladesh_dome_diameter_m: [2.5, 4.5], pole_above_top_m: [0.3, 0.8], punjab_kupp_height_m: [3, 5], punjab_kupp_diameter_m: [2.5, 4], south_india_loaf_m: [6, 3, 3], romania_height_m: [3, 5], romania_base_m: [2.5, 3.5], slovenia_rack_height_m: [4, 6], slovenia_bay_m: [3, 4], japan_rack_height_m: [1.2, 2], lean_deg: 5, ethiopia_cone_height_m: [2.5, 4] }
+    colors: { fresh_rice_straw: ['#d2b970'], wheat_chaff: ['#cfae6a'], old_grey: ['#8d8470'], hay_green_brown: ['#9b9157'] }
+    variants: [Bengal dome round a bamboo pole, Punjab kupp (cone of chaff tied with twisted straw rope), south Indian loaf stack, Romanian pear on a pole, Slovenian roofed rack (kozolec), Japanese pole rack, Sahel stalks on a tree or shed roof]
+    recipe: Surface of revolution from a 5 point profile (pear, cone, dome) or a loaf; straw card fringe at the foot, eaten hollow on one side at 0.5 to 1.2 m height; pole on top; greying with months since harvest; a goat or cow within 5 m in 1 of 4.
+    clue: 3
+    status: missing
+    now: no stack in web/src
+    check: at least 1 stack per 5 rural houses in IND, BGD and NPL; form matches farm_look.straw
+    sure: estimated
+    sources: [11, 10, 15]
+# ---- boundaries
+  - id: paddy_bund
+    name: Bund, the raised earth edge of a small field
+    size_m: [0.2, 1.5]
+    seen_from_m: 600
+    where: { countries: [IND, PAK, BGD, NPL, LKA, MMR, THA, LAO, KHM, VNM, MYS, IDN, PHL, CHN, TWN, KOR, PRK, JPN, EGY, MDG, IRN, GUY, SUR], setting: around irrigated and rice fields }
+    never: { setting: "between dry fields of the American, Russian or Australian plains" }
+    amount: { km_per_km2: [15, 60] }
+    numbers: { height_m: [0.15, 0.35], top_width_m: [0.25, 0.6], base_width_m: [0.5, 0.9], main_bund_top_m: [0.8, 1.5], side_slope_deg: [35, 60], grass_height_m: [0.05, 0.4], gap_for_water_m: 0.3, gap_every_m: 40, bend_wobble_m: [0.3, 1.5], tree_gap_m: [25, 120] }
+    colors: { grass: ['#6f8f3e', '#93a052'], dry: ['#a78f63'], worn_top: soil colour times 1.15 }
+    recipe: Raise the ground mesh or draw a ridge strip near the camera along every shared side; worn path on top of 1 in 3; grass cards on the shoulders; water gaps; toddy palms, babul, neem or eucalyptus at tree_gap by region.
+    clue: 2
+    status: partly
+    now: edge kind "bund" is only a painted band in shaders/farm.js; no height
+    check: every pair of paddies with different water level is separated by a bund at least 0.1 m above both
+    sure: estimated
+    sources: [16]
+  - id: field_hedge
+    name: Hedge between fields
+    size_m: [1, 7]
+    seen_from_m: 6000
+    where: { countries: [GBR, IRL, FRA, BEL, NLD, DEU, DNK, ESP, NZL, RWA, KEN], setting: "bocage: Ireland, west and midland Britain, Brittany, Normandy, Galicia, Schleswig-Holstein; euphorbia and lantana hedges in highland East Africa" }
+    never: { countries: [KAZ, MNG, BGD, EGY], setting: "beside open grain plains such as Beauce, East Anglian fen or Ukraine" }
+    amount: { m_per_ha_bocage: [16, 94], tree_every_m_good_hedge: 40, share_of_sides_bocage: 0.8 }
+    numbers: { height_trimmed_m: [1.2, 2.4], height_wild_m: [3, 6], width_m: [1.0, 2.4], devon_bank_height_m: [1, 1.8], gap_share: 0.08, gate_every_m: 200, gate_width_m: [3, 4.6], flat_top_share: 0.7 }
+    colors: { summer: ['#3f5f2b'], may_blossom: ['#e9e8dc'], winter: ['#5b4b3d'] }
+    recipe: Box section with rounded top, displaced by leaf noise 0.15 m, card leaves near; bare twigs in winter with brown leaves on beech; standard oaks or ash from the hedge; gates at field corners; stone faced bank below in Devon, Cornwall and Brittany.
+    clue: 3
+    status: partly
+    now: painted band plus trees at gap_m from farm.js grow; no hedge body in the farm plan
+    check: Brittany and Devon boxes give 16 to 94 m of hedge per ha
+    sure: estimated
+    sources: [17, 18]
+  - id: field_stone_wall
+    name: Dry stone field wall
+    size_m: [0.5, 3]
+    seen_from_m: 2500
+    where: { countries: [GBR, IRL, FRA, ESP, PRT, ITA, GRC, HRV, MNE, ALB, MLT, CYP, TUR, LBN, SYR, PSX, JOR, YEM, SWE, EST, USA, PER, BOL, ECU, KEN, ETH, LSO, MUS, KOR], setting: "stony land: Pennines, west Ireland, Galicia, Balearics, Apulia, Aegean, Dalmatia, Gotland, New England woods, Andes above 3000 m, Jeju (black lava)" }
+    never: { setting: "on alluvial plains without stone (Netherlands, Bengal, Pampas, Punjab)" }
+    amount: { km_per_km2_where_present: [5, 25] }
+    numbers: { height_m: [1.2, 1.8], base_to_height: 0.5, top_to_base: 0.5, batter: [0.1, 0.167], stone_m: [0.1, 0.5], ireland_height_m: [1.2, 1.8], andes_height_m: [0.6, 1.5], mediterranean_height_m: [0.7, 1.4], cope_stone_height_m: 0.25, collapsed_share: 0.08 }
+    colors: { limestone: ['#b9b6ac'], gritstone: ['#6f685c'], granite: ['#9a9890'], lava: ['#3b3938'], mediterranean: ['#c9bb9d'], lichen: ['#c8c9a4', '#d9a441'] }
+    recipe: Trapezoid sweep, stone courses by jittered brick pattern, coping stones on edge in Britain, single see-through boulders in Connemara and Aran, whitewashed top nowhere; stone tone from local rock of the subject land.
+    clue: 3
+    status: partly
+    now: edge kind "wall" is painted flat; street.js has plot walls only
+    check: wall present only where rock lies within 1 m by relief or listed region
+    sure: measured
+    sources: [6]
+  - id: farm_wire_fence
+    name: Post and wire fence
+    size_m: [0.9, 2.1]
+    seen_from_m: 400
+    where: { countries: [USA, CAN, MEX, GTM, HND, NIC, CRI, PAN, COL, VEN, ECU, PER, BOL, BRA, PRY, ARG, URY, CHL, AUS, NZL, ZAF, NAM, BWA, ZWE, LSO, SWZ, KEN, GBR, IRL, ISL, NOR, FRA, ESP, PRT, IRN, KAZ, ISR], setting: along roads and around pasture }
+    never: { countries: [BGD, MNG], setting: "between rice paddies; along both sides of country roads in India, Ethiopia, Mali, Niger" }
+    amount: { share_of_rural_road_sides_ranch_country: 0.85 }
+    numbers: { height_cattle_m: [1.05, 1.2], strands_cattle: [4, 5], bottom_wire_m: 0.45, sheep_net_height_m: [0.8, 0.9], post_gap_us_m: [3, 6], post_gap_australia_m: [5, 10], post_gap_argentina_m: [8, 12], droppers_between_posts_argentina: [4, 7], post_diameter_m: [0.08, 0.15], corner_post_m: 0.2, set_back_from_road_m: [3, 15], game_fence_height_m: [2.0, 2.4], wire_visible_to_m: 60 }
+    colors: { old_wood: ['#8b8478'], steel_t_post_green: ['#3c5a3f'], steel_top_white: ['#e6e6e0'], concrete: ['#b8b4aa'], brazil_eucalyptus: ['#7d6a55'] }
+    variants: [wood posts, steel T posts, living posts (Central America and Colombia), split rail, star pickets (Australia), concrete posts, sheep netting, "high game fence (Namibia, South Africa)"]
+    recipe: Instanced posts along the parcel line plus wires as lines with alpha by distance; living posts are 2 m stakes with a tuft of leaves (Gliricidia, Bursera); gate or cattle grid at each track.
+    clue: 3
+    status: missing
+    now: farmland.yaml has no wire kind; ranch edges are painted paths
+    check: pasture in BRA, ARG, URY, AUS, NZL, USA has fence on at least 80 % of its sides
+    sure: measured
+    sources: [7]
+  - id: live_and_thorn_fences
+    name: Thorn, cactus, agave and stake fences
+    size_m: [0.8, 4]
+    seen_from_m: 500
+    where: { countries: [MEX, PER, BOL, ETH, SOM, KEN, TZA, SEN, MLI, NER, TCD, SDN, NAM, BWA, MDG, IND, PAK, MAR, TUN, DZA, ITA, YEM], setting: "around yards, gardens and cattle pens in dry lands" }
+    never: { countries: [GBR, NLD, DEU, POL, JPN], setting: in wet cold land }
+    amount: { per_rural_yard: [0.3, 0.8] }
+    numbers: { organ_cactus_height_m: [2, 4], organ_cactus_stem_m: 0.15, prickly_pear_height_m: [1.5, 3], prickly_pear_width_m: [1, 2.5], cut_thorn_height_m: [1, 1.6], cut_thorn_width_m: [1, 2], stake_fence_height_m: [1.2, 1.8], stake_gap_m: 0.1, boma_diameter_m: [15, 50] }
+    colors: { cactus: ['#6d8a5a'], thorn: ['#7a6a58'], euphorbia: ['#5c7a4a'] }
+    variants: ["organ pipe row (Oaxaca, Puebla)", "prickly pear bank (Maghreb, Sicily, Deccan)", "cut acacia thorn ring (Sahel, Horn, India)", "euphorbia tirucalli (India, East Africa)", "stake palisade (Namibia, Sahel)"]
+    recipe: Rows of the matching plant or a low tangled ribbon of twig cards; ring of thorn for night pens.
+    clue: 3
+    status: missing
+    now: nothing
+    check: kind chosen from the country list and yearly rain under 900 mm
+    sure: estimated
+    sources: []
+  - id: windbreak_row
+    name: Rows and belts of trees between fields
+    size_m: [6, 35]
+    seen_from_m: 25000
+    where: { countries: [UKR, RUS, MDA, ROU, BGR, HUN, SRB, KAZ, CHN, NZL, ARG, CHL, USA, CAN, FRA, ITA, NLD, DNK, UZB, KGZ, TJK, EGY, IND, PAK, ZAF, AUS, ISR, JPN], setting: "steppe belts, poplar lines on irrigation ditches, cypress in the Rhone valley, cedar and pine belts in Canterbury" }
+    never: { setting: on wet rice terraces }
+    amount: { steppe_belt_every_m: [500, 2000], canterbury_belt_every_m: [200, 500] }
+    numbers: { steppe_belt_width_m: [10, 20], steppe_height_m: [8, 18], nz_height_m: [4, 20], nz_clipped_height_m: [3, 6], nz_width_m: [2, 5], poplar_gap_m: [1.5, 4], poplar_height_m: [15, 30], shelter_reach_times_height: [10, 15], gaps_share: 0.1 }
+    recipe: One or several offset rows on the parcel line; New Zealand belts of radiata pine or macrocarpa are clipped to a flat wall; poplars narrow; eucalyptus and poplar single file on canal banks in the Punjab.
+    clue: 3
+    status: partly
+    now: edge kind "belt" for Ukraine, Russia and New Zealand; not for Mendoza, Rio Negro, Xinjiang, Punjab, Rhone
+    check: tree lines in Mendoza and Rio Negro boxes are poplar and follow canals
+    sure: observed
+    sources: [19, 20]
+# ---- rice land
+  - id: rice_field
+    name: Rice through its season
+    size_m: [0.1, 1.6]
+    seen_from_m: 30000
+    where: { countries: [IND, BGD, NPL, BTN, LKA, PAK, MMR, THA, LAO, KHM, VNM, MYS, IDN, PHL, CHN, TWN, KOR, PRK, JPN, MDG, EGY, IRN, ITA, ESP, USA, BRA, URY, ARG, COL, ECU, PER, GUY, SUR, CUB, DOM, HTI, NGA, MLI, SEN, GIN, SLE, LBR, CIV, GHA, TZA, KAZ, TUR, AUS, PRT, FRA], setting: flat land that can hold water }
+    never: { countries: [ISL, NOR, FIN, IRL, SAU, MNG], setting: "maize-like rows or leaves; brown soil between plants while the field is flooded" }
+    amount: { hills_per_m2: [25, 80], seedlings_per_hill: [2, 4] }
+    numbers: { transplant_grid_m: [0.2, 0.15], machine_row_m: 0.3, machine_hill_m: [0.12, 0.2], drilled_row_usa_m: 0.19, height_modern_m: [0.8, 1.1], height_old_type_m: [1.2, 1.6], seedling_height_m: 0.2, days_nursery: [15, 40], days_field: [85, 130], canopy_closed_after_days: 40, heading_before_harvest_days: 30, tropical_ripening_days: 30, cool_ripening_days: 65, panicle_droop_deg_ripe: [60, 120], leaf_length_m: [0.3, 0.6] }
+    colors: { nursery: ['#a5d04a'], young: ['#7fb040'], closed: ['#4f8a2f'], heading: ['#8fa848'], ripe: ['#cfaa49'], water: sky mirror }
+    recipe: >-
+      Hills of 8 to 20 blades on the grid, straight one way (ropes), jitter 0.02 m. Days 0 to 25 mostly mirror with thin green lines; 25 to 45 water between; then closed green. After heading tint towards yellow from the top;
+      at ripeness panicles bend and colour is gold with green flag leaves in 1 of 3 fields. Nursery beds 1.2 m wide of brilliant green in 1 % of the area.
+    clue: 2
+    status: partly
+    now: crops.yaml rice has row 0.28 m and 13 plants per m2 against 25 to 80 hills; stage colours fair; nurseries missing
+    check: fields of state young have water cover over 0.5; hills per m2 between 20 and 80
+    sure: measured
+    sources: [4, 5]
+  - id: flooded_paddy_water
+    name: Standing water in paddies
+    size_m: [10, 200]
+    seen_from_m: 50000
+    where: { countries: [IND, BGD, NPL, LKA, MMR, THA, LAO, KHM, VNM, MYS, IDN, PHL, CHN, TWN, KOR, PRK, JPN, MDG, EGY, ITA, ESP, USA], setting: "from land soaking until 2 to 3 weeks before the harvest" }
+    never: { setting: "on slopes without bunds; in December in dry north India; after the grain is ripe" }
+    amount: { share_of_paddies_with_open_water_in_transplanting_month: [0.4, 0.8] }
+    numbers: { depth_first_days_m: [0.02, 0.03], depth_later_m: [0.05, 0.1], muddy_albedo: 0.09, clear_albedo: 0.04, roughness: [0.02, 0.08], turbid_days_after_puddling: 5, level_step_between_fields_m: [0.05, 0.4], yunnan_winter_flood_months: [11, 4], outlet_width_m: 0.3 }
+    colors: { puddled: ['#8d7654'], settled: ['#5a5a48'], algae_edge: ['#7c9a3c'] }
+    recipe: One level plane per field at its own height, reflection of sky and trees, brown when freshly puddled; mud shows through as islands at depth under 0.01 m; ripples only above 3 m/s wind; mirror broken by the plant grid.
+    clue: 2
+    status: partly
+    now: water share in the ground shader; no separate level per field, no bund step
+    check: water plane tilt is zero within one field; none where slope is over 3 degrees unless terraced
+    sure: estimated
+    sources: []
+  - id: rice_terrace_steps
+    name: Rice terraces
+    size_m: [1, 60]
+    seen_from_m: 30000
+    where: { countries: [CHN, PHL, IDN, VNM, NPL, BTN, IND, LKA, LAO, THA, JPN, KOR, TWN, MDG, PAK, MYS, TLS], setting: "hills of Yunnan, Guangxi, Ifugao, Bali, Java, Sa Pa, middle hills of Nepal, Garhwal, Kumaon and Nagaland, highland Madagascar" }
+    never: { setting: "on slopes under 3 degrees; tilted steps; steps across the contour" }
+    amount: { steps_per_100_m_height: [30, 100] }
+    numbers: { riser_height_m: [0.3, 3], step_width_m: [1, 10], step_length_m: [10, 150], slope_deg: [8, 45], bund_height_m: 0.25, bund_width_m: 0.35, riser_lean_deg: 10, ifugao_stone_wall_m: [2, 6] }
+    colors: { grass_riser: ['#6d8b3d'], mud_riser: ['#8a6a48'], stone_riser: ['#8b8678'] }
+    recipe: Quantise height by a riser size that follows slope times wanted width; step edges follow contours smoothed at 10 m; the mesh must be really cut; stone risers in Ifugao, mud in Yunnan, grass in Java, Bali and Nepal.
+    clue: 3
+    status: partly
+    now: terrace_m paints risers in shaders/farm.js; the mesh stays a smooth slope (docs/research/farmland-and-ground.md says so)
+    check: inside a step the height range is under 0.1 m; neighbouring steps differ by riser_height_m
+    sure: observed
+    sources: [21]
+  - id: dry_terrace_steps
+    name: Dry field terraces with walls or banks
+    size_m: [2, 80]
+    seen_from_m: 20000
+    where: { countries: [PER, BOL, ECU, YEM, ETH, ERI, RWA, BDI, KEN, UGA, LSO, IND, NPL, PAK, CHN, TUR, LBN, PSX, SYR, GRC, ITA, ESP, PRT, HRV, FRA, CYP, MLT, MAR, DZA], setting: "slopes of 8 to 40 degrees; loess benches in Shaanxi and Gansu; Colca and Sacred Valley; Haraz; Cinque Terre; Douro" }
+    never: { countries: [NLD, DNK, BGD], setting: flat land }
+    amount: { share_of_farmed_slope: [0.3, 1] }
+    numbers: { riser_height_m: [0.8, 3], loess_riser_m: [2, 5], step_width_m: [3, 20], rwanda_step_m: [3, 8], step_tilt_deg: [0, 6], wall_batter: 0.15 }
+    colors: { loess: ['#c9a878'], stone: local rock, grass_strip: ['#7f9850'] }
+    recipe: Same cut as rice terraces but steps may tilt outward and hold no water; loess risers bare and vertical with caves; Andes stone risers with ichu grass on top.
+    clue: 3
+    status: partly
+    now: painted only, one shared terrace_m per system
+    check: no terraced field on slopes under 5 degrees
+    sure: estimated
+    sources: []
+# ---- grain and row crops
+  - id: wheat_barley_field
+    name: Wheat, barley, rye, oats, teff
+    size_m: [0.02, 1.4]
+    seen_from_m: 30000
+    where: { countries: [IND, PAK, NPL, BGD, CHN, KAZ, RUS, UKR, POL, DEU, FRA, GBR, IRL, DNK, SWE, FIN, NOR, EST, LVA, LTU, BLR, CZE, SVK, HUN, ROU, MDA, BGR, SRB, HRV, ITA, ESP, PRT, GRC, TUR, SYR, IRQ, IRN, AFG, UZB, TKM, TJK, KGZ, AZE, ARM, GEO, EGY, MAR, DZA, TUN, LBY, ETH, ERI, KEN, ZAF, USA, CAN, MEX, ARG, URY, PRY, BRA, CHL, BOL, PER, AUS, NZL, ISR, JOR, LBN, SAU, MNG, JPN, PRK], setting: cool or winter season }
+    never: { countries: [MYS, SGP, IDN, LBR, SLE, GNQ, PNG], setting: "in lowland tropics; in Kerala, coastal Tamil Nadu or Assam" }
+    amount: { ears_per_m2: [300, 600], plants_drawn_near_per_m2: 60 }
+    numbers: { row_europe_m: [0.12, 0.15], row_india_m: [0.2, 0.225], height_modern_m: [0.75, 1.0], height_rye_m: [1.2, 1.6], height_teff_m: [0.5, 0.9], ear_length_m: [0.07, 0.11], barley_awn_m: 0.12, ripe_days_before_cut: 15, tramline_pair_gap_m: 1.8, tramline_width_m: 0.4, tramline_every_m: [18, 36], wind_wave_length_m: [5, 20] }
+    colors: { young: ['#6f9a45'], closed: ['#4d7a38'], blue_green: ['#6c8f62'], ripe_wheat: ['#cda75a'], ripe_barley: ['#d9c07c'], ripe_rye: ['#b9a273'] }
+    recipe: Rows visible only until cover 0.6; later a flat topped carpet with height noise 0.04 m; ears at the top 15 %; barley awns make moving pale waves; tramlines only where tractors spray (Europe, Canada, Australia), never in India or Ethiopia.
+    clue: 1
+    status: partly
+    now: crops.yaml winter_wheat fair for Europe; India uses the 0.15 m row and the same colours
+    check: tramlines absent in IND, PAK, ETH, NPL; no wheat in box [74.8, 8, 77.5, 13]
+    sure: estimated
+    sources: [1, 22]
+  - id: maize_field
+    name: Maize
+    size_m: [0.1, 3.2]
+    seen_from_m: 30000
+    where: { countries: [USA, CAN, MEX, GTM, HND, SLV, NIC, BRA, ARG, PRY, BOL, PER, ECU, COL, VEN, ZAF, ZMB, ZWE, MWI, MOZ, TZA, KEN, UGA, RWA, BDI, ETH, AGO, COD, NGA, GHA, BEN, TGO, CIV, CMR, BFA, MLI, FRA, ITA, DEU, POL, HUN, ROU, SRB, HRV, BGR, UKR, RUS, MDA, CHN, PRK, IND, NPL, IDN, PHL, VNM, THA, TLS, EGY, TUR, MDG, LSO, SWZ], setting: main summer or rainy season }
+    never: { countries: [ISL, SAU, MNG], setting: green in winter outside the tropics }
+    amount: { plants_per_m2_industrial: [6, 9], plants_per_m2_smallholder: [2.5, 5] }
+    numbers: { row_usa_m: 0.76, row_india_m: 0.6, row_africa_m: [0.75, 1.0], plant_gap_m: [0.15, 0.3], africa_hill_gap_m: [0.4, 0.9], height_m: [2.0, 3.0], height_andes_m: [1.2, 1.8], leaves: [12, 18], leaf_m: [0.8, 0.09], ears_height_m: [0.9, 1.3], tassel_m: 0.35, stalk_m: 0.025, dry_standing_weeks: [3, 10] }
+    colors: { green: ['#3f6f2a'], tassel: ['#c0a35f'], dry: ['#bfa06a', '#a98b5c'] }
+    recipe: Straight rows, plants with two-ranked arching leaves, tassels at once in the whole field; a wall 2.5 m high at the road; dries from the bottom to pale tan and stays standing; in Africa and Mexico mixed with beans, squash or cassava.
+    clue: 1
+    status: partly
+    now: crops.yaml maize good for the corn belt; only one spacing
+    check: field state in Iowa on 1 July is green over 0.8 cover, on 15 November stubble or bare
+    sure: estimated
+    sources: [1]
+  - id: millet_sorghum_field
+    name: Pearl millet, sorghum and finger millet
+    size_m: [0.1, 4]
+    seen_from_m: 15000
+    where: { countries: [NER, MLI, BFA, TCD, SDN, SDS, SEN, GMB, MRT, NGA, CMR, ETH, ERI, SOM, KEN, UGA, TZA, NAM, BWA, ZWE, ZMB, IND, PAK, YEM, NPL, USA, MEX, ARG, AUS, HTI, CHN], setting: dry farming under 900 mm of rain }
+    never: { countries: [GBR, IRL, NOR, MYS], setting: in wet lowlands }
+    amount: { sahel_hills_per_ha: [4000, 12000], parkland_trees_per_ha: [5, 30] }
+    numbers: { sahel_hill_gap_m: [0.9, 1.5], india_row_m: 0.45, india_plant_gap_m: 0.12, row_us_sorghum_m: 0.76, millet_height_m: [1.6, 3], african_sorghum_height_m: [2.5, 4], dwarf_sorghum_height_m: [1.0, 1.4], finger_millet_height_m: [0.6, 1.1], candle_ear_m: [0.2, 0.6], sorghum_head_m: [0.15, 0.3], stems_per_hill: [3, 8] }
+    colors: { green: ['#6f8a3f'], ripe_millet: ['#b89f6a'], sorghum_head: ['#8d4a2b', '#e4d9bd', '#5a2f25'], sand_between: ['#cfa673'] }
+    recipe: Clumps on a loose square grid with bare sand between (cover never above 0.6 in the Sahel); cylindrical ears upright; stalks laid flat or stacked after harvest; Faidherbia trees green in the dry season and bare in the rains.
+    clue: 2
+    status: partly
+    now: crops.yaml millet row 0.9 m is right for the Sahel, wrong for India
+    check: Niger fields have cover under 0.6 all year
+    sure: estimated
+    sources: [1, 23]
+  - id: low_legume_field
+    name: Soybean, chickpea, lentil, beans, groundnut
+    size_m: [0.1, 1.1]
+    seen_from_m: 15000
+    where: { countries: [USA, CAN, BRA, ARG, PRY, URY, BOL, IND, PAK, BGD, NPL, MMR, CHN, NGA, NER, SEN, GMB, MLI, TCD, SDN, ETH, KEN, TZA, UGA, RWA, MWI, MOZ, ZMB, ZAF, TUR, IRN, ITA, SRB, UKR, RUS, AUS, MEX, NIC, HTI, IDN, VNM] }
+    never: { countries: [ISL, SAU, FIN] }
+    amount: { plants_per_m2: [10, 40] }
+    numbers: { soy_row_m: [0.38, 0.76], soy_height_m: [0.6, 1.1], soy_yellow_days: 12, chickpea_height_m: [0.3, 0.5], chickpea_row_m: 0.3, groundnut_height_m: [0.25, 0.45], groundnut_row_m: [0.3, 0.9], pigeon_pea_height_m: [1.5, 2.8] }
+    colors: { green: ['#4c7a31'], soy_turning: ['#c9b63a'], ripe: ['#8c7450'], chickpea: ['#7d9460'] }
+    recipe: Low rounded rows that close; soy turns lemon yellow in patches, drops its leaves and stands brown for 2 weeks; groundnuts dug and heaped upside down in rows.
+    clue: 1
+    status: partly
+    now: soybean and one "pulses" entry; no groundnut although it is a main crop of Senegal, Nigeria and Gujarat
+    check: soybean in MATOPIBA and Mato Grosso is green in December and cut by March
+    sure: estimated
+    sources: [1]
+  - id: yellow_oilseed_field
+    name: Rapeseed, canola and mustard
+    size_m: [0.1, 1.8]
+    seen_from_m: 60000
+    where: { countries: [CAN, FRA, DEU, GBR, POL, CZE, SVK, DNK, SWE, LTU, LVA, EST, HUN, ROU, UKR, BLR, AUS, CHN, IND, BGD, NPL, PAK, JPN, KOR, CHL], setting: "winter rape in Europe; canola in the prairies; mustard in Rajasthan, Haryana, Uttar Pradesh, West Bengal; Yangtze and Yunnan" }
+    never: { setting: "yellow outside its 3 to 5 weeks; in Kerala, Tamil Nadu, Indonesia or tropical Africa" }
+    amount: { share_of_fields_where_grown: [0.08, 0.35] }
+    numbers: { bloom_weeks: [3, 5], bloom_europe_month: [4.4, 5.6], bloom_canada_month: [6.9, 7.8], bloom_north_india_month: [12.7, 2.2], bloom_yangtze_month: [3.2, 4.2], bloom_australia_month: [8.3, 9.8], height_rape_m: [1.2, 1.7], height_mustard_m: [1.0, 1.9], row_m: [0.12, 0.45], flower_layer_m: 0.4 }
+    colors: { bloom_rape: ['#e6d12e'], bloom_mustard: ['#e2c832'], pods: ['#8d9e55'], ripe: ['#b59d68'] }
+    recipe: Upper 0.4 m filled with 4-petal cards of 0.015 m; bloom share follows a bell over the weeks, neighbouring fields shifted by up to 10 days; scent is not needed, bees are.
+    clue: 2
+    status: partly
+    now: rapeseed, canola and mustard exist; bloom comes from life share, so check the months of this entry
+    check: yellow state only inside the bloom windows given
+    sure: estimated
+    sources: [1]
+  - id: sunflower_field
+    name: Sunflower
+    size_m: [0.1, 2.2]
+    seen_from_m: 20000
+    where: { countries: [UKR, RUS, MDA, ROU, BGR, HUN, SRB, FRA, ESP, ITA, TUR, KAZ, ARG, URY, USA, ZAF, TZA, CHN, IND, MMR] }
+    never: { countries: [GBR, IRL, NOR, MYS] }
+    amount: { plants_per_m2: [4, 6.5] }
+    numbers: { row_m: [0.7, 0.76], plant_gap_m: [0.2, 0.3], height_m: [1.4, 2.0], head_diameter_m: [0.15, 0.3], bloom_weeks: 3, face_azimuth_deg: 90, face_spread_deg: 20, droop_ripe_deg: [90, 150], bloom_months_north: [6.7, 8.2] }
+    colors: { petals: ['#f0b81e'], disc: ['#4a321f'], ripe: ['#4e3f33', '#6b5744'] }
+    recipe: All open heads face east, so the field is yellow from the east and green from the west; ripe heads hang and the field is dark brown until the cut.
+    clue: 1
+    status: partly
+    now: flower habit exists in stand.js; not verified that heads share one azimuth
+    check: mean head azimuth 90 degrees plus or minus 10 in bloom
+    sure: estimated
+    sources: [1]
+  - id: cotton_field
+    name: Cotton
+    size_m: [0.05, 1.8]
+    seen_from_m: 15000
+    where: { countries: [IND, PAK, CHN, USA, BRA, UZB, TKM, TJK, KAZ, AZE, TUR, SYR, EGY, SDN, MLI, BFA, BEN, TGO, CIV, TCD, CMR, TZA, ZWE, ZMB, MOZ, AUS, GRC, ESP, ARG, PRY, PER, MMR, ISR], setting: "India: Gujarat, Maharashtra, Telangana, north Karnataka, south Punjab" }
+    never: { countries: [GBR, JPN, IDN], setting: "Kerala, Kodagu, Assam, Bengal, Bihar" }
+    amount: { white_bolls_per_plant_ripe: [10, 40] }
+    numbers: { row_usa_m: [0.76, 1.02], row_india_m: [0.9, 1.2], plant_gap_india_m: [0.45, 0.9], xinjiang_row_pair_m: [0.1, 0.66], height_m: [0.7, 1.5], xinjiang_height_m: 0.75, boll_m: 0.04, module_bale_round_m: [2.3, 2.4] }
+    colors: { leaf: ['#557a3a'], defoliated: ['#7b5d45'], lint: ['#f1eee4'], module_wrap: ['#f4d21c', '#e58bb0'] }
+    recipe: Bushes in rows; the last 6 weeks white dots on brown twigs; hand picked fields keep half their leaves (India, Africa), machine fields are leafless; yellow or pink wrapped round modules in the USA, Australia and Brazil.
+    clue: 2
+    status: wrong
+    now: deccan_dryland puts cotton first in Kerala, Kodagu and the Kaveri delta (checked with farm.system at 12.4 N 75.7 E)
+    check: no cotton in the boxes IND_kerala, IND_kodagu_wayanad, IND_kaveri_delta
+    sure: estimated
+    sources: [1, 24]
+  - id: sugar_cane_field
+    name: Sugar cane
+    size_m: [0.3, 4.5]
+    seen_from_m: 20000
+    where: { countries: [BRA, IND, PAK, THA, CHN, MEX, GTM, SLV, HND, NIC, CRI, COL, CUB, DOM, HTI, BLZ, GUY, PER, ECU, BOL, ARG, PRY, VEN, USA, AUS, MUS, ZAF, SWZ, MOZ, ZMB, ZWE, MWI, KEN, UGA, TZA, ETH, SDN, EGY, IRN, PHL, IDN, VNM, MMR, BGD, NPL, LKA, KHM, MDG, COG, CMR, CIV, BRB, TTO], setting: "India: west Uttar Pradesh, west Maharashtra, north Karnataka; Brazil: Sao Paulo and the Alagoas coast; Louisiana, south Florida, north Queensland" }
+    never: { countries: [GBR, DEU, RUS, CAN], setting: where frost below -3 C is common }
+    amount: { stalks_per_m2: [7, 14] }
+    numbers: { row_india_m: [0.75, 1.0], row_mechanised_m: [1.4, 1.5], height_m: [2.5, 4], stalk_diameter_m: [0.025, 0.035], node_gap_m: [0.1, 0.15], leaf_length_m: [1, 1.5], plume_m: [0.3, 0.6], months_growth: [10, 18], ratoons: [1, 6], trash_depth_m: 0.1, lodged_share: 0.2 }
+    colors: { leaf: ['#7f9f4a'], stalk: ['#9a8f4f', '#7c5668'], dry_leaf: ['#c1ab74'], plume: ['#d8cfc8'] }
+    recipe: A closed wall at the road edge with dry leaves below and green above, silver plumes in the cool season; a block is all standing or all cut; new shoots 0.3 m through tan trash; carts and high cage trucks in harvest (life).
+    clue: 2
+    status: partly
+    now: one spacing 1.5 m; cane missing in most of its countries because "elsewhere" has none
+    check: Alagoas, Queensland coast, Cuba and west Uttar Pradesh boxes have a cane share of at least 0.25
+    sure: measured
+    sources: [1, 25, 19]
+  - id: root_and_beet_field
+    name: Potato, sugar beet, yam and cassava
+    size_m: [0.2, 3.2]
+    seen_from_m: 8000
+    where: { world: true, setting: "potato and beet in cool lands and the Andes; cassava and yam in the humid tropics (Nigeria, Ghana, Ivory Coast, Congo, Mozambique, Thailand, Cambodia, Brazil)" }
+    never: { countries: [ISL, SAU, MNG], setting: cassava outside the tropics }
+    amount: { cassava_plants_per_ha: [8000, 15000], yam_mounds_per_ha: [2500, 10000] }
+    numbers: { potato_ridge_gap_m: [0.75, 0.9], potato_ridge_height_m: 0.25, potato_height_m: [0.4, 0.8], beet_row_m: [0.45, 0.5], beet_height_m: 0.5, beet_heap_m: [4, 40, 3], cassava_row_m: [0.8, 1.2], cassava_plant_gap_m: [0.6, 1.2], cassava_height_m: [1.2, 3], cassava_leaf_lobes: [5, 7], yam_mound_height_m: [0.4, 0.8], yam_mound_gap_m: [1, 1.8], yam_stake_m: [2, 3] }
+    colors: { potato: ['#4a7034'], potato_flower: ['#efeaf2'], beet: ['#4c8232'], cassava_leaf: ['#4d7b3b'], cassava_stem: ['#a08a74'] }
+    recipe: Potato as ridges with bushes; cassava as knobbly bare stems with leaf hands at the top, so soil stays visible; yam as mounds with climbing poles; beet heaps beside the road in October and November (north-west Europe).
+    clue: 1
+    status: partly
+    now: potato, sugar_beet and cassava exist; no yam, no ridge height
+    check: cassava only where the coldest month is above 15 C
+    sure: estimated
+    sources: [26]
+  - id: vegetable_plots
+    name: Vegetable and market gardens
+    size_m: [0.1, 40]
+    seen_from_m: 3000
+    where: { world: true, setting: "near towns, along streams, beside houses; Red River, Pearl River and Kanto plains, Almeria hinterland, Salinas, Nile delta, Niayes, Bengal, Lam Dong" }
+    never: { setting: as the main cover far from water in dry land }
+    amount: { crops_per_ha: [3, 12] }
+    numbers: { bed_width_m: [0.9, 1.5], furrow_m: [0.3, 0.5], bed_height_m: [0.1, 0.3], bed_length_m: [5, 40], trellis_height_m: [1.4, 2.2], bottle_gourd_platform_m: 1.6, plant_gap_m: [0.2, 0.6] }
+    colors: { cabbage: ['#8fae8a'], onion: ['#6f9462'], lettuce: ['#9ac355'], red_leaf: ['#7a3542'], soil_moist: soil colour times 0.65 }
+    recipe: Split the field into beds, one crop each from a list by region (rows of rosettes, spears, bushes, trellis A-frames), straw mulch and water in furrows; people at work here first.
+    clue: 1
+    status: partly
+    now: one crop "vegetables" fills a whole field
+    check: a vegetable field of 0.3 ha has at least 3 different beds
+    sure: estimated
+    sources: []
+  - id: flower_and_specialty_fields
+    name: Tulip, lavender, agave, pineapple, hops, tobacco, opuntia
+    size_m: [0.2, 8]
+    seen_from_m: 20000
+    where: { countries: [NLD, FRA, MEX, CRI, PHL, THA, DEU, CZE, GBR, USA, BGR, ZWE, MWI, CUB, BRA, KEN, TZA, MDG, CHN, JPN, ZAF], setting: "tulips NLD coast mid April to early May; lavender Valensole mid June to July; agave Jalisco and Oaxaca; hops Hallertau, Zatec, Kent, Yakima; pineapple Costa Rica and Mindanao; sisal Tanga" }
+    never: { setting: outside the named districts }
+    amount: { share_in_named_district: [0.05, 0.3] }
+    numbers: { tulip_bed_m: 1.5, tulip_height_m: 0.45, tulip_colour_strip_m: [3, 30], lavender_row_m: [1.4, 2.0], lavender_ball_m: 0.7, agave_row_m: [3, 4], agave_gap_m: 1.0, agave_size_m: 1.5, sisal_row_m: [2, 4], hop_pole_height_m: [5.5, 7], hop_row_m: 3.2, pineapple_double_row_m: [0.6, 1.1], pineapple_height_m: 0.9, tobacco_height_m: 1.6 }
+    colors: { lavender: ['#7a68a6'], agave: ['#7f9c9a'], hop: ['#5d8a3a'], pineapple: ['#6f8061'], tulip: ['#d6202b', '#f2c614', '#e06aa0', '#f4f1ea', '#5b2a5f'] }
+    recipe: Row plants from the numbers inside the district box only; hop yards as pole and wire grid that is empty from October to April.
+    clue: 3
+    status: partly
+    now: tulips and one agave_field in plantations.yaml; no lavender, hops, pineapple, tobacco, sisal
+    check: every such field lies inside its district box and coloured only in its months
+    sure: estimated
+    sources: []
+  - id: hay_and_pasture_field
+    name: Pasture, hay meadow, alfalfa
+    size_m: [0.02, 1.0]
+    seen_from_m: 30000
+    where: { world: true, setting: "wet cool lands all year green; dry lands green only 2 to 4 months" }
+    never: { setting: "lawn green in the dry season of savanna, Deccan, California hills or inland Australia" }
+    amount: { cow_pats_per_100m2: [3, 25], thistle_or_rush_clumps_per_ha: [10, 300] }
+    numbers: { grazed_height_m: [0.03, 0.12], tussock_height_m: [0.15, 0.4], hay_height_m: [0.4, 0.8], cuts_per_year: [1, 5], swath_gap_m: [3, 9], swath_width_m: 1.2, days_swath_lies: [2, 6], alfalfa_cuts: [3, 9], cattle_path_width_m: 0.35, terracettes_on_slope_over_deg: 25, trampled_radius_at_trough_m: [5, 15] }
+    colors: { green: ['#6f9440', '#83a64c'], cut: ['#b3b26a'], dry: ['#bfa56c', '#cbb47e'], dandelion: ['#f1d02c'], buttercup_field: ['#c9c04a'] }
+    recipe: Patches of grazed and ungrazed grass (3 m noise), paths parallel to fences and to gates, brown ring at troughs, dung; after mowing pale stripes at swath gap for a few days.
+    clue: 1
+    status: partly
+    now: pasture, hay_meadow, dry_pasture and alfalfa colours exist; no paths, dung or swaths
+    check: pasture at 21 N 79 E in May is over 70 % dry colour; in Ireland it is green in every month
+    sure: estimated
+    sources: []
+# ---- tree and bush crops
+  - id: orchard_block
+    name: Fruit orchards (apple, peach, cherry, almond, citrus, mango)
+    size_m: [2, 15]
+    seen_from_m: 15000
+    where: { countries: [USA, CHL, ARG, BRA, MEX, ESP, ITA, FRA, DEU, POL, HUN, MDA, ROU, SRB, GRC, TUR, IRN, UZB, AZE, GEO, ARM, CHN, JPN, KOR, IND, PAK, THA, PHL, EGY, MAR, ISR, ZAF, AUS, NZL, NLD, BEL, AUT, CHE, GBR, UKR, KAZ, AFG, LBN, CYP] }
+    never: { setting: "blossom outside its 2 weeks; mango north of 32 N or citrus where winters go below -8 C" }
+    amount: { apple_trees_per_ha_modern: [2000, 3500], old_orchard_per_ha: [60, 150], citrus_per_ha: [300, 600], mango_per_ha: [70, 400] }
+    numbers: { modern_apple_row_m: 3.5, modern_apple_gap_m: 1.0, modern_apple_height_m: 3.5, almond_grid_m: [6, 7], almond_height_m: [5, 8], citrus_grid_m: [4, 6], citrus_height_m: [2.5, 5], mango_grid_m: [5, 10], mango_height_m: [4, 15], old_tree_height_m: [5, 9], blossom_days: 12, hail_net_height_m: 4, white_trunk_paint_m: 0.8 }
+    colors: { blossom_apple: ['#f3e6e4'], blossom_almond: ['#f2dfe3'], blossom_peach: ['#e58aa6'], citrus_leaf: ['#2f5a2a'], fruit: ['#c8372d', '#f08a1c'], net: ['#2d2f31', '#e8eaea'] }
+    recipe: Grid by species, mown grass alley (humid lands) or bare raked soil (Spain, California, China, India); posts and nets on modern apple; props and fruit in the harvest month; bare trees in winter.
+    clue: 2
+    status: partly
+    now: one "orchard" crop of 5 by 6 m and a list in plantations.yaml
+    check: spacing within the range of the species; blossom only in the given 12 days per cell
+    sure: estimated
+    sources: []
+  - id: olive_rows
+    name: Olive groves
+    size_m: [2, 9]
+    seen_from_m: 20000
+    where: { countries: [ESP, PRT, ITA, GRC, TUR, TUN, MAR, DZA, LBY, SYR, LBN, PSX, ISR, JOR, HRV, ALB, MNE, CYP, FRA, ARG, CHL, AUS, USA, EGY, SAU], climate: [Csa, Csb, BSh, BSk, BWh, BWk, Cfa, Dsa] }
+    never: { countries: [IND, THA, GBR], setting: humid tropics }
+    amount: { traditional_per_ha: [30, 120], intensive_per_ha: [200, 450], hedge_per_ha: [1500, 2200] }
+    numbers: { traditional_grid_m: [9, 12], sfax_grid_m: 24, intensive_grid_m: [5, 7], hedge_row_m: [3, 5], hedge_gap_m: [1, 1.5], hedge_height_m: [2.2, 3], old_height_m: [4, 8], crown_m: [4, 8], trunk_old_m: [0.4, 1.2], stems_jaen: 3 }
+    colors: { leaf_top: ['#7d8a68'], leaf_under: ['#b3b9a5'], bark: ['#8b8377'], soil: from soil table }
+    recipe: Grid on bare or spring-green ground, silver crown in clumps, twisted trunk; two or three stems per tree in Jaen; 24 m grid on pale sand at Sfax; clipped walls in Alentejo and California.
+    clue: 3
+    status: partly
+    now: 9 by 9 m only
+    check: Sfax box has under 25 trees per ha, Jaen 70 to 120
+    sure: measured
+    sources: [27]
+  - id: vineyard_rows
+    name: Vineyards
+    size_m: [0.5, 2.6]
+    seen_from_m: 15000
+    where: { countries: [FRA, ITA, ESP, PRT, DEU, AUT, CHE, HUN, ROU, MDA, BGR, SRB, HRV, SVN, MKD, GRC, TUR, GEO, ARM, UKR, CYP, LBN, ISR, USA, CHL, ARG, URY, BRA, ZAF, AUS, NZL, CHN, IND, UZB, CZE, SVK, LUX, MAR, TUN, PER, EGY] }
+    never: { countries: [NOR, IDN, BGD, SAU, KWT], setting: within 8 degrees of the equator below 1500 m }
+    amount: { vines_per_ha_burgundy: 10000, vines_per_ha_california: [1500, 2500], vines_per_ha_la_mancha: [1100, 1600] }
+    numbers: { row_burgundy_medoc_m: 1.0, row_europe_wide_m: [1.8, 2.5], row_new_world_m: [2.4, 3], vine_gap_m: [0.9, 1.8], bush_vine_grid_m: [2, 2.7], bush_vine_height_m: [0.6, 1.0], vsp_height_m: [1.2, 2.2], pergola_height_m: [1.9, 2.2], mosel_slope_deg: [30, 65], post_gap_m: 5, leaf_months_north: [4.3, 11], leaf_months_south: [10, 5], harvest_north: [8.6, 10.6], harvest_south: [2, 4.6] }
+    colors: { summer: ['#4f7a35'], autumn: ['#d3a02f', '#a4432c'], trunk: ['#5b4b3e'], posts: ['#8f8a80'] }
+    variants: [wire trellis, "bush vine (La Mancha, Beaujolais, Languedoc, Sicily)", "pergola (Trentino, Abruzzo, north Portugal, table grapes in Chile and Nashik)", single stake on steep slate (Mosel)]
+    recipe: Continuous hedge strips along rows with bare or grassed alley; bush vines as separate green balls on a square grid; pergola as a flat leaf roof on posts; winter shows only posts, wires and black stumps.
+    clue: 2
+    status: partly
+    now: one row spacing 2.2 m, one trellis form
+    check: rows run down the slope within 30 degrees where slope is 5 to 30 degrees; bush vines in Castilla-La Mancha
+    sure: estimated
+    sources: [28]
+  - id: tea_slopes
+    name: Tea gardens
+    size_m: [0.5, 1.4]
+    seen_from_m: 20000
+    where: { countries: [IND, LKA, BGD, NPL, CHN, TWN, JPN, KEN, UGA, RWA, BDI, TZA, MWI, MOZ, ZWE, IDN, VNM, MYS, IRN, TUR, GEO, ARG, THA, MMR], setting: "Assam plain, Darjeeling, Nilgiri, Munnar, Kandy and Nuwara Eliya, Kericho, Bogor, Cameron Highlands, Uji and Shizuoka, Rize" }
+    never: { countries: [BRA, PHL, EGY], setting: "dry plains; Punjab, Deccan lowland" }
+    amount: { bushes_per_ha: [10800, 13200], shade_trees_per_ha_assam: [60, 280] }
+    numbers: { double_hedge_m: [1.35, 0.75, 0.75], single_hedge_m: [1.2, 0.75], bush_top_height_m: [0.7, 1.1], path_width_m: 0.5, path_every_m: [8, 20], shade_tree_grid_m: [6, 12], shade_tree_height_m: [8, 15], japan_hedge_width_m: 1.6, japan_gap_m: 0.2, japan_fan_height_m: 7, japan_fans_per_ha: [15, 25], plucking_months_assam: [3, 12] }
+    colors: { flush: ['#8db43c'], mature: ['#3d6a2b'], pruned: ['#6d5b48'], soil: ['#9a5a38'] }
+    recipe: Table-topped carpet cut by dark winding paths; contour rows on hills, straight drains and shade trees on the Assam plain; semi-round smooth hedges and frost fans in Japan; bright flush tips after rain; 1 block in 8 pruned brown from December.
+    clue: 3
+    status: partly
+    now: tea crop and tea_garden exist but no farm system places tea in Assam, Darjeeling, Nilgiri, Munnar or Kandy
+    check: tea share over 0.2 in those boxes, zero in the Ganges plain
+    sure: measured
+    sources: [29]
+  - id: coffee_blocks
+    name: Coffee
+    size_m: [1, 5]
+    seen_from_m: 8000
+    where: { countries: [BRA, COL, VNM, IDN, ETH, HND, GTM, MEX, NIC, CRI, SLV, PAN, PER, ECU, BOL, VEN, IND, UGA, KEN, TZA, RWA, BDI, CMR, CIV, MDG, LAO, PNG, YEM, DOM, HTI, CUB, THA, TLS], setting: "Minas Gerais and Espirito Santo; Quindio, Huila and Antioquia; Dak Lak; Kodagu, Chikmagalur and Wayanad; Sidama and Jimma" }
+    never: { setting: "above 24 degrees latitude; where frost is yearly; open full-sun coffee in Kodagu" }
+    amount: { plants_per_ha: [2500, 10000] }
+    numbers: { brazil_row_m: [3.4, 4], brazil_gap_m: [0.5, 0.8], brazil_height_m: [2, 3.2], colombia_grid_m: [1.0, 1.4], colombia_height_m: 1.8, robusta_vietnam_grid_m: 3, robusta_height_m: [2.5, 3.5], shade_height_kodagu_m: [15, 30], shade_trees_per_ha_kodagu: [150, 350], blossom_days: 4, harvest_brazil: [5, 9] }
+    colors: { leaf: ['#2f5a26'], blossom: ['#f4f3ea'], cherry: ['#a52a22'], soil_brazil: ['#8f4128'] }
+    recipe: Brazil, continuous dark hedges with bare red alleys over rolling hills; Colombia, dense steep slopes with bananas; Kodagu, Ethiopia and El Salvador, understorey below real forest trees with pepper vines in India.
+    clue: 3
+    status: missing
+    now: coffee_farm only in plantations.yaml; the farm system at Minas Gerais (21.5 S 45.5 W) is "elsewhere" with maize on northern dates
+    check: coffee share over 0.25 in south Minas box; Kodagu coffee has canopy cover over 0.4
+    sure: estimated
+    sources: [19, 30]
+  - id: cocoa_understorey
+    name: Cocoa under shade
+    size_m: [3, 8]
+    seen_from_m: 3000
+    where: { countries: [CIV, GHA, NGA, CMR, TGO, LBR, SLE, GIN, IDN, PNG, ECU, BRA, PER, COL, DOM, STP, MDG, UGA, TTO, GRD, SLB], climate: [Af, Am, Aw, As] }
+    never: { setting: "north of 20 N or south of 20 S; dry savanna" }
+    amount: { trees_per_ha: [1000, 1600], tall_shade_trees_per_ha: [5, 40] }
+    numbers: { spacing_m: [2.5, 3], height_m: [4, 7], first_branch_m: 1.3, leaf_m: 0.25, pod_m: [0.15, 0.25], litter_depth_m: 0.08, drying_mat_m: [2, 10] }
+    colors: { leaf: ['#355a2a'], new_leaf: ['#9a4a3a'], pod: ['#c9a227', '#8a3b26'], litter: ['#7b5a3a'] }
+    recipe: Closed low roof at 5 m with pods on trunks, brown litter, almost no grass; scattered tall forest trees and plantains; brown beans on raised mats beside the village road from October to January.
+    clue: 2
+    status: missing
+    now: the forest belt of Ivory Coast and Ghana gets west_africa_mosaic with cassava, maize and sorghum
+    check: cocoa share over 0.2 in box [-8, 5, -1, 7.5]
+    sure: measured
+    sources: [31]
+  - id: oil_palm_block
+    name: Oil palm estates
+    size_m: [2, 20]
+    seen_from_m: 40000
+    where: { countries: [MYS, IDN, THA, PNG, SLB, NGA, CIV, GHA, CMR, LBR, SLE, GAB, COG, COD, COL, ECU, HND, GTM, CRI, BRA, PHL, BEN, TGO, GNQ, STP], climate: [Af, Am, Aw] }
+    never: { countries: [KEN, EGY], setting: "regular estates in India outside Andhra coastal districts" }
+    amount: { palms_per_ha: [128, 160] }
+    numbers: { triangle_side_m: [8.5, 9], row_m: 7.8, height_at_16_years_m: 4.6, trunk_max_m: 12, frond_length_m: [5, 7.5], fronds: [32, 48], trunk_diameter_m: 0.6, harvest_path_every_rows: 2, frond_pile_every_rows: 2, block_m: [1000, 300], replant_years: 25, terrace_above_slope_deg: 12, bunch_m: 0.4 }
+    colors: { frond: ['#4d7032'], frond_dry: ['#8a7250'], fruit: ['#b5381f', '#3a2421'], trunk_ferns: ['#5f8a3a'] }
+    recipe: Real triangle grid, one age per block, trunks clothed in old frond bases and ferns, cut fronds piled in every second alley, laterite roads on a rectangle grid, 1 block in 12 replanted with metre high palms and creeping legume cover.
+    clue: 3
+    status: partly
+    now: gap 9 m and row 7.8 m correct in crops.yaml; no frond piles, ages or replanting
+    check: density 128 to 160 per ha; blocks share one height within 15 %
+    sure: measured
+    sources: [32]
+  - id: rubber_rows
+    name: Rubber plantations
+    size_m: [5, 28]
+    seen_from_m: 20000
+    where: { countries: [THA, IDN, MYS, VNM, KHM, LAO, MMR, CHN, IND, LKA, PHL, BGD, CIV, LBR, NGA, CMR, GHA, GAB, GTM, BRA], setting: "south and north-east Thailand, Kerala, Xishuangbanna, Hainan, Binh Phuoc" }
+    never: { setting: "where the coldest month is below 15 C; dry Deccan" }
+    amount: { trees_per_ha: [420, 560] }
+    numbers: { row_m: [6, 8], gap_m: [2.5, 3.3], height_m: [15, 25], trunk_m: [0.18, 0.3], first_branch_m: [2.5, 4], cut_panel_height_m: [0.5, 1.7], cut_angle_deg: 30, cup_height_m: 1.0, leafless_weeks: 4, wintering_songkhla: [1.5, 2.5], wintering_north_of_equator: [1.5, 3.2] }
+    colors: { leaf: ['#5d8038'], wintering: ['#b5652e', '#c98d3e'], bark: ['#a39a8a'], latex: ['#f4f2ea'], black_cup: ['#222222'] }
+    recipe: Cathedral rows, pale smooth trunks all leaning slightly one way, half-spiral cut with a cup on a wire; plastic rain skirt in Kerala; copper crowns then bare for up to four weeks in the dry season.
+    clue: 3
+    status: partly
+    now: 3.5 by 7 m, no wintering, no cups; absent in Kerala
+    check: rubber share over 0.15 in IND_kerala; canopy cover under 0.4 in February at 7 N
+    sure: estimated
+    sources: [33]
+  - id: coconut_areca_groves
+    name: Coconut and areca palms in farm land
+    size_m: [5, 30]
+    seen_from_m: 10000
+    where: { countries: [IND, LKA, IDN, PHL, MYS, THA, VNM, PNG, SLB, VUT, WSM, TON, KIR, MDV, SYC, MUS, COM, KEN, TZA, MOZ, MDG, GHA, CIV, NGA, BRA, MEX, DOM, TTO, HTI, CUB, GUY, BGD, MMR, KHM, TLS, TWN], setting: "within 60 km of warm coasts; in Kerala, coastal Karnataka, Tamil Nadu and Tumkur well inland" }
+    never: { countries: [ITA, ESP, MAR], setting: "Punjab, Rajasthan, Delhi, inland Uttar Pradesh" }
+    amount: { coconut_per_ha: [150, 200], areca_per_ha: [1300, 1400] }
+    numbers: { coconut_grid_m: [7.5, 9], coconut_height_m: [12, 28], coconut_lean_deg: [0, 25], crown_m: [7, 9], fronds: [28, 36], areca_grid_m: 2.7, areca_height_m: [10, 20], areca_trunk_m: 0.12, areca_crown_m: 3 }
+    colors: { frond: ['#6b8b42'], old_frond: ['#b08c56'], trunk: ['#a29a8d'], areca_trunk: ['#8b9c86'] }
+    recipe: Loose grid with paddies, banana and houses below in Kerala; dense pencil thin areca rows in Karnataka and Assam yards; one brown frond and nuts per palm.
+    clue: 3
+    status: wrong
+    now: coconut_grove exists only as a plantation; Kerala fields use teak and thorn_shrub as field trees (deccan_dryland)
+    check: at least 50 palms per ha on average in farm land of IND_kerala; none north of 26 N in India
+    sure: estimated
+    sources: []
+  - id: banana_block
+    name: Bananas and plantain
+    size_m: [2, 7]
+    seen_from_m: 6000
+    where: { countries: [ECU, COL, CRI, GTM, HND, PAN, NIC, DOM, MEX, PHL, IND, CHN, IDN, THA, VNM, UGA, RWA, BDI, TZA, KEN, COD, CMR, CIV, GHA, NGA, BRA, PER, EGY, MOZ, AGO, PNG, LCA, HTI, CUB, BGD, LKA, MYS, WSM, ETH, YEM, ESP, AUS, LAO, KHM, MMR, NPL, TWN] }
+    never: { countries: [GBR, RUS, CAN], setting: frost land }
+    amount: { plants_per_ha_export: [1600, 2500], plants_per_ha_matooke: 1111 }
+    numbers: { smallholder_grid_m: 3, dwarf_grid_m: 2, stem_height_m: [2, 4], total_height_m: [3.5, 6.5], leaf_m: [2.4, 0.6], leaves: [7, 12], stems_per_mat: 3, bag_length_m: 1.1, cableway_height_m: 2.2, drain_every_m: 15 }
+    colors: { leaf: ['#6d9a3a'], dead_leaf: ['#a5844f'], bag: ['#5fa7d8', '#e7eef0'], stem: ['#8a9a55'] }
+    recipe: Mats of 3 unequal stems, torn leaves, hanging brown leaves; blue bags, drains and cableway only on export estates; in Uganda around every house with coffee or beans below.
+    clue: 2
+    status: partly
+    now: crop banana at 5 m grid, wider than any source
+    check: plants per ha between 1000 and 2600
+    sure: measured
+    sources: [34]
+  - id: date_oasis
+    name: Date palm oasis and rows
+    size_m: [3, 24]
+    seen_from_m: 15000
+    where: { countries: [SAU, ARE, OMN, QAT, BHR, KWT, IRQ, IRN, EGY, LBY, TUN, DZA, MAR, MRT, SDN, YEM, ISR, JOR, PAK, USA, PSX, TCD, NER, NAM], climate: [BWh, BSh] }
+    never: { setting: humid tropics or land without water }
+    amount: { palms_per_ha: [100, 200] }
+    numbers: { modern_grid_m: [10, 8], old_oasis_gap_m: [4, 8], trunk_height_m: [3, 18], trunk_m: 0.45, frond_length_m: [3, 5], fronds: [60, 120], basin_diameter_m: [1.5, 1.8], basin_depth_m: [0.2, 0.3], harvest_months: [8, 10.5], bunch_bag_months: [6, 9], lower_storey: alfalfa and fruit trees, mud_wall_height_m: [1.5, 2.5] }
+    colors: { frond: ['#77866a'], trunk: ['#8a7358'], fruit: ['#d99a2b', '#6b3a24'] }
+    recipe: Grid of palms in water basins; in old oases three storeys (palm, fruit tree, green fodder) inside mud walls with small channels; edge of the oasis is sharp against sand; mesh bags on bunches in summer.
+    clue: 3
+    status: partly
+    now: date_grove 8.5 m grid; the farm system at Al Hasa (25.4 N 49.6 E) is desert_pivots without palms
+    check: date share over 0.5 in the Al Hasa, Tozeur, Basra and Draa boxes
+    sure: measured
+    sources: [35]
+  - id: shifting_field
+    name: Cleared and burnt forest plot
+    size_m: [30, 250]
+    seen_from_m: 20000
+    where: { countries: [COD, COG, GAB, CMR, CAF, LAO, MMR, IND, BGD, IDN, PNG, MDG, PER, BOL, COL, BRA, ECU, VEN, LBR, SLE, GIN, AGO, ZMB, SUR, GUY], setting: "hill forest, India only in the north-east; burning at the end of the dry season" }
+    never: { setting: flat permanent farm land }
+    amount: { share_of_hill_slopes: [0.03, 0.15] }
+    numbers: { plot_ha: [0.3, 2], charred_stumps_per_ha: [80, 300], stump_height_m: [0.4, 1.2], logs_per_ha: [30, 100], fallow_years: [4, 15], fallow_regrowth_m_per_year: 1.2, field_hut_m: [2, 3] }
+    colors: { burnt: ['#3b322c'], log: ['#6d6259'], regrowth: ['#64893c'] }
+    recipe: Irregular patch with sharp forest edge, char, stumps and fallen logs, mixed crops at random (rice, maize, cassava, banana); neighbours show every age of regrowth.
+    clue: 2
+    status: partly
+    now: slash_and_burn system has the plots, no stumps or logs
+    check: burnt state in LAO, MMR and north-east IND only from February to April
+    sure: estimated
+    sources: []
+# ---- water and cover
+  - id: canal_and_channel
+    name: Irrigation canals and field channels
+    size_m: [0.3, 40]
+    seen_from_m: 10000
+    where: { countries: [IND, PAK, BGD, EGY, SDN, IRQ, IRN, UZB, TKM, TJK, KGZ, KAZ, CHN, VNM, THA, MMR, KHM, LKA, IDN, TWN, JPN, KOR, ITA, ESP, FRA, USA, MEX, PER, CHL, ARG, TUR, SYR, AZE, MAR, MLI, NPL, AFG, AUS, NLD] }
+    never: { setting: running uphill or crossing contours by more than 1 m without a drop }
+    amount: { main_canal_km_per_100km2: [3, 10], field_channel_km_per_km2: [2, 8] }
+    numbers: { main_width_m: [10, 40], branch_width_m: [3, 10], channel_width_m: [0.4, 1.2], channel_depth_m: [0.2, 0.6], lining_slope: 1.5, bank_height_m: [0.5, 3], service_road_m: 4, slope_m_per_km: [0.1, 0.4], japan_u_flume_m: [0.3, 0.4], sluice_every_m: [100, 800] }
+    colors: { water: ['#7c7a5c', '#6a7f6a'], concrete: ['#a9a59a'], brick: ['#9a5a44'], earth_bank: soil colour }
+    recipe: Follow parcel edges and contours, trapezoid cut, straight reaches with gates and small bridges; tree rows on Punjab banks; raised concrete half-pipes on legs (Uzbekistan, Azerbaijan); concrete flumes beside each Japanese field.
+    clue: 2
+    status: partly
+    now: track with water 1 is a painted canal in five systems
+    check: canal water level falls along its course; no canal in Kerala uplands
+    sure: estimated
+    sources: []
+  - id: tube_well_house
+    name: Tube well, pump house and open well
+    size_m: [0.3, 8]
+    seen_from_m: 500
+    where: { countries: [IND, PAK, BGD, NPL, IRN, CHN, SAU, YEM, EGY, MAR, MEX, SYR, TUR], setting: "irrigated plains; open dug wells in the Deccan and Tamil Nadu" }
+    never: { countries: [GBR, NOR, IRL] }
+    amount: { per_km2_punjab: [15, 35], per_km2_deccan: [5, 15] }
+    numbers: { house_m: [2.4, 2.4, 2.6], pipe_m: [0.1, 0.15], jet_length_m: 0.8, tank_m: [2, 3, 1], open_well_diameter_m: [4, 9], open_well_depth_m: [8, 20], parapet_m: 0.7, solar_panels: [8, 20], solar_table_m: [6, 3], wires_to_house: 3 }
+    colors: { brick: ['#a5533a'], limewash: ['#e6e0cf'], moss: ['#5d6b45'], water: ['#9ab6b8'] }
+    recipe: One room brick box with flat roof, a tree beside it, a delivery pipe pouring into a concrete tank that feeds the channel; low voltage poles lead to it (roads); a blue solar table on 1 in 10; Bangladesh has a bare diesel pump under a tin sheet.
+    clue: 3
+    status: missing
+    now: nothing in the farm code
+    check: every irrigated square km in the Punjab boxes has 15 to 35, each joined to a channel and a wire
+    sure: estimated
+    sources: [36]
+  - id: centre_pivot
+    name: Centre pivot machine and circle
+    size_m: [3, 800]
+    seen_from_m: 100000
+    where: { countries: [USA, CAN, SAU, ARE, EGY, LBY, DZA, JOR, ZAF, NAM, ZMB, ZWE, BRA, ARG, URY, AUS, NZL, ESP, FRA, UKR, RUS, KAZ, TUR, ETH, SDN, MEX, CHN] }
+    never: { countries: [IND, BGD, NPL, JPN, VNM, RWA], setting: slopes over 15 percent }
+    amount: { per_100_km2_high_plains: [40, 90] }
+    numbers: { radius_m: [250, 430], area_ha: [28, 60], span_m: [34, 62], pipe_height_m: [3.7, 4.5], clearance_m: [2.7, 3.2], pipe_diameter_m: 0.17, wheel_m: 1.3, truss_depth_m: 1.6, drop_gap_m: [1.5, 3], hours_per_turn: [12, 80], wheel_track_width_m: 0.6, spray_fall_m: 1.5 }
+    colors: { galvanised: ['#b4b9bb'], tyre: ['#1d1d1d'], old_rust: ['#8a6a52'] }
+    recipe: A-frame towers at span distance, arched pipe with V truss below, hanging hoses, wet dark sector of 20 degrees behind the arm; wheel tracks as concentric rings; corners dry, stubble or grass.
+    clue: 2
+    status: partly
+    now: circles are painted (pivot share); no machine
+    check: every painted circle has one machine whose length equals the radius within 5 %
+    sure: measured
+    sources: [37, 38]
+  - id: small_sprinkler_and_drip
+    name: Sprinklers, hose reels, drip lines
+    size_m: [0.02, 60]
+    seen_from_m: 800
+    where: { countries: [ISR, ESP, ITA, FRA, DEU, NLD, GBR, USA, IND, CHN, TUR, MAR, EGY, JOR, CHL, PER, AUS, ZAF, GRC, CYP, SAU, IRN] }
+    never: { setting: in flooded rice }
+    amount: { sprinkler_grid_m: 12 }
+    numbers: { rain_gun_throw_m: [25, 45], jet_apex_m: [5, 9], reel_height_m: 3, riser_height_m: 0.9, riser_grid_m: [9, 18], drip_pipe_m: 0.016, side_roll_wheel_m: 1.6, side_roll_length_m: 400, on_share_daylight: 0.1 }
+    colors: { drip: ['#1b1b1b'], reel: ['#c22a22', '#2a5ca8'], jet: ['#eef3f5'] }
+    recipe: Jet as an arc of particles with a drifting fan; black pipes along each vine or tree row; wheel line across alfalfa in the western USA.
+    clue: 1
+    status: missing
+    now: nothing
+    check: drip lines only on tree, vine, vegetable and cotton rows
+    sure: estimated
+    sources: []
+  - id: greenhouse_and_tunnel
+    name: Greenhouses and plastic tunnels
+    size_m: [2.2, 300]
+    seen_from_m: 60000
+    where: { countries: [ESP, NLD, BEL, CHN, KOR, JPN, TUR, ITA, MAR, ISR, PSX, JOR, LBN, EGY, KEN, ETH, COL, ECU, MEX, USA, CAN, GBR, FRA, DEU, POL, RUS, VNM, ALB, GRC, IND, IRN, UZB, SAU, ISL], setting: "Campo de Dalias and Nijar; Westland; Shandong (Shouguang); Antalya; Agadir (Chtouka); Lam Dong; Bogota savanna and Cayambe roses; Naivasha; Seongju melons" }
+    never: { countries: [MNG, NER, TCD, SOM], setting: single white sea of plastic outside the named districts }
+    amount: { share_of_land_campo_de_dalias: [0.6, 0.9], almeria_total_ha: [26000, 40000] }
+    numbers: { almeria_height_m: [2.8, 4.5], almeria_roof_slope_deg: [4, 12], almeria_block_m: [80, 100], almeria_gap_m: 2, chinese_solar_span_m: [7, 10], chinese_solar_ridge_m: [4.5, 5], chinese_solar_length_m: [60, 100], chinese_wall_m: 2.7, chinese_row_gap_m: [6, 12], glass_height_m: [5, 7.5], glass_bay_m: [4, 9.6], tunnel_width_m: [4.5, 9], tunnel_height_m: [2.2, 4], tunnel_hoop_gap_m: 1.5, low_tunnel_m: [0.6, 0.6], whitewash_months: [5, 9] }
+    colors: { plastic_new: ['#dfe6e6'], plastic_old: ['#c9c6b4'], whitewash: ['#f2f1ec'], glass: ['#b9cdd2'], straw_mat: ['#8f7a55'], night_glow: ['#ffb14a'] }
+    variants: [Almeria flat or low gable parral on wire, Dutch Venlo glass, Chinese lean-to with mud wall and rolled mats facing south, hoop tunnel, shade net house]
+    recipe: Merge rows into one low sheet with shallow gables and dirty seams (Almeria); quarter circle section with thick north wall (north China); glass with zigzag ridge and orange night light (Westland); torn sheets on 5 %.
+    clue: 3
+    status: missing
+    now: nothing; Almeria (36.7 N 2.7 W) becomes mediterranean_dry olives
+    check: plastic share over 0.4 in box [-2.95, 36.68, -2.6, 36.85]; Chinese solar houses face south within 15 degrees and lie between 32 N and 45 N
+    sure: measured
+    sources: [39, 40]
+  - id: plastic_mulch
+    name: Plastic film on the ground
+    size_m: [0.7, 2.2]
+    seen_from_m: 5000
+    where: { countries: [CHN, KOR, JPN, ISR, ESP, ITA, FRA, DEU, USA, MEX, TUR, VNM, IND], setting: "Xinjiang cotton, Gansu maize, Korean pepper and garlic, strawberries, melons, asparagus" }
+    never: { countries: [ETH, NER, BGD, RUS], setting: under wheat or rice }
+    amount: { china_million_ha: [18, 20], china_share_of_farmland: 0.12, xinjiang_cotton_share: 1.0 }
+    numbers: { film_width_m: [0.7, 2.05], bare_strip_m: [0.3, 0.5], film_thickness_mm: 0.01, months_visible: 2.5, torn_scraps_per_100m2: [2, 20] }
+    colors: { clear: ['#c9ccc6'], black: ['#26282a'], silver: ['#b8bcc0'] }
+    recipe: Glossy stripes (roughness 0.25) along rows from sowing until leaves cover them, plant holes at crop gap, soil spots every few metres; scraps in fences afterwards.
+    clue: 2
+    status: missing
+    now: nothing
+    check: striped gloss in Xinjiang box from April to June, hidden when crop cover is over 0.7
+    sure: measured
+    sources: [24, 41]
+# ---- farm buildings and work
+  - id: silo_and_grain_bin
+    name: Grain bins, tower silos, silage clamps
+    size_m: [3, 40]
+    seen_from_m: 12000
+    where: { countries: [USA, CAN, MEX, BRA, ARG, URY, PRY, AUS, FRA, DEU, GBR, POL, UKR, RUS, KAZ, ROU, HUN, BGR, ZAF, NLD, BEL, DNK, ITA, ESP, IRL, NZL] }
+    never: { countries: [BGD, NPL, RWA, LAO], setting: on smallholder yards of South Asia or Africa }
+    amount: { bins_per_farm_us_corn_belt: [1, 6], elevator_every_km_prairie: 25 }
+    numbers: { bin_diameter_m: [4.7, 15], bin_eave_m: [5, 14], roof_deg: 30, corrugation_m: 0.1, sheet_height_m: 1.12, tower_silo_diameter_m: [4, 9], tower_silo_height_m: [12, 25], blue_silo_height_m: [18, 27], clamp_m: [10, 40, 2.5], tyre_cover_per_m2: 1.5, silobag_m: [2.7, 60], granary_sahel_m: [1.8, 2.5], elevator_height_m: [20, 40] }
+    colors: { galvanised: ['#c3c8ca'], concrete: ['#b1aca0'], blue: ['#1f3e78'], silobag: ['#f2f3f2'], mud_granary: ['#b08a5c'] }
+    variants: [corrugated bin with cone roof, concrete stave silo with dome, dark blue enamel silo, silage clamp under black film and tyres, "white silobag (Argentina, Brazil)", thatched mud granary (Sahel), raised maize crib (East Africa)]
+    recipe: Cylinder with horizontal ribs in the normal, ladder, cone roof; group by descending size beside the barn; granaries on stones with thatch hats in Mali, Niger and Burkina Faso.
+    clue: 2
+    status: missing
+    now: farm.js grow puts one large box house on a farmstead, no round building
+    check: Iowa farmsteads hold at least 1 bin in 2 of 3 cases; none in IND smallholder boxes
+    sure: measured
+    sources: [42]
+  - id: barn_and_shed
+    name: Barns, cow sheds and field huts
+    size_m: [2, 90]
+    seen_from_m: 8000
+    where: { world: true, setting: farm yards }
+    never: { setting: "red gambrel barns outside USA and Canada; heated brick longhouses in the tropics" }
+    amount: { sheds_per_farm: [1, 6] }
+    numbers: { us_gambrel_m: [11, 20, 11], pole_barn_m: [18, 40, 7], poultry_house_m: [14, 150, 5], dairy_shed_m: [30, 80, 9], dutch_hay_barrack_height_m: [6, 12], indian_cattle_lean_to_m: [4, 6, 2.6], african_hut_m: [3, 3, 2.8], australian_wool_shed_m: [15, 35, 7], field_watch_hut_height_m: [2, 4] }
+    colors: { us_red: ['#8f2f27'], swedish_red: ['#8a3a2d'], white: ['#e9e7df'], grey_steel: ['#a9adad'], green_steel: ['#4d6353'], tin_rust: ['#96664a'], thatch: ['#9c8559'] }
+    recipe: Pick by region; long low steel sheds near older brick or timber ones; machines and bales in the open bay; thatched or tin lean-to with 1 to 4 tethered animals in South Asia; raised watch hut in Indian and African maize.
+    clue: 2
+    status: partly
+    now: farm.js grow asks for houses of 3 sizes, no barn form
+    check: gambrel roofs only in USA and CAN
+    sure: estimated
+    sources: []
+  - id: field_track_and_gate
+    name: Farm tracks, gates and field entries
+    size_m: [0.3, 8]
+    seen_from_m: 3000
+    where: { world: true, setting: farmland }
+    never: { setting: a field with no way in }
+    amount: { track_km_per_km2: [1.5, 8], every_field_or_group_has_access: 1 }
+    numbers: { track_width_m: [2.2, 4], rut_gap_m: 1.6, rut_width_m: [0.35, 0.6], rut_depth_m: [0.03, 0.15], grass_middle_m: 0.8, bullock_cart_track_m: [2.5, 4], hollow_way_depth_m: [0.3, 1], gate_width_m: [3, 4.6], gate_height_m: 1.15, puddle_every_m: 25 }
+    colors: { ruts: soil colour times 0.9, middle: ['#8a9a55'], gate_galv: ['#b9bdbe'], gate_wood: ['#8d8372'] }
+    recipe: Two ruts with grass between where tractors run, one even dusty lane where carts and animals run (India); mud and water in ruts in wet months; mud drags onto the asphalt at the field entry.
+    clue: 1
+    status: partly
+    now: flat coloured track bands
+    check: each field touches a track, or a field that does, within 2 steps
+    sure: estimated
+    sources: []
+  - id: field_work_scene
+    name: Work in the field and the marks it leaves
+    size_m: [2, 200]
+    seen_from_m: 4000
+    where: { world: true, setting: "fields in sowing, transplanting or harvest state" }
+    never: { setting: "combine harvesters 12 m wide in Bangladesh; ox ploughs in the Netherlands; any work at night" }
+    amount: { fields_with_work_in_season_share: [0.02, 0.08], transplanting_line_people: [5, 20] }
+    numbers: { hours: [6, 18], dust_plume_length_m: [20, 150], dust_height_m: [3, 15], ox_team_width_m: 2, power_tiller_width_m: 0.9, tractor_implement_width_m: [1.8, 12], combine_width_small_m: [2, 4.3], combine_width_big_m: [6, 13], worked_unworked_edge: true, gulls_or_egrets_behind_plough: [5, 200] }
+    colors: { dust: ['#c6b08d'] }
+    recipe: "Split the field by a straight front between done and not done; place the machine or team at the front (vehicle and people models belong to life), dust downwind, birds behind. Animal ploughs: ETH, MDG, MMR, BGD, NPL and hill IND, MLI, PER. Power tillers: BGD, LKA, THA, LAO, KHM, CHN, IDN."
+    clue: 2
+    status: missing
+    now: nothing
+    check: machine width does not exceed a third of the field width
+    sure: estimated
+    sources: [43]
+  - id: scarecrow_and_bird_guard
+    name: Scarecrows, tapes, nets and evil-eye pots
+    size_m: [0.2, 2.2]
+    seen_from_m: 200
+    where: { countries: [IND, BGD, NPL, LKA, JPN, IDN, THA, VNM, PHL, MMR, KHM, FRA, GBR, ITA, ESP, POL, ROU, PRT, MEX, PER, KEN, TZA, NGA], setting: ripening grain and vegetable plots }
+    never: { setting: "in every field; on bare soil" }
+    amount: { per_100_ripe_fields: [2, 10] }
+    numbers: { height_m: [1.5, 2], arm_span_m: 1.4, tape_height_m: 1.2, tape_gap_m: 5, white_pot_diameter_m: 0.25, net_mesh_m: 0.02 }
+    colors: { shirt: ['#b8c4cf', '#a33b32', '#d9d2bd'], pot: ['#efece2', '#1c1c1c'], tape: ['#d8d8da', '#d22b2b'] }
+    recipe: Cross of two poles with an old shirt and a pot head; white painted pot with a black face in India; flashing tape on strings in Japan, Korea and Bangladesh.
+    clue: 1
+    status: missing
+    now: nothing
+    check: only in fields of state ripe or vegetable
+    sure: estimated
+    sources: []
+# ---- farm animals
+  - id: farm_cattle
+    name: Cattle by region
+    size_m: [1.0, 2.7]
+    seen_from_m: 1500
+    where: { world: true, setting: "pasture, yards, village lanes, stubble; herds with a herder in Africa" }
+    never: { setting: "black and white Holsteins as the common cow of rural India, the Sahel or the Brazilian savanna; humped cattle in Ireland; cattle in rain forest or on ice" }
+    amount: { heads_per_country: see table cattle_thousand, group_fenced: [15, 120], group_india_yard: [1, 4], group_sahel_herd: [20, 150], group_brazil: [30, 300], stocking_per_ha_ireland: [1.5, 2.5], stocking_per_ha_brazil: [0.8, 1.5], stocking_per_ha_outback: [0.02, 0.1] }
+    numbers: { shoulder_holstein_m: 1.45, shoulder_angus_m: 1.3, shoulder_gir_m: [1.2, 1.35], shoulder_indian_local_m: [0.95, 1.2], shoulder_ndama_m: 1.0, body_length_to_height: 1.25, zebu_hump_m: [0.12, 0.25], ankole_horn_m: [0.6, 1.2], lying_share_midday: 0.5, facing_same_way_share: 0.7, gap_between_animals_m: [3, 15], flight_distance_m: [1.5, 7.6], flight_distance_range_m: 30 }
+    colors: { indian_grey_white: ['#d6d1c6', '#a9a49a'], indian_brown: ['#8a5636'], holstein: ['#1c1c1c', '#f0eeea'], hereford: ['#8a3f24', '#efe9df'], angus: ['#1a1817'], limousin: ['#a8683a'], charolais: ['#e6dcc6'], simmental: ['#c08a52', '#efe8da'], nelore: ['#e4e1da', '#b8b4ac'], boran_ankole: ['#7c3a22'], fulani_white: ['#e2ddd2'], brown_swiss: ['#8d7d6a'], highland: ['#a5602e'], jersey: ['#b08452'] }
+    variants: [zebu with hump and dewlap, taurine without, long horned Ankole and Fulani, polled beef, dairy with full udder]
+    recipe: One rig with parameters (height, hump, dewlap, horn curve, belly, udder) and a coat (solid, two tone, white face, spots by noise threshold). 60 % graze head down, 25 % lie, 15 % stand; groups face the wind or walk one behind the other on paths.
+    clue: 3
+    status: missing
+    now: web/src/props.js draws animals only on warning signs
+    check: share of humped cattle over 0.7 in IND, PAK, BGD, NER, ETH, KEN, MDG and inland BRA, zero in IRL, NZL, NLD
+    sure: measured
+    sources: [2, 44, 45, 46]
+  - id: water_buffalo_herd
+    name: Domestic buffalo
+    size_m: [1.2, 3]
+    seen_from_m: 1000
+    where: { countries: [IND, PAK, NPL, BGD, LKA, MMR, THA, LAO, KHM, VNM, CHN, PHL, IDN, MYS, EGY, IRQ, IRN, ITA, BRA, ROU, TUR, TLS, AZE], setting: "India: Punjab, Haryana, Uttar Pradesh, Rajasthan, Gujarat, Andhra; Italy: Campania; Brazil: Marajo" }
+    never: { countries: [ETH, KEN, NER, AUS, NZL, IRL], setting: far from water in hot months }
+    amount: { india_total_million: 110, per_village_lane_view_up: [0.2, 1.5] }
+    numbers: { murrah_shoulder_m: [1.33, 1.42], swamp_shoulder_m: [1.2, 1.3], mass_kg: [450, 750], swamp_horn_span_m: [1, 1.6], murrah_horn: tight spiral 0.2 m, wallow_group: [3, 30], submerged_share_midday_summer: 0.4 }
+    colors: { murrah: ['#201e1e'], swamp: ['#5a5552'], wet: ['#0f0f10'], pink: ['#b98f80'] }
+    recipe: Heavier and lower slung than cattle, neck level, flat back; Murrah curled horns in the west, crescent horns east of Assam; only head and back above water in ponds.
+    clue: 3
+    status: missing
+    now: nothing
+    check: river type west of 90 E, swamp type east of it; none in sub-Saharan Africa
+    sure: measured
+    sources: [47, 48]
+  - id: sheep_and_goats
+    name: Sheep and goats
+    size_m: [0.45, 1.3]
+    seen_from_m: 800
+    where: { world: true, setting: "sheep in cool or dry open land, goats on dry scrub, village lanes and roadsides" }
+    never: { setting: "shorn white fields of sheep in humid lowland tropics; loose goats on British or Dutch roads" }
+    amount: { flock_with_herder: [20, 300], fenced_flock_uk: [30, 200], fenced_mob_australia: [200, 2000], goats_per_indian_yard: [2, 6], india_goats_million: 149, india_sheep_million: 74 }
+    numbers: { sheep_shoulder_m: [0.6, 0.8], goat_shoulder_m: [0.45, 0.8], black_bengal_shoulder_m: 0.5, sahel_goat_shoulder_m: [0.7, 0.85], fleece_thickness_m: [0.02, 0.1], ear_length_jamunapari_m: 0.28, spacing_grazing_m: [1.5, 6], lambs_months_north: [2, 5], goat_on_hind_legs_share: 0.05, herd_length_on_road_m: [15, 80] }
+    colors: { white: ['#e6e0d2'], blackface: ['#ded6c6', '#262321'], black_bengal: ['#1f1c1b'], brown_goat: ['#84553a'], dirty_fleece: ['#b8ab95'], fat_tail_persian: ['#d9cdb8', '#2a2523'], raddle_marks: ['#3a62b0', '#c23a3a'] }
+    variants: [blackface hill sheep, Texel, Merino, "fat tailed (Middle East, Central Asia, East Africa)", "hair sheep (Sahel, tall and white)", Black Bengal goat, long eared Jamunapari and Sirohi, Boer (white with brown head)]
+    recipe: Low count bodies in clumps by a Poisson cluster, all drifting one way; coloured rump marks in GBR and IRL; herder and dog at the rear in Asia, Africa, Romania, Spain, Turkey.
+    clue: 2
+    status: missing
+    now: nothing
+    check: black goats dominate in BGD and West Bengal; flocks over 500 only in AUS, NZL, KAZ, MNG, ARG, CHN
+    sure: estimated
+    sources: [47]
+  - id: camels_and_equids
+    name: Camels, donkeys, horses, mules, llamas, yaks, reindeer
+    size_m: [0.9, 2.4]
+    seen_from_m: 1500
+    where: { countries: [TCD, SOM, SDN, KEN, ETH, NER, MLI, MRT, SAU, ARE, OMN, YEM, IND, PAK, EGY, TUN, DZA, MAR, SEN, BFA, NAM, BWA, LSO, MEX, COL, HTI, PER, BOL, CHL, ARG, MNG, KAZ, KGZ, CHN, NPL, BTN, TJK, AFG, IRN, ROU, FIN, SWE, NOR, RUS, ISL, IRL, GBR, FRA, USA, AUS] }
+    never: { setting: "llamas outside the Andes as common animals; camels in wet tropics; yaks below 3000 m; two-humped camels in Africa or Arabia" }
+    amount: { camel_group: [3, 60], mongolian_horse_group: [10, 60], reindeer_group: [5, 80], llama_group: [15, 80] }
+    numbers: { dromedary_shoulder_m: [1.8, 2.0], bactrian_shoulder_m: [1.6, 1.8], donkey_shoulder_m: [0.9, 1.2], horse_shoulder_m: [1.4, 1.65], icelandic_horse_m: 1.38, mongolian_horse_m: 1.3, llama_shoulder_m: 1.1, alpaca_shoulder_m: 0.9, yak_shoulder_m: [1.1, 1.4], reindeer_shoulder_m: [0.9, 1.2] }
+    colors: { dromedary: ['#c49a68', '#8a6844'], somali_camel: ['#e0d2b8'], donkey: ['#8d8680', '#5c4a3d'], llama: ['#efe8dc', '#6a4632', '#2a2422'], yak: ['#221d1b'], reindeer: ['#8b7c6c', '#d8d2c8'] }
+    recipe: Same four-legged rig with proportion sets; bright wool ear tassels on llamas; fore legs hobbled with rope on camels and donkeys in Africa; pack saddles on 1 in 10.
+    clue: 3
+    status: missing
+    now: nothing
+    check: MRT, SOM and TCD show camels, PER above 3500 m llamas, MNG horses
+    sure: estimated
+    sources: [49, 47]
+  - id: pigs_and_poultry
+    name: Pigs, chickens, ducks, geese
+    size_m: [0.2, 1.6]
+    seen_from_m: 250
+    where: { world: true, setting: "chickens in every village yard; duck flocks in paddies of south-east Asia, Bengal, Kerala; free pigs in PNG, TLS, VUT, HTI, north-east India, Laos, highland Vietnam, Madagascar, Andes" }
+    never: { countries: [SAU, IRN, AFG, PAK, YEM, SOM, MRT, LBY, DZA, MAR, KWT, QAT, MDV], setting: "pigs in Muslim lands, chickens far from houses" }
+    amount: { chickens_per_rural_yard: [3, 15], duck_flock: [50, 1000], pigs_loose_per_png_yard: [1, 4], outdoor_pig_arks_per_ha_uk: 10 }
+    numbers: { hen_height_m: 0.4, rooster_height_m: 0.55, duck_length_m: 0.5, goose_height_m: 0.8, sow_length_m: [1.2, 1.6], village_pig_length_m: 0.9, ark_m: [2.8, 1.8, 1.1], scratch_radius_m: 15 }
+    colors: { red_fowl: ['#8f3f1f', '#1c2a22'], white_hen: ['#ece9e0'], white_duck: ['#f0eee6'], khaki_duck: ['#8f7350'], pink_pig: ['#d8a896'], black_pig: ['#2a2626'] }
+    recipe: Small sprites with a walk and peck cycle, scatter when the viewer comes within 4 m; duck flock is a white moving carpet with a herder on a stick path.
+    clue: 1
+    status: missing
+    now: nothing
+    check: no pig in the never list
+    sure: estimated
+    sources: [50]
+  - id: animals_loose_on_roads
+    name: Animals walking free on roads
+    size_m: [0.4, 2.4]
+    seen_from_m: 500
+    where: { countries: [IND, NPL, BGD, LKA, BTN, PAK, NAM, BWA, ZAF, LSO, SWZ, ZWE, ZMB, MWI, MOZ, MDG, KEN, UGA, TZA, ETH, SOM, SDN, SDS, TCD, NER, MLI, MRT, SEN, GMB, GIN, BFA, GHA, NGA, CMR, MNG, KGZ, KAZ, TJK, GEO, ARM, ALB, MNE, ROU, BOL, PER, HTI, KHM, LAO, IDN, GBR, FIN, NOR, SWE, ISL], setting: "United Kingdom only on unfenced moor (Dartmoor, New Forest, Highlands); reindeer north of 64 N in Fennoscandia; sheep in Iceland May to September" }
+    never: { countries: [NLD, BEL, DEU, DNK, JPN, KOR, SGP, USA], setting: on fenced motorways }
+    amount: { per_10_km_rural_road_india: [5, 25], per_10_km_botswana_north: [5, 30], per_10_km_mongolia: [1, 5], per_10_km_ethiopia: [10, 60], share_sitting_on_warm_asphalt_dusk_india: 0.3 }
+    numbers: { india_stray_million: 5, offset_from_edge_m: [-2, 5], group: [1, 8], walking_speed_m_s: 0.8, day_peak_hours: [6, 9, 16, 19] }
+    colors: { see: farm_cattle and sheep_and_goats }
+    recipe: Poisson along the road with the country rate from farm_look.loose times land use; India, cows one to three, sitting in the median or lane at towns; Botswana and Namibia north of the veterinary fence, cattle, donkeys and goats; herds with a herder cross in Ethiopia and the Sahel.
+    clue: 3
+    status: missing
+    now: nothing
+    check: NLD, JPN and DEU give zero in 1000 km; IND rural gives at least 5 per 10 km
+    sure: estimated
+    sources: [51, 52, 53]
+# ---- wild animals and birds
+  - id: egrets_and_followers
+    name: White egrets with cattle and behind ploughs
+    size_m: [0.45, 1.0]
+    seen_from_m: 1200
+    where: { countries: [IND, BGD, NPL, LKA, PAK, MMR, THA, KHM, VNM, LAO, MYS, IDN, PHL, CHN, TWN, JPN, KOR, EGY, SDN, ETH, KEN, UGA, TZA, NGA, GHA, SEN, MLI, ZAF, MDG, BRA, COL, VEN, MEX, CUB, USA, ESP, PRT, FRA, AUS, GTM, CRI], setting: "wet fields, grazing cattle, freshly turned soil" }
+    never: { countries: [NOR, FIN, ISL, MNG], setting: dense forest }
+    amount: { per_grazing_cow_tropics: [0.3, 2], per_flooded_ha: [0.5, 5], behind_plough: [5, 60] }
+    numbers: { cattle_egret_length_m: [0.46, 0.56], cattle_egret_span_m: [0.88, 0.96], great_egret_height_m: 0.95, distance_to_cow_m: [0.5, 3], flight_start_distance_m: [10, 40], wing_beats_per_s: 3.5, evening_line_flight_size: [10, 60] }
+    colors: { white: ['#f6f5ef'], breeding_buff: ['#d99a55'], bill: ['#e0b13a'] }
+    recipe: S-necked white figure, walking beside the cow heads; take off low when approached, land 50 m away; lines and V flights to the roost in the last hour of light.
+    clue: 1
+    status: missing
+    now: nothing
+    check: flooded paddies in IND, VNM and IDN carry at least 0.3 egrets per ha by day
+    sure: measured
+    sources: [54]
+  - id: farm_and_village_birds
+    name: Crows, mynas, pigeons, sparrows, rooks, gulls, starlings
+    size_m: [0.12, 1.2]
+    seen_from_m: 600
+    where: { world: true, setting: open land and settlements }
+    never: { setting: "house crows in Europe or the Americas; gull swarms in inland India or the Sahel; rooks outside Europe and northern Asia; flying parrots flocks over snowy fields" }
+    amount: { india_village_per_ha: [10, 40], uk_arable_winter_per_km_walk: 14, on_wires_per_km_road: [2, 40], stubble_flock: [20, 500] }
+    numbers: { house_crow_length_m: 0.42, myna_length_m: 0.24, sparrow_length_m: 0.15, pigeon_length_m: 0.33, rook_length_m: 0.46, starling_length_m: 0.21, gull_span_m: 1.1, parakeet_length_m: 0.4, drongo_length_m: 0.31, galah_length_m: 0.36, wing_beats_per_s: [3, 12], flight_height_m: [3, 40], flight_start_distance_m: [5, 30] }
+    colors: { house_crow: ['#1b1b1d', '#7f7a75'], myna: ['#5a3a28', '#e7b52c'], parakeet: ['#6fae3a'], gull: ['#eef0f0', '#9aa3aa'], galah: ['#d98a98', '#a9a9a8'], starling: ['#2a2a30'] }
+    variants: ["South Asia: house crow, common myna, drongo on wires, parakeet, spotted dove", "West Europe: rook, wood pigeon, gulls behind the plough, starling, skylark", "North America: red-winged blackbird, starling, Canada goose, turkey vulture", "Africa: pied crow, bee-eater on wires, weavers in reeds, guineafowl", "Australia: galah, magpie, cockatoo", "South America: southern lapwing, caracara, eared dove, rhea on the pampa"]
+    recipe: Set per region; three states (on the ground, on wire or roof, flying); flock as boids of 20 to 300 for starlings and quelea only; each view holds 2 to 15 birds by day and none at night.
+    clue: 1
+    status: missing
+    now: nothing
+    check: species set of a view contains only birds of its region list
+    sure: estimated
+    sources: [55]
+  - id: soaring_birds
+    name: Kites, vultures, storks, eagles in the air
+    size_m: [0.5, 2.8]
+    seen_from_m: 2500
+    where: { world: true, setting: "over dry land from 9 to 17 h when the ground is warm" }
+    never: { setting: "circling at night, in rain, or over the open ocean; big vulture flocks in India, where they have nearly gone; white-backed vultures in the Americas" }
+    amount: { black_kites_over_indian_town: [5, 60], per_100_km2_savanna: [5, 40] }
+    numbers: { black_kite_span_m: 1.45, turkey_vulture_span_m: 1.75, black_vulture_span_m: 1.45, white_stork_span_m: [1.95, 2.15], andean_condor_span_m: 3.0, griffon_span_m: 2.6, circle_radius_m: [15, 40], turn_time_s: [10, 20], height_m: [40, 800], bank_deg: 25, turkey_vulture_wing_dihedral_deg: 15 }
+    colors: { kite: ['#5a4230'], vulture_new_world: ['#201d1c'], stork: ['#f2f0ea', '#17181a'] }
+    recipe: Flat card with finger tips, constant bank circle that drifts with the wind; forked tail for the kite; rocking V wings for turkey vultures; white storks nest on poles and roofs from April to August in Poland, Spain, Baltics, Morocco, Turkey.
+    clue: 1
+    status: missing
+    now: nothing
+    check: none when the sun is below 10 degrees or it rains
+    sure: estimated
+    sources: []
+  - id: crane_goose_flamingo_flocks
+    name: Large water birds in flocks
+    size_m: [0.6, 1.8]
+    seen_from_m: 3000
+    where: { countries: [USA, CAN, DEU, FRA, ESP, SWE, POL, EST, HUN, UKR, RUS, CHN, JPN, KOR, IND, PAK, KEN, TZA, ETH, NAM, BWA, ZAF, MRT, SEN, TUN, TUR, IRN, KAZ, MNG, CHL, BOL, PER, ARG, AUS, NLD, BEL, GBR, IRL, DNK, ISL, NOR], setting: "stubble and wet meadow near lakes, October to March in the north; salt lakes for flamingos" }
+    never: { setting: flamingos on fresh paddy or in forest }
+    amount: { goose_flock_nl_winter: [100, 3000], crane_flock: [20, 800], sarus_pair_per_10_km2_uttar_pradesh: [1, 4], flamingo_lake: [200, 50000] }
+    numbers: { sarus_height_m: [1.5, 1.7], common_crane_height_m: 1.15, sandhill_crane_height_m: [0.9, 1.2], greylag_length_m: 0.82, canada_goose_length_m: [0.75, 1.1], flamingo_height_m: [0.9, 1.4], v_angle_deg: [50, 110], bird_gap_in_v_m: 1.5, canada_goose_flight_start_m: 184, goose_speed_m_s: 17 }
+    colors: { crane: ['#8f9498'], sarus_head: ['#b5322a'], flamingo: ['#eebfc0', '#d9566a'], goose: ['#8a7c6c', '#26231f'] }
+    recipe: Dotted flock on the field with 5 % heads up, V lines in the sky at dawn and dusk; flamingos as a pink rim along a pale salt lake.
+    clue: 2
+    status: missing
+    now: nothing
+    check: geese in NLD only from October to April in flocks over 100
+    sure: estimated
+    sources: [56]
+  - id: savanna_game
+    name: African plains game
+    size_m: [0.6, 5.5]
+    seen_from_m: 5000
+    where: { countries: [KEN, TZA, UGA, ZAF, BWA, NAM, ZMB, ZWE, MWI, MOZ, SDS, RWA, ETH, SWZ, AGO, TCD, CAF, CMR, BEN, BFA, SEN], biomes: [tropical_savanna, hot_steppe, subtropical_highland, hot_desert], setting: "inside parks, conservancies and fenced game farms; outside them only small antelope, baboons, warthog, ostrich in Namibia" }
+    never: { countries: [NGA, IND, BRA, AUS], setting: "herds beside villages and maize fields; tigers in Africa" }
+    amount: { animals_per_km2_rich_park: [20, 100], animals_per_km2_farm_land: [0, 1] }
+    numbers: { elephant_shoulder_m: [2.5, 3.3], elephant_group: [3, 25], giraffe_height_m: [4.3, 5.5], giraffe_group: [2, 10], zebra_shoulder_m: 1.3, zebra_group: [5, 20], wildebeest_shoulder_m: 1.3, wildebeest_group: [10, 1000], impala_shoulder_m: 0.9, impala_group: [6, 60], buffalo_shoulder_m: 1.5, buffalo_group: [20, 300], warthog_shoulder_m: 0.7, baboon_troop: [15, 80], ostrich_height_m: 2.3, springbok_shoulder_m: 0.75, oryx_shoulder_m: 1.2, stand_off_from_car_m: [20, 150], shade_at_noon_share: 0.6 }
+    colors: { elephant: ['#7d736b', '#9c6248'], giraffe: ['#c08a4e', '#e6d3ad'], impala: ['#a8683c'], wildebeest: ['#57504d'], zebra: ['#efece4', '#1b1a19'], buffalo: ['#2a2624'] }
+    recipe: Spawn only when the point lies in a protected area mask (small bundled polygon list), group from ranges, spacing one to three body lengths, all grazing towards one side, under acacias at noon, at water in the evening; elephant dusted with the local soil colour.
+    clue: 3
+    status: missing
+    now: nothing
+    check: no species outside its country list; zero giraffes within 1 km of a town
+    sure: estimated
+    sources: []
+  - id: field_and_forest_mammals
+    name: Deer, antelope, monkeys, boar, hares elsewhere
+    size_m: [0.2, 2.2]
+    seen_from_m: 1200
+    where: { countries: [IND, NPL, LKA, BTN, USA, CAN, GBR, IRL, FRA, DEU, POL, CZE, AUT, HUN, ROU, SWE, NOR, FIN, EST, LVA, LTU, RUS, KAZ, MNG, CHN, JPN, KOR, BRA, BOL, ARG, PER, CHL, IDN, THA, MYS, ESP, ITA], setting: "dawn and dusk at field edges; nilgai and blackbuck on the Ganges plain, Rajasthan and Gujarat; rhesus and langur at temples and roadsides of India" }
+    never: { setting: "kangaroos outside Australia; moose south of 40 N; monkeys in Europe except Gibraltar" }
+    amount: { per_100_km_drive_daylight: [0.2, 3], per_100_km_dusk: [2, 15], macaques_at_indian_temple: [10, 60] }
+    numbers: { nilgai_shoulder_m: [1.2, 1.5], nilgai_group: [1, 8], chital_shoulder_m: 0.9, chital_group: [1, 50], blackbuck_shoulder_m: 0.8, blackbuck_group: [5, 50], roe_shoulder_m: 0.7, roe_winter_group: [3, 15], white_tail_shoulder_m: [0.8, 1.0], white_tail_group: [2, 10], moose_shoulder_m: [1.7, 2.0], moose_group: [1, 2], pronghorn_shoulder_m: 0.9, pronghorn_group: [5, 40], bison_shoulder_m: 1.8, guanaco_shoulder_m: 1.1, guanaco_group: [5, 30], capybara_shoulder_m: 0.55, capybara_group: [5, 25], langur_body_m: 0.65, macaque_body_m: 0.5, hare_length_m: 0.6 }
+    colors: { nilgai_male: ['#6d7078'], nilgai_female: ['#b08a5c'], roe_summer: ['#a85f32'], roe_winter: ['#7d7266'], white_tail: ['#96704e'], moose: ['#3f322b'], langur: ['#bdb5a5', '#201d1c'], macaque: ['#9b8460'], guanaco: ['#b87f4c', '#efe6d6'] }
+    recipe: Rare spawn by country set, 60 to 300 m from the road, heads up when the viewer is within 80 m, then run to cover; monkeys sit on walls and rails and stay.
+    clue: 2
+    status: missing
+    now: nothing
+    check: daylight rate under 5 per 100 km except monkeys in India
+    sure: estimated
+    sources: [57]
+  - id: australian_wildlife
+    name: Kangaroos, wallabies, emus, camels gone wild
+    size_m: [0.6, 1.9]
+    seen_from_m: 1500
+    where: { countries: [AUS] }
+    never: { countries: [NZL, ZAF, ARG], setting: "active at midday in the open sun; in cities" }
+    amount: { per_100_km_dusk: [5, 40], per_100_km_noon: [0, 3], road_kill_per_100_km: [1, 10] }
+    numbers: { grey_kangaroo_height_m: [1.0, 1.7], red_kangaroo_height_m: [1.1, 1.8], mob: [3, 40], hop_length_m: [1.5, 7], hop_speed_m_s: [5, 14], emu_height_m: [1.5, 1.9], emu_group: [1, 8], lying_in_shade_share_noon: 0.9 }
+    colors: { grey: ['#8b8075'], red_male: ['#a5623c'], blue_flier: ['#8a8d92'], emu: ['#5a4c40'] }
+    recipe: Lying humps under trees by day, upright silhouettes at the pasture edge at dusk; hop as two phase arc with tail balance.
+    clue: 3
+    status: missing
+    now: nothing
+    check: never outside AUS
+    sure: estimated
+    sources: []
+  - id: small_field_life
+    name: Butterflies, dragonflies, bees, flies, grasshoppers
+    size_m: [0.005, 0.14]
+    seen_from_m: 15
+    where: { world: true, setting: "above 14 C by day, in flowers, near water and dung" }
+    never: { setting: "below 10 C, at night (except moths at lamps), in strong wind over 8 m/s" }
+    amount: { butterflies_per_100m2: [0, 2], dragonflies_over_paddy_per_100m2: [0.5, 6], flies_per_dung_pat: [3, 30] }
+    numbers: { butterfly_span_m: [0.03, 0.12], beats_per_s: 10, dragonfly_length_m: 0.05, dragonfly_height_m: [0.5, 3], bee_m: 0.012, flight_noise_m: 0.4 }
+    colors: { white: ['#f1f0e6'], yellow: ['#e8d84a'], wanderer: ['#d9762c'], dragonfly_red: ['#c9562f'] }
+    recipe: Two quads flapping on a noise path, at most 12 in view, only within 15 m.
+    clue: 0
+    status: missing
+    now: nothing
+    check: count is zero when air temperature is under 10 C
+    sure: estimated
+    sources: []
+  - id: farm_litter_small
+    name: Dung, chaff, spilled grain, hoof prints
+    size_m: [0.002, 0.35]
+    seen_from_m: 25
+    where: { world: true, setting: "tracks, yards, gates, threshing places" }
+    never: { setting: clean asphalt in cities; cattle dung where no cattle is defined }
+    amount: { pats_per_100_m_village_lane_india: [2, 15], straw_bits_per_m2_yard: [20, 300], hoof_prints_per_m2_at_gate: [4, 25] }
+    numbers: { cow_pat_diameter_m: [0.2, 0.32], cow_pat_height_m: 0.03, goat_pellet_m: 0.01, sheep_pellet_m: 0.01, horse_ball_m: 0.05, cattle_hoof_m: [0.09, 0.12], hoof_depth_wet_m: [0.02, 0.08], dung_cake_m: [0.2, 0.25], dung_cake_stack_height_m: [1, 2], wheat_grain_m: [0.003, 0.006], rice_grain_m: [0.002, 0.009], maize_grain_m: [0.007, 0.011], straw_piece_m: [0.02, 0.3], straw_diameter_m: 0.003 }
+    colors: { fresh_dung: ['#3d3420'], dry_dung: ['#8a7a5c'], wheat: ['#c99a55'], paddy: ['#c8a650'], maize: ['#e3a92c'], chaff: ['#d8c48e'] }
+    recipe: Decals near the camera in the density above; dung cakes with hand prints drying on walls and in thatched stacks across the Ganges plain; paddy, maize or chillies spread to dry on the road shoulder in the harvest month in IND, BGD, VNM, CHN, PHL, IDN.
+    clue: 2
+    status: missing
+    now: nothing
+    check: dung density above zero only where cattle or buffalo spawn
+    sure: estimated
+    sources: []
+tables:
+  # Main table. Rotations inside countries: box [west, south, east, north], mixes of [share, crop, sown, cut, (next crop, sown, cut)] with 1.0 = 1 January
+  # (one number only = perennial, month its year starts). year: state of the first rotation in January..December:
+  # . bare or fallow, s seedling rows, W flooded with young rice, g closed green, f in flower, w open cotton, r ripe, S stubble, p perennial. Where boxes overlap the smallest
+  # box that fits wins (and height_m, metres above sea, where given); a place outside its named country uses crop_calendar. sugar_cane: month its harvest is centred on, 1 = see crop_calendar. All of it is estimated except dates that agree with crop_calendar.
+  crop_regions:
+    IND_punjab_haryana: { box: [73.8, 28.5, 77.5, 32.3], year: 'gggrSSgggrss', mixes: [[8, rice, 6.6, 10.5, winter_wheat, 11.4, 4.6], [1.5, cotton, 5.2, 10.8, winter_wheat, 11.8, 4.8], [1, sugar_cane, 1.5], [1, mustard, 10.6, 3.3], [0.8, potato, 10.3, 1.3, maize, 2.5, 6]] }
+    IND_west_up_doab: { box: [77.3, 27.3, 80.2, 30.2], year: 'pppppppppppp', mixes: [[4, sugar_cane, 1.5], [4, rice, 6.8, 10.7, winter_wheat, 11.6, 4.6], [1.5, potato, 10.5, 2.2, maize, 3, 6], [1, mustard, 10.6, 3.2], [1, millet, 7.1, 10.1]] }
+    IND_middle_ganges: { box: [80, 24.8, 88, 28], year: 'gggSS.WggrSs', mixes: [[8, rice, 7, 11.2, winter_wheat, 11.8, 4.5], [2, rice, 7, 11.2, pulses, 11.7, 3.6], [1, maize, 11.3, 4.8], [1, mustard, 10.8, 3], [1, vegetables, 10, 2, vegetables, 3, 6]] }
+    IND_west_bengal: { box: [86.5, 21.6, 89, 25.5], year: 'WggrSSWgggrS', mixes: [[5, rice, 7.2, 11.9, rice, 1.4, 5], [3, rice, 7.2, 11.9, potato, 11.9, 3], [1.5, jute, 4.3, 8.2, rice, 8.4, 12], [1, mustard, 11.2, 2.4], [1, vegetables, 9, 1, vegetables, 2, 6]] }
+    IND_assam_plain: { box: [89.7, 24.5, 96, 28], year: 'S.....WgggrS', mixes: [[5, rice, 7.2, 11.9], [1.5, rice, 1.5, 5.4], [3, tea, 1], [1, mustard, 11, 2.4], [1, areca, 1], [1, bananas, 1]] }
+    IND_odisha_chhattisgarh: { box: [80, 18, 86.8, 23.5], year: 'S.....WgggrS', mixes: [[9, rice, 6.9, 11.6], [1, pulses, 11.8, 3.4], [1, maize, 6.7, 10.2], [0.7, rice, 1.3, 5]] }
+    IND_east_rajasthan: { box: [74, 24.5, 78, 28.5], year: 'frSS..sgrSsf', mixes: [[4, mustard, 10.6, 3.1, millet, 7, 10.1], [2, winter_wheat, 11.5, 4.2], [2, millet, 7, 10.1], [1.5, pulses, 10.8, 3.2], [1, soybean, 6.9, 10.1]] }
+    IND_thar: { box: [69, 24.5, 74, 30], year: '......sggSS.', mixes: [[5, millet, 7.1, 10.2], [3, pulses, 7.1, 10], [2, fallow, 1], [1, mustard, 10.6, 3.2], [0.7, cotton, 5.3, 11]] }
+    IND_gujarat: { box: [68.5, 20.2, 74, 24.5], year: 'SS....sgggww', mixes: [[4, cotton, 6.6, 12.8], [3, groundnut, 6.7, 10.4], [1.5, winter_wheat, 11.6, 3.6], [1, castor, 7.5, 2.2], [1, cumin, 11.4, 3], [0.8, bananas, 6]] }
+    IND_malwa: { box: [74.3, 21.8, 80, 25], year: 'ggrSS.sgrSsg', mixes: [[6, soybean, 6.8, 10.1, winter_wheat, 11.3, 3.7], [3, soybean, 6.8, 10.1, pulses, 10.8, 3.1], [1, maize, 6.7, 10], [0.6, garlic_onion, 10.8, 3.6]] }
+    IND_vidarbha_marathwada: { box: [75, 18, 80.5, 21.8], year: 'SS....sgggww', mixes: [[5, cotton, 6.6, 12.6], [4, soybean, 6.7, 10.2, pulses, 10.8, 2.7], [2, pigeon_pea, 6.7, 1.2], [1, sorghum, 10.2, 2.7], [0.7, orange, 1]] }
+    IND_west_maharashtra: { box: [73.7, 16, 76, 20], year: 'pppppppppppp', mixes: [[4, sugar_cane, 1.8], [2, sorghum, 10, 2.8], [2, soybean, 6.7, 10.1], [1, vines, 10], [1, onion, 11.5, 4], [1, millet, 6.8, 9.8]] }
+    IND_konkan_goa: { box: [72.7, 14.6, 73.8, 20], year: '......gggSS.', mixes: [[6, rice, 6.6, 10.4], [3, mango, 1], [1.5, coconut, 1], [1.5, cashew, 1], [1, grass, 6]] }
+    IND_telangana_rayalaseema: { box: [76.8, 14, 81, 19.5], year: 'S.....sgggwS', mixes: [[4, cotton, 6.7, 12.4], [3, rice, 7, 11.4, rice, 12.5, 4.4], [2, maize, 6.8, 10.2], [2, groundnut, 6.9, 10.6], [1, chilli, 8, 2], [1, mango, 1]] }
+    IND_godavari_krishna_delta: { box: [80.3, 15.6, 82.5, 17.3], year: 'gggSS.WgggrS', mixes: [[8, rice, 7.2, 11.7, rice, 12.6, 4.4], [2, rice, 7.2, 11.7, pulses, 12, 3], [1, coconut, 1], [1, fish_ponds, 1], [0.7, oil_palm, 1]] }
+    IND_karnataka_dry: { box: [74.6, 13, 77.6, 17.5], year: '......ggrSS.', mixes: [[3, maize, 6.6, 10.2], [2, sorghum, 10, 2.6], [2, pulses, 6.7, 9.9], [2, cotton, 6.7, 12.3], [1.5, finger_millet, 7.4, 11.6], [1.5, groundnut, 6.7, 10.4], [1, sugar_cane, 1.5], [1, areca, 1]] }
+    IND_mysore_tumkur: { box: [76, 12, 78.3, 14], year: 'S.....sgggrS', mixes: [[5, finger_millet, 7.5, 11.8], [2, coconut, 1], [1.5, rice, 7.5, 12], [1, mulberry, 1], [1, eucalyptus, 1], [1, mango, 1]] }
+    IND_kodagu_wayanad: { box: [75.5, 11.5, 76.3, 13.6], year: 'pppppppppppp', mixes: [[6, coffee_shade, 1], [2, rice, 7, 12.2], [1, areca, 1], [1, pepper, 1], [0.8, tea, 1]] }
+    IND_kerala: { box: [74.8, 8.2, 76.85, 12.7], year: 'pppppppppppp', mixes: [[3, coconut, 1], [3, rubber, 1], [1.5, rice, 5.8, 9.5, rice, 10, 2], [1, bananas, 1], [1, cassava, 5, 1], [1, areca, 1], [1, cardamom_tea, 1]] }
+    IND_kaveri_delta: { box: [78.6, 10.2, 79.9, 11.6], year: 'gSS...ggrWgg', mixes: [[5, rice, 6.6, 9.9, rice, 10.4, 2.2], [4, rice, 8.8, 1.8, pulses, 1.9, 4.3], [1, bananas, 1], [1, coconut, 1], [0.7, sugar_cane, 1.5]] }
+    IND_tamil_uplands: { box: [76.7, 8.2, 79, 13], year: 'pppppppppppp', mixes: [[3, coconut, 1], [2, maize, 9.4, 1.5], [2, groundnut, 7, 10.6], [2, sorghum, 9.5, 1.5], [1.5, rice, 9.8, 2], [1, cotton, 9.3, 2.6], [1, turmeric, 6.5, 2.5]] }
+    IND_nilgiri_munnar: { box: [76.4, 9.8, 77.3, 11.6], height_m: [1300, 2700], year: 'pppppppppppp', mixes: [[7, tea, 1], [1.5, vegetables, 3, 7, vegetables, 8, 12], [1, eucalyptus, 1]] }
+    IND_darjeeling: { box: [88, 26.7, 88.9, 27.4], height_m: [300, 2500], year: 'pppppppppppp', mixes: [[6, tea, 1], [2, rice, 6.8, 11.5], [1, cardamom, 1], [1, maize, 3.5, 8.2]] }
+    IND_himachal_uttarakhand: { box: [75.5, 29.3, 81, 33], year: 'gggrSsggrSss', mixes: [[3, maize, 6.2, 9.8, winter_wheat, 11.3, 5.3], [2, rice, 6.7, 10.3, winter_wheat, 11.3, 5.2], [3, apple, 1], [1, finger_millet, 6.8, 10.5], [1, vegetables, 4, 9]] }
+    IND_kashmir: { box: [73.8, 33.4, 75.6, 34.8], height_m: [1400, 2600], year: '.....WggrSS.', mixes: [[4, rice, 6.1, 9.8], [4, apple, 1], [1.5, mustard, 10.3, 5], [0.6, saffron, 8, 10.9]] }
+    PAK_punjab: { box: [70.5, 28.5, 75, 32.6], year: 'gggrSSgggrSs', mixes: [[5, rice, 6.7, 10.7, winter_wheat, 11.6, 4.8], [4, cotton, 5.4, 10.9, winter_wheat, 11.9, 4.9], [1.5, sugar_cane, 1.2], [1, alfalfa, 10], [0.8, orange, 1]] }
+    PAK_sindh: { box: [66.8, 24, 70, 28.6], year: 'ggrSsgggwSSs', mixes: [[3, cotton, 5, 10, winter_wheat, 11.6, 4.3], [4, rice, 6.4, 10.6], [1.5, sugar_cane, 12], [1, bananas, 1], [1, mango, 1]] }
+    BGD_all: { box: [88, 21.5, 92.6, 26.6], year: 'WggrSS.gggrS', mixes: [[6, rice, 7.6, 11.9, rice, 1.4, 5], [2, rice, 7.6, 11.9, mustard, 11.4, 2.2], [1.5, rice, 4.2, 7.9, rice, 8, 12], [1, jute, 4.2, 8.2], [1, vegetables, 10, 3]] }
+    NPL_terai: { box: [80, 26.4, 88.2, 27.8], year: 'ggrSS.WggrSs', mixes: [[7, rice, 7, 11.2, winter_wheat, 11.8, 4.4], [2, rice, 7, 11.2, mustard, 11, 2.7], [1, sugar_cane, 1.5], [1, maize, 2.6, 6.4]] }
+    LKA_dry_zone: { box: [79.8, 7.3, 81.8, 9.6], year: 'grSSWggrSSWg', mixes: [[8, rice, 10.7, 3, rice, 4.8, 9], [2, coconut, 1], [1, chilli_onion, 5.2, 8.5], [2, scrub, 1]] }
+    LKA_wet_hills: { box: [80.2, 6.2, 81, 7.4], year: 'pppppppppppp', mixes: [[5, tea, 1], [2, rubber, 1], [2, coconut, 1], [1.5, rice, 10.2, 2.6, rice, 4.6, 8.7], [1, bananas, 1]] }
+    VNM_mekong: { box: [104.5, 8.6, 107, 11.2], year: 'ggSSggrWggrW', mixes: [[6, rice, 12, 3.3, rice, 4.6, 7.8, rice, 8.4, 11.7], [3, rice, 12, 3.3, rice, 5.5, 9], [1.5, fruit_orchard, 1], [1.5, shrimp_ponds, 1], [1, coconut, 1]] }
+    VNM_red_river: { box: [105.2, 19.8, 107, 21.5], year: '.WggrSWggSS.', mixes: [[8, rice, 2.1, 6.2, rice, 7.1, 10.4], [2, maize, 10.2, 1.6], [2, vegetables, 10.5, 1.8]] }
+    VNM_central_highlands: { box: [107.3, 11.3, 109, 15], year: 'pppppppppppp', mixes: [[6, coffee, 1], [1.5, pepper_rubber, 1], [1.5, cassava, 5, 1.5], [1, maize, 5, 9]] }
+    THA_central: { box: [99.5, 13.4, 101.2, 16.6], year: 'WggrSSgggrSS', mixes: [[7, rice, 6.6, 10.9, rice, 1.2, 5], [1.5, sugar_cane, 1.5], [1, fruit_orchard, 1]] }
+    THA_isan: { box: [101, 14, 105.6, 18.4], year: 'S.....WgggrS', mixes: [[7, rice, 6.6, 11.6], [2, cassava, 5, 1.5], [1.5, sugar_cane, 1.6], [1, rubber, 1]] }
+    MMR_delta: { box: [94.3, 15.6, 96.8, 18.5], year: 'S.....WgggrS', mixes: [[8, rice, 6.6, 11.6], [3, pulses, 12, 3.2], [1.5, rice, 12.8, 4.5]] }
+    KHM_plain: { box: [102.5, 10.5, 105.8, 13.8], year: 'SS....Wggggr', mixes: [[7, rice, 7, 12.6], [1.5, rice, 12.3, 3.8], [1.5, cassava, 5, 1.5], [1, sugar_palm_fields, 1]] }
+    IDN_java: { box: [105.2, -8.6, 114.5, -5.9], year: 'grSggrSS..Wg', mixes: [[6, rice, 11.2, 3, rice, 3.6, 7], [2, rice, 11.2, 3, maize, 6.8, 10], [1.5, sugar_cane, 7.5], [1, tobacco, 5.5, 9], [1, tea_vegetables, 1]] }
+    IDN_MYS_sumatra_borneo: { box: [97, -5, 118, 6], year: 'pppppppppppp', mixes: [[7, oil_palm, 1], [2, rubber, 1], [1, rice, 10, 2.8], [1, acacia_pulpwood, 1], [1, coconut, 1]] }
+    PHL_central_luzon: { box: [119.8, 14.6, 121.5, 18.2], year: 'ggrSS.gggrSW', mixes: [[7, rice, 6.7, 10.6, rice, 12.4, 4], [1, maize, 5.5, 8.8], [1, sugar_cane, 2], [0.6, mango, 1]] }
+    CHN_north_plain: { box: [113, 33, 120, 40], year: 'ggggrsggrssg', mixes: [[9, winter_wheat, 10.3, 6.3, maize, 6.5, 9.9], [1, cotton, 4.7, 10.5], [1.2, vegetables_plastic, 1], [1, apple_pear, 1], [0.6, groundnut, 5, 9.5]] }
+    CHN_yangtze: { box: [110, 28.5, 121.5, 32.5], year: 'gggrrWggrSss', mixes: [[5, rice, 6, 10.2, winter_wheat, 11.2, 5.8], [4, rice, 6, 10.2, rapeseed, 10.6, 5.4], [1.5, rice, 4.3, 7.7, rice, 7.8, 11], [1, tea, 1], [1, lotus_fish_ponds, 1]] }
+    CHN_south: { box: [106, 21.5, 118, 26], year: '...WggSgggSS', mixes: [[5, rice, 4, 7.4, rice, 7.8, 11.2], [2, sugar_cane, 1.5], [2, vegetables, 9, 1, vegetables, 2, 6], [1.5, lychee_citrus, 1], [1, eucalyptus, 1]] }
+    CHN_northeast: { box: [121, 41, 134, 50], year: '....sgggrSS.', mixes: [[6, maize, 5, 10], [3, rice, 5.7, 9.9], [3, soybean, 5.3, 9.9]] }
+    CHN_xinjiang: { box: [75, 36.5, 90, 46], year: '...ssgggwSS.', mixes: [[6, cotton, 4.5, 10.2], [2, winter_wheat, 10, 6.8], [1.5, maize, 4.8, 9.6], [1.5, jujube_apricot_grape, 1]] }
+    CHN_loess_gansu: { box: [103, 34, 112, 38.5], year: 'ggggrrSS.ssg', mixes: [[3, winter_wheat, 9.8, 6.7], [4, maize_plastic, 4.8, 9.8], [1.5, potato, 5, 9.8], [1.5, apple, 1], [1, millet, 5.5, 9.8]] }
+    JPN_honshu: { box: [131, 33.5, 141.5, 41.5], year: '....WgggrSS.', mixes: [[8, rice, 5.4, 9.8], [1.5, soybean, 6.4, 10.9], [1.5, vegetables, 4, 7.5, vegetables, 8.6, 11.8], [1, orchard, 1]] }
+    JPN_hokkaido: { box: [141.5, 42, 145.6, 44.5], year: 'pppppppppppp', mixes: [[3, grass_hay, 1], [2, winter_wheat, 9.8, 7.9], [2, potato, 5, 9.5], [1.5, sugar_beet, 4.9, 10.8], [1.5, maize, 5.2, 9.6], [1, rice, 5.8, 9.6]] }
+    KOR_plains: { box: [126.2, 34.5, 129, 37.9], year: '.....WggrSS.', mixes: [[7, rice, 5.9, 10.2], [1.5, rice, 6.4, 10.3, barley, 10.8, 6.3], [1, pepper, 5.2, 9.2], [1, greenhouse, 1], [0.6, ginseng_shade, 1]] }
+    EGY_delta_valley: { box: [29.6, 24, 33, 31.6], year: 'gggrSsggrSSs', mixes: [[4, winter_wheat, 11.6, 5, maize, 5.6, 9.8], [3, berseem, 10.4, 5, rice, 5.7, 9.8], [1.5, sugar_beet, 9.8, 4.6, cotton, 4, 9.8], [1, sugar_cane, 2.5], [1, dates_citrus, 1]] }
+    SDN_gezira: { box: [32.4, 13.3, 33.8, 15.2], year: '......sggrSS', mixes: [[4, sorghum, 7.1, 11], [2, cotton, 8, 2], [2, winter_wheat, 11.6, 3.5], [1.5, groundnut, 6.6, 11], [2, fallow, 1]] }
+    SAHEL_west: { box: [-17, 12, 24, 16], year: '......ggrSS.', mixes: [[7, millet, 6.7, 10.1], [3, sorghum, 6.9, 10.8], [2, cowpea_groundnut, 7, 10.2], [3, fallow, 1]] }
+    SUDAN_belt_west: { box: [-14, 8.5, 20, 12], year: '.....sgggrSS', mixes: [[3, sorghum, 6, 11.2], [3, maize, 5.8, 9.8], [2.5, cotton, 6.4, 11.5], [1.5, groundnut, 6, 10], [1.5, yam, 3.5, 10], [3, fallow, 1]] }
+    GUINEA_forest: { box: [-9, 4.8, 2, 8], year: 'pppppppppppp', mixes: [[4, cocoa, 1], [3, cassava_plantain, 4, 2.5], [1.5, maize, 3.8, 7.8, maize, 9, 12.6], [1, rubber, 1], [1, oil_palm, 1], [3, fallow_forest, 1]] }
+    NGA_south: { box: [3, 4.8, 9, 8], year: 'rSS.ssgggggr', mixes: [[5, cassava, 5, 2], [2, yam, 3, 9.5], [2, maize, 3.9, 7.5], [1.5, oil_palm, 1], [3, fallow_forest, 1]] }
+    ETH_highland: { box: [36.5, 7, 40, 14], year: 'S.....sgggrS', mixes: [[5, teff, 7.2, 11.8], [2.5, winter_wheat, 6.9, 11.7], [2, maize, 5.2, 11], [1.5, barley, 6.4, 11], [1.5, sorghum, 5.2, 12], [1, pulses, 9, 1], [1.5, pasture, 7]] }
+    KEN_central: { box: [36.3, -1.5, 38, 0.5], year: 'rSSsgggrSSgg', mixes: [[3, maize, 4, 8.6, pulses, 10.6, 1.8], [2.5, tea, 1], [2, coffee, 1], [1, bananas, 1], [1, napier_grass, 1], [1, vegetables, 4, 7, vegetables, 10, 1]] }
+    KEN_rift: { box: [34.8, -1.2, 36.2, 1.5], year: '...ssgggrrSS', mixes: [[5, maize, 4.2, 10.8], [2, winter_wheat, 6, 10.3], [1.5, tea, 1], [2, pasture, 4]] }
+    UGA_RWA_BDI: { box: [29, -4.3, 34.2, 1.5], year: 'pppppppppppp', mixes: [[4, bananas, 1], [2, beans, 3, 6, beans, 9.8, 12.8], [2, maize, 3, 6.6, maize, 9.6, 1.8], [1.5, cassava, 3, 2], [1, sorghum, 3, 7], [0.8, tea, 1], [1, coffee, 1]] }
+    TZA_ZMB_ZWE_MWI: { box: [24, -20.5, 38, -6], year: 'gggrSS.....s', mixes: [[6, maize, 11.8, 4.9], [1, groundnut, 12, 4.6], [1, tobacco, 11.4, 3], [1, cassava, 12, 10], [1, sorghum_millet, 12.3, 5.5], [3, fallow, 1]] }
+    MOZ_south_coast: { box: [32, -26, 40, -15], year: 'gggrSS.....s', mixes: [[4, maize, 11.8, 4.8], [4, cassava, 11, 9], [1.5, cashew_coconut, 1], [1, groundnut, 11.9, 4.4], [3, fallow, 1]] }
+    MDG_highland: { box: [46, -21.5, 48, -17.5], year: 'gggrSS.....W', mixes: [[6, rice, 12.1, 4.9], [2, cassava, 11, 9], [1, maize, 11.8, 4.2], [1, vegetables, 5, 9], [4, grass, 11]] }
+    ZAF_highveld: { box: [25.5, -29, 30.5, -25.5], year: 'ggggrSS...ss', mixes: [[6, maize, 11.4, 6], [2.5, soybean, 11.3, 4.7], [1.5, sunflower, 12, 4.6], [4, dry_pasture, 11]] }
+    ZAF_western_cape: { box: [18, -34.6, 20.5, -31.8], year: '....ssgggrSS', mixes: [[5, winter_wheat, 5.5, 11.1], [1.5, canola, 5, 10.6], [2, vines, 9.5], [1, apple, 9.8], [3, dry_pasture, 5]] }
+    MAR_plains: { box: [-9.5, 31.5, -4, 35.5], year: 'ggggrSS....s', mixes: [[7, winter_wheat, 11.9, 5.9], [1.5, olives, 1], [1, sugar_beet, 10, 5.8], [1, pulses, 12, 5.5], [2, fallow, 1]] }
+    TUR_anatolia: { box: [30, 37, 40, 41], year: 'gggggrrS..ss', mixes: [[7, winter_wheat, 10.6, 7.5], [1.5, sugar_beet, 4.4, 10.5], [1, sunflower, 4.8, 9.2], [1, pulses, 4, 7.5], [3, fallow, 1]] }
+    IRQ_mesopotamia: { box: [43, 30.5, 48, 36.8], year: 'gggrrSS....s', mixes: [[6, winter_wheat, 11.8, 5.6], [2, barley, 11.6, 5], [1.5, dates, 1], [1, rice, 6.3, 10.9], [3, fallow, 1]] }
+    UZB_TJK_oases: { box: [60, 37, 73, 42.5], year: '...ssgggwSS.', mixes: [[5, cotton, 4.5, 10], [5, winter_wheat, 10.3, 6.5], [1, vegetables_melon, 4.5, 8], [1, apricot_grape, 1], [0.6, rice, 5.8, 9.8]] }
+    KAZ_north: { box: [60, 50, 78, 55], year: '.....ggrSS..', mixes: [[8, spring_wheat, 5.6, 9.2], [1.5, barley, 5.4, 8.9], [1, flax_rape, 5.5, 9.4], [2, fallow, 1]] }
+    GBR_east: { box: [-1.5, 51.5, 1.8, 54.5], year: 'gggggrrSSsss', mixes: [[6, winter_wheat, 10.4, 8.3], [2, winter_barley, 10.1, 7.8], [2, winter_rapeseed, 9, 7.8], [1.5, sugar_beet, 4, 11.5], [1, potato, 4.4, 9.6], [1, pasture, 1]] }
+    ESP_andalusia: { box: [-6.5, 36.8, -2.8, 38.5], year: 'pppppppppppp', mixes: [[7, olives, 1], [2.5, winter_wheat, 11.9, 6.3], [1, sunflower, 3.6, 8.6], [0.6, cotton, 4.3, 10], [0.5, almond, 1], [1, fallow, 1]] }
+    ESP_almeria: { box: [-3, 36.6, -2, 37], year: 'pppppppppppp', mixes: [[7, greenhouse, 1], [1, bare_scrub, 1]] }
+    USA_corn_belt: { box: [-98, 38.5, -82, 44], year: '....ssgggrSS', mixes: [[8, maize, 5.3, 10.8], [7, soybean, 5.8, 10.3], [0.7, alfalfa, 1], [0.5, pasture, 1]] }
+    USA_kansas_oklahoma: { box: [-102, 34, -96, 40], year: 'ggggrrSS.ssg', mixes: [[7, winter_wheat, 10.1, 6.8], [2, sorghum, 6.2, 10.8], [1.5, maize, 5, 10.2], [1.5, soybean, 6.2, 10.6], [2, dry_pasture, 5]] }
+    USA_north_dakota: { box: [-104, 45.9, -96.6, 49], year: '....sggrSS..', mixes: [[5, spring_wheat, 5.2, 8.8], [4, soybean, 5.8, 10.1], [2, maize, 5.6, 10.6], [1.5, canola, 5.3, 8.9], [1, sunflower, 5.9, 10.6], [0.6, sugar_beet, 5, 10.1]] }
+    USA_mississippi_delta: { box: [-92.5, 31, -89.5, 37], year: '....ssggrSS.', mixes: [[4, soybean, 5.5, 10.2], [2, cotton, 5.3, 10.8], [2, rice, 5.1, 9.8], [2, maize, 4.1, 9], [0.6, catfish_ponds, 1]] }
+    USA_south_plains_texas: { box: [-103, 32, -100.5, 35.2], year: '....ssggwwSS', mixes: [[7, cotton, 5.1, 10.7], [1.5, sorghum, 6, 10.3], [1.5, winter_wheat, 10.3, 6.4], [1, fallow, 1]] }
+    MEX_central: { box: [-104, 18.5, -97, 21.8], year: '.....sgggrSS', mixes: [[6, maize, 5.9, 11.5], [1.5, sorghum, 5.3, 11.6], [1, agave, 1], [1, beans, 7, 11], [1, winter_wheat, 12, 5.2], [0.8, vegetables, 9, 1]] }
+    MEX_northwest: { box: [-110, 24, -106.5, 28], year: 'gggrSS.....s', mixes: [[4, winter_wheat, 11.9, 5], [4, maize, 10.6, 3], [1.5, vegetables, 9.5, 3.5], [1, fallow, 7]] }
+    CUB_DOM_cane: { box: [-85, 18, -68.5, 23.2], year: 'pppppppppppp', mixes: [[4, sugar_cane, 3], [2, pasture, 5], [1.5, rice, 4.8, 9.5], [1, bananas, 1], [1, tobacco, 11, 2.5], [2, scrub, 1]] }
+    COL_coffee_axis: { box: [-76.5, 1.5, -73.5, 7], year: 'pppppppppppp', mixes: [[5, coffee, 1], [2, bananas, 1], [1, maize, 3.5, 8.5], [1, sugar_cane, 1], [3, pasture, 1]] }
+    PER_coast_valleys: { box: [-81, -17, -75.5, -5], year: 'pppppppppppp', mixes: [[3, sugar_cane, 1], [2, rice, 1.3, 6], [2, maize, 8, 1.5], [2, asparagus_grape_avocado, 1], [1, cotton, 8, 3]] }
+    ANDES_high: { box: [-76, -20, -65, -9], year: 'gggr......sg', mixes: [[4, potato, 10.8, 4.7], [2, quinoa, 10, 4.6], [2, barley, 11.5, 5.6], [1.5, broad_bean, 9.8, 4.2], [3, fallow, 1]] }
+    BRA_mato_grosso: { box: [-60, -16, -51, -10], year: 'rsgggrSS.sgg', mixes: [[8, soybean, 10.4, 2.2, maize, 2.2, 6.9], [2, soybean, 10.3, 1.8, cotton, 1.8, 7.7], [3, pasture, 10]] }
+    BRA_matopiba: { box: [-47, -14, -44, -7], year: 'ggrSS.....sg', mixes: [[7, soybean, 11.4, 3.8], [2, maize, 11.6, 5], [1, cotton, 12.2, 7.5], [2, pasture, 11]] }
+    BRA_sao_paulo: { box: [-52, -23.2, -46.8, -19.8], year: 'pppppppppppp', mixes: [[7, sugar_cane, 1], [1.5, citrus, 1], [2, pasture, 10], [1, soybean, 10.8, 2.8, maize, 2.9, 7.6], [1, eucalyptus, 1]] }
+    BRA_south_minas: { box: [-47, -22.4, -44.5, -20], year: 'pppppppppppp', mixes: [[4, coffee, 1], [4, pasture, 10], [1, maize, 10.8, 4.4], [1, eucalyptus, 1]] }
+    BRA_parana_rio_grande: { box: [-55.5, -31, -49.5, -23.5], year: 'grSSssggrSsg', mixes: [[7, soybean, 10.8, 3.2, winter_wheat, 5.4, 10.5], [2, soybean, 10.4, 2.3, maize, 2.3, 7], [1.5, maize, 9.5, 2.5], [1.5, pasture, 1], [1, rice, 10.8, 3.5], [1, eucalyptus, 1]] }
+    BRA_northeast_coast: { box: [-37.5, -11.5, -34.8, -6], year: 'pppppppppppp', mixes: [[5, sugar_cane, 1], [1.5, coconut, 1], [1.5, pasture, 4], [1, cassava, 4, 2]] }
+    PRY_east: { box: [-57, -27.5, -54.3, -22.5], year: 'gssggrSS.sgg', mixes: [[7, soybean, 10.4, 2.5, maize, 2.5, 7.5], [2, soybean, 10.7, 3, winter_wheat, 5.4, 10], [2, pasture, 9]] }
+    CHL_central: { box: [-72.5, -37.5, -70.3, -32.5], year: 'pppppppppppp', mixes: [[2.5, vines, 10], [3, fruit_orchard, 9], [2, winter_wheat, 6.5, 12.8], [1.5, maize, 10.6, 4], [1, pasture, 7]] }
+    AUS_wheat_belt: { box: [115, -36.5, 149, -28], year: 'S....sggggrS', mixes: [[7, winter_wheat, 5.7, 12], [2, canola, 5, 11.4], [2, barley, 5.8, 11.6], [1, pulses, 5.8, 11.5], [6, dry_pasture, 6]] }
+    AUS_queensland_coast: { box: [145.5, -25, 152.6, -16], year: 'pppppppppppp', mixes: [[5, sugar_cane, 1], [2, pasture, 12], [1, bananas_mango, 1], [1, fallow_legume, 11, 3]] }
+  # crop: [middle of sowing, middle of cutting], 1.0 = 1 January. src sacks = both computed from the rows of source 1, mixed = the crops named in own are our estimate, est = all ours.
+  # A country with several climates needs crop_regions first. South of the equator the default must be shifted by 6 months.
+  crop_calendar:
+    # estimated: copied from the most similar place, not researched
+    JAM: {sugar_cane: [9, 3.5], bananas: [1, 1], maize: [5.5, 9], src: est} # as LCA
+    CYM: {sugar_cane: [9, 3.5], bananas: [1, 1], maize: [5.5, 9], src: est} # as BRB
+    TCA: {sugar_cane: [9, 3.5], bananas: [1, 1], maize: [5.5, 9], src: est} # as BRB
+    BHS: {sugar_cane: [9, 3.5], bananas: [1, 1], maize: [5.5, 9], src: est} # as BRB
+    BMU: {sugar_cane: [9, 3.5], bananas: [1, 1], maize: [5.5, 9], src: est} # as BRB
+    CUW: {sugar_cane: [9, 3.5], bananas: [1, 1], maize: [5.5, 9], src: est} # as BRB
+    ABW: {sugar_cane: [9, 3.5], bananas: [1, 1], maize: [5.5, 9], src: est} # as BRB
+    VCT: {sugar_cane: [9, 3.5], bananas: [1, 1], maize: [5.5, 9], src: est} # as LCA
+    DMA: {sugar_cane: [9, 3.5], bananas: [1, 1], maize: [5.5, 9], src: est} # as LCA
+    KNA: {sugar_cane: [9, 3.5], bananas: [1, 1], maize: [5.5, 9], src: est} # as LCA
+    VIR: {sugar_cane: [9, 3.5], bananas: [1, 1], maize: [5.5, 9], src: est} # as LCA
+    FJI: {bananas: [1, 1], yam_taro: [9, 5], coconut: [1, 1], src: est} # as WSM
+    COK: {bananas: [1, 1], yam_taro: [9, 5], coconut: [1, 1], src: est} # as WSM
+    PYF: {bananas: [1, 1], yam_taro: [9, 5], coconut: [1, 1], src: est} # as WSM
+    ASM: {bananas: [1, 1], yam_taro: [9, 5], coconut: [1, 1], src: est} # as WSM
+    FSM: {bananas: [1, 1], yam_taro: [9, 5], coconut: [1, 1], src: est} # as WSM
+    NCL: {bananas: [1, 1], yam_taro: [9, 5], coconut: [1, 1], src: est} # as VUT
+    NIU: {bananas: [1, 1], yam_taro: [9, 5], coconut: [1, 1], src: est} # as TON
+    GUM: {bananas: [1, 1], yam_taro: [9, 5], coconut: [1, 1], src: est} # as TON
+    MNP: {bananas: [1, 1], yam_taro: [9, 5], coconut: [1, 1], src: est} # as TON
+    PLW: {bananas: [1, 1], yam_taro: [9, 5], coconut: [1, 1], src: est} # as VUT
+    TUV: {bananas: [1, 1], yam_taro: [9, 5], coconut: [1, 1], src: est} # as KIR
+    MHL: {bananas: [1, 1], yam_taro: [9, 5], coconut: [1, 1], src: est} # as KIR
+    IMN: {winter_wheat: [11, 8.4], barley: [10.3, 7.6], spring_barley: [3.8, 8.4], winter_rapeseed: [9.1, 7.7], sugar_beet: [3.9, 11.3], src: est, own: [winter_wheat, barley, spring_barley, winter_rapeseed]} # as GBR
+    JEY: {winter_wheat: [11, 8.4], barley: [10.3, 7.6], spring_barley: [3.8, 8.4], winter_rapeseed: [9.1, 7.7], sugar_beet: [3.9, 11.3], src: est, own: [winter_wheat, barley, spring_barley, winter_rapeseed]} # as GBR
+    FLK: {hay: [1, 7.4], src: est} # as ISL
+    SGS: {none: [1, 1], src: est} # as ATF
+    default: { winter_wheat: [10.5, 7.5], maize: [5.0, 9.8], hay: [1, 6.5], src: est }
+    default_south: { winter_wheat: [5.7, 12.2], maize: [11.0, 4.5], hay: [7, 12.5], src: est }
+    FRA: { winter_wheat: [10.9, 8], maize: [4.9, 10.5], barley: [10, 6.8], winter_rapeseed: [9, 6.9], sunflower: [4.9, 8.8], sugar_beet: [4.9, 9.9], src: sacks }
+    BEL: { winter_wheat: [10.7, 8.1], barley: [3.6, 8], maize: [5, 10.2], sugar_beet: [4.1, 10.8], potato: [4.6, 9.6], src: est }
+    NLD: { winter_wheat: [10.7, 8.1], barley: [3.6, 8], maize: [5, 10.2], sugar_beet: [4.1, 10.8], potato: [4.6, 9.6], src: est }
+    LUX: { winter_wheat: [10.7, 8.1], barley: [3.6, 8], maize: [5, 10.2], sugar_beet: [4.1, 10.8], potato: [4.6, 9.6], src: est }
+    DEU: { winter_wheat: [10.5, 8.4], barley: [10, 6.9], winter_rapeseed: [9, 7], maize: [4.8, 10], sugar_beet: [4.8, 10], src: mixed, own: [maize] }
+    AUT: { winter_wheat: [10.4, 7.8], maize: [4.9, 10.2], hay: [1, 6], src: est }
+    CHE: { winter_wheat: [10.4, 7.8], maize: [4.9, 10.2], hay: [1, 6], src: est }
+    GBR: { winter_wheat: [11, 8.4], barley: [10.3, 7.6], spring_barley: [3.8, 8.4], winter_rapeseed: [9.1, 7.7], sugar_beet: [3.9, 11.3], src: mixed, own: [winter_wheat, barley, spring_barley, winter_rapeseed] }
+    IRL: { barley: [3.6, 8.3], winter_wheat: [10.5, 8.4], hay: [1, 6.5], src: est }
+    SWE: { winter_wheat: [10, 8.5], spring_barley: [5.2, 9.2], winter_rapeseed: [8.7, 8], src: mixed, own: [winter_wheat, winter_rapeseed] }
+    NOR: { barley: [4.9, 8.8], oats: [4.9, 9], hay: [1, 6.8], src: est }
+    FIN: { spring_barley: [5.1, 9.1], oats: [5, 9.1], src: sacks }
+    DNK: { winter_wheat: [9.9, 8.4], spring_barley: [4.1, 8.3], winter_rapeseed: [8.8, 7.8], src: est }
+    ISL: { hay: [1, 7.4], src: est }
+    GRL: { hay: [1, 7.4], src: est }
+    EST: { winter_wheat: [9.5, 8], spring_crops: [4.9, 9.1], src: sacks }
+    LVA: { winter_wheat: [9.4, 7.9], spring_barley: [4.9, 9.1], winter_cereals: [9.7, 7.7], src: sacks }
+    LTU: { winter_wheat: [9.4, 8], spring_barley: [4.9, 9.1], src: sacks }
+    ITA: { winter_wheat: [11.1, 6.9], maize: [4.6, 9.9], rice: [5, 10.5], sunflower: [4.9, 10.7], src: sacks }
+    ESP: { winter_wheat: [11.9, 6.8], barley: [12.2, 6.8], sunflower: [4.4, 9.4], maize: [3.9, 10.3], rice: [2.8, 9.9], src: sacks }
+    PRT: { winter_wheat: [11.6, 6.6], maize: [4.8, 9.8], grapes: [3.5, 9.6], src: est }
+    GRC: { cotton: [3.6, 10.9], winter_wheat: [11.4, 6.4], src: mixed, own: [winter_wheat] }
+    CYP: { winter_wheat: [12.1, 6.4], barley: [11, 6.1], potato: [1.5, 5.1], src: sacks }
+    CYN: { winter_wheat: [11.8, 5.8], potato: [1.2, 5.2], olives: [4, 11.2], src: est }
+    MLT: { winter_wheat: [11.8, 5.8], potato: [1.2, 5.2], olives: [4, 11.2], src: est }
+    ALB: { winter_wheat: [11.5, 5.9], maize: [5.5, 9.7], potato: [3.5, 7.4], src: sacks }
+    HRV: { maize: [4.8, 10.2], winter_wheat: [10, 8], src: sacks }
+    SVN: { winter_wheat: [10.4, 7.8], maize: [4.9, 10.2], hay: [1, 6], src: est }
+    BIH: { maize: [4.9, 9.9], winter_wheat: [10.5, 7.1], hay: [1, 6.9], src: est }
+    SRB: { maize: [4.9, 9.9], winter_wheat: [10.5, 7.1], hay: [1, 6.9], src: est }
+    MNE: { maize: [4.9, 9.9], winter_wheat: [10.5, 7.1], hay: [1, 6.9], src: est }
+    KOS: { maize: [4.9, 9.9], winter_wheat: [10.5, 7.1], hay: [1, 6.9], src: est }
+    MKD: { winter_wheat: [11.5, 7], maize: [5.5, 9.7], sunflower: [5.3, 10.2], rice: [5.3, 8.5], src: sacks }
+    BGR: { winter_wheat: [10, 7.3], maize: [4.8, 9.3], sunflower: [4.8, 9.9], src: mixed, own: [sunflower] }
+    POL: { winter_wheat: [10, 7.9], winter_rapeseed: [9, 7], oats: [4.7, 8.8], sugar_beet: [4.8, 11], src: sacks }
+    CZE: { winter_wheat: [9.8, 7.8], winter_rapeseed: [8.7, 7.6], spring_barley: [4, 7.8], src: est }
+    SVK: { winter_wheat: [10.4, 7.8], maize: [4.9, 10.2], hay: [1, 6], src: est }
+    HUN: { winter_wheat: [10, 7], maize: [4.9, 10], sunflower: [4.8, 9.9], src: sacks }
+    ROU: { winter_wheat: [10, 8], maize: [4.8, 8.9], sunflower: [5, 9.9], src: mixed, own: [sunflower] }
+    MDA: { winter_wheat: [9.4, 8], maize: [5.5, 10.6], sunflower: [5.2, 10.1], src: sacks }
+    UKR: { winter_wheat: [10, 7.5], sunflower: [5, 10], maize: [5.1, 10.2], sugar_beet: [4.7, 9.9], winter_rapeseed: [9.1, 7.8], src: mixed, own: [winter_wheat, maize] }
+    BLR: { winter_cereals: [9.7, 7.7], spring_barley: [4.9, 9.1], src: sacks }
+    RUS: { barley: [10.1, 7], sunflower: [5.2, 9.9], sugar_beet: [4.9, 10.1], spring_wheat: [5.2, 8.9], src: mixed, own: [spring_wheat] }
+    USA: { maize: [5.2, 10.5], soybean: [5.8, 10.2], winter_wheat: [10, 7.1], cotton: [5.2, 11], rice: [5.1, 9.8], spring_wheat: [5.2, 8.8], src: mixed, own: [maize, soybean, cotton, spring_wheat] }
+    CAN: { spring_wheat: [5.4, 9.4], canola: [5.5, 9.4], spring_barley: [5.4, 9.4], maize: [5.9, 10.8], soybean: [6, 10.5], src: sacks }
+    MEX: { maize: [5.9, 11.4], sorghum: [5.3, 11.9], winter_wheat: [11.5, 5.4], sugar_cane: [3, 3], pulses: [5.9, 11.4], src: mixed, own: [pulses] }
+    GTM: { maize: [4.9, 10], maize_2: [9, 1], pulses: [9, 1], potato: [6.4, 9.9], src: mixed, own: [pulses] }
+    BLZ: { maize: [6, 10], pulses: [9.4, 12.6], sugar_cane: [1, 3], src: est }
+    HND: { maize: [6, 10], pulses: [9.4, 12.6], sugar_cane: [1, 3], src: est }
+    SLV: { maize: [5.9, 10], sorghum: [7, 1.2], pulses: [5.4, 8.5], src: sacks }
+    NIC: { maize: [5.9, 9], pulses: [9.5, 12], rice: [6.4, 11], src: sacks }
+    CRI: { maize: [4.9, 9], rice: [4.9, 9], rice_2: [9, 12.5], src: sacks }
+    PAN: { rice: [6, 9.4], maize: [5.9, 8.9], src: sacks }
+    COL: { maize: [3.4, 9], rice: [3, 9.4], barley: [3.4, 8], src: sacks }
+    ECU: { maize: [11, 8], rice: [12.5, 6.1], barley: [1.1, 6.8], src: sacks }
+    PER: { maize: [10.5, 5.1], potato: [11, 5.1], rice: [2, 7], barley: [1.1, 6.4], src: mixed, own: [maize, potato] }
+    BOL: { soybean: [11.5, 4.9], maize: [10.5, 4.4], potato: [10, 4.4], barley: [11.5, 4.5], src: sacks }
+    VEN: { maize: [4.8, 9.9], rice: [5.9, 10], sorghum: [10.9, 3.9], src: sacks }
+    BRA: { soybean: [11.8, 4.4], maize: [11.8, 4.2], maize_2: [1.9, 7.7], rice: [11.7, 3.9], cotton: [10.3, 3.9], sugar_cane: [7.9, 7.9], winter_wheat: [4.8, 10.4], src: sacks }
+    ARG: { winter_wheat: [6.9, 12.3], maize: [10.7, 4.4], soybean: [11.9, 4.9], sunflower: [10.9, 4], cotton: [10.5, 4.7], groundnut: [11.4, 4.9], src: sacks }
+    URY: { soybean: [11.3, 4.6], winter_wheat: [7, 12.2], rice: [11.3, 4.6], barley: [6.9, 12.4], src: sacks }
+    PRY: { soybean: [11.6, 4.9], winter_wheat: [5.5, 10.5], maize: [8.4, 2.3], cotton: [11.2, 4.3], src: sacks }
+    CHL: { winter_wheat: [6.4, 1.4], maize: [10.9, 3.9], rice: [11.5, 4.3], sugar_beet: [9.5, 5.9], src: sacks }
+    CUB: { sugar_cane: [2.6, 2.6], rice: [5.1, 10.1], maize: [7.7, 11.2], potato: [12, 3.5], src: sacks }
+    DOM: { rice: [2, 7], maize: [4.4, 8], src: sacks }
+    HTI: { maize: [3.9, 7.5], sorghum: [8, 1.5], pulses: [3.9, 6.4], rice: [3.5, 8], src: sacks }
+    TTO: { maize: [6.6, 9.6], rice: [7.1, 11.5], src: sacks }
+    PRI: { sugar_cane: [9, 3.5], bananas: [1, 1], maize: [5.5, 9], src: est }
+    GUY: { rice: [5, 10.5], src: sacks }
+    SUR: { rice: [6, 10], src: sacks }
+    TUR: { winter_wheat: [10.6, 7.4], barley: [11, 6.5], maize: [5.1, 9.8], cotton: [4.4, 10.9], src: sacks }
+    SYR: { winter_wheat: [11.9, 6.4], barley: [11.8, 6.1], cotton: [4.8, 10.1], src: mixed, own: [cotton] }
+    LBN: { winter_wheat: [12, 7.5], src: sacks }
+    ISR: { winter_wheat: [11.6, 5.3], potato: [2, 6.5], src: sacks }
+    PSX: { winter_wheat: [11.8, 5.8], potato: [1.2, 5.2], olives: [4, 11.2], src: est }
+    JOR: { winter_wheat: [12.5, 6.5], barley: [12.5, 5.4], src: sacks }
+    IRQ: { winter_wheat: [11.9, 6.5], barley: [11.4, 5], src: sacks }
+    IRN: { winter_wheat: [10.1, 6.8], barley: [11.5, 6.6], rice: [4.5, 8.4], sugar_beet: [4, 11.4], src: mixed, own: [barley] }
+    SAU: { winter_wheat: [11.9, 5.1], sorghum: [8.9, 12.9], src: sacks }
+    ARE: { dates: [2.5, 8.6], vegetables: [10, 3.5], alfalfa: [1, 1], src: est }
+    QAT: { dates: [2.5, 8.6], vegetables: [10, 3.5], alfalfa: [1, 1], src: est }
+    KWT: { dates: [2.5, 8.6], vegetables: [10, 3.5], alfalfa: [1, 1], src: est }
+    OMN: { dates: [2.5, 8.6], vegetables: [10, 3.5], alfalfa: [1, 1], src: est }
+    YEM: { sorghum: [4.5, 10.5], winter_wheat: [11.5, 4], coffee: [4, 11], src: est }
+    MAR: { winter_wheat: [12, 6], barley: [12, 6.5], sugar_beet: [10.1, 6.6], src: mixed, own: [sugar_beet] }
+    SAH: { barley: [11.5, 4.5], src: est }
+    DZA: { winter_wheat: [12, 7.4], barley: [12, 7], sugar_beet: [3, 8], src: sacks }
+    TUN: { winter_wheat: [11.5, 6.4], barley: [11.4, 5.9], src: sacks }
+    LBY: { winter_wheat: [10.9, 5.8], barley: [10.9, 4.9], potato: [2, 6], src: sacks }
+    EGY: { winter_wheat: [11.5, 5.6], maize: [5.1, 10.9], rice: [6, 10.9], barley: [12, 4.9], src: sacks }
+    KAZ: { spring_wheat: [5.5, 9.1], spring_barley: [4.9, 9.1], cotton: [5.1, 10.6], src: sacks }
+    KGZ: { winter_wheat: [9.4, 7.2], maize: [5.4, 9], cotton: [5.1, 10.6], src: sacks }
+    UZB: { cotton: [5.1, 10.6], winter_cereals: [9.9, 7.2], maize: [5.4, 9], src: sacks }
+    TKM: { winter_wheat: [9.9, 7.2], cotton: [5.1, 10.6], src: sacks }
+    TJK: { winter_wheat: [9.9, 7.2], cotton: [5.1, 10.6], src: sacks }
+    MNG: { spring_wheat: [5.4, 9.2], hay: [1, 8.3], src: est }
+    GEO: { winter_wheat: [9.7, 7.7], maize: [5.4, 9], src: sacks }
+    ARM: { winter_wheat: [9.5, 6.4], spring_crops: [5.4, 9], src: sacks }
+    AZE: { winter_cereals: [12, 7], cotton: [4.4, 10], potato: [4.9, 9], src: sacks }
+    AFG: { winter_wheat: [10.8, 6.6], maize: [6.2, 10], rice: [6.1, 10.2], src: est }
+    IND: { rice: [7, 11], winter_wheat: [11.7, 4.2], winter_rapeseed: [11.4, 3.4], soybean: [7, 10.3], cotton: [5.3, 11.2], sorghum: [6.7, 10.7], pulses: [11, 3.4], sugar_cane: [2.9, 1.7], src: est }
+    PAK: { winter_wheat: [11.2, 5.2], rice: [6.6, 11.1], cotton: [6.9, 11.1], sugar_cane: [2.9, 11.9], maize: [6.4, 10.6], src: sacks }
+    BGD: { rice: [7.1, 11.9], rice_2: [12.6, 5.2], rice_3: [4.4, 7.7], winter_wheat: [12.3, 4.3], potato: [11.5, 4.6], src: sacks }
+    NPL: { rice: [7, 11.6], winter_wheat: [11.5, 4.4], maize: [3.8, 9.1], millet: [7.3, 11.1], src: mixed, own: [winter_wheat] }
+    BTN: { rice: [6.3, 10.8], maize: [3.7, 8.6], potato: [2.8, 7], src: est }
+    LKA: { rice: [10.8, 3], rice_2: [4.8, 8.8], src: mixed, own: [rice_2] }
+    THA: { rice: [7.1, 12.1], rice_2: [2.2, 5.8], sugar_cane: [5.9, 1.4], maize: [5.4, 8.3], cassava: [5.4, 2], src: mixed, own: [cassava] }
+    LAO: { rice: [6.5, 11.5], rice_2: [12.7, 4.4], src: sacks }
+    KHM: { rice: [8.2, 1.4], rice_2: [12.5, 3.9], maize: [5.9, 10], src: sacks }
+    VNM: { rice_2: [1.3, 5], rice: [5.9, 9.8], rice_3: [8.4, 1], src: mixed, own: [rice_2] }
+    MMR: { rice: [6, 11.3], rice_2: [11.9, 4.8], pulses: [10.8, 4], maize: [10.8, 2.8], src: mixed, own: [pulses] }
+    MYS: { rice: [9.3, 2.3], oil_palm: [1, 1], src: est }
+    SGP: { vegetables: [1, 1], src: est }
+    BRN: { rice: [9.3, 2.3], oil_palm: [1, 1], src: est }
+    IDN: { rice: [11, 3.9], rice_2: [5.9, 9], maize: [12, 4], maize_2: [7.7, 11.4], src: sacks }
+    TLS: { maize: [12, 3.5], rice: [1.4, 6.4], src: sacks }
+    PHL: { rice: [5.2, 10.9], rice_2: [11.5, 2.9], maize: [5.2, 8.4], src: sacks }
+    JPN: { rice: [6.5, 10.5], winter_wheat: [10.8, 6.8], potato: [4.4, 8.1], src: sacks }
+    KOR: { rice: [5.9, 10], barley: [11.5, 7], potato: [3.6, 7.1], soybean: [6.4, 10.3], src: mixed, own: [soybean] }
+    PRK: { rice: [4.8, 10], maize: [4.6, 9.4], winter_wheat: [10.6, 6.4], potato: [3.6, 7.1], soybean: [6.4, 9.5], src: sacks }
+    CHN: { winter_wheat: [9.9, 6.1], maize: [5.2, 9.3], rice: [5, 9], rice_2: [7, 11], soybean: [5, 9.9], winter_rapeseed: [12, 4.9], cotton: [4.7, 9.9], src: sacks }
+    TWN: { rice: [2.4, 6.6], rice_2: [7.7, 11.6], vegetables: [10, 3], src: est }
+    NGA: { cassava: [5.9, 1], maize: [5.9, 9], sorghum: [6.4, 10.5], millet: [6.4, 10], src: sacks }
+    GHA: { cassava: [4.4, 4], maize: [3.9, 9], maize_2: [9, 1], sorghum: [6.4, 11], rice: [6.4, 11.5], src: sacks }
+    SEN: { groundnut: [7, 1], millet: [7.2, 10.5], rice: [7.5, 12.5], src: sacks }
+    GMB: { millet: [7, 10.7], groundnut: [7, 1], maize: [6.4, 10], rice: [7, 11], src: sacks }
+    GNB: { rice: [7.5, 12], maize: [5.9, 10], millet: [5.9, 10], src: sacks }
+    GIN: { rice: [7, 12], maize: [5.9, 11], cassava: [5.4, 4.5], src: sacks }
+    SLE: { rice: [5.9, 11], cassava: [4.4, 4], src: sacks }
+    LBR: { rice: [5.9, 11], cassava: [4.4, 4], src: sacks }
+    CIV: { rice: [5.9, 11], maize: [3.9, 9], cassava: [4.4, 4], sorghum: [6.4, 11], src: sacks }
+    BFA: { millet: [6.4, 11], sorghum: [6.4, 11], maize: [5.4, 10], src: sacks }
+    MLI: { millet: [6.4, 10.5], sorghum: [6.4, 10.5], maize: [6.4, 10.5], rice: [7, 12.7], rice_2: [11.5, 3.9], src: sacks }
+    NER: { millet: [7, 10], sorghum: [7.5, 10.5], pulses: [7.1, 10.3], groundnut: [6.8, 11], src: sacks }
+    MRT: { millet: [8, 11], sorghum: [8, 11.5], rice: [6.7, 11], src: sacks }
+    TGO: { maize: [3.9, 9], sorghum: [6.4, 11], cassava: [5.9, 1], src: sacks }
+    BEN: { maize: [3.9, 9], maize_2: [9, 1], sorghum: [6.4, 11], cassava: [5.9, 1], src: sacks }
+    CMR: { maize: [4.9, 9], sorghum: [6.4, 10.5], millet: [6.4, 10.5], cassava: [5.9, 1], src: sacks }
+    TCD: { millet: [6.4, 10], sorghum: [7, 10.5], maize: [7, 10], src: sacks }
+    CAF: { cassava: [5.9, 1], maize: [3.7, 8], sorghum: [6.4, 10.9], src: sacks }
+    COG: { cassava: [6.5, 12.5], maize: [10, 1.4], src: sacks }
+    COD: { cassava: [6.5, 12.5], maize: [10, 2], rice: [8, 11.5], src: sacks }
+    GAB: { cassava: [6.5, 12.5], maize: [10, 1], src: sacks }
+    GNQ: { cassava: [5, 2], cocoa: [4, 11], src: est }
+    AGO: { maize: [10.2, 3.9], rice: [11.5, 4.5], millet: [12, 5.9], src: sacks }
+    KEN: { maize: [3.9, 11], maize_2: [11, 3.9], winter_wheat: [6.1, 11], pulses: [4.2, 10], src: sacks }
+    UGA: { maize: [3, 7], maize_2: [10, 1], millet: [4.9, 10], cassava: [4.9, 12.5], src: sacks }
+    TZA: { maize: [1.5, 6.5], sorghum: [1, 5.9], rice: [1, 5.9], src: mixed, own: [rice] }
+    RWA: { maize: [10, 2], maize_2: [3, 7], pulses: [10, 1], sorghum: [3, 7], src: sacks }
+    BDI: { maize: [10, 2], maize_2: [3, 7], pulses: [10, 1], src: sacks }
+    ETH: { teff: [5.9, 12], winter_wheat: [5.9, 12], maize: [4.3, 11.1], sorghum: [4.3, 11.1], barley: [5.9, 12], src: sacks }
+    ERI: { sorghum: [7, 12], millet: [7, 12], barley: [7.3, 12.1], winter_wheat: [7.4, 12.3], src: sacks }
+    DJI: { vegetables: [10, 3], src: est }
+    SOM: { maize: [4.4, 8.5], maize_2: [11, 4], src: sacks }
+    SOL: { sorghum: [4.5, 8], src: est }
+    SDS: { sorghum: [4.9, 9], maize: [4.9, 8.8], src: sacks }
+    SDN: { sorghum: [7, 12], millet: [7, 12], winter_wheat: [11.5, 3.4], src: sacks }
+    MDG: { rice: [12.2, 5.4], maize: [12, 4.2], potato: [10.4, 3.9], src: sacks }
+    ZAF: { maize: [11.4, 6], soybean: [11.4, 5.4], winter_wheat: [6, 11.2], sunflower: [12, 5.2], barley: [5.4, 11.4], src: mixed, own: [sunflower] }
+    SWZ: { maize: [11, 5.4], sugar_cane: [6.9, 8.2], src: mixed, own: [sugar_cane] }
+    LSO: { maize: [11.5, 5.9], sorghum: [12, 6.2], winter_wheat: [5.4, 11.5], src: sacks }
+    NAM: { millet: [1, 6.4], maize: [12.5, 6.4], src: mixed, own: [millet] }
+    BWA: { maize: [12.7, 5.4], sorghum: [1, 5.9], src: sacks }
+    ZWE: { maize: [12, 5.9], winter_wheat: [5.7, 10.7], sorghum: [1, 6.4], src: sacks }
+    ZMB: { maize: [11.4, 5.4], winter_wheat: [5.7, 10.7], millet: [12.5, 6.9], src: sacks }
+    MWI: { maize: [10.4, 5.5], rice: [12.1, 6.1], src: sacks }
+    MOZ: { maize: [12, 5.4], sorghum: [12, 5.9], src: sacks }
+    AUS: { winter_wheat: [5.7, 11.9], winter_rapeseed: [5.7, 11.8], barley: [5.7, 11.7], sugar_cane: [9.9, 9.9], src: mixed, own: [winter_wheat, barley] }
+    NZL: { hay: [8, 12.8], winter_wheat: [5.4, 2.1], barley: [9.8, 2.3], kiwifruit: [11.8, 4.6], src: est }
+    PNG: { bananas: [1, 1], yam_taro: [9, 5], coconut: [1, 1], src: est }
+    SLB: { bananas: [1, 1], yam_taro: [9, 5], coconut: [1, 1], src: est }
+    VUT: { bananas: [1, 1], yam_taro: [9, 5], coconut: [1, 1], src: est }
+    ATA: { none: [1, 1], src: est }
+    ATF: { none: [1, 1], src: est }
+    HKG: { vegetables: [1, 1], src: est }
+    MAC: { vegetables: [1, 1], src: est }
+    AND: { vegetables: [1, 1], src: est }
+    LIE: { winter_wheat: [10.4, 7.8], maize: [4.9, 10.2], hay: [1, 6], src: est }
+    MCO: { vegetables: [1, 1], src: est }
+    SMR: { vegetables: [1, 1], src: est }
+    BHR: { dates: [2.5, 8.6], vegetables: [10, 3.5], alfalfa: [1, 1], src: est }
+    MUS: { sugar_cane: [9, 8.8], src: est }
+    CPV: { maize: [8, 11.5], pulses: [8, 11.5], src: sacks }
+    COM: { bananas: [1, 1], yam_taro: [9, 5], coconut: [1, 1], src: est }
+    STP: { cassava: [5, 2], cocoa: [4, 11], src: est }
+    SYC: { bananas: [1, 1], yam_taro: [9, 5], coconut: [1, 1], src: est }
+    MDV: { bananas: [1, 1], yam_taro: [9, 5], coconut: [1, 1], src: est }
+    BRB: { sugar_cane: [9, 3.5], bananas: [1, 1], maize: [5.5, 9], src: est }
+    LCA: { sugar_cane: [9, 3.5], bananas: [1, 1], maize: [5.5, 9], src: est }
+    GRD: { sugar_cane: [9, 3.5], bananas: [1, 1], maize: [5.5, 9], src: est }
+    ATG: { sugar_cane: [9, 3.5], bananas: [1, 1], maize: [5.5, 9], src: est }
+    WSM: { bananas: [1, 1], yam_taro: [9, 5], coconut: [1, 1], src: est }
+    TON: { bananas: [1, 1], yam_taro: [9, 5], coconut: [1, 1], src: est }
+    KIR: { bananas: [1, 1], yam_taro: [9, 5], coconut: [1, 1], src: est }
+    FRO: { hay: [1, 7.4], src: est }
+    GIB: { winter_wheat: [11.8, 5.8], potato: [1.2, 5.2], olives: [4, 11.2], src: est }
+  # field_ha typical field, edge usual boundary, straw what is left standing after harvest, cattle common look, loose share of rural 100 m road views with unfenced animals. All estimated.
+  farm_look:
+    # estimated: copied from the most similar place, not researched
+    JAM: {field_ha: 0.8, edge: live_fence, straw: none, cattle: tethered_mixed, loose: 0.06} # as LCA
+    CYM: {field_ha: 0.8, edge: live_fence, straw: none, cattle: tethered_mixed, loose: 0.06} # as BRB
+    TCA: {field_ha: 0.8, edge: live_fence, straw: none, cattle: tethered_mixed, loose: 0.06} # as BRB
+    BHS: {field_ha: 0.8, edge: live_fence, straw: none, cattle: tethered_mixed, loose: 0.06} # as BRB
+    BMU: {field_ha: 0.8, edge: live_fence, straw: none, cattle: tethered_mixed, loose: 0.06} # as BRB
+    CUW: {field_ha: 0.8, edge: live_fence, straw: none, cattle: tethered_mixed, loose: 0.06} # as BRB
+    ABW: {field_ha: 0.8, edge: live_fence, straw: none, cattle: tethered_mixed, loose: 0.06} # as BRB
+    VCT: {field_ha: 0.8, edge: live_fence, straw: none, cattle: tethered_mixed, loose: 0.06} # as LCA
+    DMA: {field_ha: 0.8, edge: live_fence, straw: none, cattle: tethered_mixed, loose: 0.06} # as LCA
+    KNA: {field_ha: 0.8, edge: live_fence, straw: none, cattle: tethered_mixed, loose: 0.06} # as LCA
+    VIR: {field_ha: 0.8, edge: live_fence, straw: none, cattle: tethered_mixed, loose: 0.06} # as LCA
+    FJI: {field_ha: 0.2, edge: garden_and_palms, straw: none, cattle: few_tethered, loose: 0.08} # as WSM
+    COK: {field_ha: 0.2, edge: garden_and_palms, straw: none, cattle: few_tethered, loose: 0.08} # as WSM
+    PYF: {field_ha: 0.2, edge: garden_and_palms, straw: none, cattle: few_tethered, loose: 0.08} # as WSM
+    ASM: {field_ha: 0.2, edge: garden_and_palms, straw: none, cattle: few_tethered, loose: 0.08} # as WSM
+    FSM: {field_ha: 0.2, edge: garden_and_palms, straw: none, cattle: few_tethered, loose: 0.08} # as WSM
+    NCL: {field_ha: 0.2, edge: garden_and_palms, straw: none, cattle: few_tethered, loose: 0.08} # as VUT
+    NIU: {field_ha: 0.2, edge: garden_and_palms, straw: none, cattle: few_tethered, loose: 0.08} # as TON
+    GUM: {field_ha: 0.2, edge: garden_and_palms, straw: none, cattle: few_tethered, loose: 0.08} # as TON
+    MNP: {field_ha: 0.2, edge: garden_and_palms, straw: none, cattle: few_tethered, loose: 0.08} # as TON
+    PLW: {field_ha: 0.2, edge: garden_and_palms, straw: none, cattle: few_tethered, loose: 0.08} # as VUT
+    TUV: {field_ha: 0.2, edge: garden_and_palms, straw: none, cattle: few_tethered, loose: 0.08} # as KIR
+    MHL: {field_ha: 0.2, edge: garden_and_palms, straw: none, cattle: few_tethered, loose: 0.08} # as KIR
+    IMN: {field_ha: 5, edge: hedge_or_wall, straw: round_bales_black_wrap, cattle: mixed_beef_holstein, loose: 0.02} # as GBR
+    JEY: {field_ha: 5, edge: hedge_or_wall, straw: round_bales_black_wrap, cattle: mixed_beef_holstein, loose: 0.02} # as GBR
+    FLK: {field_ha: 3, edge: wire_fence_ditch, straw: white_wrapped_bales, cattle: icelandic_many_colours, loose: 0.15} # as ISL
+    SGS: {field_ha: 0, edge: fence, straw: none, cattle: none, loose: 0} # as ATF
+    default: { field_ha: 2, edge: grass, straw: none, cattle: mixed_brown, loose: 0.05 }
+    FRA: { field_ha: 5, edge: hedge_or_none, straw: round_and_big_square, cattle: charolais_limousin_holstein, loose: 0 }
+    BEL: { field_ha: 3.5, edge: hedge_or_none, straw: round_and_big_square, cattle: belgian_blue_holstein, loose: 0 }
+    NLD: { field_ha: 2.5, edge: wet_ditch, straw: round_and_big_square, cattle: holstein, loose: 0 }
+    LUX: { field_ha: 3.5, edge: hedge_or_none, straw: round_and_big_square, cattle: holstein_and_beef, loose: 0 }
+    DEU: { field_ha: 4, edge: none_or_grass, straw: round_and_big_square, cattle: simmental_holstein, loose: 0.01 }
+    AUT: { field_ha: 1.8, edge: none_or_grass, straw: round_wrapped_pale, cattle: simmental, loose: 0.01 }
+    CHE: { field_ha: 1.5, edge: none_or_grass, straw: round_bales, cattle: brown_swiss_simmental, loose: 0.01 }
+    GBR: { field_ha: 5, edge: hedge_or_wall, straw: round_bales_black_wrap, cattle: mixed_beef_holstein, loose: 0.02 }
+    IRL: { field_ha: 2.5, edge: hedge_or_wall, straw: round_bales_black_wrap, cattle: limousin_angus_friesian, loose: 0 }
+    SWE: { field_ha: 6, edge: ditch_or_forest, straw: white_wrapped_bales, cattle: red_and_holstein, loose: 0.01 }
+    NOR: { field_ha: 1.5, edge: ditch_or_forest, straw: white_wrapped_bales, cattle: norwegian_red, loose: 0.01 }
+    FIN: { field_ha: 3, edge: ditch_or_forest, straw: white_wrapped_bales, cattle: ayrshire_holstein, loose: 0.01 }
+    DNK: { field_ha: 8, edge: hedge_or_none, straw: round_and_big_square, cattle: holstein_and_beef, loose: 0 }
+    ISL: { field_ha: 3, edge: wire_fence_ditch, straw: white_wrapped_bales, cattle: icelandic_many_colours, loose: 0.15 }
+    GRL: { field_ha: 3, edge: ditch_or_forest, straw: white_wrapped_bales, cattle: none, loose: 0.01 }
+    EST: { field_ha: 8, edge: none_or_grass, straw: round_bales, cattle: simmental_holstein, loose: 0.01 }
+    LVA: { field_ha: 6, edge: none_or_grass, straw: round_bales, cattle: simmental_holstein, loose: 0.01 }
+    LTU: { field_ha: 5, edge: none_or_grass, straw: round_bales, cattle: simmental_holstein, loose: 0.01 }
+    ITA: { field_ha: 2, edge: wall_or_track, straw: small_and_big_square, cattle: white_piedmont_chianina_holstein, loose: 0.03 }
+    ESP: { field_ha: 3, edge: wall_or_track, straw: small_and_big_square, cattle: brown_black_beef, loose: 0.03 }
+    PRT: { field_ha: 1, edge: wall_or_track, straw: small_and_big_square, cattle: few_brown_beef, loose: 0.03 }
+    GRC: { field_ha: 1.5, edge: wall_or_track, straw: small_and_big_square, cattle: few_brown_beef, loose: 0.03 }
+    CYP: { field_ha: 1.5, edge: wall_or_track, straw: small_and_big_square, cattle: few_brown_beef, loose: 0.03 }
+    CYN: { field_ha: 1.5, edge: wall_or_track, straw: small_and_big_square, cattle: few_brown_beef, loose: 0.03 }
+    MLT: { field_ha: 1.5, edge: wall_or_track, straw: small_and_big_square, cattle: few_brown_beef, loose: 0.03 }
+    ALB: { field_ha: 0.7, edge: grass_or_hedge, straw: loose_stack_and_bales, cattle: simmental_busha, loose: 0.08 }
+    HRV: { field_ha: 1, edge: grass_or_hedge, straw: loose_stack_and_bales, cattle: simmental_busha, loose: 0.08 }
+    SVN: { field_ha: 0.7, edge: none_or_grass, straw: kozolec_rack_and_bales, cattle: simmental_holstein, loose: 0.01 }
+    BIH: { field_ha: 0.7, edge: grass_or_hedge, straw: loose_stack_and_bales, cattle: simmental_busha, loose: 0.08 }
+    SRB: { field_ha: 1.2, edge: grass_or_hedge, straw: loose_stack_and_bales, cattle: simmental_busha, loose: 0.08 }
+    MNE: { field_ha: 0.7, edge: grass_or_hedge, straw: pear_stack_on_pole, cattle: simmental_busha, loose: 0.08 }
+    KOS: { field_ha: 0.7, edge: grass_or_hedge, straw: loose_stack_and_bales, cattle: simmental_busha, loose: 0.08 }
+    MKD: { field_ha: 0.7, edge: grass_or_hedge, straw: loose_stack_and_bales, cattle: simmental_busha, loose: 0.08 }
+    BGR: { field_ha: 12, edge: grass_or_hedge, straw: loose_stack_and_bales, cattle: simmental_busha, loose: 0.08 }
+    POL: { field_ha: 1.5, edge: grass_strip, straw: round_bales, cattle: holstein, loose: 0.01 }
+    CZE: { field_ha: 15, edge: none_or_grass, straw: round_bales, cattle: simmental_holstein, loose: 0.01 }
+    SVK: { field_ha: 15, edge: none_or_grass, straw: round_bales, cattle: simmental_holstein, loose: 0.01 }
+    HUN: { field_ha: 8, edge: none_or_grass, straw: round_bales, cattle: holstein_grey_podolian, loose: 0.01 }
+    ROU: { field_ha: 1, edge: grass_or_hedge, straw: pear_stack_on_pole, cattle: simmental_busha, loose: 0.12 }
+    MDA: { field_ha: 12, edge: tree_belt, straw: round_bales, cattle: red_and_black_pied, loose: 0.05 }
+    UKR: { field_ha: 60, edge: tree_belt, straw: round_bales, cattle: red_and_black_pied, loose: 0.05 }
+    BLR: { field_ha: 25, edge: ditch, straw: round_bales, cattle: red_and_black_pied, loose: 0.05 }
+    RUS: { field_ha: 70, edge: tree_belt, straw: round_bales, cattle: red_and_black_pied, loose: 0.05 }
+    USA: { field_ha: 30, edge: wire_fence, straw: round_bales, cattle: black_angus_hereford, loose: 0 }
+    CAN: { field_ha: 60, edge: wire_fence, straw: round_bales, cattle: black_angus_hereford, loose: 0 }
+    MEX: { field_ha: 2, edge: cactus_wire_wall, straw: none, cattle: zebu_cross, loose: 0.08 }
+    GTM: { field_ha: 1.5, edge: living_posts_wire, straw: none, cattle: zebu_cross, loose: 0.06 }
+    BLZ: { field_ha: 1.5, edge: living_posts_wire, straw: none, cattle: zebu_cross, loose: 0.06 }
+    HND: { field_ha: 1.5, edge: living_posts_wire, straw: none, cattle: zebu_cross, loose: 0.06 }
+    SLV: { field_ha: 1.5, edge: living_posts_wire, straw: none, cattle: zebu_cross, loose: 0.06 }
+    NIC: { field_ha: 1.5, edge: living_posts_wire, straw: none, cattle: zebu_cross, loose: 0.06 }
+    CRI: { field_ha: 1.5, edge: living_posts_wire, straw: none, cattle: zebu_cross, loose: 0.06 }
+    PAN: { field_ha: 1.5, edge: living_posts_wire, straw: none, cattle: zebu_cross, loose: 0.06 }
+    COL: { field_ha: 0.4, edge: living_posts_wire, straw: small_stacks, cattle: white_zebu_normande, loose: 0.04 }
+    ECU: { field_ha: 0.4, edge: wall_or_grass, straw: small_stacks, cattle: criollo_few, loose: 0.12 }
+    PER: { field_ha: 0.3, edge: wall_or_grass, straw: small_stacks, cattle: criollo_few, loose: 0.12 }
+    BOL: { field_ha: 0.8, edge: wall_or_grass, straw: small_stacks, cattle: criollo_few, loose: 0.12 }
+    VEN: { field_ha: 5, edge: wire_fence, straw: none, cattle: white_zebu, loose: 0.04 }
+    BRA: { field_ha: 20, edge: wire_fence, straw: few_bales_silobag, cattle: white_nelore, loose: 0.04 }
+    ARG: { field_ha: 60, edge: wire_fence, straw: round_bales_silobag, cattle: angus_hereford, loose: 0.02 }
+    URY: { field_ha: 30, edge: wire_fence, straw: round_bales, cattle: hereford_angus, loose: 0.04 }
+    PRY: { field_ha: 25, edge: wire_fence, straw: none, cattle: white_zebu, loose: 0.08 }
+    CHL: { field_ha: 5, edge: wire_fence, straw: small_square_bales, cattle: holstein_hereford, loose: 0.04 }
+    CUB: { field_ha: 10, edge: live_fence, straw: none, cattle: tethered_mixed, loose: 0.06 }
+    DOM: { field_ha: 0.8, edge: live_fence, straw: none, cattle: tethered_mixed, loose: 0.06 }
+    HTI: { field_ha: 0.8, edge: live_fence, straw: none, cattle: tethered_mixed, loose: 0.06 }
+    TTO: { field_ha: 0.8, edge: live_fence, straw: none, cattle: tethered_mixed, loose: 0.06 }
+    PRI: { field_ha: 0.8, edge: live_fence, straw: none, cattle: tethered_mixed, loose: 0.06 }
+    GUY: { field_ha: 5, edge: live_fence, straw: none, cattle: tethered_mixed, loose: 0.15 }
+    SUR: { field_ha: 0.8, edge: live_fence, straw: none, cattle: tethered_mixed, loose: 0.06 }
+    TUR: { field_ha: 2.5, edge: none, straw: small_and_big_square, cattle: few_brown_beef, loose: 0.06 }
+    SYR: { field_ha: 4, edge: wall_or_track, straw: small_and_big_square, cattle: few_brown_beef, loose: 0.03 }
+    LBN: { field_ha: 1.5, edge: wall_or_track, straw: small_and_big_square, cattle: few_brown_beef, loose: 0.03 }
+    ISR: { field_ha: 10, edge: track, straw: small_and_big_square, cattle: few_brown_beef, loose: 0.03 }
+    PSX: { field_ha: 1.5, edge: wall_or_track, straw: small_and_big_square, cattle: few_brown_beef, loose: 0.03 }
+    JOR: { field_ha: 1.5, edge: wall_or_track, straw: small_and_big_square, cattle: few_brown_beef, loose: 0.03 }
+    IRQ: { field_ha: 2, edge: ditch, straw: none_or_bales, cattle: few, loose: 0.1 }
+    IRN: { field_ha: 1.5, edge: ditch_or_none, straw: loose_stack_on_roof, cattle: mixed_brown, loose: 0.05 }
+    SAU: { field_ha: 30, edge: sand, straw: none_or_bales, cattle: few, loose: 0.05 }
+    ARE: { field_ha: 3, edge: wall_or_sand, straw: none_or_bales, cattle: few, loose: 0.05 }
+    QAT: { field_ha: 3, edge: wall_or_sand, straw: none_or_bales, cattle: few, loose: 0.05 }
+    KWT: { field_ha: 3, edge: wall_or_sand, straw: none_or_bales, cattle: few, loose: 0.05 }
+    OMN: { field_ha: 0.3, edge: mud_wall, straw: none_or_bales, cattle: few, loose: 0.2 }
+    YEM: { field_ha: 0.3, edge: stone_wall, straw: none_or_bales, cattle: few, loose: 0.2 }
+    MAR: { field_ha: 1, edge: cactus_or_none, straw: loose_stack_and_bales, cattle: few_brown, loose: 0.08 }
+    SAH: { field_ha: 1, edge: cactus_or_none, straw: loose_stack_and_bales, cattle: few_brown, loose: 0.08 }
+    DZA: { field_ha: 1, edge: cactus_or_none, straw: loose_stack_and_bales, cattle: few_brown, loose: 0.08 }
+    TUN: { field_ha: 1, edge: cactus_or_none, straw: loose_stack_and_bales, cattle: few_brown, loose: 0.08 }
+    LBY: { field_ha: 1, edge: cactus_or_none, straw: loose_stack_and_bales, cattle: few_brown, loose: 0.08 }
+    EGY: { field_ha: 0.4, edge: ditch_bund, straw: loose_stack_and_bales, cattle: brown_baladi_buffalo, loose: 0.1 }
+    KAZ: { field_ha: 200, edge: none, straw: round_bales, cattle: red_and_black_pied, loose: 0.2 }
+    KGZ: { field_ha: 3, edge: ditch_poplar_row, straw: loose_stack_on_roof, cattle: mixed_brown, loose: 0.35 }
+    UZB: { field_ha: 3, edge: ditch_poplar_row, straw: loose_stack_on_roof, cattle: mixed_brown, loose: 0.12 }
+    TKM: { field_ha: 3, edge: ditch_poplar_row, straw: loose_stack_on_roof, cattle: mixed_brown, loose: 0.12 }
+    TJK: { field_ha: 3, edge: ditch_poplar_row, straw: loose_stack_on_roof, cattle: mixed_brown, loose: 0.12 }
+    MNG: { field_ha: 150, edge: none, straw: loose_stack_on_roof, cattle: mongolian_mixed, loose: 0.7 }
+    GEO: { field_ha: 0.7, edge: grass_or_hedge, straw: loose_stack_and_bales, cattle: simmental_busha, loose: 0.25 }
+    ARM: { field_ha: 0.7, edge: grass_or_hedge, straw: loose_stack_and_bales, cattle: simmental_busha, loose: 0.12 }
+    AZE: { field_ha: 0.7, edge: grass_or_hedge, straw: loose_stack_and_bales, cattle: simmental_busha, loose: 0.08 }
+    AFG: { field_ha: 0.4, edge: ditch_mud_wall, straw: loose_stack_on_roof, cattle: mixed_brown, loose: 0.12 }
+    IND: { field_ha: 0.3, edge: bund, straw: pole_dome_stack, cattle: zebu_grey_white_brown, loose: 0.3 }
+    PAK: { field_ha: 0.4, edge: bund, straw: kupp_cone_and_loaf, cattle: sahiwal_red_buffalo, loose: 0.2 }
+    BGD: { field_ha: 0.1, edge: bund, straw: pole_dome_stack, cattle: small_red_white, loose: 0.3 }
+    NPL: { field_ha: 0.1, edge: bund, straw: pole_dome_stack, cattle: zebu_grey_white_brown, loose: 0.3 }
+    BTN: { field_ha: 0.1, edge: bund_or_fence, straw: pole_dome_stack, cattle: zebu_grey_white_brown, loose: 0.3 }
+    LKA: { field_ha: 0.2, edge: bund, straw: pole_dome_stack, cattle: zebu_grey_white_brown, loose: 0.3 }
+    THA: { field_ha: 0.6, edge: bund, straw: pole_dome_stack, cattle: white_brahman_buffalo, loose: 0.12 }
+    LAO: { field_ha: 0.25, edge: bund, straw: pole_dome_stack, cattle: brown_zebu_and_buffalo, loose: 0.12 }
+    KHM: { field_ha: 0.25, edge: bund, straw: pole_dome_stack, cattle: brown_zebu_and_buffalo, loose: 0.12 }
+    VNM: { field_ha: 0.12, edge: bund, straw: pole_dome_stack, cattle: yellow_buffalo, loose: 0.12 }
+    MMR: { field_ha: 0.25, edge: bund, straw: pole_dome_stack, cattle: brown_zebu_and_buffalo, loose: 0.12 }
+    MYS: { field_ha: 3, edge: estate_road, straw: pole_dome_stack, cattle: few, loose: 0.12 }
+    SGP: { field_ha: 0.1, edge: fence, straw: none, cattle: none, loose: 0 }
+    BRN: { field_ha: 0.25, edge: bund, straw: pole_dome_stack, cattle: few, loose: 0.12 }
+    IDN: { field_ha: 0.12, edge: bund, straw: pole_dome_stack, cattle: bali_red_ongole, loose: 0.12 }
+    TLS: { field_ha: 0.25, edge: bund, straw: pole_dome_stack, cattle: brown_zebu_and_buffalo, loose: 0.12 }
+    PHL: { field_ha: 0.25, edge: bund, straw: pole_dome_stack, cattle: brahman_tethered_buffalo, loose: 0.12 }
+    JPN: { field_ha: 0.25, edge: bund, straw: hung_racks_white_wrap, cattle: few_black_in_sheds, loose: 0 }
+    KOR: { field_ha: 0.3, edge: bund, straw: white_wrapped_rice_bales, cattle: brown_hanwoo_in_sheds, loose: 0 }
+    PRK: { field_ha: 1.5, edge: bund, straw: pole_dome_stack, cattle: brown_oxen, loose: 0.1 }
+    CHN: { field_ha: 0.15, edge: none_or_low_bund, straw: maize_stalk_heaps, cattle: few_yellow, loose: 0.03 }
+    TWN: { field_ha: 0.2, edge: bund, straw: pole_dome_stack, cattle: few, loose: 0 }
+    NGA: { field_ha: 0.5, edge: none_or_bush, straw: none, cattle: ndama_and_zebu, loose: 0.18 }
+    GHA: { field_ha: 0.5, edge: none_or_bush, straw: none, cattle: ndama_and_zebu, loose: 0.12 }
+    SEN: { field_ha: 1.2, edge: none_or_thorn, straw: stalks_on_roofs, cattle: white_fulani_zebu, loose: 0.35 }
+    GMB: { field_ha: 1.2, edge: none_or_thorn, straw: stalks_on_roofs, cattle: white_fulani_zebu, loose: 0.35 }
+    GNB: { field_ha: 0.5, edge: none_or_bush, straw: none, cattle: ndama_and_zebu, loose: 0.12 }
+    GIN: { field_ha: 0.5, edge: none_or_bush, straw: none, cattle: ndama_and_zebu, loose: 0.12 }
+    SLE: { field_ha: 0.5, edge: none_or_bush, straw: none, cattle: ndama_and_zebu, loose: 0.12 }
+    LBR: { field_ha: 0.5, edge: none_or_bush, straw: none, cattle: ndama_and_zebu, loose: 0.12 }
+    CIV: { field_ha: 0.5, edge: none_or_bush, straw: none, cattle: ndama_and_zebu, loose: 0.12 }
+    BFA: { field_ha: 1.2, edge: none_or_thorn, straw: stalks_on_roofs, cattle: white_fulani_zebu, loose: 0.35 }
+    MLI: { field_ha: 1.2, edge: none_or_thorn, straw: stalks_on_roofs, cattle: white_fulani_zebu, loose: 0.35 }
+    NER: { field_ha: 1.2, edge: none_or_thorn, straw: stalks_on_roofs, cattle: white_fulani_zebu, loose: 0.35 }
+    MRT: { field_ha: 1.2, edge: none_or_thorn, straw: stalks_on_roofs, cattle: white_fulani_zebu, loose: 0.35 }
+    TGO: { field_ha: 0.5, edge: none_or_bush, straw: none, cattle: ndama_and_zebu, loose: 0.12 }
+    BEN: { field_ha: 0.5, edge: none_or_bush, straw: none, cattle: ndama_and_zebu, loose: 0.12 }
+    CMR: { field_ha: 0.5, edge: none_or_bush, straw: none, cattle: ndama_and_zebu, loose: 0.15 }
+    TCD: { field_ha: 1.2, edge: none_or_thorn, straw: stalks_on_roofs, cattle: white_fulani_zebu, loose: 0.35 }
+    CAF: { field_ha: 0.4, edge: forest_edge, straw: none, cattle: few, loose: 0.05 }
+    COG: { field_ha: 0.4, edge: forest_edge, straw: none, cattle: few, loose: 0.05 }
+    COD: { field_ha: 0.4, edge: forest_edge, straw: none, cattle: few, loose: 0.05 }
+    GAB: { field_ha: 0.4, edge: forest_edge, straw: none, cattle: few, loose: 0.05 }
+    GNQ: { field_ha: 0.4, edge: forest_edge, straw: none, cattle: few, loose: 0.05 }
+    AGO: { field_ha: 0.4, edge: forest_edge, straw: none, cattle: few, loose: 0.05 }
+    KEN: { field_ha: 0.4, edge: euphorbia_hedge_wire, straw: stalk_heaps, cattle: boran_friesian, loose: 0.3 }
+    UGA: { field_ha: 0.4, edge: live_hedge, straw: stalk_heaps, cattle: ankole_long_horn, loose: 0.3 }
+    TZA: { field_ha: 0.4, edge: live_hedge, straw: stalk_heaps, cattle: boran_zebu, loose: 0.3 }
+    RWA: { field_ha: 0.1, edge: grass_strip, straw: stalk_heaps, cattle: ankole_friesian, loose: 0.05 }
+    BDI: { field_ha: 0.1, edge: live_hedge, straw: stalk_heaps, cattle: ankole, loose: 0.3 }
+    ETH: { field_ha: 0.3, edge: grass_path, straw: cone_stack, cattle: zebu, loose: 0.4 }
+    ERI: { field_ha: 0.5, edge: none_or_thorn, straw: cone_stack, cattle: zebu, loose: 0.4 }
+    DJI: { field_ha: 0.5, edge: none_or_thorn, straw: cone_stack, cattle: zebu, loose: 0.4 }
+    SOM: { field_ha: 0.5, edge: none_or_thorn, straw: cone_stack, cattle: few_camels_instead, loose: 0.4 }
+    SOL: { field_ha: 0.5, edge: none_or_thorn, straw: cone_stack, cattle: zebu, loose: 0.4 }
+    SDS: { field_ha: 1.2, edge: none_or_thorn, straw: stalks_on_roofs, cattle: white_fulani_zebu, loose: 0.35 }
+    SDN: { field_ha: 1.2, edge: none_or_thorn, straw: stalks_on_roofs, cattle: white_fulani_zebu, loose: 0.35 }
+    MDG: { field_ha: 0.15, edge: bund, straw: stalk_heaps, cattle: zebu_big_hump, loose: 0.25 }
+    ZAF: { field_ha: 20, edge: wire_fence, straw: round_bales, cattle: nguni_bonsmara, loose: 0.08 }
+    SWZ: { field_ha: 1, edge: none_or_bush, straw: stalk_heaps, cattle: sanga_nguni, loose: 0.25 }
+    LSO: { field_ha: 1, edge: none, straw: stalk_heaps, cattle: mixed_brown, loose: 0.45 }
+    NAM: { field_ha: 2, edge: wire_or_none, straw: stalk_heaps, cattle: sanga_nguni, loose: 0.2 }
+    BWA: { field_ha: 4, edge: none_or_bush, straw: stalk_heaps, cattle: sanga_nguni, loose: 0.45 }
+    ZWE: { field_ha: 1, edge: none_or_bush, straw: stalk_heaps, cattle: sanga_nguni, loose: 0.25 }
+    ZMB: { field_ha: 1, edge: none_or_bush, straw: stalk_heaps, cattle: sanga_nguni, loose: 0.25 }
+    MWI: { field_ha: 1, edge: none_or_bush, straw: stalk_heaps, cattle: sanga_nguni, loose: 0.25 }
+    MOZ: { field_ha: 1, edge: none_or_bush, straw: stalk_heaps, cattle: sanga_nguni, loose: 0.25 }
+    AUS: { field_ha: 80, edge: wire_fence, straw: round_bales, cattle: black_angus_hereford, loose: 0.03 }
+    NZL: { field_ha: 5, edge: clipped_belt_wire, straw: wrapped_bales, cattle: friesian_jersey, loose: 0 }
+    PNG: { field_ha: 0.2, edge: garden_and_palms, straw: none, cattle: few_tethered, loose: 0.05 }
+    SLB: { field_ha: 0.2, edge: garden_and_palms, straw: none, cattle: few_tethered, loose: 0.08 }
+    VUT: { field_ha: 0.2, edge: garden_and_palms, straw: none, cattle: few_tethered, loose: 0.08 }
+    ATA: { field_ha: 0, edge: fence, straw: none, cattle: none, loose: 0 }
+    ATF: { field_ha: 0, edge: fence, straw: none, cattle: none, loose: 0 }
+    HKG: { field_ha: 0.1, edge: fence, straw: none, cattle: none, loose: 0 }
+    MAC: { field_ha: 0.1, edge: fence, straw: none, cattle: none, loose: 0 }
+    AND: { field_ha: 1.5, edge: wall_or_track, straw: small_and_big_square, cattle: few_brown_beef, loose: 0.03 }
+    LIE: { field_ha: 3, edge: none_or_grass, straw: round_bales, cattle: simmental_holstein, loose: 0.01 }
+    MCO: { field_ha: 1.5, edge: wall_or_track, straw: small_and_big_square, cattle: few_brown_beef, loose: 0.03 }
+    SMR: { field_ha: 1.5, edge: wall_or_track, straw: small_and_big_square, cattle: few_brown_beef, loose: 0.03 }
+    BHR: { field_ha: 3, edge: wall_or_sand, straw: none_or_bales, cattle: few, loose: 0.05 }
+    MUS: { field_ha: 0.2, edge: lava_heaps, straw: none, cattle: few_tethered, loose: 0.08 }
+    CPV: { field_ha: 0.5, edge: none_or_bush, straw: none, cattle: ndama_and_zebu, loose: 0.12 }
+    COM: { field_ha: 0.2, edge: garden_and_palms, straw: none, cattle: few_tethered, loose: 0.08 }
+    STP: { field_ha: 0.4, edge: forest_edge, straw: none, cattle: few, loose: 0.05 }
+    SYC: { field_ha: 0.2, edge: garden_and_palms, straw: none, cattle: few_tethered, loose: 0.08 }
+    MDV: { field_ha: 0.2, edge: garden_and_palms, straw: none, cattle: few_tethered, loose: 0.08 }
+    BRB: { field_ha: 0.8, edge: live_fence, straw: none, cattle: tethered_mixed, loose: 0.06 }
+    LCA: { field_ha: 0.8, edge: live_fence, straw: none, cattle: tethered_mixed, loose: 0.06 }
+    GRD: { field_ha: 0.8, edge: live_fence, straw: none, cattle: tethered_mixed, loose: 0.06 }
+    ATG: { field_ha: 0.8, edge: live_fence, straw: none, cattle: tethered_mixed, loose: 0.06 }
+    WSM: { field_ha: 0.2, edge: garden_and_palms, straw: none, cattle: few_tethered, loose: 0.08 }
+    TON: { field_ha: 0.2, edge: garden_and_palms, straw: none, cattle: few_tethered, loose: 0.08 }
+    KIR: { field_ha: 0.2, edge: garden_and_palms, straw: none, cattle: few_tethered, loose: 0.08 }
+    FRO: { field_ha: 3, edge: ditch_or_forest, straw: white_wrapped_bales, cattle: few, loose: 0.1 }
+    GIB: { field_ha: 1.5, edge: wall_or_track, straw: small_and_big_square, cattle: few_brown_beef, loose: 0.03 }
+  # which numbers of a feature a source really gives; every number of a feature that is not named here is our estimate
+  backed_numbers:
+    field_state_by_month: { 1: [months in crop_calendar] }
+    field_plan: { 3: [class_limits_ha] }
+    stubble_fire: { 13: [Punjab peak from late October to mid November, 37 % of the paddy area burnt in 2019], 14: [fires in Punjab fell from about 50000 in 2022 to 10000 in 2024] }
+    stubble_and_residue: { 12: [rice stubble of about 0.1 m after a combine in Pakistan] }
+    bales: { 9: [small_square_m, large_square_m, round bale of 1.2 by 1.5 m], 10: [round_mass_kg] }
+    loose_stacks: { 10: [Romanian stack round a central pole], 11: [Punjab kupp shape and pegs and rope and month], 15: [Slovenian rack types] }
+    field_hedge: { 17: [m_per_ha_bocage], 18: [about 1.8 million single hedge trees in Great Britain in 1998] }
+    field_stone_wall: { 6: [height_m, ireland_height_m] }
+    farm_wire_fence: { 7: [height_cattle_m lower value, strands_cattle, bottom_wire_m] }
+    windbreak_row: { 19: [poplar rows in Mendoza and Rio Negro], 20: [shelter_reach_times_height, species in Canterbury] }
+    rice_field: { 4: [hills_per_m2, transplant_grid_m, days_nursery, seedlings_per_hill lower value], 5: [Tamil Nadu sowing months and days of Kuruvai and Samba and Thaladi] }
+    rice_terrace_steps: { 21: [riser_height_m, step_width_m] }
+    wheat_barley_field: { 1: [months], 22: [row_india_m] }
+    maize_field: { 1: [months] }
+    low_legume_field: { 1: [months] }
+    millet_sorghum_field: { 1: [months], 23: [parkland_trees_per_ha] }
+    cotton_field: { 1: [months], 24: [all Xinjiang cotton stands in film] }
+    sugar_cane_field: { 1: [months], 19: [cane regions of Brazil], 25: [row_india_m, row_mechanised_m] }
+    root_and_beet_field: { 26: [cassava_row_m, cassava_plant_gap_m, cassava_plants_per_ha upper value] }
+    olive_rows: { 27: [hedge_row_m, hedge_gap_m, hedge_per_ha] }
+    vineyard_rows: { 28: [which training form is used where] }
+    tea_slopes: { 29: [double_hedge_m] }
+    coffee_blocks: { 19: [coffee regions of Brazil], 30: [harvest_brazil] }
+    cocoa_understorey: { 31: [spacing_m, trees_per_ha] }
+    oil_palm_block: { 32: [triangle_side_m, palms_per_ha from 143 to 160, height_at_16_years_m] }
+    rubber_rows: { 33: [wintering_songkhla, red leaves before the fall] }
+    banana_block: { 34: [smallholder_grid_m, dwarf_grid_m, plants_per_ha_matooke, plants_per_ha_export upper value] }
+    date_oasis: { 35: [modern_grid_m, 125 palms per ha, basin_diameter_m, basin_depth_m] }
+    tube_well_house: { 36: [829437 tube wells in Pakistani Punjab in 2004] }
+    centre_pivot: { 37: [radius of 300 to 400 m, area of 28 to 50 ha], 38: [span_m, clearance_m upper value] }
+    greenhouse_and_tunnel: { 39: [chinese_solar_ridge_m, chinese_wall_m, span of 9 m, length of 60 m], 40: [almeria_total_ha upper value, nearly all of Campo de Dalias] }
+    plastic_mulch: { 24: [xinjiang_cotton_share, film_thickness_mm], 41: [china_million_ha, china_share_of_farmland] }
+    silo_and_grain_bin: { 42: [bin_diameter_m, total height from 5.6 to 15.2 m] }
+    farm_cattle: { 2: [table cattle_thousand], 44: [flight_distance_m, flight_distance_range_m], 45: [shoulder_gir_m upper value], 46: [Nelore about 80 % of the Brazilian beef herd] }
+    water_buffalo_herd: { 47: [india_total_million], 48: [murrah_shoulder_m, mass_kg, horn form] }
+    sheep_and_goats: { 47: [india_goats_million, india_sheep_million] }
+    camels_and_equids: { 47: [0.2 million camels in Rajasthan], 49: [largest keepers are Chad for camels and Ethiopia for donkeys and Peru for llamas and Mexico for horses] }
+    animals_loose_on_roads: { 51: [india_stray_million], 52: [62 of 143 crashes in Kavango West in half a year with animals], 53: [cattle and donkeys and goats on the A1 in Botswana] }
+    egrets_and_followers: { 54: [cattle_egret_length_m, cattle_egret_span_m, colours, follows cattle and machines] }
+    farm_and_village_birds: { 55: [uk_arable_winter_per_km_walk not confirmed] }
+    crane_goose_flamingo_flocks: { 56: [canada_goose_flight_start_m] }
+    field_and_forest_mammals: { 57: [nilgai_group, chital_group] }
+    pigs_and_poultry: { 50: [pigs near zero in most Muslim countries] }
+    field_work_scene: { 43: [ox cart in Madagascar] }
+    paddy_bund: { 16: [a contour bund of 0.45 by 1.2 m on a slope which is not a paddy bund] }
+    yellow_oilseed_field: { 1: [months] }
+    sunflower_field: { 1: [months] }
+  # head of cattle in 2022, thousands, source 2 (FAO). Countries not listed there are left out. India also has 110 million buffalo.
+  cattle_thousand: { AFG: 5386, ALB: 298, DZA: 1734, AGO: 5130, ATG: 4, ARG: 53416, ARM: 560, AUS: 24399, AUT: 1861, AZE: 2498, BHR: 7, BGD: 24700, BRB: 11, BLR: 4209, BEL: 2286, BLZ: 100, BEN: 2314, BTN: 384, BOL: 10739, BIH: 339, BWA: 1100, BRA: 234852, BRN: 0, BGR: 580, BFA: 9940, BDI: 1170, KHM: 2834, CMR: 5906, CAN: 11515, CPV: 30, CAF: 4747, TCD: 35750, CHL: 2999, CHN: 71511, COL: 29643, COM: 51, COG: 336, CRI: 1495, CIV: 1836, HRV: 422, CUB: 3516, CYP: 81, CZE: 1390, COD: 1653, DNK: 1466, DJI: 315, DOM: 3018, TLS: 252, ECU: 3860, EGY: 3091, SLV: 758, GNQ: 5, ERI: 2147, EST: 250, SWZ: 560, ETH: 66261, FIN: 822, FRA: 16986, GAB: 39, GMB: 281, GEO: 929, DEU: 10997, GHA: 2224, GRC: 582, GRD: 6, GTM: 4210, GIN: 9311, GNB: 742, GUY: 101, HTI: 1519, HND: 2880, HUN: 894, ISL: 79, IND: 194203, IDN: 17603, IRN: 5625, IRQ: 2104, IRL: 6552, ISR: 582, ITA: 6049, JPN: 3985, JOR: 81, KAZ: 6536, KEN: 20830, KWT: 33, KGZ: 1783, LAO: 2428, LVA: 391, LBN: 80, LSO: 594, LBR: 43, LBY: 216, LTU: 642, LUX: 186, MDG: 6321, MWI: 2054, MYS: 728, MLI: 13234, MLT: 14, MRT: 1943, MUS: 4, MEX: 36340, MDA: 102, MNG: 5513, MNE: 69, MAR: 3101, MOZ: 2320, MMR: 10810, NAM: 3116, NPL: 7413, NLD: 3751, NZL: 9751, NIC: 5525, NER: 18134, NGA: 20862, PRK: 569, MKD: 165, NOR: 899, OMN: 430, PAK: 53436, PSX: 42, PAN: 1517, PNG: 91, PRY: 13242, PER: 5862, PHL: 2578, POL: 6448, PRT: 1579, PRI: 203, QAT: 42, ROU: 1834, RUS: 17650, RWA: 1424, LCA: 11, WSM: 39, STP: 1, SAU: 312, SEN: 3766, SRB: 800, SYC: 1, SLE: 646, SGP: 0, SVK: 433, SVN: 465, SLB: 15, SOM: 4789, ZAF: 12197, KOR: 4116, SDS: 13646, ESP: 6455, LKA: 1128, SDN: 30100, SUR: 34, SWE: 1391, CHE: 1525, SYR: 853, TWN: 158, TJK: 2554, TZA: 36585, THA: 4503, TGO: 474, TON: 12, TTO: 35, TUN: 496, TUR: 16852, TKM: 2522, UGA: 14531, UKR: 2644, ARE: 111, GBR: 9632, USA: 91789, URY: 11572, UZB: 13854, VUT: 89, VEN: 17446, VNM: 6353, YEM: 1909, ZMB: 4699, ZWE: 5534 }
+sources:
+  1: { title: "Sacks et al. 2010 crop calendar dataset, raw table (SAGE, Wisconsin)", url: "https://sage-public-files.s3.amazonaws.com/crop-calendar-dataset/All_data_with_climate.csv", terms: "facts only; dates read in part and turned into mid months; check the terms before bundling the table itself" }
+  2: { title: "Number of cattle by country 2022 (FAO via Our World in Data)", url: "https://ourworldindata.org/grapher/cattle-livestock-count-heads", terms: "CC BY 4.0, name FAO and Our World in Data" }
+  3: { title: "Lesiv et al. 2019, global distribution of field size", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7379266", terms: "facts only; read by the earlier study in docs/research/farmland-and-ground.md" }
+  4: { title: "TNAU paddy expert system, cultivation practices", url: "https://agritech.tnau.ac.in/expert_system/paddy/cultivationpractices2.html", terms: facts only }
+  5: { title: "TNAU rice seasons and varieties of Tamil Nadu", url: "https://agritech.tnau.ac.in/agriculture/agri_seasonandvarieties_rice.html", terms: facts only }
+  6: { title: "TCV, characteristic regional walls", url: "https://conservationhandbooks.com/dry-stone-walling-introduction/walls-in-the-landscape/characteristic-regional-walls/", terms: facts only }
+  7: { title: "NRCS Practice 382 Fence, Massachusetts specification 2011", url: "https://efotg.sc.egov.usda.gov/api/CPSFile/17067/382_MA_PS_Fence_2011", terms: "US government, facts only; heights and wires, seen in the search result" }
+  9: { title: "Texas A&M Forage Fax, bale weight", url: "https://foragefax.tamu.edu/publications/bale-weight-how-important-is-it/", terms: "facts only, seen in the search result" }
+  10: { title: "Hay", url: "https://en.wikipedia.org/wiki/Hay", terms: "CC BY-SA, facts only" }
+  11: { title: "PARI, a kupp, a buffalo and kabaddi", url: "https://ruralindiaonline.org/article/a-kupp-a-buffalo-and-kabaddi", terms: facts only }
+  12: { title: "Dawn, rice stubble left by combines", url: "https://www.dawn.com/news/1594813", terms: "facts only, seen in the search result" }
+  13: { title: "Rice straw burning in north-west India, Agronomy for Sustainable Development 2022", url: "https://link.springer.com/article/10.1007/s13593-022-00817-0", terms: "facts only, seen in the search result" }
+  14: { title: "IRRI Rice Today on the fall of burning in Punjab", url: "https://ricetoday.irri.org/?p=32033", terms: "facts only, seen in the search result" }
+  15: { title: "Hayrack (kozolec)", url: "https://en.wikipedia.org/wiki/Hayrack", terms: "CC BY-SA, facts only, seen in the search result" }
+  16: { title: "WOCAT 1481, contour trench cum bund, India", url: "https://qcat.wocat.net/en/wocat/technologies/view/permalink/1481", terms: "facts only; bund 0.45 by 1.2 m on slopes" }
+  17: { title: "AGFORWARD, bocage in Brittany", url: "https://www.agforward.eu/documents/WP2_F_Bocage_system_description.pdf", terms: "facts only; the PDF could not be read here, the figure of 16 to 94 m per ha is taken over from docs/research/farmland-and-ground.md" }
+  18: { title: "Countryside Survey 2000, hedgerows final report", url: "https://nora.nerc.ac.uk/id/eprint/4798/", terms: "facts only, seen in the search result" }
+  19: { title: "GeoTips South America", url: "https://geotips.net/south-america/", terms: facts only }
+  20: { title: "Te Ara, shelter on farms", url: "https://teara.govt.nz/en/shelter-on-farms", terms: "facts only, seen in the search result" }
+  21: { title: "Yuanyang rice terraces overview", url: "https://visiearth.pages.dev/cn-yn/yuanyang-rice-terraces-the-hani-civilization/", terms: "facts only, weak source, seen in the search result" }
+  22: { title: "Wheat row spacing trial, Punjab (light interception)", url: "https://core.ac.uk/download/158353271.pdf", terms: "facts only, seen in the search result" }
+  23: { title: "FAO Conservation Guide 34, Faidherbia in farm land", url: "https://www.fao.org/4/X3940E/X3940E00.htm", terms: "facts only, seen in the search result" }
+  24: { title: "World's largest cotton producer battles soil residue", url: "https://eco-business.com/news/worlds-largest-cotton-producer-battles-soil-residue", terms: "facts only, seen in the search result" }
+  25: { title: "Interrow spacing and sugarcane yield, review", url: "https://agris.fao.org/search/en/records/65df6baa7c7033e84bed9b0e", terms: "facts only, seen in the search result" }
+  26: { title: "Effects of plant spacing on cassava, Tropical Agriculture and Development 67", url: "https://www.jstage.jst.go.jp/article/jsta/67/2/67_54/_article", terms: "facts only, seen in the search result" }
+  27: { title: "EIP-AGRI Focus Group 33, effects of olive intensification", url: "https://ec.europa.eu/eip/agriculture/sites/default/files/fg33_mp_effectsofintensification_2019_en.pdf", terms: "facts only, seen in the search result" }
+  28: { title: "Vine training", url: "https://en.wikipedia.org/wiki/Vine_training", terms: "CC BY-SA, facts only (which form where, no spacings)" }
+  29: { title: "UAS Bangalore 2025, tea planting geometry", url: "https://www.uasbangalore.edu.in/images/2025-1st-Issue/2.pdf", terms: "facts only, seen in the search result" }
+  30: { title: "Coffee harvest calendar", url: "https://dailycoffeenews.com/2018/11/07/harvest-and-arrivals-a-roasters-guide-to-coffee-seasons/", terms: "facts only, seen in the search result" }
+  31: { title: "FAO, cocoa planting guide", url: "https://www.fao.org/4/ad220e/AD220E03.htm", terms: "facts only, seen in the search result" }
+  32: { title: "Bonneau and Impens 2022, oil palm planting density", url: "https://www.ocl-journal.org/articles/ocl/full_html/2022/01/ocl210098/ocl210098.html", terms: "facts only, seen in the search result" }
+  33: { title: "Rubber flowering and wintering in Songkhla, Thai Journal of Agricultural Science", url: "https://li01.tci-thaijo.org/index.php/TJAS/article/download/245996/168161", terms: facts only }
+  34: { title: "IITA ProPAS, banana spacing", url: "https://propas.iita.org/en/solutions/spacing-and-stand-management-in-banana-and-plantain/153/details", terms: "facts only, seen in the search result" }
+  35: { title: "FAO Paper 156, date palm cultivation", url: "https://www.fao.org/4/Y4360E/y4360e00.htm", terms: "facts only, seen in the search result" }
+  36: { title: "Pakistan machinery census 2004, tube wells", url: "https://www.pbs.gov.pk/wp-content/uploads/2020/07/p3_pak_tbl_3.pdf", terms: "facts only, seen in the search result; 829 437 wells in Pakistani Punjab" }
+  37: { title: "Agriculture Victoria, centre pivot and lateral move systems", url: "https://agriculture.vic.gov.au/farm-management/water/irrigation/centre-pivot-and-lateral-move-systems/investing-in-centre-pivot-and-lateral-move-systems", terms: "facts only, seen in the search result" }
+  38: { title: "Zimmatic pivots and laterals brochure", url: "https://www.lindsay.com/uploads/files/sections/873-Zimmatic Pivots & Laterals_Bro_WEB.pdf", terms: "facts only, seen in the search result" }
+  39: { title: "Chinese solar greenhouse, PLOS ONE 2020", url: "https://doi.org/10.1371/journal.pone.0242002", terms: "CC BY, seen in the search result" }
+  40: { title: "National Geographic, greenhouses of Almeria", url: "https://www.nationalgeographic.com/environment/article/spain-greenhouses-produce-food", terms: "facts only, seen in the search result" }
+  41: { title: "Bloomberg 2017, plastic film on 12 % of China's farmland", url: "https://www.bloomberg.com/news/articles/2017-09-05/plastic-film-covering-12-of-china-s-farmland-contaminates-soil", terms: "facts only, seen in the search result" }
+  42: { title: "Chief Agri farm bins", url: "https://agri.chiefind.com/grain-storage/farm-bins", terms: "facts only, seen in the search result" }
+  43: { title: "GeoTips Africa (ox carts in Madagascar)", url: "https://geotips.net/africa/", terms: facts only }
+  44: { title: "Flight zone", url: "https://en.wikipedia.com/wiki/Flight_zone", terms: "CC BY-SA, facts only, seen in the search result" }
+  45: { title: "Oklahoma State, Gir cattle", url: "https://breeds.okstate.edu/cattle/gir-cattle", terms: "facts only, seen in the search result" }
+  46: { title: "Nelore", url: "https://en.wikipedia.org/wiki/Nelore", terms: "CC BY-SA, facts only, seen in the search result" }
+  47: { title: "20th livestock census of India 2019, press release", url: "https://pib.gov.in/PressReleasePage.aspx?PRID=1813802", terms: "facts only, seen in the search result" }
+  48: { title: "Murrah buffalo", url: "https://en.wikipedia.org/wiki/Murrah_buffalo", terms: "CC BY-SA, facts only" }
+  49: { title: "Livestock numbers, top keepers (FAO via DataHub)", url: "https://datahub.io/core/livestock-numbers", terms: "CC BY 4.0, name FAO" }
+  50: { title: "Number of pigs by country 2022 (FAO via Our World in Data)", url: "https://ourworldindata.org/grapher/pig-livestock-count-heads", terms: "CC BY 4.0" }
+  51: { title: "National Geographic, five million stray cattle", url: "https://www.nationalgeographic.com/animals/article/india-five-million-stray-cattle-sacred-hindu", terms: "facts only, seen in the search result" }
+  52: { title: "Namibian Sun, roaming livestock in Kavango West", url: "https://www.namibiansun.com/accidents/roaming-livestock-linked-to-over-60-road-accidents-in-kavango-west2025-07-08162604", terms: "facts only, seen in the search result" }
+  53: { title: "Mmegi, livestock on the A1 in Botswana", url: "https://www.mmegi.bw/ampArticle/107581", terms: "facts only, seen in the search result" }
+  54: { title: "Cattle egret", url: "https://en.wikipedia.org/wiki/Cattle_egret", terms: "CC BY-SA, facts only" }
+  55: { title: "Winter birds of an arable landscape in eastern England", url: "https://cambridge.org/core/services/aop-cambridge-core/content/view/S0959270900002240", terms: "facts only, seen in the search result" }
+  56: { title: "Flight distances of European water birds, PLOS ONE 2019", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC6634859", terms: "CC BY, seen in the search result" }
+  57: { title: "Ungulate group sizes in Gir, India, 1995 (Biodiversity Heritage Library scan)", url: "https://archive.org/download/biostor-152355/biostor-152355.pdf", terms: "facts only, seen in the search result" }
+gaps:
+  - Rows marked "# as XXX" in the country tables (27 islands and territories) are copies of a similar place and were not researched.
+  - "Crop calendar: countries with src est had no usable row in the table that could be read (source 1); their months come from neighbours and climate and may be a month off."
+  - "Source 1 describes the 1990s and earlier; double cropping of soy and maize in Brazil, rice in the Mekong and warmer springs have moved dates by up to a month."
+  - "State calendars of the Indian ministry (expired certificate) and the USDA charts (no connection) could not be opened, so Indian regions other than Tamil Nadu are estimated from general agronomy."
+  - "The tables farm_look and crop_regions and most colours are estimates from general knowledge, not measured from pictures."
+  - "Sheep, goat, camel and buffalo numbers per country were not readable; only cattle are given per country."
+  - "sure was set strictly: a feature is measured or observed only when a source gives its defining numbers; the table backed_numbers names them. All other numbers, also inside measured features, are estimates."
+  - "Most sources marked 'seen in the search result' were not opened; the numbers come from the search summary and one summary often covered several pages, so a number may stand on a neighbouring page of the same search."
+  - "Bird counts in eastern England (source 55): the figure of 14 per km came from a search summary and could not be confirmed, the paper is a scan."
+  - "US rows of the crop calendar are Kansas winter wheat and Arkansas rice; the other US, Indian and some European rows are ours. Rows for Croatia are those of former Yugoslavia; one row stands for each country even where the source splits it."
+  - "Group sizes of wild animals, heights of most trees and stacks, density of bunds, wells and fences are estimates."
+  - "No GeoGuessr guide on fences, bales or cattle by country could be read (Plonkit pages are empty without a browser). Wrap colours by country are only partly backed."
+  - "The cause of the orange sheet with stripes in India is read from the code, not tested on screen."
+  - "Places whose iso in countries.yaml is a list of several codes (Jamaica, Bahamas, Fiji, Falklands, New Caledonia, Curacao, Guam, Isle of Man) are not known to the checker and are therefore missing in the tables."
+  - "sugar_cane in crop_calendar gives the middle of planting and of cutting; one crop stands 10 to 18 months, so the two must not be read as a short season."

@@ -1,0 +1,1776 @@
+subject: water
+summary: >-
+  Water looks real when three things are right at each place: how wide it is, what colour it is, and what its edge is made of. The app has
+  one width per map rank, one river colour for the planet and one bank (a smooth green ramp), so the Seine in Paris is a 260 m turquoise
+  lake with no quay, the Han in Seoul is a 95 m brook, and every lake is painted as open sea. Tides, waterfalls, icebergs, dry rivers,
+  puddles and wet sand are missing, and snow falls in deserts because only temperature is asked. Fix river width, river colour and the city
+  quay first: they are small tables and one function each.
+features:
+  - id: river_width
+    name: True width of a river, point by point
+    size_m: [2, 20000]
+    seen_from_m: 300000
+    where: { world: true, setting: every river line in the packs }
+    amount: { rivers_and_streams_km_mapped_worldwide: 35900000, share_of_river_lines_in_packs_that_need_a_new_width: 1.0 }
+    numbers:
+      width_from_flow: "width_m = 7.2 * Q^0.5, mean_depth_m = 0.27 * Q^0.3, Q in m3/s (yearly mean); a remembered hydraulic geometry fit, it gives 131 m for the Seine at 330 m3/s and is right to a factor of 2"
+      natural_spread_factor: [0.6, 1.7]
+      weir_or_estuary_factor: [2, 6]
+      width_wobble_along_river: { amplitude_share: 0.18, wavelength_in_widths: [8, 14] }
+      width_change_max_share_per_width_of_length: 0.10
+      centre_depth_in_mean_depths: 1.5
+      width_to_depth_ratio: { lowland_clay: [8, 20], sand_bed: [30, 100], gravel_bed: [15, 45], braided: [80, 400] }
+      stored: "u16 width per vertex or per 2 km, about 2 bytes a point"
+      warp_max_share_of_width: 0.25
+      warp_in_towns_m: 0
+      today_width_by_scalerank_m: [1500, 1100, 750, 380, 260, 180, 130, 95, 75, 60, 45, 35, 30]
+      table: "tables.city_river holds widths and beds for places players know; use them as fixed points"
+    recipe: >-
+      1. In pipeline/build_rasters.py replace `wid[scalerank]` with the median width_m of the GRWL simplified vector points (CC BY 4.0, 43 MB
+      once, at build time only) within 3 km of each vertex, ignoring width 1 (no data) and lakeflag 1. 2. Where GRWL has nothing (under about
+      30 m) use width_from_flow with the HydroRIVERS mean flow. 3. Limit the change between neighbours to max_share, then write the
+      width per vertex; carve() interpolates it. 4. Set the centre-line warp in carve() to min(330 m, 0.25 * width) and to 0 where urban > 0.3:
+      today it moves the Seine by up to 400 m and through the houses. 5. Apply tables.city_river last.
+    clue: 2
+    status: wrong
+    now: >-
+      pipeline/build_rasters.py `wid` turns the Natural Earth label rank into 13 fixed widths; web/src/raster.js reads it, web/src/terrain.js
+      carve() and chunk() use it. Decoded from the packs: Paris 260 m, Seoul 95 m (true over 1000), Bangkok 95 m, Cairo 1100 m, Cologne 260 m,
+      New Orleans 1100 m. The rank says how important the name is on a map, not how wide the water is.
+    check: "for each row of tables.city_river the width decoded from the pack nearest that point lies inside width_m times 0.8 to 1.25; no neighbouring vertices differ by more than 10 % per width of distance; Paris (48.8566, 2.3522) is 30 to 200 m"
+    sure: measured
+    sources: [1, 3, 33, 42, 47, 57]
+  - id: river_colour
+    name: Colour of river water
+    size_m: [2, 20000]
+    seen_from_m: 1000000
+    where: { world: true, setting: rivers and canals }
+    never: { setting: "turquoise or blue (hue 160 to 250 degrees with saturation over 0.25) in any river that has no glacier upstream and no limestone spring" }
+    amount: { usa_rivers_over_60_m: { yellow_share: 0.56, green_share: 0.38, blue_share_max: 0.08 } }
+    numbers:
+      classes: "body = share of light sent back by water too deep to see through, linear rgb; kd = light lost per metre rgb; see_m = Secchi depth; mg_l = silt"
+      ocean_clear_spring: { body: [0.012, 0.050, 0.060], kd: [0.38, 0.06, 0.05], see_m: [8, 30], mg_l: [0, 2] }
+      clear_green: { body: [0.012, 0.026, 0.017], kd: [0.5, 0.16, 0.26], see_m: [3, 6], mg_l: [1, 8] }
+      algal_green: { body: [0.022, 0.042, 0.012], kd: [0.95, 0.55, 1.4], see_m: [0.5, 2], mg_l: [5, 25] }
+      olive: { body: [0.045, 0.052, 0.026], kd: [1.3, 1.0, 2.2], see_m: [0.6, 2], mg_l: [10, 60] }
+      silty_tan: { body: [0.150, 0.120, 0.068], kd: [4, 5, 9], see_m: [0.2, 0.6], mg_l: [60, 400] }
+      muddy_brown: { body: [0.220, 0.155, 0.082], kd: [10, 13, 24], see_m: [0.05, 0.2], mg_l: [400, 3000] }
+      loess_yellow: { body: [0.330, 0.225, 0.105], kd: [30, 40, 80], see_m: [0.01, 0.05], mg_l: [3000, 40000] }
+      laterite_red: { body: [0.240, 0.105, 0.048], kd: [10, 18, 30], see_m: [0.03, 0.2], mg_l: [300, 5000] }
+      black_tannin: { body: [0.010, 0.005, 0.0015], kd: [1.2, 3.0, 9.0], see_m: [0.6, 1.5], mg_l: [1, 10] }
+      flour_grey: { body: [0.220, 0.250, 0.240], kd: [9, 8.5, 9], see_m: [0.05, 0.3], mg_l: [200, 2000] }
+      flour_turquoise: { body: [0.045, 0.150, 0.160], kd: [1.4, 0.7, 0.8], see_m: [0.5, 3], mg_l: [5, 60] }
+      urban_dark: { body: [0.028, 0.030, 0.022], kd: [3, 3.2, 5], see_m: [0.2, 0.6], mg_l: [30, 150] }
+      season: "wet class for months with flow over 1.3 times the yearly mean, dry class otherwise, cross-fade over 3 weeks; example Ganges at Patna 60 to 92 mg/l in February to May, 1628 in August"
+      bed_albedo_linear: { mud: [0.085, 0.070, 0.048], sand: [0.22, 0.18, 0.12], gravel: [0.13, 0.125, 0.11], weed: [0.02, 0.035, 0.010] }
+      joining: "two rivers of different class run side by side, unmixed, for 10 to 60 widths below the junction, with a ragged edge 0.1 to 0.5 widths deep (Negro and Solimoes at Manaus)"
+    colors: { clear_green: ['#1d2d23'], algal_green: ['#293a1d'], olive: ['#3c402d'], silty_tan: ['#6c614a'], muddy_brown: ['#816e51'], loess_yellow: ['#9b825b'], laterite_red: ['#865b3e'], black_tannin: ['#191005'], flour_grey: ['#818986'], flour_turquoise: ['#3c6c6f'], urban_dark: ['#2f3029'] }
+    recipe: >-
+      1. Give each river line a class for the wet and the dry season from tables.country_water, then tables.region_water, then
+      tables.city_river (last wins); 4 bits each. 2. In web/src/shaders/water.js replace the single uRivA/uRivS by a small table indexed by
+      that class and by the wetness of the month. 3. Final colour = (body * (1 - e) + bed * e) * daylight + sky * Fresnel, e = exp(-kd * path).
+      4. The bed inland is mud, sand or gravel from river_bed, never the coral sand of the sea. 5. From above, over 3 m deep, only
+      body counts; at eye level Fresnel makes 60 to 95 % of the far water a mirror of sky and opposite bank, so the reflected bank matters more
+      than the tint.
+    clue: 3
+    status: wrong
+    now: >-
+      web/src/shaders/water.js mixes to one absorption (uRivA) and one scatter (uRivS) for all rivers, set in web/src/engine.js from
+      data/hydrosphere/water.yaml. The bed under it is `mix(uBed, uCoral, ...)` by air temperature, so at 20 C the Seine lies on pale coral sand
+      (albedo 0.46, 0.43, 0.35). Worked through the shader: 1 m deep gives linear (0.03, 0.135, 0.12), a turquoise; only below 4 m does it turn
+      dark olive. Chunks without the fine map layer (uT1) shade the river with the sea's optical type instead, greener still. Both, plus the mirror of
+      bare sky (water_reflection_calm) and the double width, are the likely cause of the "turquoise lake"; computed from the code, not measured in a
+      picture.
+    check: "for 40 named rivers the body colour over 4 m of water has the hue of its class: b < g everywhere but in classes flour_* and ocean_clear_spring; the shader never uses uCoral where the water level is above sea level"
+    sure: measured
+    sources: [5, 6, 7, 30, 48]
+  - id: river_bank_city_quay
+    name: Stone or concrete quay wall in a town
+    size_m: [0.8, 14]
+    seen_from_m: 3000
+    where: { world: true, setting: rivers and canals over 15 m wide where the urban share is over 0.35 }
+    never: { setting: "a grass ramp at the water's edge in the centre of a town over 500000 people in Europe, Japan, Korea or China" }
+    amount: { share_of_banks_walled_where_urban_over_0_6: { europe: [0.7, 0.95], east_asia: [0.8, 1.0], south_asia: [0.2, 0.5], africa: [0.1, 0.3], north_america: [0.4, 0.8] } }
+    numbers:
+      paris: { low_wall_above_water_m: [1.5, 2.8], low_quay_width_m: [6, 30], upper_wall_above_low_quay_m: [4.5, 6], parapet_height_m: 0.95, parapet_thick_m: 0.45, wall_batter_deg: [3, 6], stone_course_m: [0.35, 0.5], stone_block_length_m: [0.7, 1.4], mooring_ring_every_m: [15, 25], stairs_every_m: [120, 250], stair_width_m: [2.5, 4], ramp_slope: 0.06, trees_on_upper_quay_every_m: [6, 10] }
+      london: { wall_above_mean_water_m: [4, 7], green_weed_band_up_to_high_water_m: [3, 6], parapet_height_m: 1.1, foreshore_of_mud_and_shingle_at_low_tide_m: [5, 30] }
+      rome: { wall_height_m: [10, 13], low_path_width_m: [5, 9], wall_colour: travertine }
+      amsterdam: { brick_wall_above_water_m: [0.9, 1.5], stone_cap_m: 0.3, no_railing: true }
+      st_petersburg: { granite_wall_above_water_m: [1.8, 3], parapet_m: 1.0 }
+      japan: { concrete_wall_m: [3, 6], slope_deg: [60, 90], green_or_blue_railing_m: 1.1 }
+      seoul: { sloping_block_bank_slope: [0.3, 0.5], park_strip_width_m: [50, 400] }
+      china: { granite_faced_wall_m: [3, 7], white_marble_look_railing_m: 1.1, post_every_m: 2 }
+      india_ghat: { stairs_height_m: [8, 18], step_rise_m: [0.15, 0.25], step_tread_m: [0.3, 0.6], landing_every_steps: [12, 20], flight_width_m: [20, 100] }
+      stain_bands_from_water_up_m: { dark_wet: 0.3, green_algae: [0.2, 0.6], grey_scum_line: 0.05 }
+      roughness: { dry_stone: 0.85, wet_stone: 0.25 }
+    colors: { paris_limestone: ['#b9ae96', '#a89d86', '#8d8574'], london_granite: ['#8c8a84', '#6f6d68'], brick: ['#6e4436', '#83543f'], granite_red_grey: ['#8d7a72', '#77706b'], concrete: ['#a3a19a', '#8a8881'], algae: ['#3c4a2a', '#4c5a34'], varanasi_sandstone: ['#b9875a', '#c79b6c', '#a5524a'] }
+    variants: [two levels with a road or promenade below (Paris), single high wall with parapet (London and Rome), low wall at street level (Amsterdam and Bruges), sloping concrete blocks (Seoul and Tokyo suburbs), stairs to the water (Indian ghat), sheet piling, timber piles and stilts (Bangkok and Dhaka), house walls standing in the water (Venice)]
+    recipe: >-
+      1. When urban > 0.35 build a strip mesh along both river edges at half width: water line, low wall, low quay, upper wall, parapet, street;
+      heights from the style for the country (tables.country_water.quay) and city. 2. Cut the ground mesh back to the upper wall line and set
+      its height to street level: water level + low wall + upper wall. 3. Texture by metres: courses, block joints with 0.35 m offset per row,
+      stain bands measured from the water. 4. Add rings, stairs, bollards, moored boats by the spacing above. 5. Roads and houses keep 12 m
+      from the wall line. 6. Beyond 3 km draw one vertical strip 0 to H, averaged colour.
+    clue: 3
+    status: missing
+    now: >-
+      web/src/terrain.js chunk() blends from the water to the old ground over 1.2 widths + 60 m + up to 260 m of smoothstep, whatever stands
+      there: on the Seine a flat green bank about 370 to 630 m wide on each side. No quay is drawn anywhere.
+    check: "generate the chunk at 48.8566, 2.3522: within 5 m of the water the ground rises by 1.5 to 2.8 m with slope over 60 degrees; no grass within 30 m of the water; upper quay stands 6 to 9 m above the water"
+    sure: observed
+    sources: [1, 2, 42]
+  - id: river_bank_natural
+    name: Natural river bank
+    size_m: [0.3, 12]
+    seen_from_m: 4000
+    where: { world: true, setting: rivers outside towns }
+    amount: { cut_bank_share: [0.3, 0.5], sloping_or_bar_share: [0.5, 0.7] }
+    numbers:
+      bank_height_above_mean_water_m: "0.4 * width^0.4, limits 0.5 and 10; tropical big rivers 6 to 12 at low water"
+      cut_bank_slope_deg: { clay_or_silt: [60, 88], sand: [32, 40], gravel: [35, 45] }
+      point_bar_slope_deg: [2, 8]
+      bare_strip_width_share_of_river: { perennial_humid: [0.0, 0.05], monsoon_dry_season: [0.3, 0.8], arid: [0.5, 0.95] }
+      slump_blocks: { every_m: [8, 40], size_m: [0.5, 3] }
+      natural_levee: { height_m: [0.5, 4], width_in_river_widths: [0.5, 2] }
+      reeds_strip_m: [1, 12]
+      trees_overhang_m: [1, 5]
+      riparian_wood_width_m: { humid: [10, 60], semi_arid: [20, 200] }
+      transition_to_valley_m: "stop at bank top; never smooth the ground further than 1 width or 60 m, whichever is less"
+      wet_band_above_water_m: [0.1, 0.4]
+      rootlets_and_layers: { layer_thickness_m: [0.05, 0.6] }
+    recipe: >-
+      1. From the signed curvature of the centre line decide outer bank (cut) and inner bank (bar); straight reaches use both at 0.5. 2. Raise
+      the bank over a horizontal run of height / tan(slope), with noise of 0.3 heights at 4 to 12 m. 3. Colour the face with the subsoil colour,
+      horizontal layers, dark wet band at the foot. 4. Put reeds, willow or gallery forest in the strip by climate. 5. Leave the ground beyond the
+      bank top as it was.
+    clue: 1
+    status: wrong
+    now: web/src/terrain.js makes one smooth ramp starting 0.5 m above the water and rising 2 % out to 1.2 widths + 60 m + relief; no face, no bar, no reeds
+    check: "on a generated 200 m reach with curvature, the outer bank has at least 10 m of slope over 30 degrees and the inner bank under 10 degrees; ground more than 1.2 widths from the centre line differs from the uncarved ground by less than 0.5 m"
+    sure: estimated
+    sources: []
+  - id: river_embanked_levee
+    name: Engineered river, dyke and groynes
+    size_m: [1, 12]
+    seen_from_m: 6000
+    where: { countries: [NLD, DEU, BEL, POL, HUN, ITA, FRA, USA, CHN, JPN, VNM, BGD, IND, PAK, EGY, THA], setting: lowland rivers over 50 m wide }
+    never: { setting: rivers in tundra and untouched rainforest }
+    amount: { share_of_lowland_river_length: { NLD: 1.0, JPN: 0.8, HUN: 0.85, DEU: 0.6, CHN: 0.6, VNM: 0.6, USA: 0.3, BGD: 0.35, IND: 0.15 } }
+    numbers:
+      dyke: { height_m: [3, 9], crest_width_m: [3, 6], outer_slope: "1:3", inner_slope: "1:3 to 1:5", grass_cover: true, cycle_or_farm_road_on_top_share: 0.7 }
+      set_back_from_water_m: { rhine_delta: [100, 1000], japan: [30, 200], mississippi: [100, 2000], red_river_vietnam: [200, 1500] }
+      rock_facing: { stone_m: [0.2, 0.6], slope: "1:2 to 1:3", height_above_water_m: [0.5, 2] }
+      groyne: { spacing_m: [80, 200], length_m: [30, 100], width_m: 4, height_above_low_water_m: 1 }
+      riprap_color_linear: [0.10, 0.10, 0.095]
+    recipe: >-
+      Two grass ridges parallel to the centre line at the set-back distance, trapezoid section, with a paved strip on top; between them flat
+      meadow with ponds. Water edge in riprap. On the Rhine, Waal, Elbe and Oder add groynes: stone fingers at right angles with a sand beach
+      between them.
+    clue: 2
+    status: missing
+    now: nothing in web/src builds a dyke; the river lies flush in a smoothed valley
+    check: "along the Waal (51.87 N, 5.4 E) a cross-section of 2 km has two ridges 4 to 9 m above the meadow; none along the Lena or the Rio Negro"
+    sure: estimated
+    sources: []
+  - id: river_seasonal_flow
+    name: River through the year, and sand beds in the dry season
+    size_m: [5, 20000]
+    seen_from_m: 300000
+    where: { climate: [Aw, As, Am, BSh, BWh, BSk, Cwa, Cwb, Csa, Csb, Dwa, Dwb], setting: rivers without a big lake or dam upstream }
+    never: { setting: "a brim-full brown river in peninsular India in April; a sand bed in the Congo, Rhine or Saint Lawrence" }
+    amount: { share_of_yearly_flow_in_3_monsoon_months: { ganges_patna: 0.76, many_indian_rivers: 0.9 } }
+    numbers:
+      ganges_patna_m3s_by_month: [1430, 1619, 1443, 1020, 1173, 2968, 19775, 14123, 14265, 5905, 1002, 2283]
+      note_on_table: "1980, one year; months as printed, so treat single months as rough"
+      water_width_share_of_banks: "(Q_month / Q_peak)^0.35 for wide sand beds; (Q_month / Q_peak)^0.12 for deep clay channels"
+      example_share_in_april: { peninsular_india: [0.05, 0.3], ganges_plain: [0.25, 0.5], sahel: [0.0, 0.1], mediterranean_august: [0.05, 0.3], mekong_march: [0.5, 0.8] }
+      stage_range_m: { ganges_varanasi: [10, 15], mekong: [8, 12], amazon_manaus: [9, 13], rhine_cologne: [3, 7], nile_cairo_dammed: [0.5, 1], seine_paris_normal: [0.5, 2] }
+      dry_bed: { sand_ripple_m: [0.1, 0.3], bar_relief_m: [0.3, 2], pools_every_widths: [5, 7], driftwood_line: true, crops_and_paths_on_bed_share_india: 0.3 }
+      regime_peak_month: { snow_melt_north: 5, siberia: 6, alps: 6, monsoon_asia: 8, sahel: 9, mediterranean: 2, west_europe: 1, amazon_middle: 6, congo: 12 }
+    recipe: >-
+      Keep two widths: the bank-full channel (terrain, fixed) and the wetted channel (moves with the month). wetted = bankfull * the share above
+      and the water level drops by stage_range * (1 - share). The part of the bed that is dry gets river sand or gravel, bars and pools from
+      river_bars, and stays without trees. A monthly curve per climate zone (12 numbers) is enough: 30 zones, 360 bytes.
+    clue: 3
+    status: missing
+    now: web/src/terrain.js fills every channel to 1.2 m below the ground all year; web/src/mapdata.js drops intermittent streams altogether
+    check: "wetted width at 25.6 N 85.1 E in April is less than 0.5 of August; at Paris the change is under 0.1; for Aw and BSh rivers without dams the dry-season bed colour is sand"
+    sure: measured
+    sources: [5, 41]
+  - id: river_dry_wadi
+    name: Dry river bed, wadi, arroyo, nullah
+    size_m: [2, 1500]
+    seen_from_m: 100000
+    where: { climate: [BWh, BWk, BSh, BSk], setting: any valley line with a basin over 5 km2 }
+    never: { climate: [Af, Cfb, Cfc, Dfc, ET], setting: open blue water in a desert channel outside irrigated or spring-fed rivers }
+    amount: { share_of_all_river_length_dry_at_least_one_day_a_year: [0.51, 0.60], share_dry_at_least_one_month: [0.44, 0.53], share_in_hot_deserts: 0.95, days_with_flow_per_year: [0, 20] }
+    numbers:
+      width_m: { small: [3, 20], main: [50, 300], great_wadi: [300, 1500] }
+      bank_height_m: [0.5, 4]
+      bank_slope_deg: [50, 90]
+      bed_relief_m: [0.1, 0.6]
+      braid_threads: [2, 6]
+      gravel_size_m: [0.01, 0.12]
+      sand_share_of_bed: [0.3, 0.8]
+      cracked_mud_patches_share: [0.02, 0.10]
+      shrubs_and_acacia_along_bank_per_100m: [3, 15]
+      tyre_tracks_share: 0.5
+      bed_lighter_than_plain_factor: [1.1, 1.5]
+    colors: { bed: ['#cdb898', '#bfa580', '#b7aa95'], bank: ['#a98a62'] }
+    recipe: >-
+      Carve the same channel as a river but flat-floored and with no water. Bed = pale sand with gravel stringers stretched along the flow (noise
+      stretched 6:1), thin mud drapes with cracks in hollows, steep broken banks, a line of green bushes. In rain weather (cloud map over 0.8) show
+      1 to 5 % of them as muddy_brown water, 0.2 to 1 m deep.
+    clue: 2
+    status: missing
+    now: >-
+      no dry channel exists. Lines in the packs always hold water; the water source of the packs (Natural Earth) says it leaves large seasonal rivers
+      out, so deserts show no channels at all
+    check: "a 20 km chunk in the Negev, Oman or Rajasthan has at least one channel with W > 0 (no water) and depth over 0.5 m; no water-coloured river pixels in BWh except for the rows named in region_water"
+    sure: measured
+    sources: [4, 49]
+  - id: river_meander
+    name: Meanders and oxbow lakes
+    size_m: [30, 60000]
+    seen_from_m: 400000
+    where: { world: true, setting: lowland rivers with valley slope under 0.002 and fine banks }
+    never: { setting: gorges and city channels }
+    amount: { oxbows_per_100_river_widths: [1, 5] }
+    numbers:
+      wavelength_in_widths: [7, 12]
+      wavelength_formula_m: "11 * width^1.01"
+      bend_radius_in_widths: [2, 3]
+      belt_width_in_widths: [4, 10]
+      sinuosity: { amazon_tributaries: [1.8, 2.8], great_plains: [1.5, 2.2], rhine: [1.1, 1.3], yangtze_middle: [1.5, 2.5] }
+      phase_curve: "direction angle = theta0 * sin(2 pi s / L), theta0 = 2.2 * sqrt(1 - 1/sinuosity) rad"
+      point_bar_max_width_share: 0.6
+      scroll_bar_spacing_in_widths: [0.2, 0.5]
+      oxbow: { length_in_widths: [5, 12], width_share: [0.6, 1.0], age_colours: open water then algal_green then reeds then meadow }
+      outer_bank_deeper_factor: 1.8
+    recipe: >-
+      The packs hold a smoothed line (points kilometres apart). Between two points add the sine-generated curve above, with L = 11 widths and
+      amplitude from the sinuosity of the valley slope, instead of the isotropic noise in carve(). Deepen the outer side. On the inner side paint
+      scroll bars: parallel arcs of lighter ground and darker wet hollows. Scatter oxbows in the belt, same width and curvature.
+    clue: 1
+    status: wrong
+    now: web/src/terrain.js carve() shifts the line by plain noise at 2600 m and 600 m whatever the width, so a 30 m river and a 1100 m river wander alike
+    check: "autocorrelation of river direction on a generated lowland reach peaks at 7 to 12 widths; median bend radius is 2 to 3 widths"
+    sure: measured
+    sources: [14]
+  - id: river_braided_bars
+    name: Braided river, gravel and sand bars
+    size_m: [2, 15000]
+    seen_from_m: 200000
+    where: { countries: [NZL, ISL, IND, BGD, CHN, NPL, PAK, CAN, USA, ITA, KGZ, TJK, ARG, CHL, GRL, MMR], setting: "steep valleys with much gravel: foot of young mountains and glaciers, slope 0.002 to 0.03" }
+    never: { setting: slow clay lowlands such as the Dutch or Polish plain }
+    amount: { threads_across: { small_gravel: [2, 5], canterbury: [3, 8], brahmaputra: [3, 10] } }
+    numbers:
+      wetted_share_of_braid_plain: [0.15, 0.4]
+      braid_plain_width_m: { alpine: [100, 800], canterbury: [500, 3000], brahmaputra: [5000, 15000] }
+      bar_length_in_thread_widths: [4, 8]
+      bar_shape: lens, pointed downstream, length to width 3 to 5
+      bar_height_m: { gravel: [0.3, 1.5], brahmaputra_sand: [1, 5] }
+      stone_size_m: { near_mountain: [0.05, 0.3], far: [0.01, 0.05] }
+      grey_albedo_linear: { greywacke_nz: [0.24, 0.24, 0.23], basalt_iceland: [0.045, 0.045, 0.047], himalaya_sand: [0.38, 0.35, 0.29] }
+      islands_with_bushes_share: [0.02, 0.2]
+    recipe: >-
+      1. Bank-full width = braid plain. 2. Make 2 to 10 threads: iso-lines of a noise stretched 5:1 along the flow, threshold chosen so that the
+      wet share is right. 3. Bars are the rest: pale stones, darker and wet within 0.3 m of the water, driftwood, low yellow scrub on the oldest.
+      4. Water class flour_grey or flour_turquoise under glaciers, clear_green in New Zealand at low flow.
+    clue: 2
+    status: missing
+    now: web/src/terrain.js cuts one flat-bottomed channel per line
+    check: "a cross-section of the Rakaia (43.6 S, 171.9 E) or Brahmaputra (26.2 N, 91.7 E) has at least 3 separate wet spans and 15 to 40 % water"
+    sure: observed
+    sources: [40]
+  - id: river_rapids
+    name: Rapids, riffles, step-pools
+    size_m: [0.2, 300]
+    seen_from_m: 5000
+    where: { world: true, setting: where the river line falls more than 0.003 }
+    never: { setting: rivers in deltas and plains with slope under 0.0005 }
+    amount: { white_water_share_of_surface: { riffle: [0.03, 0.15], step_pool: [0.2, 0.5], cascade: [0.5, 0.9] } }
+    numbers:
+      type_by_slope: { pool_riffle_below: 0.015, plane_bed: [0.015, 0.03], step_pool: [0.03, 0.065], cascade_above: 0.065 }
+      riffle_spacing_in_widths: [5, 7]
+      step_height_m: [0.3, 1.5]
+      step_spacing_in_widths: [1, 4]
+      boulder_size_m: [0.3, 3]
+      boulders_per_100m2: [2, 20]
+      surface_speed_ms: { pool: [0.1, 0.5], lowland: [0.4, 1.2], riffle: [0.8, 2], rapid: [2, 5] }
+      standing_wave_length_m: "2 * pi * speed^2 / 9.81 (3 m/s gives 5.8 m)"
+      standing_wave_height_share: [0.08, 0.14]
+      foam_albedo_linear: [0.55, 0.57, 0.57]
+      foam_lines_below_m: [5, 50]
+    recipe: >-
+      Take the slope of the water surface along the line (needs the line's level to fall steadily, see river_downhill). Above 0.003 add boulders,
+      foam behind each (a V pointing downstream, 2 to 5 boulder sizes long), standing waves that stay in place while foam texture moves at
+      the surface speed, and steps as small level breaks.
+    clue: 1
+    status: missing
+    now: the river surface is as smooth in a gorge as in a plain; web/src/shaders/terrain.js adds the same slow ripple to all
+    check: "white share of the water in a 100 m reach grows with slope: under 1 % at 0.0005, over 20 % at 0.04"
+    sure: measured
+    sources: [37]
+  - id: river_downhill
+    name: Water surface that only ever falls downstream
+    size_m: [2, 20000]
+    seen_from_m: 50000
+    where: { world: true, setting: every river and stream }
+    amount: { share_of_river_points_that_must_not_rise: 1.0 }
+    numbers:
+      slope: { big_lowland: [0.00002, 0.0002], hill: [0.001, 0.01], mountain: [0.01, 0.2] }
+      cross_slope: 0
+      level_below_plain_m: "bank height of river_bank_natural"
+      max_valley_cut_m: 60
+      bend_superelevation_m: "width * speed^2 / (9.81 * radius)"
+    recipe: >-
+      In the pipeline walk each line from source to mouth with the smoothed ground heights and keep level[i] = min(level[i-1], ground[i] - bank);
+      store level per vertex (i16, decimetres above a tile base). carve() interpolates it with the width; every point across the river gets the same
+      level. Lakes on the way fix the level.
+    clue: 0
+    status: wrong
+    now: "web/src/terrain.js sets the surface to `base - 1.2` at each grid point, base being the smoothed ground under that very point: the river tilts sideways and can run uphill (docs/DATA.md admits it)"
+    check: "along every line in 20 tiles the water level never rises by more than 0.1 m downstream; across the river it varies by less than 0.05 m"
+    sure: estimated
+    sources: []
+  - id: river_bed_and_shallows
+    name: River bed seen through shallow water
+    size_m: [0.01, 200]
+    seen_from_m: 300
+    where: { world: true, setting: "the outer 1 to 10 m of clear and olive rivers, all of brooks" }
+    never: { setting: "white coral sand under inland water" }
+    amount: { visible_only_if_depth_below_secchi_m: 1.0 }
+    numbers:
+      cross_section: "depth(x) = centre_depth * (1 - |2x/width|^p), p = 2 for bends, 4 for straight clay rivers, 8 for canals"
+      first_metre_depth_m: [0.05, 0.5]
+      bed_by_slope: { below_0_0005: mud, 0_0005_to_0_002: sand, 0_002_to_0_02: gravel, above: boulders }
+      gravel_m: [0.01, 0.1]
+      weed_cover_share: { chalk_stream: 0.5, lowland_europe: 0.15, tropical: 0.05 }
+      caustic_cell_m: [0.05, 0.4]
+      wet_darkening: 0.5
+      foam_scum_and_leaves_at_edge: { width_m: 0.3, share_of_bank: 0.1 }
+    recipe: use bed_albedo_linear of river_colour with a stone texture at true scale, stretch weed along the flow 6 to 1, multiply by exp(-kd * path); caustics only in classes with see_m over 1
+    clue: 0
+    status: wrong
+    now: web/src/shaders/water.js uses the sea bed (coral or weed by temperature) and 35 % satellite colour for rivers and lakes too
+    check: "bed albedo used at any point with water level above sea level is below 0.25 in all channels"
+    sure: estimated
+    sources: []
+  - id: water_reflection_calm
+    name: Mirror and ripples of inland water
+    size_m: [0.02, 20000]
+    seen_from_m: 100000
+    where: { world: true, setting: "rivers, canals, lakes, ponds, harbours" }
+    amount: { share_of_far_water_colour_that_is_reflection_at_eye_level: [0.6, 0.95] }
+    numbers:
+      fresnel: { looking_down: 0.02, at_60_deg: 0.06, at_75_deg: 0.21, at_85_deg: 0.58 }
+      ripple_start_wind_ms: 1.5
+      ripple_length_m: [0.02, 0.1]
+      wavelets_by_fetch: "use sea_fetch_waves; 100 m wide river at 5 m/s: height 0.03 m, length 0.4 m"
+      calm_patches_share: { wind_1ms: 0.9, wind_3ms: 0.35, wind_6ms: 0.05 }
+      reflection_stretch_vertical: [2, 6]
+      reflected_things_first: [opposite bank and quay, bridges, trees, houses, sky]
+      flow_boils_m: [1, 6]
+      boat_wake: { angle_deg: 19.5, wave_length_m: "0.64 * speed^2" }
+    recipe: >-
+      Reflect the bank, not only the sky: render the mirrored near tiles at a quarter size, or cheaper, a horizon strip per river cell (height of bank
+      top and its mean colour, left and right) sampled by the reflected ray. Blur vertically with wind. Cat's-paws: patches of rougher water 20 to
+      200 m wide that drift with the wind.
+    clue: 0
+    status: partly
+    now: web/src/shaders/water.js reflects the sky dome only, so a river between houses shines like open sky; that is what makes the Seine pale
+    check: "pixel of calm water that mirrors a 10 m wall 60 m away is within 25 % of 0.8 times the wall colour at 1 m/s wind"
+    sure: estimated
+    sources: []
+  - id: lake_colour
+    name: Colour of lakes and reservoirs
+    size_m: [30, 600000]
+    seen_from_m: 2000000
+    where: { world: true, setting: standing fresh and salt water inland }
+    amount: { blue_lakes_share_worldwide: 0.31, green_or_brown_share: 0.69 }
+    numbers:
+      blue_when: "summer air under 19 C, deep, wet climate with winter ice"
+      deep_blue: { body: [0.0025, 0.014, 0.030], kd: [0.42, 0.08, 0.06], see_m: [8, 40], places: [Tahoe, Baikal, Crater Lake, Issyk-Kul, Malawi, Tanganyika] }
+      clear_green: use river_colour.clear_green
+      algal_green: use river_colour.algal_green, scum streaks with body (0.06, 0.13, 0.02) covering 0 to 0.3 in late summer
+      tea_brown: { body: [0.014, 0.0085, 0.0025], kd: [0.9, 1.8, 5.5], see_m: [0.5, 2.5], where: "Finland, Sweden, Karelia, Canadian Shield, Scotland, bog country" }
+      silty: { body: [0.14, 0.12, 0.075], see_m: [0.1, 0.5], where: "shallow lakes under 3 m in dry plains, reservoirs after rain" }
+      flour_turquoise: { body: [0.045, 0.15, 0.16], where: "glacier within 40 km upstream in the same basin, paler near the inflow" }
+      soda_red: { body: [0.16, 0.045, 0.035], where: [Natron, Laguna Colorada, Urmia in dry years, Retba] }
+      rule_by_depth: "mean depth under 3 m: algal, tea or silty; over 20 m: blue or clear"
+      class_order: [glacier upstream, salt or soda basin, peat or boreal granite, depth, summer temperature]
+    colors: { deep_blue: ['#081f30'], tea_brown: ['#1f170a'], silty: ['#696149'], soda_red: ['#6f3c33'] }
+    recipe: >-
+      Store one class per lake (about 1500 lakes in the packs at 1 minute, 2 kB) worked out in the pipeline with class_order; HydroLAKES
+      (CC BY 4.0) gives mean depth for those over 10 ha. In the shader treat water with a level above sea or below it as inland: never use the sea
+      types, waves of the ocean or coral sand there.
+    clue: 2
+    status: wrong
+    now: >-
+      web/src/shaders/water.js declares uLakeA and uLakeS but never uses them and web/src/engine.js never sets them: every lake takes the sea's
+      optical type and the monthly ocean wave height from the nearest sea grid. data/hydrosphere/water.yaml `lake` is dead data.
+    check: "at Lake Saimaa (61.3 N, 28.2 E) r > g > b in the body colour; at Tahoe b > g > r; at Pukaki g and b over 0.1; code that shades water above sea level reads no value from seas.yaml"
+    sure: measured
+    sources: [8, 29, 31, 47]
+  - id: lake_small_natural
+    name: Small lakes and ponds of ice and permafrost country
+    size_m: [20, 20000]
+    seen_from_m: 300000
+    where: { countries: [FIN, SWE, NOR, RUS, CAN, USA, EST, LVA, LTU, POL, DEU, BLR, GBR, IRL, ISL, GRL, CHL, ARG, NZL], setting: land under ice 21000 years ago or permafrost plains }
+    never: { climate: [BWh, Aw, Af], setting: "hollow-filled lakes in old unglaciated tropics; there use tanks, oxbows and reservoirs" }
+    amount: { water_share: { finland_lake_district: [0.2, 0.3], finland_all: 0.1, canadian_shield: [0.1, 0.3], poland_masuria: [0.05, 0.15], yamal: [0.1, 0.3] }, lakes_per_100km2: { finland: [20, 60], canadian_shield: [30, 100] } }
+    numbers:
+      size_law: "number of lakes larger than A goes as A^-1 between 1 ha and 1000 km2"
+      depth_m: { shield: [3, 20], kettle: [3, 15], thaw: [0.5, 3] }
+      shape: { shield: "stretched along the old ice flow, 2 to 5 times longer than wide, rocky points and islands", kettle: round, thaw: "ovals 1.5 to 3 to 1 with parallel long axes" }
+      shore: { shield_granite_slabs_share: 0.4, forest_to_water_share: 0.5, reeds_share: [0.1, 0.4], sand_beach_share: 0.05 }
+      islands_per_km2_of_lake: [0.2, 2]
+      pier_and_cabin_per_km_shore_finland: [1, 6]
+    recipe: fill the hollows of the landform noise to a level, as landform.js does, but with the size law, orientation and islands above; shore strip 2 to 5 m of rock or reeds by the shares; class tea_brown or clear_green
+    clue: 2
+    status: partly
+    now: web/src/landform.js fills hollows for scoured_shield, drumlins and permafrost (data/geosphere/landforms/30_ice.yaml); colour, shore and size law are not controlled
+    check: "a 50 km square at 62 N 28 E has 15 to 35 % water in at least 20 separate lakes; one at 15 N 78 E has none of this kind"
+    sure: estimated
+    sources: []
+  - id: pond_tank_south_asia
+    name: Village ponds and irrigation tanks
+    size_m: [10, 3000]
+    seen_from_m: 100000
+    where: { countries: [IND, BGD, LKA, MMR, THA, KHM, NPL, IDN, CHN, VNM] , setting: farmland and villages }
+    never: { setting: "desert and high mountains; round rain tanks in the Indus plain, where canals do the work" }
+    amount: { ponds_total_bangladesh: [1300000, 4270000], ponds_per_km2_bangladesh: [10, 30], ponds_per_km2_west_bengal_kerala_odisha: [3, 20], tanks_total_tamil_nadu: 41127, tanks_per_100km2_tamil_nadu: [20, 40], tanks_per_100km2_dry_zone_sri_lanka: [15, 30] }
+    numbers:
+      bengal_pond: { area_ha: [0.04, 0.13], shape: rectangle with round corners, side_m: [20, 45], bank_raised_m: [0.5, 1.5], water_below_bank_m: [0.5, 2.5], class: algal_green, duckweed_or_hyacinth_share: [0.05, 0.5], brick_or_bamboo_steps_share: 0.5, palms_and_bananas_on_bank: true }
+      south_india_tank: { mean_area_ha: 34, range_ha: [5, 400], shape: "D: a straight or bowed earth bund on the downhill side, ragged edge uphill", bund_height_m: [2, 6], bund_top_width_m: [2, 5], bund_slope: "1:2", stone_facing: true, months_full: [10, 2], dry_share_in_may: 0.7, class: silty_tan }
+      sri_lanka_wewa: { chains_down_the_valley: true, spacing_km: [0.5, 2], class: clear_green, dead_trees_in_water: true }
+      temple_tank: { side_m: [30, 150], stone_steps_all_round: true, step_rise_m: 0.2, small_pavilion_in_middle_share: 0.4 }
+      fish_farm: { side_m: [30, 120], bund_width_m: [2, 4], grid: true, aerators_share: 0.4, where: "Andhra coast, Bangladesh south, Thailand, Vietnam, Guangdong" }
+    recipe: >-
+      Bengal: beside each homestead one rectangle, dug earth raised as the house mound. Deccan and Tamil plains: on each small valley line, where
+      the slope is 0.001 to 0.01, lay a bund across the contour and flood uphill to its crest minus 1 m; put paddies below it. Empty by season.
+    clue: 3
+    status: missing
+    now: no ponds or tanks are generated; only lakes of the 1.85 km water map exist
+    check: "a 5 km square of rural Bangladesh has 250 to 750 water bodies under 1 ha; one in Tamil Nadu (10 N, 78.5 E) has 3 to 12 tanks each with a straight bank on its downhill side"
+    sure: measured
+    sources: [26, 27]
+  - id: reservoir
+    name: Reservoir behind a dam
+    size_m: [100, 300000]
+    seen_from_m: 500000
+    where: { world: true, setting: dammed valleys }
+    amount: { bare_ring_present_share: { mediterranean_monsoon_or_dry: 0.9, humid: 0.3 } }
+    numbers:
+      outline: branching like the valley, many fingers, straight at the dam
+      bare_ring_height_m: { humid: [0.5, 3], spain_morocco: [5, 25], usa_southwest: [10, 45], india_before_monsoon: [5, 25] }
+      ring_colour: "bed soil 1.4 times lighter than the land, layered every 0.3 to 1 m"
+      dam_height_m: [10, 200]
+      dam_types: { earth: "slope 1:2 to 1:3, grass or rock", concrete: "grey wall, slope 0.8:1 downstream" }
+      drowned_trees_share: { tropics_and_australia: 0.3, europe: 0.0 }
+      color_class: { clear: clear_green, after_rain: silty_tan }
+      fill_month: { iberia: 4, monsoon_asia: 10, california: 5, norway: 10 }
+    colors: { ring: ['#c9b48f', '#b89c74', '#d8ccb4'] }
+    recipe: the lake mask minus the seasonal drop; the strip between full and present level gets bare layered soil without plants, steps as contour lines
+    clue: 1
+    status: missing
+    now: reservoirs are plain lakes with green to the edge
+    check: "in October a generated reservoir in Spain (39 N, 5 W) has a plant-free strip at least 5 m high; one in Finland has under 3 m"
+    sure: estimated
+    sources: []
+  - id: canal_transport_city
+    name: City and ship canals
+    size_m: [5, 350]
+    seen_from_m: 20000
+    where: { countries: [NLD, BEL, DEU, FRA, GBR, ITA, SWE, RUS, CHN, THA, VNM, IDN, IND, JPN, USA, EGY, PAN], setting: towns on low ground and transport cuts }
+    never: { setting: hill towns without a level cut }
+    amount: { amsterdam_canal_km: 100, dutch_lowland_water_share: [0.08, 0.19] }
+    numbers:
+      amsterdam: { width_m: [20, 31], depth_m: [2, 3], quay_above_water_m: [0.9, 1.5], elms_every_m: [8, 12], houseboats_per_100m: [1, 4] }
+      venice: { grand_canal_width_m: [30, 90], grand_canal_depth_m: 5, side_canal_width_m: [3, 9], side_canal_depth_m: [1.5, 2], walls: houses straight from the water, weed_band_m: 0.6, class: algal_green }
+      bangkok_klong: { width_m: [5, 25], concrete_wall_above_water_m: [0.8, 1.8], houses_on_stilts_share: 0.3, class: urban_dark }
+      english_narrow_canal: { width_m: [8, 14], depth_m: [1.1, 1.5], towpath_m: 2, lock_width_m: 2.1, class: silty_tan }
+      french_canal: { width_m: [12, 18], plane_trees_every_m: [6, 10] }
+      china_water_town: { width_m: [5, 20], stone_wall_m: [1, 2.5], class: algal_green }
+      ship_canal: { suez_width_m: [200, 350], panama_cut_m: [150, 220], bank: stone facing 1 to 3 }
+      long_section: dead straight or one constant radius over 200 m, level between locks
+    recipe: vertical walls on both sides of a constant width, level water, no meander, no wandering noise; walls by the style row; reflect the houses
+    clue: 3
+    status: missing
+    now: web/src/mapdata.js would draw a 9 m canal, but the app now ships without vector maps, so no city canal exists; Venice and Amsterdam have none
+    check: "Amsterdam (52.37 N, 4.89 E) and Venice (45.437 N, 12.335 E) chunks have 8 to 25 % water in strips 3 to 90 m wide with walls over 70 degrees"
+    sure: observed
+    sources: [25, 32, 43]
+  - id: canal_irrigation
+    name: Irrigation canal
+    size_m: [0.4, 120]
+    seen_from_m: 30000
+    where: { countries: [IND, PAK, EGY, UZB, TKM, TJK, KAZ, KGZ, CHN, USA, MEX, ESP, SDN, IRQ, IRN, TUR, AUS, VNM, THA], setting: dry plains with fields }
+    never: { climate: [Af, Dfc, ET] }
+    amount: { spacing_m: { main: [10000, 50000], branch: [2000, 6000], field_channel: [100, 400] } }
+    numbers:
+      great_canal: { example: Indira Gandhi, bed_width_m: [35, 40], top_width_m: 43, depth_m: 6.3, lined: true }
+      main_canal_m: { top: 22.5, bottom: 17.5, depth: 3.1 }
+      branch_m: { top: [3, 10], depth: [0.8, 2] }
+      field_channel_m: { top: [0.4, 1.2], depth: [0.2, 0.5] }
+      side_slope: "1:1.5"
+      lining: { concrete_albedo_linear: [0.35, 0.34, 0.31], slab_m: [2, 4], brick_share_in_punjab: 0.6 }
+      water_below_bank_m: [0.3, 1]
+      bank_road_width_m: [3, 6]
+      tree_rows: { punjab_and_egypt: 0.7, spacing_m: [3, 8] }
+      class: silty_tan
+    recipe: trapezoid cut on a line of nearly constant height, straight for kilometres, earth bank and dirt road on one or both sides, trees along the bank; branches at right angles
+    clue: 2
+    status: partly
+    now: data/anthroposphere/farmland.yaml draws water tracks between field blocks (`water` 1) for some countries; no main canals, lining or trees
+    check: "in Punjab (30.8 N, 74.5 E) a 10 km square has a straight canal at least 5 m wide with constant water level along 2 km"
+    sure: measured
+    sources: [44]
+  - id: ditch_polder
+    name: Dutch ditches and other drained lowland
+    size_m: [0.8, 8]
+    seen_from_m: 15000
+    where: { countries: [NLD, BEL, DEU, DNK, GBR, POL, LVA, LTU, EST], setting: peat and clay polders less than 3 m above the sea }
+    never: { countries: [ESP, GRC, TUR] , setting: sandy uplands }
+    amount: { spacing_m: [30, 100], water_share_peat_polder: [0.08, 0.19] }
+    numbers:
+      width_m: { field: [1.5, 5], main: [6, 15] }
+      depth_m: [0.3, 1.0]
+      water_below_field_m: [0.3, 0.6]
+      field_strip_length_m: [300, 1500]
+      bank_slope: "1:1"
+      duckweed_share_summer: [0.1, 0.6]
+      reeds_share: 0.3
+      class: { peat: black_tannin, clay: olive }
+      pump_or_sluice_every_km: [2, 5]
+    colors: { duckweed: ['#7f9a32', '#93ab40'] }
+    recipe: replace field borders in polders by water strips parallel at the given spacing, all at one level; reflect the sky; full green lid of duckweed on some in summer
+    clue: 3
+    status: missing
+    now: farmland.yaml gives some canal tracks between blocks, but not the narrow dense strips
+    check: "a 1 km square at 52.1 N, 4.8 E has 8 to 25 % water in parallel strips 30 to 100 m apart, all within 0.1 m of one level"
+    sure: measured
+    sources: [25]
+  - id: salt_pan_works
+    name: Salt works and natural salt flats with brine
+    size_m: [10, 120000]
+    seen_from_m: 400000
+    where: { countries: [IND, CHN, FRA, ESP, PRT, ITA, GRC, TUR, TUN, EGY, ISR, JOR, SVN, USA, MEX, AUS, NAM, SEN, VNM, THA, PAK, CHL, COL, BOL, ARG], setting: flat dry coasts and closed basins }
+    never: { climate: [Af, Cfb, Dfc, ET], setting: rainy coasts except Brittany }
+    amount: { ponds_per_works: [20, 400], share_of_gujarat_and_tamil_nadu_low_coast: [0.02, 0.10] }
+    numbers:
+      crystalliser_m: { india_hand_worked: [20, 60], industrial: [200, 1000], guerande: [7, 12] }
+      evaporation_pond_m: [100, 2000]
+      levee: { width_m: [1.5, 5], height_m: [0.4, 1.2] }
+      depth_m: { first: [0.4, 1], last: [0.05, 0.25] }
+      saturated_salt_share: 0.26
+      colour_by_salt_share: { below_0_06: olive, 0_06_to_0_15: algal_green, 0_15_to_0_22: orange, above_0_22: pink to red, dry: white crust }
+      salt_heap_m: { height: [1, 12], slope_deg: 32 }
+      crust_albedo_linear: [0.70, 0.69, 0.66]
+      natural_flat_polygon_m: [1, 10]
+    colors: { green: ['#5f7a4a'], orange: ['#c2713f'], pink: ['#d08a86', '#b85c5a'], white: ['#e8e5dd'] }
+    recipe: rectangular pond grid behind the shore, class steps along the flow from sea to crystalliser, white rims 0.3 m at each edge, heaps in rows on the levee; natural flat = polygons with raised rims, mirror water 1 to 5 cm in the wet months
+    clue: 2
+    status: partly
+    now: data/geosphere/zones.yaml paints natural salt pans white with polygons; no salt works, no brine colours, no seasonal mirror
+    check: "Little Rann coast (23.2 N, 70.9 E) contains a pond grid with at least three colour classes; no pond grid in Cfb except the Guerande box"
+    sure: observed
+    sources: [28]
+  - id: wetland_marsh
+    name: Marsh, swamp, bog, flooded forest
+    size_m: [20, 300000]
+    seen_from_m: 300000
+    where: { world: true, setting: flat ground less than 2 m above the nearest water }
+    amount: { water_share: { bog: [0.05, 0.3], reed_marsh: [0.1, 0.5], varzea_in_june: [0.7, 1.0], pantanal: { wet: [0.5, 0.8], dry: [0.05, 0.15] } } }
+    numbers:
+      bog: { pool_m: [3, 60], pool_depth_m: [0.3, 2], strings_and_pools_spacing_m: [5, 30], class: black_tannin, moss_colour_linear: [[0.12, 0.10, 0.03], [0.14, 0.045, 0.03]] }
+      reed: { height_m: [1.5, 4], edge_sharp_within_m: 1 }
+      flooded_forest: { flood_depth_m: [2, 12], water_line_on_trunks_m: [2, 12], class_by_river: true }
+      papyrus: { height_m: [2.5, 5], floating_islands_m: [2, 200], where: "Sudd, Uganda, Okavango" }
+      cypress_swamp: { trunks_per_100m2: [3, 12], class: black_tannin, duckweed_share: 0.4 }
+      months: { okavango_peak: [6, 8], pantanal_peak: [2, 5], amazon_peak: [5, 7], sudd_peak: [9, 11], prairie_potholes_peak: [4, 5] }
+      ground_soft_specular: "wet patches with roughness 0.05 to 0.15 between tussocks 0.3 to 0.6 m wide"
+    recipe: threshold a fine noise on the height above water; below = shallow water of the class, above = tussock; move the level with the month; vertical zoning open water, lilies, reeds, sedge, bushes over 5 to 50 m
+    clue: 2
+    status: missing
+    now: only mangrove at the shore and a reed field layer exist in data/biosphere/communities.yaml; no standing water between plants
+    check: "in the Pantanal box (-58, -20, -55, -16) water share is over 0.4 in March and under 0.2 in September"
+    sure: estimated
+    sources: []
+  - id: sea_colour
+    name: Colour of the deep and coastal sea
+    size_m: [1000, 10000000]
+    seen_from_m: 100000000
+    where: { world: true, setting: sea }
+    never: { setting: "bright turquoise within 200 km of the mouths of the Yangtze, Amazon, Ganges, Yellow River or Rio de la Plata, or in the southern North Sea" }
+    amount: { share_of_ocean_blue: 0.8, forel_ule_coast_range: [3, 17] }
+    numbers:
+      forel_ule_xy: { 1: [0.189, 0.161], 3: [0.213, 0.255], 5: [0.242, 0.331], 7: [0.290, 0.415], 9: [0.337, 0.463], 11: [0.388, 0.490], 15: [0.410, 0.478], 18: [0.440, 0.458], 21: [0.473, 0.429] }
+      typical_forel_ule: { gyres: 1, open_temperate: [2, 4], mediterranean: [1, 3], caribbean_deep: [1, 2], baltic: [9, 14], southern_north_sea: [7, 13], black_sea: [4, 7], persian_gulf: [4, 7], gulf_of_bengal_head: [13, 19], east_china_shelf: [9, 17], arctic_shelf_near_rivers: [8, 15] }
+      depth_effect: { white_sand_turquoise_to_m: 15, light_blue_to_m: 30, bed_invisible_below_m: "1.2 * Secchi" }
+      swash_mix_near_shore: "within 30 to 300 m of a sandy beach with surf the sea is 2 to 5 Forel-Ule steps browner"
+      plume_edge_width_m: [20, 500]
+      hue_shift_at_eye_level: "beyond 200 m reflection rules: sky colour times 0.4 to 0.9"
+    recipe: >-
+      Keep the seven Jerlov types. Add three things: a sand-stirring term near surf (type +1.5 inside the breaker zone and one zone width beyond,
+      fading), a sharp wandering front for river plumes instead of a soft blob, and a bed map by coast type (sand, rock, weed) instead of
+      temperature alone.
+    clue: 2
+    status: partly
+    now: data/hydrosphere/seas.yaml and web/src/shaders/water.js have regional optical types and depth colour; the bed is chosen by air temperature only and plumes have soft edges
+    check: "converted to Forel-Ule, the deep colour at 12 named points lies in typical_forel_ule; bed colour on dark volcanic coasts (Iceland, Canary Islands) is below 0.08 albedo"
+    sure: measured
+    sources: [6, 45]
+  - id: sea_fetch_waves
+    name: Wind waves by wind and open distance
+    size_m: [0.05, 400]
+    seen_from_m: 20000
+    where: { world: true, setting: "sea, lakes, wide rivers" }
+    amount: { spectrum_waves_to_sum: 24 }
+    numbers:
+      height_formula: "g*Hs/U^2 = 0.0016 * (g*F/U^2)^0.5, at most 0.2433; F fetch m, U wind m/s"
+      period_formula: "g*Tp/U = 0.286 * (g*F/U^2)^(1/3), at most 8.134"
+      worked: { pond_200m_at_6ms: { Hs_m: 0.04, Tp_s: 0.66 }, lake_10km_at_10ms: { Hs_m: 0.51, Tp_s: 2.9 }, sea_300km_at_15ms: { Hs_m: 4.2, Tp_s: 10.3 }, full_sea_at_10ms: { Hs_m: 2.5, Tp_s: 8.3 } }
+      length_m: "1.56 * T^2 in deep water"
+      peak_sharpness_gamma: 3.3
+      shape_floor_steepness: { young_sea: 0.06, old_sea: 0.02, breaking_above: 0.14 }
+      direction_spread_deg: { wind_sea: 30, swell: 10 }
+      beaufort: { 1: { wind_ms: [0.3, 1.5], height_m: [0, 0.3] }, 3: { wind_ms: [3.4, 5.4], height_m: [0.6, 1.2] }, 5: { wind_ms: [8, 10.7], height_m: [2, 3] }, 7: { wind_ms: [13.9, 17.1], height_m: [4, 5.5] }, 9: { wind_ms: [20.8, 24.4], height_m: [7, 10] }, 11: { wind_ms: [28.5, 32.6], height_m: [11.5, 16] } }
+    recipe: >-
+      1. For each water chunk find F by walking upwind on the coast grid (8 directions, 1 byte each, about 1 degree; inside lakes from the lake
+      mask). 2. Get Hs and Tp. 3. Move the near mesh (inside 1.5 km) with 24 Gerstner waves drawn from a JONSWAP spectrum around the wind
+      direction; short ones only in the normal map. 4. Shoal near land: length 2 pi / k with w^2 = g k tanh(k h).
+    clue: 0
+    status: partly
+    now: web/src/shaders/water.js moves normals only (four scrolling textures), the surface mesh is flat; wave height is a monthly mean per region, not fetch, so a harbour, a river mouth and a lake get ocean waves
+    check: "Hs on a lake 10 km long at 10 m/s is 0.35 to 0.7 m; Hs in a 100 m harbour is under 0.05 m; crest-to-crest distance measured in the mesh is within 20 % of 1.56 T^2"
+    sure: measured
+    sources: [11, 46]
+  - id: swell_open_ocean
+    name: Swell
+    size_m: [60, 600]
+    seen_from_m: 30000
+    where: { world: true, setting: open ocean coasts facing the storm belts }
+    never: { setting: "Baltic, Black Sea, Persian Gulf, Red Sea north, inner Indonesia: swell under 0.5 m" }
+    amount: { share_of_wave_energy: { open_ocean: [0.5, 0.8], enclosed_sea: [0.0, 0.2] } }
+    numbers:
+      height_m: { west_coasts_mid_latitude: [1.5, 4], trade_coasts: [1, 2], sheltered: [0, 0.5] }
+      period_s: { atlantic_europe: [9, 14], pacific_americas: [12, 18], west_africa: [12, 16], south_australia: [12, 16], gulf_of_mexico: [5, 7], mediterranean: [4, 7] }
+      length_m_for_period: { 8: 100, 12: 225, 16: 400 }
+      crest_length_in_wave_lengths: [3, 10]
+      sets: { waves_per_set: [5, 9], minutes_between_sets: [5, 15], height_swing: 0.6 }
+      from_direction: { europe_west: 280, california: 290, chile_peru: 220, west_africa: 205, south_africa: 225, australia_south: 235, hawaii_winter: 320, india_west_monsoon: 240 }
+      refraction: "crests turn to within 10 degrees of the shoreline in water shallower than 0.1 lengths"
+    recipe: two long-crested Gerstner trains with slightly different period (ratio 1.07), which makes sets by itself; bend them with the depth
+    clue: 0
+    status: partly
+    now: data/hydrosphere/seas.yaml has swell_share 0.45, used only as a faint large normal texture
+    check: "at Nazare (39.6 N, 9.1 W) in January the main crest spacing is 150 to 350 m; at Riga beach under 40 m"
+    sure: estimated
+    sources: []
+  - id: whitecap_foam
+    name: Whitecaps and foam streaks
+    size_m: [0.3, 60]
+    seen_from_m: 15000
+    where: { world: true, setting: sea and large lakes with wind over 4 m/s }
+    amount: { cover_share: "3.84e-6 * U^3.41: 0.1 % at 5 m/s, 1 % at 10, 4 % at 15, 10.5 % at 20" }
+    numbers:
+      start_wind_ms: 3.5
+      patch_m: { length_across_wind: [1, 15], depth: [0.5, 4] }
+      life_s: { bright_crest: [1, 3], fading_lace: [5, 20] }
+      albedo_linear: { fresh: 0.55, aging: 0.22 }
+      streaks: { from_wind_ms: 14, spacing_m: [5, 50], width_m: [0.3, 2], along_wind: true }
+      bubbles_tint_linear: [0.05, 0.14, 0.13]
+      lace_hole_m: [0.05, 0.6]
+    recipe: place patches on the steepest front faces of the moving mesh (Jacobian under 0.3), let them stay on the water as the crest passes, fade from solid to lace; far away add the cover share as pale tint
+    clue: 0
+    status: partly
+    now: web/src/shaders/water.js uses the same formula; foam sits on scrolling noise, not on crests, and slides over the water
+    check: "mean foam share of a 1 km2 patch is within a factor 1.5 of the formula at 8, 12 and 18 m/s; foam under 3 m/s is zero away from shore"
+    sure: measured
+    sources: [11, 12]
+  - id: surf_breakers
+    name: Breaking waves by beach slope
+    size_m: [0.1, 12]
+    seen_from_m: 8000
+    where: { world: true, setting: coasts with waves over 0.2 m }
+    never: { setting: "metre-high surf inside harbours, lagoons, fjords or behind a reef flat" }
+    amount: { breaker_lines_at_once: { slope_1_in_60: [4, 8], slope_1_in_30: [2, 4], slope_1_in_10: 1 } }
+    numbers:
+      iribarren: "xi = slope / sqrt(H0 / L0)"
+      type: { spilling_below: 0.5, plunging: [0.5, 3.3], surging_above: 3.3 }
+      breaks_at_depth: "H / 0.78"
+      height_after_break: "0.42 * depth, spilling"
+      surf_zone_width_m: { flat_fine_sand: [150, 500], medium_sand: [30, 120], steep_shingle: [3, 15] }
+      speed_ms: "sqrt(9.81 * depth)"
+      spilling: { foam_face_height_share: [0.2, 0.6], roll_length_m: [30, 200] }
+      plunging: { lip_throw_in_heights: [1, 2], barrel_hollow_share: 0.4, seconds_to_collapse: [0.5, 1.5], back_light_green_linear: [0.05, 0.22, 0.17] }
+      surging: { no_white_until_shore: true, backwash_rattles_shingle: true }
+      foam_behind: { solid_s: 3, lace_s: [10, 40] }
+      bars_and_rips: { bar_spacing_m: [50, 150], rip_every_m: [100, 500], rip_width_m: [10, 30], rip_darker_and_calmer: true }
+      spray_plume_offshore_wind_m: [1, 5]
+    recipe: >-
+      Drive waves along the depth: phase = integral of k(h) ds towards the shore. When H > 0.78 h switch to broken: type from xi with the slope
+      of the coast row. Mesh: raise and lean the crest (plunging: curl strip of 6 vertices), then a white roller that moves at the wave speed and leaves
+      foam behind it that does not move shoreward. Break the lines every 50 to 300 m by noise and by rips.
+    clue: 1
+    status: partly
+    now: "web/src/shaders/water.js draws foam bands from sin(depth); no shape, no breaker type, one look for all coasts; the wave height is that of the open sea even in bays"
+    check: "surf zone width on a generated 1:50 beach with 1.5 m waves is 90 to 200 m; on 1:8 shingle one line within 15 m; zero surf where fetch is under 2 km"
+    sure: measured
+    sources: [10, 39]
+  - id: swash_wet_sand
+    name: Swash, wet sand and tide lines
+    size_m: [0.05, 200]
+    seen_from_m: 3000
+    where: { world: true, setting: beaches }
+    amount: { wet_band_on_every_sandy_beach: 1.0 }
+    numbers:
+      runup_height_m: "0.35 * slope * sqrt(H0 * L0) + 0.5 * swash; about 0.3 to 1.5"
+      swash_length_m: "runup / slope: 5 to 40"
+      cycle_s: [6, 16]
+      film_shine_s: 8
+      wet_to_dry_albedo_ratio: 0.5
+      wet_colour_shift: "raise dry linear colour to the power 1.35 then scale to 0.5 of its brightness"
+      roughness: { film: 0.03, wet: 0.25, damp: 0.6, dry: 0.95 }
+      wet_band_width_m: "tide range / slope + swash"
+      swash_front_foam: { thick_m: 0.02, width_m: [0.05, 0.4] }
+      wrack_lines: { count: [1, 3], width_m: [0.1, 1.2], what: weed shells and litter }
+      cusps: { spacing_m: [5, 40], relief_m: [0.1, 0.8], where: steep coarse beaches }
+      ripples: { height_m: [0.005, 0.03], spacing_m: [0.05, 0.15] }
+      backwash_v_marks_m: [0.1, 0.5]
+    recipe: keep a water-line that moves as a parabola in time (up fast, back slow), leave a mirror film behind it that dulls in 8 s, then the wet band down to the last high tide, then dry sand; one or two wrack lines at the high-tide mark
+    clue: 0
+    status: partly
+    now: web/src/shaders/terrain.js darkens everything within 1.5 m of height above any water by 45 % with no shine; no moving water line, no wrack
+    check: "albedo ratio of the band just above the water to dry sand 10 m up the beach is 0.4 to 0.6; roughness of the lowest band is under 0.3"
+    sure: observed
+    sources: [36]
+  - id: tide_level
+    name: Tide by coast
+    size_m: [0.1, 16]
+    seen_from_m: 50000
+    where: { world: true, setting: sea coasts and estuaries }
+    never: { setting: "more than 0.6 m of tide in the Mediterranean (except the north Adriatic and Gulf of Gabes), Baltic, Black, Caspian or Caribbean Sea" }
+    amount: { classes: { micro_below_m: 2, meso_m: [2, 4], macro_above_m: 4 } }
+    numbers:
+      spring_range_by_country: "tables.country_water.tide_m, estimated for most"
+      mean_range_records_m: { bay_of_fundy: 11.7, ungava_bay: 9.75, bristol_channel: 9.6 }
+      open_ocean_m: [0.6, 1]
+      kandla_spring_m: 5.9
+      neap_to_spring_ratio: 0.45
+      period_h: { twice_a_day: 12.42, once_a_day: 24.84 }
+      once_a_day_coasts: [Gulf of Mexico, Vietnam north, Sea of Okhotsk parts, south-west Australia]
+      level_now: "range/2 * (0.725 + 0.275*cos(2 pi (day - newmoon)/14.77)) * cos(2 pi t/12.42 + phase)"
+      phase: "local solar hour of high water at full moon; free choice per 200 km cell"
+      cap_for_pictures: "mid tide +- half range"
+      stain_on_walls: { black_lichen_above_high_water_m: [0, 0.5], barnacle_white_band_m: 0.5, green_weed_band_down_to_mid_tide: true }
+      tidal_river_reach_km: { thames: 90, hooghly: 240, elbe: 140, amazon: 800 }
+    recipe: shift the sea level of coastal chunks per frame by level_now read from a 1 degree range grid (one byte); terrain between low and high water must already have the beach or mud profile and the wet look; float boats up and down, let them lie on the mud at low tide
+    clue: 2
+    status: missing
+    now: the sea stands at one level; there is no tide code or data in web/src or data/
+    check: "range grid at 45.3 N 64.4 W is 10 to 15 m; at 36 N 15 E under 0.4 m; at 22.9 N 70.2 E 5 to 7 m"
+    sure: measured
+    sources: [13, 23, 50]
+  - id: beach_shape
+    name: Sandy beach profile and width
+    size_m: [5, 600]
+    seen_from_m: 100000
+    where: { world: true, setting: about a third of ice-free coasts }
+    never: { setting: a sand beach on every coast; fjord walls and mangrove shores have none }
+    amount: { share_of_ice_free_shore_sandy: { world: 0.31, africa: 0.66, europe: 0.22 } }
+    numbers:
+      slope_by_grain_mm: { 0.2: ["1:100", "1:50"], 0.3: ["1:50", "1:25"], 0.5: ["1:40", "1:20"], 5: ["1:15", "1:8"] }
+      flatter_if_big_waves: true
+      dry_beach_width_m: { pocket: [10, 40], open: [40, 120], brazil_south_or_west_africa: [60, 150], north_sea: [80, 300] }
+      berm: { height_above_high_water_m: [0.5, 2.5], crest_drop_landward_m: [0.1, 0.5] }
+      foredune: { height_m: [2, 12], slope_deg: [15, 32], marram_share: 0.6, where: west-facing windy coasts }
+      below_water_profile: "depth_m = 0.1 * distance_m^0.67 for 0.2 mm sand, 0.2 * distance^0.67 for 1 mm"
+      pocket_beach_length_m: [50, 800]
+      open_beach_length_km: [2, 150]
+      backed_by: { dune: 0.35, cliff: 0.25, town_or_road: 0.2, palms_or_forest: 0.2 }
+      sea_wall_height_m: [1.5, 5]
+    recipe: >-
+      Along the shore choose segments (pocket between headlands on rocky coasts, long arcs elsewhere). Across: underwater curve, swash slope by
+      grain, berm, dry beach, then dune, wall or cliff. Arc in plan: log spiral behind headlands. Use the exact profile instead of a smooth 0 to
+      0.5 m step.
+    clue: 1
+    status: partly
+    now: "data/geosphere/landforms/50_coast.yaml coast_beach: one apron 2.4 m high for the planet, slope from a smoothstep in web/src/landform.js coast(); no berm, dune or grain"
+    check: "share of generated shoreline that is sand is 0.55 to 0.75 in Africa and 0.12 to 0.32 in Europe over 500 random coast chunks"
+    sure: measured
+    sources: [9, 15]
+  - id: beach_sand_colour
+    name: Beach sand colour by region
+    size_m: [0.0001, 0.004]
+    seen_from_m: 200000
+    where: { world: true, setting: "beaches, bars, sea bed near them" }
+    never: { setting: "white beaches in Iceland, black beaches in the Bahamas or Maldives" }
+    amount: { table: tables.country_water.sand }
+    numbers:
+      albedo_linear_dry:
+        coral_white: [0.62, 0.57, 0.46]
+        silica_white: [0.72, 0.70, 0.65]
+        gold: [0.46, 0.35, 0.21]
+        tan: [0.36, 0.28, 0.18]
+        grey_brown: [0.24, 0.20, 0.145]
+        grey: [0.19, 0.185, 0.17]
+        black: [0.030, 0.030, 0.032]
+        red_orange: [0.42, 0.20, 0.085]
+        pink: [0.62, 0.46, 0.40]
+        green_olivine: [0.13, 0.13, 0.05]
+        shingle_flint: [0.26, 0.21, 0.15]
+        shingle_grey: [0.20, 0.20, 0.20]
+      grain_mm: { fine: [0.125, 0.25], medium: [0.25, 0.5], coarse: [0.5, 2] }
+      heavy_mineral_streaks: { darker_factor: 0.5, spacing_m: [0.1, 1], share: 0.1 }
+      silica_share_at_whitehaven: 0.98
+    colors: { coral_white: ['#cec8b6'], gold: ['#b69f7e'], tan: ['#a29076'], grey_brown: ['#867c6b'], black: ['#303032'], red_orange: ['#ae7c52'], pink: ['#ceb5a9'] }
+    recipe: colour from the table row of the country, then the nearest region row, then local rock (basalt gives black, granite gold, coral sea white); mix shell bits 1 to 5 %; darken by swash_wet_sand
+    clue: 3
+    status: partly
+    now: under water coral white or dark by temperature (seas.yaml `sand`); on land the general soil colour with a sand flag, so beaches are not tied to rock or region
+    check: "generated dry beach albedo at Vik (63.4 N, 19 W) is under 0.06, at Male over 0.45, at Chennai 0.2 to 0.45"
+    sure: observed
+    sources: [34]
+  - id: shingle_beach
+    name: Shingle and cobble beach
+    size_m: [0.01, 0.4]
+    seen_from_m: 3000
+    where: { countries: [GBR, IRL, FRA, DNK, ITA, HRV, GRC, TUR, NZL, CHL, ARG, CAN, USA, JPN, NOR, ISL, GEO, ALB, MNE], setting: wave coasts near hard rock or glacial gravel }
+    never: { setting: low tropical coasts and deltas }
+    amount: { share_of_beaches: { GBR: 0.3, HRV: 0.8, GRC: 0.5, ISL: 0.2, NZL: 0.25, GEO: 0.8 } }
+    numbers:
+      pebble_m: { pea: [0.005, 0.015], usual: [0.02, 0.06], cobble: [0.06, 0.25] }
+      flatness: { length_to_thickness: [2, 4], tilt_seaward_deg: 15 }
+      slope: ["1:10", "1:5"]
+      ridge: { height_m: [2, 15], width_m: [20, 200] }
+      chesil_example: { length_km: 29, height_m: 15, width_m: 200, pebble_from_pea_to_m: 0.05 }
+      terraces: { count: [2, 5], step_m: [0.2, 0.8] }
+      groynes_england: { spacing_m: [30, 100], length_m: [30, 70], timber: true }
+      wet_pebbles_darker_and_glossy: 0.5
+    recipe: heap of ellipsoids near (instanced within 12 m), normal and height texture beyond; steps parallel to the water; larger stones at the top; wet band glossy
+    clue: 2
+    status: missing
+    now: no gravel beach type in 50_coast.yaml
+    check: "a coast chunk at Brighton (50.82 N, 0.14 W) or Dubrovnik has median beach grain over 10 mm and slope over 0.08"
+    sure: measured
+    sources: [35]
+  - id: coast_sea_cliff
+    name: Sea cliff, stacks and wave-cut platform
+    size_m: [3, 600]
+    seen_from_m: 60000
+    where: { world: true, setting: about half of all shores }
+    never: { countries: [NLD, BGD, LVA, KWT, GNB], setting: deltas and barrier coasts }
+    amount: { share_of_world_shoreline: 0.52 }
+    numbers:
+      height_m: { usual: [10, 60], high: [100, 300], extreme_faroe_hawaii: [400, 900] }
+      slope_deg: { chalk: [80, 90], granite: [55, 80], basalt_columns: [80, 90], clay_or_till: [30, 50], sandstone: [70, 90] }
+      notch: { height_m: [0.5, 2], depth_m: [0.5, 3] }
+      platform: { width_m: [10, 200], slope_deg: [0.5, 3], visible_at_low_tide: true }
+      stacks_per_km: [0, 6]
+      stack: { height_share_of_cliff: [0.4, 1.0], width_m: [5, 40] }
+      caves_per_km: [0, 8]
+      fallen_blocks_m: [0.5, 6]
+      bands_from_water_up_m: { weed: "low to mid tide", barnacle: "mid to high tide", black_lichen: [0.5, 2], orange_lichen: [1, 4] }
+      splash_height_in_wave_heights: [1, 4]
+      grass_top_to_edge: true
+      bird_lime_white_streaks: true
+    colors: { chalk: ['#e9e6dc'], granite: ['#9a8f84'], old_red: ['#8d4f3a'], basalt: ['#3b3a3c'], limestone: ['#cfc6b0'], till: ['#8a6f52'] }
+    recipe: wall by rock at the shoreline (the heights of land-owned cliffs), with the sea's part added here - notch, tide bands, platform, stacks at headlands, white water at the foot scaled by swell
+    clue: 2
+    status: partly
+    now: 50_coast.yaml coast_cliff has one wall 55 m high; no notch, platform, stacks or tide bands
+    check: "over 1000 random coast points outside ice 0.42 to 0.62 have a face steeper than 30 degrees and over 5 m high within 200 m"
+    sure: measured
+    sources: [16]
+  - id: coast_fjord
+    name: Fjord and sound
+    size_m: [500, 200000]
+    seen_from_m: 300000
+    where: { countries: [NOR, NZL, CHL, CAN, USA, GRL, ISL, FRO, GBR], boxes: [[4, 58, 32, 71.5], [166, -46.5, 168.5, -44], [-76, -56, -71, -41], [-135, 48, -122, 61], [-75, 59, -15, 84], [-25, 63, -13, 67], [-8, 55, -3, 59], [-8, 61, -6, 63]] }
+    never: { climate: [Af, Aw, BWh] }
+    amount: { sheltered_water: "Hs under 0.5 m 10 km inside the mouth" }
+    numbers:
+      width_m: [500, 5000]
+      length_km: [10, 205]
+      depth_m: [100, 1308]
+      sill_depth_m: [20, 150]
+      wall_height_m: [300, 1500]
+      wall_slope_deg: [45, 80]
+      waterfalls_per_10km: [3, 15]
+      shore_strip: { width_m: [0, 100], what: bare rock 1 to 2 m above high water then forest, farms_on_fans: true }
+      class: { norway: clear_green, inner_arms_in_melt_months: flour_turquoise, new_zealand: black_tannin film on top }
+      delta_flat_at_head_m: [500, 2000]
+    recipe: U-shaped trough with level water from wall to wall, few beaches, village and green fields only at the head and on fans; thin falls down the walls; calm mirror water
+    clue: 3
+    status: partly
+    now: fjord and coast_fjord exist in 30_ice.yaml and 50_coast.yaml; arms narrower than the 1.85 km map are missing, waves and surf are those of the open sea
+    check: "Geirangerfjord (62.1 N, 7.1 E) chunk has water 600 to 1500 m wide between walls over 800 m and Hs under 0.3 m"
+    sure: measured
+    sources: [33]
+  - id: coast_reef_lagoon
+    name: Coral reef, lagoon and atoll
+    size_m: [50, 80000]
+    seen_from_m: 1000000
+    where: { boxes: [[32, -30, 60, 30], [60, -10, 100, 15], [95, -25, 155, 30], [130, -30, 180, 30], [-180, -30, -108, 29], [-98, 8, -59, 33]], setting: warm clear seas away from big rivers }
+    never: { climate: [Cfb, Csb, Dfb, ET], setting: "mouths of muddy rivers, West Africa mainland, coasts with sea under 18 C" }
+    amount: { atolls_total: 439, atoll_latitude_limits: [-30, 28.4] }
+    numbers:
+      reef_flat: { width_m: [100, 1500], depth_at_low_water_m: [0, 1.5], colour_linear: [0.16, 0.13, 0.07] }
+      crest: { height_m: [0, 0.5], surf_line: always white on the weather side, width_m: [20, 60] }
+      spurs: { height_m: [0.5, 10], spacing_m: [5, 150], groove_width_m: [1, 100], measured_molokai: { height_m: [0.7, 1.6], spacing_m: [71, 104] } }
+      fore_reef_slope_deg: [20, 70]
+      lagoon_depth_m: { fringing: [1, 5], barrier: [10, 60], atoll: [20, 70] }
+      patch_reefs: { diameter_m: [5, 300], per_km2: [2, 40] }
+      islet: { height_m: [1, 5], width_m: [100, 600], palms: true }
+      passes_per_atoll: [1, 5]
+      colour_by_depth_m: { 1: [0.24, 0.42, 0.38], 3: [0.10, 0.34, 0.34], 8: [0.02, 0.20, 0.24], 20: [0.004, 0.06, 0.12], 40: [0.001, 0.012, 0.04] }
+    recipe: from the sea - deep blue, spur-and-groove teeth, white surf line, brown-gold flat, pale sand apron, turquoise lagoon with dark round heads, white beach; the order never changes. Inner water has waves under 0.3 m
+    clue: 3
+    status: partly
+    now: reef outlines and a simple profile are drawn (web/src/landform.js, 50_coast.yaml `reef`); no spurs, passes, patch reefs or sheltering of waves
+    check: "a line from open sea to lagoon crosses depth over 50 m, a crest under 1 m, then lagoon 1 to 70 m; surf only at the crest"
+    sure: measured
+    sources: [24, 38]
+  - id: coast_mudflat
+    name: Tidal mudflat and salt marsh
+    size_m: [100, 30000]
+    seen_from_m: 150000
+    where: { countries: [KOR, PRK, CHN, NLD, DEU, DNK, GBR, FRA, IND, BGD, PAK, GNB, GIN, SLE, NGA, AUS, CAN, ARG, KWT, IRQ, IRN, BRA, SUR, GUY, MMR, MYS, IDN, PNG, NZL, USA], setting: sheltered coasts with fine mud and tide over 1.5 m }
+    never: { setting: open swell coasts with coarse sand }
+    amount: { width_km: { korea_west: [1, 10], wadden: [2, 15], jiangsu: [2, 20], mont_saint_michel: [3, 10], gulf_of_khambhat: [2, 10], suriname: [1, 5] } }
+    numbers:
+      slope: [0.0005, 0.003]
+      profile: upper part flatter than the lower part, bulging upward
+      creek: { mature_marsh_spacing_m: [5, 15], restored_marsh_spacing_m: [33, 101], flat_spacing_m: [50, 400], width_m: [0.3, 60], depth_share_of_width: [0.1, 0.4], branching_levels: [3, 5], bends: tight with radius 1 to 3 widths }
+      marsh: { level: "around high-tide mark", plant_height_m: [0.1, 1.2], pans_m: [2, 30], edge_step_m: [0.3, 1.5] }
+      mud_albedo_linear: { wet: [0.075, 0.066, 0.050], drying: [0.17, 0.15, 0.12] }
+      roughness: { wet: 0.08, drying: 0.5 }
+      water_film_share: [0.3, 0.7]
+      ripples_m: [0.05, 0.2]
+      crab_holes_per_m2: [5, 100]
+    colors: { mud: ['#4e4a40', '#5a5347'], marsh: ['#6d7440', '#8a7a48'], red_glasswort_autumn: ['#8c3a35'] }
+    recipe: nearly flat slab between low and high water, tree-shaped creeks cut in it from the sea, film of water that mirrors the sky, marsh with sharp little cliff at the land side; needs the tide to show and hide it
+    clue: 2
+    status: missing
+    now: 50_coast.yaml coast_delta gives a 0.9 m apron only on named deltas; no flat, creeks or film
+    check: "at Ganghwa (37.6 N, 126.4 E) at low tide at least 2 km of bare ground lies within 0 to 9 m above low water with slope under 0.004"
+    sure: estimated
+    sources: [21]
+  - id: coast_mangrove_shore
+    name: Mangrove shore
+    size_m: [20, 20000]
+    seen_from_m: 100000
+    where: { climate: [Af, Am, Aw, As, BSh, BWh, Cfa, Cwa], boxes: [[-118, -28.5, -34, 32.5], [-18, -20, 15, 20], [32, -30, 60, 30], [60, -39, 180, 32]], setting: sheltered mud coasts and river mouths }
+    never: { setting: "north of 32.5 N or south of 39 S; surf beaches; cold-current coasts of Peru south of 4 S, Chile, Namibia and Morocco" }
+    amount: { world_area_million_ha: 14.8, share_of_world: { IDN: 0.226, BRA: 0.085 }, first_five_countries_share: 0.47 }
+    numbers:
+      belt_width_m: { arid_red_sea_gulf: [10, 100], usual: [50, 1000], sundarbans_kalimantan_niger: [5000, 50000] }
+      canopy_height_m: { arid: [1.5, 4], subtropical_limit: [1, 5], usual: [6, 15], equator_delta: [20, 40] }
+      zone_from_sea: [pencil-root trees or young pioneers, stilt-root trees, mixed, palms or salt pan]
+      stilt_root_arch_m: [0.5, 3]
+      pencil_roots: { height_m: [0.1, 0.3], per_m2: [50, 400] }
+      seaward_edge: "sharp green wall straight from the water at high tide; roots and mud 1 to 3 m high shown at low tide"
+      creek_spacing_m: [100, 600]
+      water_class: { usual: silty_tan, clear_reef_coast: clear_green }
+      salt_flat_behind_share_dry_tropics: 0.4
+    recipe: strip along the shoreline between mid and high tide; canopy flat on top, dark glossy green; no beach; winding creeks with the class of the river; mud between roots
+    clue: 2
+    status: partly
+    now: data/biosphere/communities.yaml puts a mangrove tree within 2.5 m above water in the rainforest community and those built on it, plus a Sundarbans forest; dry coasts (Red Sea, Gulf, Gujarat, north-west Australia) and the shore strip are missing, trees do not stand in water
+    check: "no mangrove north of 32.5 N or south of 39 S; Sundarbans (21.9 N, 89.2 E) over 60 % mangrove and 20 to 40 % water"
+    sure: measured
+    sources: [17]
+  - id: coast_delta_channels
+    name: Delta and estuary water net
+    size_m: [20, 300000]
+    seen_from_m: 1000000
+    where: { boxes: [[88, 21.3, 91.5, 24], [105, 8.5, 107, 11], [30, 30.8, 32.5, 31.7], [94.3, 15.5, 96, 17.5], [4.5, 4.2, 7.5, 6], [-91.5, 28.9, -88.8, 30.5], [28.5, 44.6, 30, 45.6], [45.5, 45, 49.5, 47], [66.8, 23.6, 69, 25], [118.5, 37.3, 119.5, 38.2], [-51.5, -2, -47.5, 1.5], [122, 72, 129.5, 74], [60, 8, 62.5, 10], [-62.5, 8, -59.8, 10.2]] }
+    never: { setting: rocky coasts }
+    amount: { water_share: { ganges: [0.2, 0.4], mekong: [0.05, 0.12], lena: [0.25, 0.45], mississippi: [0.4, 0.7] } }
+    numbers:
+      branching_angle_deg: [50, 80]
+      width_at_split: "w1^2 + w2^2 = 1.1 * w0^2"
+      channel_width_m: [20, 3000]
+      levee_height_m: [0.5, 3]
+      estuary_funnel: "width = mouth_width * exp(-distance / 20 to 60 km)"
+      island_length_to_width: [2, 6]
+      tide_creeks_between: true
+    recipe: grow a branching tree from the last river vertex to the sea at the angle and width rule; levees with villages and trees along each arm, low wet ground between; silty water, no beach
+    clue: 2
+    status: missing
+    now: a delta in the app is a wiggly low coast (coast_delta) with one river line; the distributaries are absent
+    check: "Mekong box has at least 6 separate channels over 500 m wide crossing latitude 10 N"
+    sure: estimated
+    sources: []
+  - id: coast_harbour_edge
+    name: Built sea edge
+    size_m: [0.5, 5000]
+    seen_from_m: 20000
+    where: { world: true, setting: shores where the urban share is over 0.4 }
+    amount: { share_of_urban_shore_built: { japan: 0.9, europe: 0.6, north_america: 0.6, south_asia: 0.4, africa: 0.25 } }
+    numbers:
+      promenade: { wall_above_high_water_m: [1.5, 5], width_m: [5, 30], railing_m: 1.1 }
+      tetrapod: { size_m: [1.5, 4], heap_rows: [2, 4], where: [JPN, KOR, TWN, IND Mumbai Marine Drive, PRT, ESP] }
+      breakwater: { width_top_m: [4, 10], height_above_high_water_m: [2, 6], rock_m: [0.8, 2.5], slope: "1:1.5" }
+      quay: { height_above_mean_water_m: "tide/2 + 1.5", fender_every_m: [6, 15], bollard_every_m: [15, 30] }
+      groyne: { spacing_m: [40, 200], length_m: [40, 120] }
+    recipe: replace the beach or cliff profile by the wall profile; tetrapods as one instanced mesh in random turns; harbour basins straight-sided with water at rest
+    clue: 2
+    status: missing
+    now: no built sea edge; cities meet the sea with sand or cliff
+    check: "shore chunks with urban over 0.6 in JPN have at least 70 % of the shoreline with a vertical or block face"
+    sure: estimated
+    sources: []
+  - id: waterfall
+    name: Waterfall
+    size_m: [2, 980]
+    seen_from_m: 30000
+    where: { world: true, setting: "river lines dropping more than 3 m within 10 m: hanging valleys of ice country, basalt steps, edges of plateaus" }
+    never: { setting: "plains, deltas, dune seas" }
+    amount: { falls_100_to_1000m_high_catalogued: 949, per_100km2: { norway_west: [3, 15], iceland: [2, 8], western_ghats_in_monsoon: [3, 12], new_zealand_fiordland: [5, 20], lowland: 0 } }
+    numbers:
+      kinds: { plunge: free fall off an overhang, horsetail: keeps touching the rock, fan: widens downward 2 to 4 times, cascade: steps of 1 to 5 m, block: wider than high, tiered: 2 to 5 drops }
+      width_m: "0.6 to 1.2 of the river width; ribbon falls 1 to 6"
+      fall_speed_ms: "sqrt(2 * 9.81 * drop), at most 25 to 35 for streaks"
+      white_share_at: { top: 0.3, after_5m: 0.8, after_20m: 1.0 }
+      albedo_linear: [0.62, 0.65, 0.66]
+      sheet_breaks_into_streaks_after_m: [5, 15]
+      streak: { length_m: [1, 6], width_m: [0.05, 0.6] }
+      pool: { diameter_in_fall_widths: [1.5, 4], depth_share_of_drop: [0.1, 0.4] }
+      mist: { height_share_of_drop: [0.3, 1.2], radius_share: [0.5, 2] }
+      wet_dark_moss_each_side_m: [2, 15]
+      rainbow_deg_from_antisun: 42
+      season: "flow of river_seasonal_flow; ribbons dry when share < 0.1; freezes to blue-white columns below -8 C"
+    recipe: >-
+      Find drops on the monotone river line (river_downhill) and gather them into one step of the true height when the rock is basalt, sandstone or an
+      ice trough. Mesh: a curved sheet of 8 by drop/2 quads with a parabola at the lip, streak texture sliding with the square root of the
+      distance fallen, 60 to 400 mist sprites, dark wet rock, foam pool, foam lines downstream.
+    clue: 2
+    status: missing
+    now: no waterfall anywhere in web/src or data/; the river simply bends over the edge
+    check: "Skogafoss (63.532 N, 19.511 W) and Jog (14.23 N, 74.81 E) each have one step at least 0.7 of the true drop (60 m and 253 m); no fall where 1 km relief is under 10 m"
+    sure: observed
+    sources: [22]
+  - id: spring_oasis_water
+    name: Clear springs, karst rivers, travertine pools, oasis pools, hot springs
+    size_m: [1, 5000]
+    seen_from_m: 20000
+    where: { countries: [HRV, BIH, SVN, ALB, TUR, FRA, CHN, MEX, BLZ, USA, ISL, NZL, LAO, PHL, OMN, LBY, EGY, JPN, IDN, ETH, CHL, RUS], setting: "limestone, volcanic heat, desert hollows" }
+    never: { setting: clay plains }
+    amount: { karst_spring_per_100km2: [1, 10] }
+    numbers:
+      class: ocean_clear_spring
+      visibility_m: [8, 30]
+      travertine: { rim_height_m: [0.1, 2], pool_m: [1, 40], albedo_linear: [0.62, 0.58, 0.50], turquoise_from_depth_m: 0.8 }
+      cenote: { diameter_m: [10, 80], wall_m: [5, 25], water_depth_m: [5, 50] }
+      hot_spring_rings_from_centre: [blue, green, yellow, orange, brown]
+      hot_spring_diameter_m: [1, 110]
+      steam_below_air_c: 15
+      oasis: { pool_m: [10, 2000], reed_ring_m: [2, 20], palms: true, salt_rim: true }
+    recipe: small lake with the clear class over pale lime bed (the only inland place where turquoise is right); rims as contour steps; steam sprites when hot
+    clue: 2
+    status: missing
+    now: not present
+    check: "class ocean_clear_spring occurs only where rock is limestone or volcanic; Plitvice (44.88 N, 15.61 E) uses it"
+    sure: estimated
+    sources: []
+  - id: snow_cover_season
+    name: Snow on the ground by month and height
+    size_m: [0.01, 5000000]
+    seen_from_m: 100000000
+    where: { world: true, setting: where the month is cold AND snow has fallen }
+    never: { setting: "closed snow in winter over the Gobi, Tarim, central Tibet plains, Dry Valleys of Antarctica, and lowlands of Korea, Japan's Pacific side and north China for more than a few days" }
+    amount: { northern_land_covered_million_km2: { march_2022: 40.04 } }
+    numbers:
+      permanent_line_m: { equator: 4500, himalaya: 5700, ngari_tibet: 6200, alps: 3000, polar: 0 }
+      depth_model: "monthly: snow += P * clamp((1.5 - T)/4.5, 0, 1); melt = 90 mm * max(T + 1, 0) per month; keep 12 months, start in August"
+      depth_m_from_water_mm: 0.004
+      cover_from_depth: "share = min(1, depth_cm / 8) for grass, /20 for tundra bushes, /40 for rocks"
+      precipitation_factor_by_climate_in_winter: { Cfb: 1.0, Dfb: 0.9, Dfc: 0.6, Dwa: 0.12, Dwb: 0.15, Dwc: 0.2, BWk: 0.1, BSk: 0.25, ET: 0.4, EF: 0.2 }
+      depth_cm_at_peak: { moscow: [30, 50], finland_north: [60, 100], honshu_west_coast: [50, 300], ulaanbaatar: [2, 6], beijing: [0, 3], alps_2000m: [100, 250], quebec: [60, 120] }
+      line_swing_alps_m: { january: 700, march: 900, may: 1900, july: 2900, october: 2300 }
+      aspect: "line 200 to 400 m lower on shaded slopes"
+      max_slope_deg_holding_snow: 50
+      albedo: { fresh: [0.85, 0.95], usual: [0.70, 0.85], melting_old: 0.5, city_gutter: 0.15 }
+      roof_and_tree_snow_days_after_fall: [1, 5]
+      ploughed_bank: { height_m: [0.3, 1.5], where: road sides in FIN SWE NOR RUS CAN JPN Hokkaido }
+      wind_features_m: { drift_height: [0.2, 2], sastrugi: [0.05, 0.5] }
+    recipe: >-
+      Work out 12 maps of snow depth in the pipeline from monthly temperature and precipitation (one byte per cell at 0.5 degree, 12 x 260 kB before
+      gzip) or at start from the zone factors above. In the terrain shader use depth instead of temperature: cover from depth and roughness of the
+      ground, line lower in shade, patches in hollows last.
+    clue: 2
+    status: wrong
+    now: "web/src/shaders/terrain.js lays snow by monthly temperature alone (uSnow, full below -7 C): the Gobi, north China, Tibet and Mongolia turn fully white every winter, although hardly any snow falls there"
+    check: "January cover: Moscow over 0.9, Ulaanbaatar 0.3 to 0.8 thin, Dunhuang under 0.2, Beijing under 0.2, Niigata over 0.6, Paris under 0.1"
+    sure: estimated
+    sources: [55, 56, 58]
+  - id: snow_patches_melt
+    name: Melting snow, patches and dirt
+    size_m: [0.2, 500]
+    seen_from_m: 30000
+    where: { climate: [Dfa, Dfb, Dfc, Dfd, ET, Dsb, Dsc, Cfc], setting: spring in the north and all summer near the snow line }
+    amount: { cover_share_through_melt_weeks: [0.95, 0.7, 0.35, 0.12, 0.03] }
+    numbers:
+      patch_shape: long in gullies, lee of ridges and hedges, north side of houses
+      gully_patch_m: { length: [20, 500], width: [3, 40] }
+      edge_thickness_m: [0.05, 0.8]
+      edge_wet_band_m: [0.3, 2]
+      dirt_darkening: { new: 1.0, four_weeks: 0.75, roadside: [0.15, 0.4] }
+      sun_cups: { size_m: [0.2, 0.8], depth_m: [0.05, 0.4] }
+      penitents_dry_andes_m: [0.3, 4]
+      grass_under_is_flat_and_straw: [0.30, 0.24, 0.13]
+      red_algae_tint: [0.72, 0.52, 0.50]
+      tree_wells_radius_m: [0.4, 1.5]
+    recipe: threshold (depth from snow_cover_season) against curvature, shade and a 5 to 40 m noise; darken with days since the last fall; pale flat grass and wet soil around each patch
+    clue: 1
+    status: partly
+    now: web/src/shaders/terrain.js fills hollows first with noise; no dirt, wet rim, straw grass or shade side
+    check: "in a May chunk at 2000 m in the Alps, snow share on slopes facing north is at least twice that on slopes facing south"
+    sure: estimated
+    sources: []
+  - id: sea_ice_floes
+    name: Sea ice
+    size_m: [0.3, 20000]
+    seen_from_m: 3000000
+    where: { boxes: [[-180, 60, 180, 90], [-180, -78, 180, -56], [135, 43, 160, 60], [117, 38.5, 122, 41], [-66, 45, -50, 60], [15, 54, 30, 66]] }
+    never: { setting: "Norwegian coast south of 71 N, Iceland south coast, British Isles, Japan south of Hokkaido" }
+    amount: { arctic_extent_march_million_km2: [14.5, 14.9], pond_share_of_ice: { late_june: [0.16, 0.5], flat_first_year_max: 0.8 } }
+    numbers:
+      stages: { grease: { thick_m: [0.005, 0.02], look: "dark matt, no ripples" }, pancake: { across_m: [0.3, 3], thick_m: [0.02, 0.1], raised_rim_m: [0.02, 0.1] }, nilas: { thick_m: 0.1, albedo: 0.08 }, grey: { thick_m: [0.10, 0.30], albedo: 0.25 }, first_year: { thick_m: [0.3, 2], albedo: 0.62 }, old: { thick_m: [2, 4], albedo: 0.72 } }
+      floe_classes_m: { cake: [2, 20], small: [20, 100], medium: [100, 500], big: [500, 2000], vast: [2000, 10000] }
+      size_law: "number larger than D goes as D^-1.8"
+      ridge: { height_m: [0.5, 3], width_m: [3, 15], per_km: [1, 10], blocks_m: [0.3, 2] }
+      leads: { width_m: [1, 500], length_km: [1, 100], steam_when_air_below_c: -15 }
+      ponds: { across_m: [2, 30], depth_m: [0.1, 0.6], albedo: [0.14, 0.39], colour_linear: [0.10, 0.30, 0.36], months: [6, 8] }
+      by_sea: { baltic_months: [1, 4], hudson_bay_months: [12, 6], okhotsk_months: [1, 4], bohai_months: [1, 2], barents_north: all year, weddell_west: all year, antarctic_max_month: 9 }
+      snow_on_top_m: [0.05, 0.4]
+      concentration_edge_width_km: [5, 100]
+    recipe: >-
+      Ice share per month from a 1 degree table of 12 bytes per cell (freeze-up lags the air by 1 to 2 months and warm currents keep Norway open, so
+      air temperature will not do). Draw floes as Voronoi cells with the size law, rounded edges with rubble rims, dark leads, ridges as raised cell
+      borders, ponds in June to August in the north only; pancakes at the edge in waves.
+    clue: 1
+    status: partly
+    now: web/src/shaders/water.js turns water to ice by the month's air temperature (full below -14 C) with one floe scale of 900 m, flat, and also on rivers
+    check: "February ice share: Murmansk coast 0, Gulf of Bothnia north over 0.8, Lofoten 0; largest to median floe size over 10"
+    sure: measured
+    sources: [18, 51, 56]
+  - id: iceberg
+    name: Icebergs and growlers
+    size_m: [1, 100000]
+    seen_from_m: 60000
+    where: { boxes: [[-75, 58, -10, 84], [-60, 41, -42, 60], [-180, -78, 180, -52], [10, 74, 70, 82], [-76, -52, -72, -45]] }
+    never: { setting: "North Pacific open sea, tropics, Baltic, Bering Sea" }
+    amount: { per_100km2: { disko_bay: [20, 200], labrador_may: [0.5, 5], antarctic_coast: [2, 20], south_of_60S_open: [0.05, 0.5] } }
+    numbers:
+      classes_height_length_m: { growler: [[0, 1], [0, 5]], bergy_bit: [[1, 5], [5, 15]], small: [[5, 15], [15, 60]], medium: [[16, 45], [61, 120]], large: [[46, 75], [121, 200]], very_large: [[75, 150], [200, 1000]] }
+      height_to_draft: { tabular: "1:5", pinnacle: "1:2", dry_dock: "1:1" }
+      kinds_share: { greenland: { pinnacle: 0.35, dome: 0.25, dry_dock: 0.15, blocky: 0.2, tabular: 0.05 }, antarctic: { tabular: 0.6, weathered: 0.4 } }
+      tabular: { height_m: [20, 50], length_m: [200, 60000], cliff_deg: 90, layers_m: [0.5, 2] }
+      albedo_linear: { bubbly: [0.72, 0.80, 0.84], blue_ice: [0.25, 0.55, 0.70], dirty_band: [0.12, 0.11, 0.10] }
+      waterline_notch: { height_m: [0.5, 2], depth_m: [0.5, 3] }
+      underwater_glow_linear: [0.08, 0.38, 0.40]
+      brash_ring_radius_in_lengths: [0.5, 2]
+      grand_banks_months: [3, 7]
+    recipe: seeded convex hull cut by 6 to 14 planes, tilt 0 to 25 degrees, smooth old waterlines at a tilt, turquoise foot seen through 10 m of water; tabular = slab with vertical wall and flat snow top; scatter by class with 10 growlers per berg
+    clue: 2
+    status: missing
+    now: none in web/src or data/
+    check: "no berg between 40 N and 52 S outside the boxes; at Ilulissat (69.2 N, 51.1 W) at least 20 bergs over 15 m long in 10 km"
+    sure: measured
+    sources: [19]
+  - id: glacier_valley
+    name: Valley glacier, crevasses and moraine
+    size_m: [0.1, 80000]
+    seen_from_m: 500000
+    where: { world: true, setting: cells with glacier share in base.bin }
+    never: { setting: clean white tongues below the snow line in late summer; Himalayan and Karakoram tongues without rubble }
+    amount: { debris_cover_share_of_lower_tongue: { himalaya_karakoram: [0.5, 1.0], alps: [0.2, 0.6], norway_iceland: [0.02, 0.2], new_zealand: [0.4, 0.9], alaska: [0.1, 0.5] } }
+    numbers:
+      crevasse: { depth_m: [9, 36], width_m: [0.3, 7.6], spacing_m: [30, 96], spacing_in_depths: [2.7, 3.3], length_share_of_width: [0.3, 0.8] }
+      crevasse_pattern: { edge: 45 degrees pointing up-glacier, step: across the flow and bowed, tongue_end: fan along the flow }
+      icefall: { slope_deg: [20, 45], block_m: [5, 30], seracs_height_m: [5, 30] }
+      medial_moraine: { width_m: [5, 1000], height_m: [2, 30], one_per_junction: true }
+      lateral_moraine: { height_above_ice_m: [20, 140], slope_deg: [30, 40], trim_line_pale: true }
+      ogives: { spacing_m: "one year's flow, 50 to 300", below: icefalls, relief_m: [0.5, 5] }
+      surface_streams: { width_m: [0.3, 3], colour_linear: [0.05, 0.30, 0.42] }
+      snout: { height_m: [10, 60], cave_m: [3, 20], river_class: flour_grey, lake_share: 0.4 }
+      albedo_linear: { fresh_snow: 0.85, firn: 0.6, clean_ice: [0.36, 0.45, 0.50], dirty_ice: [0.16, 0.155, 0.145], deep_crevasse_blue: [0.05, 0.22, 0.38] }
+      retreat_zone: { bare_rock_and_rubble_m: [300, 3000], no_trees_younger_than_y: 40 }
+    recipe: snow above the equilibrium line and bare grey ice below it (glacier line = permanent snow line); stripes of rubble follow the flow from every junction; crevasses where the bed steepens, with blue walls; grey river and rubble plain in front
+    clue: 1
+    status: partly
+    now: web/src/landform.js with data/cryosphere/ice.yaml draws tongues, crevasses (38 m apart, 7 m deep) and moraine stripes; no debris cover by region, no ogives, streams, snout, forefield or grey river
+    check: "Khumbu tongue below 5000 m has ice albedo under 0.2; Aletsch at 2500 m in August under 0.45 with at least 2 dark stripes; crevasse spacing 30 to 100 m"
+    sure: measured
+    sources: [20, 52, 53, 56]
+  - id: ice_sheet_edge
+    name: Ice sheet, ice cliffs and shelves
+    size_m: [0.05, 3000000]
+    seen_from_m: 5000000
+    where: { countries: [ATA, GRL], climate: [EF] }
+    never: { countries: [NOR, ISL] , setting: "trees, grass, roads" }
+    amount: { antarctic_shore_that_is_ice: 0.95 }
+    numbers:
+      sastrugi: { height_m: [0.05, 0.5], length_m: [1, 10], along_wind: true }
+      ice_shelf_front_height_m: [20, 50]
+      tide_glacier_front_height_m: [30, 100]
+      blue_ice_share: 0.01
+      melt_lakes_greenland: { months: [6, 8], across_m: [100, 3000], colour_linear: [0.02, 0.18, 0.40], below_height_m: 1600 }
+      rock_peaks_share: 0.003
+      surface_albedo_linear: [0.86, 0.88, 0.90]
+      grain_glitter: true
+    recipe: smooth dome, wind ridges in the normal map with one direction per region, vertical banded wall at the sea, round blue lakes on the Greenland margin in summer
+    clue: 1
+    status: partly
+    now: data/cryosphere/ice.yaml ice_sheet has damping and sastrugi 0.35 m; coast_cliff supplies rock colours, not an ice wall; no melt lakes
+    check: "Ross front (78 S, 180) has a white wall 20 to 50 m high at the water; no bare soil inland of 100 km in Antarctica"
+    sure: estimated
+    sources: []
+  - id: lake_river_ice
+    name: Ice on lakes and rivers
+    size_m: [0.02, 500000]
+    seen_from_m: 500000
+    where: { climate: [Dfa, Dfb, Dfc, Dfd, Dwa, Dwb, Dwc, Dwd, Dsb, Dsc, ET, BSk], setting: "still water after 3 cold weeks, rivers after 6" }
+    never: { climate: [Af, Am, Aw, BWh, Cfa, Csa] }
+    amount: { months_frozen: { finland_south_lakes: [12, 4], baikal: [1, 5], lena_yakutsk: [10, 5], volga_volgograd: [12, 3], harbin_songhua: [11, 4], great_lakes_edge: [1, 3] } }
+    numbers:
+      thickness_m: "0.027 * sqrt(sum of degree days below zero) with little snow, 0.017 with snow"
+      black_ice_albedo: 0.10
+      white_ice_albedo: 0.45
+      snow_covered_share: [0.6, 0.95]
+      cracks: { spacing_m: [5, 100], width_m: [0.005, 0.5], white_inside: true }
+      baikal_look: clear dark ice with white cracks and methane bubbles, snow-free share 0.6
+      river: { shore_ice_first: true, open_rapids: true, pans_across_m: [0.5, 10], jam_blocks_m: [0.5, 5] }
+      tracks_and_holes_near_towns: true
+    recipe: freeze when the running sum of cold passes the limit; draw flat snow-covered plain at water level with drift and tracks, or dark cracked glass where wind sweeps it; keep rapids open
+    clue: 1
+    status: wrong
+    now: web/src/shaders/water.js uses the sea-ice look (900 m floes, air under -14 C) for lakes and rivers alike
+    check: "in January lakes at 62 N 27 E are over 95 % closed and flat; no floes over 10 m on rivers; Lake Geneva open"
+    sure: estimated
+    sources: []
+  - id: water_puddle
+    name: Puddles and wet roads after rain
+    size_m: [0.1, 15]
+    seen_from_m: 150
+    where: { world: true, setting: "during and up to a day after rain, on roads, paths, yards and fields" }
+    never: { setting: slopes over 3 degrees; clear dry weeks }
+    amount: { cover_share_in_rain: { good_asphalt: [0.02, 0.06], old_asphalt: [0.05, 0.15], dirt_road: [0.15, 0.4], paving: [0.03, 0.08] }, hours_to_dry: { sun_30c: [1, 3], overcast_10c: [10, 30] } }
+    numbers:
+      depth_m: [0.002, 0.08]
+      where_first: [wheel ruts, kerb line 0.2 to 0.6 m wide, potholes, joints of slabs]
+      outline: "iso-line of the height map at 0.05 to 2 m scale, rounded"
+      roughness: { still: 0.01, rain: 0.15 }
+      class: { asphalt: clear, dirt: silty_tan, laterite: laterite_red }
+      rim_wet_band_m: [0.05, 0.4]
+      wet_surface: { albedo_factor: 0.5, roughness: [0.15, 0.35] }
+      rain_rings: { across_m: [0.02, 0.12], per_m2_per_s: [20, 200], life_s: 0.4 }
+      monsoon_flooded_street_depth_m: [0.1, 0.5]
+    recipe: keep one number `wet` from the weather (0 dry to 1 raining, drying by the hours above); level = quantile of the micro height so that the cover share is right; mirror + rings while it rains; everything else darkens and shines
+    clue: 0
+    status: missing
+    now: no puddles, and rain does not wet the ground in web/src/shaders
+    check: "with wet = 1 a flat 100 m2 of dirt road has 15 to 40 m2 of water, none on a 5 degree slope"
+    sure: estimated
+    sources: []
+  - id: icicle
+    name: Icicles, frozen falls and seeps
+    size_m: [0.02, 60]
+    seen_from_m: 200
+    where: { climate: [Dfa, Dfb, Dfc, Dfd, Dwa, Dwb, Dwc, ET, Cfb], setting: "eaves, cliffs with seeps, culverts, tunnels", months: [11, 12, 1, 2, 3, 4] }
+    never: { climate: [Af, Am, Aw, BWh] }
+    amount: { per_m_of_sunny_eave_with_snow: [2, 8], cliffs_with_seeps_share: 0.2 }
+    numbers:
+      eave_length_m: [0.05, 1.5]
+      cliff_length_m: [1, 60]
+      top_diameter_share_of_length: [0.06, 0.12]
+      tip_diameter_m: 0.005
+      ripple_spacing_m: [0.008, 0.012]
+      clear_or_milky: { clear: 0.6, milky: 0.4 }
+      needs: "day over -3 C or sun, night under -4 C, snow on the roof"
+      curtain_colour_linear: [0.45, 0.60, 0.66]
+    recipe: cones with a slightly concave profile and 1 cm rings, random lengths in clusters under eaves; on cliffs merged curtains; refract a little, bright rim against the light
+    clue: 0
+    status: missing
+    now: not present
+    check: "no icicles when the month's mean is above 1 C or snow cover is zero; spacing 0.12 to 0.5 m"
+    sure: observed
+    sources: [54]
+  - id: frost_rime
+    name: Frost, rime and dew
+    size_m: [0.0005, 0.1]
+    seen_from_m: 2000
+    where: { world: true, setting: "clear calm nights; frost when the surface is under 0 C, dew above" }
+    never: { setting: after sunrise plus 3 hours in sun; windy or cloudy nights }
+    amount: { frost_mornings_per_year: { england: [30, 60], north_india_plain: [0, 5], central_europe: [80, 120] } }
+    numbers:
+      hoar_crystal_m: [0.001, 0.01]
+      hard_rime_m: [0.02, 0.5]
+      whitening_share: { grass: 0.6, roof: 0.5, road: 0.15 }
+      frost_albedo_linear: [0.62, 0.65, 0.68]
+      shadow_keeps_frost: "white shapes of house shadows until 2 to 4 h after sunrise"
+      dew: { drop_m: [0.0005, 0.003], glitter_and_pale_grass_factor: 1.2 }
+      rime_side: grows towards the wind on ridges and masts
+    recipe: temperature of the hour minus 4 C on clear nights gives surface temperature; blend white by upward normal and height above ground under 0.5 m; remove first where the sun strikes
+    clue: 0
+    status: missing
+    now: not present
+    check: "frost share is 0 when hourly air is above 5 C; frost remains only in shadow 3 h after sunrise"
+    sure: estimated
+    sources: []
+  - id: water_plants_scum
+    name: Things on the water
+    size_m: [0.005, 5000]
+    seen_from_m: 5000
+    where: { world: true, setting: "slow warm water, harbours, monsoon rivers" }
+    amount: { hyacinth_cover: { kerala_backwaters: [0.05, 0.4], lake_victoria_bays: [0.02, 0.3], bangkok_klongs: [0.05, 0.3], dhaka: [0.1, 0.6] }, litter_pieces_per_100m2: { ganges_city: [2, 20], jakarta: [5, 50], rhine: [0, 0.2] } }
+    numbers:
+      hyacinth: { leaf_height_m: [0.1, 0.6], mat_m: [0.5, 500], drift_ms: [0.05, 0.5], purple_flower_share: 0.1, not_in_climate: frost under -3 C }
+      duckweed: { leaf_m: [0.002, 0.005], cover_when_still: [0.2, 1.0] }
+      lily: { pad_m: [0.1, 0.3], giant_pad_amazon_m: [1, 2.5] }
+      foam_lines: { width_m: [0.05, 0.5], spacing_m: [1, 10] }
+      kelp_and_weed_lines_at_sea: { width_m: [1, 10], length_m: [50, 2000], where: "Caribbean sargassum months 4 to 9, Chile, California, Tasmania" }
+      driftwood_logs_per_km: [0, 30]
+    colors: { hyacinth: ['#4c7a2f', '#6a9440'], duckweed: ['#8aa83a'], sargassum: ['#9a6a2a'] }
+    recipe: mats as flat clumps gathered on the inner side of bends and against piers; thickness by noise; move with the flow
+    clue: 2
+    status: missing
+    now: not present
+    check: "no hyacinth where January mean is under 5 C; mats touch the bank or an obstacle in at least 60 % of cases"
+    sure: estimated
+    sources: []
+  - id: brook_small_stream
+    name: Brooks and streams narrower than 30 m
+    size_m: [0.3, 30]
+    seen_from_m: 5000
+    where: { world: true, setting: "humid land, every valley line with a basin over 0.5 km2" }
+    never: { climate: [BWh, BWk] }
+    amount: { km_per_km2: { humid: [0.8, 2], semi_arid_seasonal: [1, 3], karst: [0, 0.2], sandy_plain: [0.2, 0.6] } }
+    numbers:
+      width_from_basin_m: "2.0 * area_km2^0.4 in humid land, 1.2 in dry"
+      depth_m: "0.12 * width^0.6 + 0.1"
+      cut_below_field_m: [0.3, 2]
+      line_of_trees_share: { europe: 0.7, prairie: 0.5, tropics: 0.9 }
+      culvert_or_bridge_at_each_road: true
+      sinuosity: [1.1, 1.8]
+      class: river class of the region
+    recipe: "follow the drainage of the landform noise (land.octaves already carves valleys): where the carve field is lowest and the basin is large enough lay water at the bed; add bank, alders or willows, and a culvert at roads"
+    clue: 0
+    status: missing
+    now: web/src/mapdata.js has stream widths (2.5 m) but only for vector maps the app no longer ships; valleys are cut but dry
+    check: "a 5 km square in Bavaria has 20 to 50 km of streams, all running downhill to a river or lake; 5 km in the Sahara none"
+    sure: estimated
+    sources: []
+tables:
+  legend:
+    tide_m: "spring range, smallest and largest along the country's coast; [0, 0] = no tide or no coast"
+    sand: a key of beach_sand_colour.numbers.albedo_linear_dry, the usual one
+    shore: the three commonest kinds, commonest first
+    river_wet: class of river_colour in the months of high flow
+    river_dry: "the same in low flow; `dry` = no water in most channels"
+    quay: usual river edge in large towns
+    still: the two commonest kinds of small standing water
+  country_water:
+    # estimated: copied from the most similar place, not researched
+    JAM: {tide_m: [0.3, 0.6], sand: grey_brown, shore: [sand, cliff, reef], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [few]} # as LCA
+    CYM: {tide_m: [0.4, 0.9], sand: coral_white, shore: [sand, cliff, reef], river_wet: silty_tan, river_dry: dry, quay: natural, still: [few]} # as BRB
+    TCA: {tide_m: [0.4, 0.9], sand: coral_white, shore: [sand, cliff, reef], river_wet: silty_tan, river_dry: dry, quay: natural, still: [few]} # as BRB
+    BHS: {tide_m: [0.4, 0.9], sand: coral_white, shore: [sand, cliff, reef], river_wet: silty_tan, river_dry: dry, quay: natural, still: [few]} # as BRB
+    BMU: {tide_m: [0.4, 0.9], sand: coral_white, shore: [sand, cliff, reef], river_wet: silty_tan, river_dry: dry, quay: natural, still: [few]} # as BRB
+    CUW: {tide_m: [0.4, 0.9], sand: coral_white, shore: [sand, cliff, reef], river_wet: silty_tan, river_dry: dry, quay: natural, still: [few]} # as BRB
+    ABW: {tide_m: [0.4, 0.9], sand: coral_white, shore: [sand, cliff, reef], river_wet: silty_tan, river_dry: dry, quay: natural, still: [few]} # as BRB
+    VCT: {tide_m: [0.3, 0.6], sand: grey_brown, shore: [sand, cliff, reef], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [few]} # as LCA
+    DMA: {tide_m: [0.3, 0.6], sand: grey_brown, shore: [sand, cliff, reef], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [few]} # as LCA
+    KNA: {tide_m: [0.3, 0.6], sand: grey_brown, shore: [sand, cliff, reef], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [few]} # as LCA
+    VIR: {tide_m: [0.3, 0.6], sand: grey_brown, shore: [sand, cliff, reef], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [few]} # as LCA
+    FJI: {tide_m: [0.7, 1.2], sand: coral_white, shore: [reef, rock, sand], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [crater]} # as WSM
+    COK: {tide_m: [0.7, 1.2], sand: coral_white, shore: [reef, rock, sand], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [crater]} # as WSM
+    PYF: {tide_m: [0.7, 1.2], sand: coral_white, shore: [reef, rock, sand], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [crater]} # as WSM
+    ASM: {tide_m: [0.7, 1.2], sand: coral_white, shore: [reef, rock, sand], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [crater]} # as WSM
+    FSM: {tide_m: [0.7, 1.2], sand: coral_white, shore: [reef, rock, sand], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [crater]} # as WSM
+    NCL: {tide_m: [0.8, 1.4], sand: black, shore: [reef, black_sand, cliff], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [crater]} # as VUT
+    NIU: {tide_m: [0.8, 1.4], sand: coral_white, shore: [reef, cliff, sand], river_wet: dry, river_dry: dry, quay: natural, still: [lagoon]} # as TON
+    GUM: {tide_m: [0.8, 1.4], sand: coral_white, shore: [reef, cliff, sand], river_wet: dry, river_dry: dry, quay: natural, still: [lagoon]} # as TON
+    MNP: {tide_m: [0.8, 1.4], sand: coral_white, shore: [reef, cliff, sand], river_wet: dry, river_dry: dry, quay: natural, still: [lagoon]} # as TON
+    PLW: {tide_m: [0.8, 1.4], sand: black, shore: [reef, black_sand, cliff], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [crater]} # as VUT
+    TUV: {tide_m: [0.8, 1.8], sand: coral_white, shore: [reef, sand, mangrove], river_wet: dry, river_dry: dry, quay: natural, still: [lagoon]} # as KIR
+    MHL: {tide_m: [0.8, 1.8], sand: coral_white, shore: [reef, sand, mangrove], river_wet: dry, river_dry: dry, quay: natural, still: [lagoon]} # as KIR
+    IMN: {tide_m: [1.5, 13], sand: tan, shore: [cliff, shingle, sand], river_wet: olive, river_dry: clear_green, quay: stone_wall, still: [reservoir, glacial]} # as GBR
+    JEY: {tide_m: [1.5, 13], sand: tan, shore: [cliff, shingle, sand], river_wet: olive, river_dry: clear_green, quay: stone_wall, still: [reservoir, glacial]} # as GBR
+    FLK: {tide_m: [1, 4.5], sand: black, shore: [black_sand, cliff, fjord], river_wet: flour_grey, river_dry: clear_green, quay: natural, still: [glacial, lagoon]} # as ISL
+    SGS: {tide_m: [0.5, 1.5], sand: black, shore: [cliff, fjord, black_sand], river_wet: flour_grey, river_dry: clear_green, quay: natural, still: [glacial]} # as ATF
+    default: { tide_m: [0.5, 2], sand: tan, shore: [sand, rock, cliff], river_wet: silty_tan, river_dry: olive, quay: natural, still: [reservoir, pond] }
+    FRA: { tide_m: [1, 13], sand: tan, shore: [sand, cliff, mud], river_wet: olive, river_dry: clear_green, quay: stone_wall, still: [reservoir, pond] }
+    BEL: { tide_m: [3.5, 5], sand: tan, shore: [sand, dune, polder], river_wet: olive, river_dry: olive, quay: stone_wall, still: [canal, pond] }
+    NLD: { tide_m: [1.4, 4], sand: tan, shore: [dune, polder, mud], river_wet: olive, river_dry: olive, quay: brick_wall, still: [polder, canal] }
+    LUX: { tide_m: [0, 0], sand: none, shore: [], river_wet: olive, river_dry: clear_green, quay: stone_wall, still: [reservoir] }
+    DEU: { tide_m: [0.2, 4], sand: tan, shore: [mud, dune, polder], river_wet: olive, river_dry: clear_green, quay: stone_wall, still: [kettle, gravel_pit] }
+    AUT: { tide_m: [0, 0], sand: none, shore: [], river_wet: flour_grey, river_dry: clear_green, quay: stone_wall, still: [glacial, karst] }
+    CHE: { tide_m: [0, 0], sand: none, shore: [], river_wet: flour_grey, river_dry: clear_green, quay: stone_wall, still: [glacial, reservoir] }
+    GBR: { tide_m: [1.5, 13], sand: tan, shore: [cliff, shingle, sand], river_wet: olive, river_dry: clear_green, quay: stone_wall, still: [reservoir, glacial] }
+    IRL: { tide_m: [2, 5], sand: tan, shore: [cliff, sand, ria], river_wet: black_tannin, river_dry: olive, quay: stone_wall, still: [glacial, bog] }
+    SWE: { tide_m: [0, 0.3], sand: grey_brown, shore: [skerry, rock, sand], river_wet: black_tannin, river_dry: clear_green, quay: stone_wall, still: [shield, bog] }
+    NOR: { tide_m: [0.3, 3], sand: grey, shore: [fjord, skerry, cliff], river_wet: clear_green, river_dry: clear_green, quay: stone_wall, still: [glacial, reservoir] }
+    FIN: { tide_m: [0, 0.2], sand: grey_brown, shore: [skerry, rock, reeds], river_wet: black_tannin, river_dry: black_tannin, quay: stone_wall, still: [shield, bog] }
+    DNK: { tide_m: [0.2, 2], sand: tan, shore: [sand, dune, till_cliff], river_wet: olive, river_dry: clear_green, quay: stone_wall, still: [kettle, pond] }
+    ISL: { tide_m: [1, 4.5], sand: black, shore: [black_sand, cliff, fjord], river_wet: flour_grey, river_dry: clear_green, quay: natural, still: [glacial, lagoon] }
+    GRL: { tide_m: [1, 4], sand: grey, shore: [fjord, ice, skerry], river_wet: flour_grey, river_dry: flour_grey, quay: natural, still: [glacial, ice] }
+    EST: { tide_m: [0, 0.2], sand: tan, shore: [rock, reeds, sand], river_wet: black_tannin, river_dry: olive, quay: stone_wall, still: [bog, kettle] }
+    LVA: { tide_m: [0, 0.2], sand: tan, shore: [sand, dune, reeds], river_wet: black_tannin, river_dry: olive, quay: stone_wall, still: [bog, kettle] }
+    LTU: { tide_m: [0, 0.2], sand: tan, shore: [sand, dune, lagoon], river_wet: olive, river_dry: olive, quay: stone_wall, still: [kettle, bog] }
+    ITA: { tide_m: [0.2, 1], sand: grey_brown, shore: [sand, cliff, shingle], river_wet: silty_tan, river_dry: clear_green, quay: stone_wall, still: [reservoir, glacial] }
+    ESP: { tide_m: [0.2, 4.5], sand: gold, shore: [sand, cliff, ria], river_wet: silty_tan, river_dry: clear_green, quay: stone_wall, still: [reservoir, salt] }
+    PRT: { tide_m: [2, 4], sand: gold, shore: [cliff, sand, dune], river_wet: olive, river_dry: clear_green, quay: stone_wall, still: [reservoir, salt] }
+    GRC: { tide_m: [0, 0.6], sand: tan, shore: [shingle, cliff, sand], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [reservoir, karst] }
+    CYP: { tide_m: [0, 0.4], sand: grey_brown, shore: [sand, shingle, cliff], river_wet: silty_tan, river_dry: dry, quay: natural, still: [reservoir, salt] }
+    CYN: { tide_m: [0, 0.4], sand: gold, shore: [sand, cliff, shingle], river_wet: silty_tan, river_dry: dry, quay: natural, still: [reservoir] }
+    MLT: { tide_m: [0, 0.2], sand: gold, shore: [cliff, rock, sand], river_wet: dry, river_dry: dry, quay: stone_wall, still: [few] }
+    ALB: { tide_m: [0, 0.4], sand: grey_brown, shore: [sand, shingle, cliff], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [karst, reservoir] }
+    HRV: { tide_m: [0, 1], sand: shingle_grey, shore: [rock, shingle, cliff], river_wet: olive, river_dry: ocean_clear_spring, quay: stone_wall, still: [karst, reservoir] }
+    SVN: { tide_m: [0.5, 1], sand: shingle_grey, shore: [rock, salt, shingle], river_wet: olive, river_dry: ocean_clear_spring, quay: stone_wall, still: [glacial, karst] }
+    BIH: { tide_m: [0, 0.4], sand: shingle_grey, shore: [rock, shingle, cliff], river_wet: olive, river_dry: ocean_clear_spring, quay: stone_wall, still: [karst, reservoir] }
+    SRB: { tide_m: [0, 0], sand: none, shore: [], river_wet: silty_tan, river_dry: olive, quay: stone_wall, still: [oxbow, reservoir] }
+    MNE: { tide_m: [0, 0.4], sand: shingle_grey, shore: [fjord, shingle, sand], river_wet: olive, river_dry: clear_green, quay: stone_wall, still: [karst, glacial] }
+    KOS: { tide_m: [0, 0], sand: none, shore: [], river_wet: silty_tan, river_dry: olive, quay: concrete, still: [reservoir] }
+    MKD: { tide_m: [0, 0], sand: none, shore: [], river_wet: silty_tan, river_dry: clear_green, quay: concrete, still: [karst, reservoir] }
+    BGR: { tide_m: [0, 0.2], sand: gold, shore: [sand, cliff, dune], river_wet: silty_tan, river_dry: olive, quay: concrete, still: [reservoir, glacial] }
+    POL: { tide_m: [0, 0.2], sand: tan, shore: [sand, dune, till_cliff], river_wet: olive, river_dry: olive, quay: concrete, still: [kettle, oxbow] }
+    CZE: { tide_m: [0, 0], sand: none, shore: [], river_wet: olive, river_dry: olive, quay: stone_wall, still: [pond, reservoir] }
+    SVK: { tide_m: [0, 0], sand: none, shore: [], river_wet: olive, river_dry: clear_green, quay: concrete, still: [reservoir, glacial] }
+    HUN: { tide_m: [0, 0], sand: none, shore: [], river_wet: silty_tan, river_dry: olive, quay: stone_wall, still: [floodplain, oxbow] }
+    ROU: { tide_m: [0, 0.2], sand: tan, shore: [sand, delta, lagoon], river_wet: silty_tan, river_dry: silty_tan, quay: concrete, still: [floodplain, reservoir] }
+    MDA: { tide_m: [0, 0], sand: none, shore: [], river_wet: silty_tan, river_dry: olive, quay: concrete, still: [reservoir, pond] }
+    UKR: { tide_m: [0, 0.2], sand: tan, shore: [sand, lagoon, cliff], river_wet: olive, river_dry: algal_green, quay: granite, still: [reservoir, pond] }
+    BLR: { tide_m: [0, 0], sand: none, shore: [], river_wet: black_tannin, river_dry: olive, quay: granite, still: [bog, kettle] }
+    RUS: { tide_m: [0, 9], sand: grey_brown, shore: [rock, ice, mud], river_wet: olive, river_dry: clear_green, quay: granite, still: [shield, thaw] }
+    USA: { tide_m: [0.3, 9], sand: tan, shore: [sand, cliff, marsh], river_wet: silty_tan, river_dry: olive, quay: concrete, still: [reservoir, shield] }
+    CAN: { tide_m: [0.5, 14.5], sand: grey, shore: [rock, fjord, cliff], river_wet: olive, river_dry: clear_green, quay: concrete, still: [shield, glacial] }
+    MEX: { tide_m: [0.3, 6], sand: gold, shore: [sand, mangrove, cliff], river_wet: muddy_brown, river_dry: olive, quay: concrete, still: [reservoir, lagoon] }
+    GTM: { tide_m: [0.3, 2], sand: black, shore: [black_sand, mangrove, sand], river_wet: muddy_brown, river_dry: clear_green, quay: natural, still: [crater, lagoon] }
+    BLZ: { tide_m: [0.2, 0.4], sand: coral_white, shore: [mangrove, reef, sand], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [lagoon, karst] }
+    HND: { tide_m: [0.2, 3], sand: tan, shore: [sand, mangrove, reef], river_wet: muddy_brown, river_dry: olive, quay: natural, still: [lagoon, reservoir] }
+    SLV: { tide_m: [2, 3], sand: black, shore: [black_sand, mangrove, cliff], river_wet: muddy_brown, river_dry: olive, quay: natural, still: [crater, reservoir] }
+    NIC: { tide_m: [0.3, 3], sand: grey_brown, shore: [sand, mangrove, black_sand], river_wet: muddy_brown, river_dry: olive, quay: natural, still: [crater, lagoon] }
+    CRI: { tide_m: [0.3, 3], sand: grey_brown, shore: [sand, cliff, mangrove], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [crater, reservoir] }
+    PAN: { tide_m: [0.3, 6], sand: tan, shore: [mangrove, sand, mud], river_wet: silty_tan, river_dry: clear_green, quay: concrete, still: [reservoir, few] }
+    COL: { tide_m: [0.3, 4], sand: grey_brown, shore: [mangrove, sand, cliff], river_wet: muddy_brown, river_dry: silty_tan, quay: concrete, still: [floodplain, reservoir] }
+    ECU: { tide_m: [1.5, 4], sand: grey_brown, shore: [sand, mangrove, cliff], river_wet: muddy_brown, river_dry: silty_tan, quay: concrete, still: [crater, fish_farm] }
+    PER: { tide_m: [0.5, 1.5], sand: grey_brown, shore: [cliff, sand, shingle], river_wet: muddy_brown, river_dry: silty_tan, quay: concrete, still: [glacial, oxbow] }
+    BOL: { tide_m: [0, 0], sand: none, shore: [], river_wet: muddy_brown, river_dry: silty_tan, quay: concrete, still: [salt, floodplain] }
+    VEN: { tide_m: [0.3, 3], sand: tan, shore: [sand, mangrove, delta], river_wet: muddy_brown, river_dry: silty_tan, quay: concrete, still: [floodplain, reservoir] }
+    BRA: { tide_m: [0.3, 7], sand: gold, shore: [sand, mangrove, cliff], river_wet: laterite_red, river_dry: olive, quay: natural, still: [reservoir, oxbow] }
+    ARG: { tide_m: [1, 12], sand: grey_brown, shore: [cliff, shingle, mud], river_wet: muddy_brown, river_dry: silty_tan, quay: concrete, still: [pond, glacial] }
+    URY: { tide_m: [0.3, 0.6], sand: tan, shore: [sand, dune, lagoon], river_wet: silty_tan, river_dry: silty_tan, quay: concrete, still: [lagoon, reservoir] }
+    PRY: { tide_m: [0, 0], sand: none, shore: [], river_wet: laterite_red, river_dry: olive, quay: natural, still: [floodplain, reservoir] }
+    CHL: { tide_m: [1, 8], sand: grey, shore: [cliff, sand, fjord], river_wet: flour_grey, river_dry: clear_green, quay: concrete, still: [glacial, salt] }
+    CUB: { tide_m: [0.2, 0.6], sand: coral_white, shore: [mangrove, sand, reef], river_wet: laterite_red, river_dry: clear_green, quay: stone_wall, still: [reservoir, lagoon] }
+    DOM: { tide_m: [0.2, 0.5], sand: coral_white, shore: [sand, cliff, reef], river_wet: silty_tan, river_dry: clear_green, quay: concrete, still: [reservoir, salt] }
+    HTI: { tide_m: [0.2, 0.6], sand: grey_brown, shore: [rock, sand, mangrove], river_wet: muddy_brown, river_dry: silty_tan, quay: natural, still: [few] }
+    TTO: { tide_m: [0.6, 1.2], sand: tan, shore: [sand, mangrove, cliff], river_wet: silty_tan, river_dry: olive, quay: natural, still: [reservoir, few] }
+    PRI: { tide_m: [0.2, 0.4], sand: coral_white, shore: [sand, cliff, mangrove], river_wet: silty_tan, river_dry: clear_green, quay: concrete, still: [reservoir, lagoon] }
+    GUY: { tide_m: [2, 3], sand: grey_brown, shore: [mud, mangrove, sea_wall], river_wet: muddy_brown, river_dry: black_tannin, quay: timber, still: [canal, floodplain] }
+    SUR: { tide_m: [1.5, 3], sand: grey_brown, shore: [mud, mangrove, marsh], river_wet: muddy_brown, river_dry: black_tannin, quay: timber, still: [canal, reservoir] }
+    TUR: { tide_m: [0, 0.5], sand: grey_brown, shore: [sand, shingle, cliff], river_wet: silty_tan, river_dry: clear_green, quay: concrete, still: [reservoir, salt] }
+    SYR: { tide_m: [0, 0.5], sand: tan, shore: [sand, cliff, shingle], river_wet: silty_tan, river_dry: olive, quay: concrete, still: [reservoir, few] }
+    LBN: { tide_m: [0, 0.5], sand: tan, shore: [shingle, sand, cliff], river_wet: silty_tan, river_dry: clear_green, quay: concrete, still: [few] }
+    ISR: { tide_m: [0.2, 0.7], sand: gold, shore: [sand, cliff, dune], river_wet: silty_tan, river_dry: dry, quay: concrete, still: [salt, reservoir] }
+    PSX: { tide_m: [0.2, 0.5], sand: gold, shore: [sand, dune, cliff], river_wet: silty_tan, river_dry: dry, quay: concrete, still: [few] }
+    JOR: { tide_m: [0.5, 1], sand: grey_brown, shore: [reef, shingle, sand], river_wet: silty_tan, river_dry: dry, quay: natural, still: [salt, few] }
+    IRQ: { tide_m: [2, 4], sand: grey_brown, shore: [mud, marsh, delta], river_wet: silty_tan, river_dry: silty_tan, quay: concrete, still: [marsh, reservoir] }
+    IRN: { tide_m: [0.5, 4], sand: grey_brown, shore: [mud, sand, cliff], river_wet: silty_tan, river_dry: dry, quay: concrete, still: [salt, reservoir] }
+    SAU: { tide_m: [0.5, 2], sand: coral_white, shore: [reef, sand, mud], river_wet: silty_tan, river_dry: dry, quay: concrete, still: [oasis, few] }
+    ARE: { tide_m: [1, 2], sand: coral_white, shore: [sand, mud, mangrove], river_wet: silty_tan, river_dry: dry, quay: concrete, still: [oasis, lagoon] }
+    QAT: { tide_m: [1, 1.8], sand: coral_white, shore: [sand, mud, salt], river_wet: dry, river_dry: dry, quay: concrete, still: [few] }
+    KWT: { tide_m: [2, 4], sand: tan, shore: [mud, sand, salt], river_wet: dry, river_dry: dry, quay: concrete, still: [few] }
+    OMN: { tide_m: [1.5, 3], sand: tan, shore: [cliff, sand, shingle], river_wet: silty_tan, river_dry: dry, quay: natural, still: [oasis, few] }
+    YEM: { tide_m: [1, 2.5], sand: tan, shore: [sand, cliff, reef], river_wet: silty_tan, river_dry: dry, quay: natural, still: [few] }
+    MAR: { tide_m: [0.3, 4], sand: gold, shore: [sand, cliff, dune], river_wet: silty_tan, river_dry: dry, quay: concrete, still: [reservoir, oasis] }
+    SAH: { tide_m: [1.5, 2.5], sand: gold, shore: [cliff, sand, dune], river_wet: dry, river_dry: dry, quay: natural, still: [salt, few] }
+    DZA: { tide_m: [0, 0.3], sand: gold, shore: [cliff, sand, shingle], river_wet: silty_tan, river_dry: dry, quay: concrete, still: [salt, reservoir] }
+    TUN: { tide_m: [0.2, 2], sand: gold, shore: [sand, mud, salt], river_wet: silty_tan, river_dry: dry, quay: concrete, still: [salt, reservoir] }
+    LBY: { tide_m: [0, 0.4], sand: coral_white, shore: [sand, cliff, salt], river_wet: dry, river_dry: dry, quay: concrete, still: [oasis, salt] }
+    EGY: { tide_m: [0.2, 2], sand: gold, shore: [sand, reef, lagoon], river_wet: olive, river_dry: olive, quay: stone_wall, still: [canal, oasis] }
+    KAZ: { tide_m: [0, 0], sand: tan, shore: [sand, reeds, mud], river_wet: olive, river_dry: olive, quay: concrete, still: [salt, reservoir] }
+    KGZ: { tide_m: [0, 0], sand: none, shore: [], river_wet: flour_grey, river_dry: flour_turquoise, quay: natural, still: [glacial, few] }
+    UZB: { tide_m: [0, 0], sand: none, shore: [], river_wet: silty_tan, river_dry: silty_tan, quay: concrete, still: [canal, salt] }
+    TKM: { tide_m: [0, 0], sand: tan, shore: [sand, mud, salt], river_wet: silty_tan, river_dry: silty_tan, quay: concrete, still: [canal, salt] }
+    TJK: { tide_m: [0, 0], sand: none, shore: [], river_wet: flour_grey, river_dry: flour_turquoise, quay: natural, still: [glacial, reservoir] }
+    MNG: { tide_m: [0, 0], sand: none, shore: [], river_wet: olive, river_dry: clear_green, quay: natural, still: [salt, shield] }
+    GEO: { tide_m: [0, 0.2], sand: shingle_grey, shore: [shingle, sand, marsh], river_wet: flour_grey, river_dry: clear_green, quay: concrete, still: [glacial, reservoir] }
+    ARM: { tide_m: [0, 0], sand: none, shore: [], river_wet: silty_tan, river_dry: clear_green, quay: concrete, still: [reservoir, crater] }
+    AZE: { tide_m: [0, 0], sand: tan, shore: [sand, mud, rock], river_wet: silty_tan, river_dry: olive, quay: concrete, still: [reservoir, salt] }
+    AFG: { tide_m: [0, 0], sand: none, shore: [], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [salt, glacial] }
+    IND: { tide_m: [0.3, 9], sand: gold, shore: [sand, mangrove, cliff], river_wet: muddy_brown, river_dry: olive, quay: ghat, still: [tank, pond] }
+    PAK: { tide_m: [1.5, 3.5], sand: grey_brown, shore: [mud, cliff, mangrove], river_wet: muddy_brown, river_dry: silty_tan, quay: natural, still: [canal, reservoir] }
+    BGD: { tide_m: [2, 6], sand: grey_brown, shore: [mud, mangrove, delta], river_wet: muddy_brown, river_dry: silty_tan, quay: timber, still: [pond, floodplain] }
+    NPL: { tide_m: [0, 0], sand: none, shore: [], river_wet: flour_grey, river_dry: clear_green, quay: ghat, still: [glacial, pond] }
+    BTN: { tide_m: [0, 0], sand: none, shore: [], river_wet: flour_grey, river_dry: clear_green, quay: natural, still: [glacial, few] }
+    LKA: { tide_m: [0.3, 0.7], sand: gold, shore: [sand, lagoon, mangrove], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [tank, lagoon] }
+    THA: { tide_m: [0.5, 3], sand: gold, shore: [sand, mangrove, reef], river_wet: silty_tan, river_dry: silty_tan, quay: concrete, still: [canal, pond] }
+    LAO: { tide_m: [0, 0], sand: none, shore: [], river_wet: silty_tan, river_dry: olive, quay: ghat, still: [reservoir, pond] }
+    KHM: { tide_m: [1, 1.5], sand: tan, shore: [mangrove, sand, mud], river_wet: silty_tan, river_dry: olive, quay: natural, still: [floodplain, pond] }
+    VNM: { tide_m: [0.7, 4], sand: gold, shore: [sand, mangrove, mud], river_wet: laterite_red, river_dry: olive, quay: concrete, still: [fish_farm, canal] }
+    MMR: { tide_m: [1.5, 6], sand: grey_brown, shore: [mangrove, sand, mud], river_wet: muddy_brown, river_dry: silty_tan, quay: natural, still: [floodplain, pond] }
+    MYS: { tide_m: [1, 4], sand: tan, shore: [mangrove, sand, mud], river_wet: silty_tan, river_dry: olive, quay: concrete, still: [reservoir, mine_pond] }
+    SGP: { tide_m: [2, 3], sand: tan, shore: [sea_wall, sand, mangrove], river_wet: olive, river_dry: olive, quay: concrete, still: [reservoir] }
+    BRN: { tide_m: [1, 2], sand: tan, shore: [sand, mangrove, mud], river_wet: black_tannin, river_dry: black_tannin, quay: timber, still: [few] }
+    IDN: { tide_m: [0.5, 4], sand: grey_brown, shore: [mangrove, black_sand, reef], river_wet: muddy_brown, river_dry: silty_tan, quay: concrete, still: [crater, pond] }
+    TLS: { tide_m: [1, 2.5], sand: grey_brown, shore: [rock, reef, sand], river_wet: muddy_brown, river_dry: dry, quay: natural, still: [few] }
+    PHL: { tide_m: [0.7, 2], sand: coral_white, shore: [sand, reef, mangrove], river_wet: muddy_brown, river_dry: olive, quay: concrete, still: [crater, fish_farm] }
+    JPN: { tide_m: [0.2, 4.5], sand: grey, shore: [sea_wall, cliff, sand], river_wet: silty_tan, river_dry: clear_green, quay: concrete, still: [tank, crater] }
+    KOR: { tide_m: [0.2, 9], sand: tan, shore: [mud, rock, sand], river_wet: olive, river_dry: clear_green, quay: block_slope, still: [reservoir, tank] }
+    PRK: { tide_m: [0.2, 7], sand: tan, shore: [mud, rock, sand], river_wet: silty_tan, river_dry: clear_green, quay: concrete, still: [reservoir] }
+    CHN: { tide_m: [0.5, 8], sand: tan, shore: [mud, sand, rock], river_wet: muddy_brown, river_dry: olive, quay: railing_promenade, still: [reservoir, pond] }
+    TWN: { tide_m: [0.5, 5], sand: grey_brown, shore: [mud, cliff, sand], river_wet: flour_grey, river_dry: olive, quay: concrete, still: [pond, reservoir] }
+    NGA: { tide_m: [1, 3], sand: tan, shore: [mangrove, sand, lagoon], river_wet: laterite_red, river_dry: silty_tan, quay: natural, still: [floodplain, pond] }
+    GHA: { tide_m: [0.8, 1.6], sand: gold, shore: [sand, lagoon, rock], river_wet: laterite_red, river_dry: olive, quay: natural, still: [reservoir, lagoon] }
+    SEN: { tide_m: [0.8, 1.7], sand: gold, shore: [sand, mangrove, dune], river_wet: silty_tan, river_dry: olive, quay: natural, still: [floodplain, salt] }
+    GMB: { tide_m: [1.3, 2], sand: gold, shore: [mangrove, sand, mud], river_wet: silty_tan, river_dry: olive, quay: natural, still: [floodplain] }
+    GNB: { tide_m: [3, 6], sand: grey_brown, shore: [mangrove, mud, sand], river_wet: silty_tan, river_dry: olive, quay: natural, still: [floodplain] }
+    GIN: { tide_m: [3, 5], sand: grey_brown, shore: [mangrove, mud, rock], river_wet: laterite_red, river_dry: olive, quay: natural, still: [few] }
+    SLE: { tide_m: [2, 3], sand: gold, shore: [mangrove, sand, mud], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [lagoon, few] }
+    LBR: { tide_m: [1, 1.4], sand: gold, shore: [sand, lagoon, mangrove], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [lagoon] }
+    CIV: { tide_m: [0.8, 1.2], sand: gold, shore: [sand, lagoon, mangrove], river_wet: laterite_red, river_dry: olive, quay: natural, still: [reservoir, lagoon] }
+    BFA: { tide_m: [0, 0], sand: none, shore: [], river_wet: laterite_red, river_dry: dry, quay: natural, still: [tank, few] }
+    MLI: { tide_m: [0, 0], sand: none, shore: [], river_wet: silty_tan, river_dry: olive, quay: natural, still: [floodplain, few] }
+    NER: { tide_m: [0, 0], sand: none, shore: [], river_wet: silty_tan, river_dry: silty_tan, quay: natural, still: [few] }
+    MRT: { tide_m: [1, 2], sand: gold, shore: [sand, dune, mud], river_wet: silty_tan, river_dry: dry, quay: natural, still: [few] }
+    TGO: { tide_m: [0.8, 1.3], sand: gold, shore: [sand, lagoon], river_wet: silty_tan, river_dry: olive, quay: natural, still: [lagoon] }
+    BEN: { tide_m: [0.8, 1.3], sand: gold, shore: [sand, lagoon, mangrove], river_wet: silty_tan, river_dry: olive, quay: timber, still: [lagoon] }
+    CMR: { tide_m: [1.2, 2.5], sand: grey_brown, shore: [mangrove, black_sand, sand], river_wet: laterite_red, river_dry: olive, quay: natural, still: [crater, reservoir] }
+    TCD: { tide_m: [0, 0], sand: none, shore: [], river_wet: silty_tan, river_dry: olive, quay: natural, still: [floodplain, oasis] }
+    CAF: { tide_m: [0, 0], sand: none, shore: [], river_wet: laterite_red, river_dry: olive, quay: natural, still: [few] }
+    COG: { tide_m: [1, 1.5], sand: tan, shore: [sand, lagoon, mangrove], river_wet: black_tannin, river_dry: black_tannin, quay: natural, still: [floodplain] }
+    COD: { tide_m: [1, 1.6], sand: tan, shore: [mangrove, sand, cliff], river_wet: black_tannin, river_dry: black_tannin, quay: natural, still: [floodplain, rift] }
+    GAB: { tide_m: [1, 2], sand: gold, shore: [sand, mangrove, lagoon], river_wet: black_tannin, river_dry: olive, quay: natural, still: [lagoon] }
+    GNQ: { tide_m: [1, 2], sand: grey_brown, shore: [black_sand, cliff, mangrove], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [crater] }
+    AGO: { tide_m: [1, 1.7], sand: tan, shore: [sand, cliff, lagoon], river_wet: laterite_red, river_dry: olive, quay: natural, still: [reservoir, floodplain] }
+    KEN: { tide_m: [2.5, 3.8], sand: coral_white, shore: [reef, sand, mangrove], river_wet: laterite_red, river_dry: silty_tan, quay: natural, still: [rift, salt] }
+    UGA: { tide_m: [0, 0], sand: none, shore: [], river_wet: silty_tan, river_dry: olive, quay: natural, still: [rift, marsh] }
+    TZA: { tide_m: [2.5, 4], sand: coral_white, shore: [reef, mangrove, sand], river_wet: laterite_red, river_dry: silty_tan, quay: natural, still: [rift, salt] }
+    RWA: { tide_m: [0, 0], sand: none, shore: [], river_wet: laterite_red, river_dry: silty_tan, quay: natural, still: [rift, marsh] }
+    BDI: { tide_m: [0, 0], sand: none, shore: [], river_wet: laterite_red, river_dry: silty_tan, quay: natural, still: [rift] }
+    ETH: { tide_m: [0, 0], sand: none, shore: [], river_wet: laterite_red, river_dry: silty_tan, quay: natural, still: [rift, crater] }
+    ERI: { tide_m: [0.5, 1.2], sand: coral_white, shore: [reef, sand, rock], river_wet: silty_tan, river_dry: dry, quay: natural, still: [few] }
+    DJI: { tide_m: [1, 2.5], sand: grey_brown, shore: [rock, reef, sand], river_wet: dry, river_dry: dry, quay: natural, still: [salt] }
+    SOM: { tide_m: [1, 3], sand: gold, shore: [sand, dune, cliff], river_wet: laterite_red, river_dry: dry, quay: natural, still: [few] }
+    SOL: { tide_m: [1, 2.5], sand: coral_white, shore: [sand, cliff, reef], river_wet: dry, river_dry: dry, quay: natural, still: [few] }
+    SDS: { tide_m: [0, 0], sand: none, shore: [], river_wet: silty_tan, river_dry: black_tannin, quay: natural, still: [marsh, floodplain] }
+    SDN: { tide_m: [0.4, 0.8], sand: coral_white, shore: [reef, sand, salt], river_wet: muddy_brown, river_dry: clear_green, quay: natural, still: [canal, few] }
+    MDG: { tide_m: [1, 4.5], sand: gold, shore: [sand, mangrove, reef], river_wet: laterite_red, river_dry: laterite_red, quay: natural, still: [reservoir, tank] }
+    ZAF: { tide_m: [1.5, 2], sand: gold, shore: [sand, cliff, dune], river_wet: silty_tan, river_dry: olive, quay: concrete, still: [reservoir] }
+    SWZ: { tide_m: [0, 0], sand: none, shore: [], river_wet: silty_tan, river_dry: olive, quay: natural, still: [reservoir] }
+    LSO: { tide_m: [0, 0], sand: none, shore: [], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [reservoir] }
+    NAM: { tide_m: [1, 1.7], sand: tan, shore: [dune, sand, shingle], river_wet: muddy_brown, river_dry: dry, quay: natural, still: [salt, tank] }
+    BWA: { tide_m: [0, 0], sand: none, shore: [], river_wet: silty_tan, river_dry: dry, quay: natural, still: [marsh, salt] }
+    ZWE: { tide_m: [0, 0], sand: none, shore: [], river_wet: silty_tan, river_dry: olive, quay: natural, still: [reservoir] }
+    ZMB: { tide_m: [0, 0], sand: none, shore: [], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [floodplain, reservoir] }
+    MWI: { tide_m: [0, 0], sand: none, shore: [], river_wet: laterite_red, river_dry: olive, quay: natural, still: [rift] }
+    MOZ: { tide_m: [2, 6.5], sand: gold, shore: [sand, mangrove, dune], river_wet: silty_tan, river_dry: olive, quay: natural, still: [floodplain, lagoon] }
+    AUS: { tide_m: [0.5, 11], sand: gold, shore: [sand, cliff, mangrove], river_wet: silty_tan, river_dry: olive, quay: concrete, still: [reservoir, salt] }
+    NZL: { tide_m: [1, 4], sand: grey, shore: [cliff, sand, shingle], river_wet: clear_green, river_dry: clear_green, quay: natural, still: [glacial, crater] }
+    PNG: { tide_m: [0.7, 5], sand: grey_brown, shore: [mangrove, reef, black_sand], river_wet: muddy_brown, river_dry: silty_tan, quay: natural, still: [oxbow, floodplain] }
+    SLB: { tide_m: [0.7, 1.3], sand: coral_white, shore: [reef, mangrove, sand], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [lagoon] }
+    VUT: { tide_m: [0.8, 1.4], sand: black, shore: [reef, black_sand, cliff], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [crater] }
+    ATA: { tide_m: [0.5, 3], sand: black, shore: [ice, cliff, rock], river_wet: flour_grey, river_dry: flour_grey, quay: natural, still: [ice] }
+    ATF: { tide_m: [0.5, 1.5], sand: black, shore: [cliff, fjord, black_sand], river_wet: flour_grey, river_dry: clear_green, quay: natural, still: [glacial] }
+    HKG: { tide_m: [1.5, 2.5], sand: tan, shore: [rock, sea_wall, sand], river_wet: silty_tan, river_dry: clear_green, quay: concrete, still: [reservoir] }
+    MAC: { tide_m: [1.5, 3], sand: grey_brown, shore: [sea_wall, mud], river_wet: silty_tan, river_dry: silty_tan, quay: concrete, still: [reservoir] }
+    AND: { tide_m: [0, 0], sand: none, shore: [], river_wet: clear_green, river_dry: clear_green, quay: stone_wall, still: [glacial] }
+    LIE: { tide_m: [0, 0], sand: none, shore: [], river_wet: flour_grey, river_dry: clear_green, quay: block_slope, still: [few] }
+    MCO: { tide_m: [0, 0.4], sand: shingle_grey, shore: [sea_wall, rock], river_wet: dry, river_dry: dry, quay: stone_wall, still: [few] }
+    SMR: { tide_m: [0, 0], sand: none, shore: [], river_wet: silty_tan, river_dry: dry, quay: stone_wall, still: [few] }
+    BHR: { tide_m: [1.5, 2.5], sand: coral_white, shore: [sand, mud, sea_wall], river_wet: dry, river_dry: dry, quay: concrete, still: [few] }
+    MUS: { tide_m: [0.4, 0.8], sand: coral_white, shore: [reef, sand, cliff], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [crater, reservoir] }
+    CPV: { tide_m: [0.7, 1.2], sand: black, shore: [cliff, black_sand, sand], river_wet: silty_tan, river_dry: dry, quay: natural, still: [salt, few] }
+    COM: { tide_m: [2.5, 4], sand: black, shore: [reef, black_sand, cliff], river_wet: silty_tan, river_dry: dry, quay: natural, still: [crater] }
+    STP: { tide_m: [1, 1.8], sand: gold, shore: [cliff, sand, black_sand], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [few] }
+    SYC: { tide_m: [1, 1.7], sand: coral_white, shore: [sand, reef, granite_rock], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [lagoon] }
+    MDV: { tide_m: [0.5, 1.1], sand: coral_white, shore: [reef, sand, sea_wall], river_wet: dry, river_dry: dry, quay: concrete, still: [lagoon] }
+    BRB: { tide_m: [0.4, 0.9], sand: coral_white, shore: [sand, cliff, reef], river_wet: silty_tan, river_dry: dry, quay: natural, still: [few] }
+    LCA: { tide_m: [0.3, 0.6], sand: grey_brown, shore: [sand, cliff, reef], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [few] }
+    GRD: { tide_m: [0.3, 0.6], sand: grey_brown, shore: [sand, cliff, reef], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [crater] }
+    ATG: { tide_m: [0.2, 0.5], sand: coral_white, shore: [sand, reef, mangrove], river_wet: dry, river_dry: dry, quay: natural, still: [reservoir] }
+    WSM: { tide_m: [0.7, 1.2], sand: coral_white, shore: [reef, rock, sand], river_wet: silty_tan, river_dry: clear_green, quay: natural, still: [crater] }
+    TON: { tide_m: [0.8, 1.4], sand: coral_white, shore: [reef, cliff, sand], river_wet: dry, river_dry: dry, quay: natural, still: [lagoon] }
+    KIR: { tide_m: [0.8, 1.8], sand: coral_white, shore: [reef, sand, mangrove], river_wet: dry, river_dry: dry, quay: natural, still: [lagoon] }
+    FRO: { tide_m: [0.2, 2.2], sand: black, shore: [cliff, fjord, black_sand], river_wet: clear_green, river_dry: clear_green, quay: stone_wall, still: [glacial] }
+    GIB: { tide_m: [0.4, 1], sand: gold, shore: [cliff, sea_wall, sand], river_wet: dry, river_dry: dry, quay: stone_wall, still: [few] }
+  region_water:            # stronger than the country row; box [west, south, east, north]
+    india_ganges_plain:   { box: [77, 24.5, 88.5, 29], river_wet: muddy_brown, river_dry: olive, still: [pond, oxbow], sand: grey_brown, note: "wide pale sand banks October to June" }
+    india_deccan:         { box: [73.8, 11, 81, 22], river_wet: silty_tan, river_dry: dry, still: [tank, reservoir], note: "rock and sand beds with pools" }
+    india_west_coast:     { box: [72.5, 8, 76.8, 20], river_wet: laterite_red, river_dry: clear_green, still: [lagoon, pond], sand: gold, tide_m: [0.7, 4.5] }
+    india_kerala:         { box: [75.5, 8, 77, 11.5], river_wet: silty_tan, river_dry: olive, still: [lagoon, canal], sand: grey_brown, note: "hyacinth; black heavy sand near Kollam" }
+    india_gujarat:        { box: [68, 20.5, 73, 24.5], river_wet: silty_tan, river_dry: dry, still: [salt, tank], shore: [mud, sand, salt], tide_m: [3, 9] }
+    india_rajasthan:      { box: [69.5, 24.5, 76, 30], river_wet: silty_tan, river_dry: dry, still: [tank, canal, salt] }
+    india_punjab:         { box: [73.8, 28.8, 77, 32.5], river_wet: silty_tan, river_dry: olive, still: [canal, pond] }
+    india_himalaya:       { box: [74, 29.5, 96, 35.5], river_wet: flour_grey, river_dry: flour_turquoise, still: [glacial] }
+    india_east_coast:     { box: [79.5, 8, 87.5, 21.5], river_wet: muddy_brown, river_dry: dry, still: [tank, fish_farm], sand: gold, tide_m: [0.6, 2.5] }
+    india_assam_bengal:   { box: [87, 21.5, 96.5, 28], river_wet: muddy_brown, river_dry: silty_tan, still: [pond, floodplain] }
+    delhi_yamuna:         { box: [77.1, 28.3, 77.5, 28.9], river_wet: silty_tan, river_dry: urban_dark, note: "black water with white foam in the dry season" }
+    china_yellow_river:   { box: [104, 34, 119.5, 41], river_wet: loess_yellow, river_dry: silty_tan, still: [reservoir] }
+    china_yangtze_low:    { box: [111, 28, 122, 33], river_wet: silty_tan, river_dry: olive, still: [pond, canal, floodplain] }
+    china_south:          { box: [105, 21, 117.5, 26], river_wet: silty_tan, river_dry: ocean_clear_spring, still: [pond, karst], sand: gold }
+    china_tibet:          { box: [79, 28, 100, 36.5], river_wet: silty_tan, river_dry: clear_green, still: [glacial, salt], note: "deep blue salt lakes with white shore lines" }
+    china_northeast:      { box: [119, 40, 135, 53.5], river_wet: olive, river_dry: black_tannin, still: [marsh, reservoir] }
+    brazil_amazon_white:  { box: [-73, -5, -50, -1], river_wet: muddy_brown, river_dry: silty_tan, still: [floodplain, oxbow] }
+    brazil_rio_negro:     { box: [-68, -3.1, -60, 1.5], river_wet: black_tannin, river_dry: black_tannin, sand: silica_white, note: "white sand banks beside black water" }
+    brazil_tapajos_xingu: { box: [-57.5, -12, -51.5, -2.4], river_wet: olive, river_dry: clear_green, sand: silica_white }
+    brazil_northeast:     { box: [-42, -12, -34.8, -3], river_wet: silty_tan, river_dry: dry, still: [tank, lagoon], sand: coral_white }
+    brazil_south:         { box: [-57, -33, -46, -20], river_wet: laterite_red, river_dry: olive, still: [reservoir, pond] }
+    russia_european:      { box: [28, 50, 55, 62], river_wet: olive, river_dry: olive, still: [reservoir, oxbow] }
+    russia_karelia_kola:  { box: [28, 60, 42, 70], river_wet: black_tannin, river_dry: black_tannin, still: [shield, bog] }
+    russia_west_siberia:  { box: [60, 55, 88, 72], river_wet: olive, river_dry: black_tannin, still: [bog, thaw, oxbow] }
+    russia_yakutia:       { box: [105, 60, 160, 73], river_wet: silty_tan, river_dry: clear_green, still: [thaw] }
+    russia_kamchatka:     { box: [155, 50, 164, 61], river_wet: clear_green, river_dry: clear_green, sand: black, still: [crater] }
+    usa_mississippi:      { box: [-98, 29, -87, 43], river_wet: muddy_brown, river_dry: silty_tan, still: [oxbow, reservoir] }
+    usa_southwest:        { box: [-117, 31, -103, 40], river_wet: laterite_red, river_dry: dry, still: [reservoir], note: "clear green below big dams" }
+    usa_southeast_coast:  { box: [-91, 25, -76, 35], river_wet: black_tannin, river_dry: black_tannin, still: [marsh, pond], sand: silica_white, shore: [sand, marsh, mangrove] }
+    usa_new_england:      { box: [-74, 41, -67, 47.5], river_wet: olive, river_dry: clear_green, still: [shield, pond], shore: [rock, sand, marsh] }
+    usa_pacific_nw:       { box: [-125, 42, -120, 49], river_wet: olive, river_dry: clear_green, still: [glacial], shore: [cliff, sand], sand: grey }
+    usa_alaska:           { box: [-168, 55, -130, 71], river_wet: flour_grey, river_dry: flour_turquoise, still: [thaw, glacial], shore: [fjord, mud, ice], sand: grey }
+    usa_hawaii:           { box: [-160.5, 18.8, -154.7, 22.3], river_wet: laterite_red, river_dry: clear_green, sand: gold, note: "black and green beaches on the Big Island only" }
+    canada_rockies:       { box: [-125, 49, -114, 60], river_wet: flour_turquoise, river_dry: clear_green, still: [glacial, reservoir] }
+    canada_shield:        { box: [-110, 45, -58, 62], river_wet: black_tannin, river_dry: black_tannin, still: [shield, bog] }
+    canada_prairie:       { box: [-114, 49, -96, 54.5], river_wet: silty_tan, river_dry: olive, still: [pond, salt] }
+    australia_north:      { box: [122, -20, 146, -10.5], river_wet: silty_tan, river_dry: dry, tide_m: [3, 11], shore: [mangrove, mud, rock], sand: red_orange }
+    australia_inland:     { box: [118, -32, 145, -20], river_wet: laterite_red, river_dry: dry, still: [salt] }
+    australia_southeast:  { box: [138, -39.5, 154, -28], river_wet: silty_tan, river_dry: olive, sand: gold, tide_m: [0.5, 2] }
+    nz_south_alps:        { box: [167, -46, 173, -42], river_wet: flour_turquoise, river_dry: flour_turquoise, still: [glacial], note: "braided, grey gravel" }
+    nz_north_west:        { box: [173.5, -39.8, 176.2, -36], river_wet: silty_tan, river_dry: clear_green, sand: black }
+    norway_glacier_arms:  { box: [6, 60.8, 8.5, 62.2], river_wet: flour_turquoise, river_dry: clear_green, still: [glacial] }
+    alps:                 { box: [5.8, 45, 14.5, 47.8], river_wet: flour_grey, river_dry: clear_green, still: [glacial, reservoir] }
+    chile_patagonia:      { box: [-76, -56, -70.5, -42], river_wet: flour_turquoise, river_dry: flour_turquoise, shore: [fjord, rock, ice], still: [glacial] }
+    france_landes:        { box: [-1.6, 43.5, 0, 45.6], river_wet: black_tannin, river_dry: black_tannin, sand: gold, note: "tall dunes behind a straight beach" }
+    spain_volcanic_isles: { box: [-18.3, 27.5, -13.3, 29.5], river_wet: dry, river_dry: dry, sand: black }
+    england_chalk:        { box: [-2.5, 50.6, 0.6, 51.8], river_wet: clear_green, river_dry: clear_green, note: "gravel bed with water-crowfoot" }
+    indonesia_kalimantan: { box: [109, -4, 119, 3.5], river_wet: muddy_brown, river_dry: black_tannin, still: [oxbow, bog] }
+    red_sea:              { box: [32, 12.5, 44, 30], tide_m: [0.2, 1.2], shore: [reef, sand, salt], sand: coral_white }
+    congo_basin:          { box: [16, -4, 27, 4], river_wet: black_tannin, river_dry: black_tannin, still: [floodplain] }
+    madagascar_west:      { box: [43.2, -25, 48, -15], river_wet: laterite_red, river_dry: laterite_red, shore: [mangrove, sand, reef], tide_m: [2.5, 4.5] }
+    fundy:                { box: [-67.5, 44.3, -63.3, 46], tide_m: [6, 14.5], shore: [mud, cliff, marsh], sand: red_orange, river_wet: laterite_red, river_dry: laterite_red }
+  city_river:              # width_m is the range within the town; `known` = found in a listed source, the rest are estimates
+    paris_seine:          { at: [48.8566, 2.3522], width_m: [30, 200], typical_m: 120, depth_m: [3, 5.7], wet: silty_tan, dry: olive, quay: stone_two_level, app_now_m: 260, known: [1] }
+    london_thames:        { at: [51.507, -0.120], width_m: [200, 300], typical_m: 250, wet: silty_tan, dry: silty_tan, quay: stone_wall, tide_m: [4, 7], app_now_m: 130, known: [42] }
+    seoul_han:            { at: [37.520, 126.960], width_m: [900, 1200], typical_m: 1000, wet: silty_tan, dry: olive, quay: block_slope, app_now_m: 95, known: [33] }
+    shanghai_huangpu:     { at: [31.240, 121.495], width_m: [350, 550], typical_m: 400, depth_m: [7, 12], wet: silty_tan, dry: silty_tan, quay: railing_promenade, known: [57] }
+    prague_vltava:        { at: [50.086, 14.410], width_m: [40, 330], typical_m: 170, wet: olive, dry: olive, quay: stone_wall, app_now_m: 60, known: [60] }
+    st_petersburg_neva:   { at: [59.940, 30.300], width_m: [200, 600], typical_m: 350, wet: black_tannin, dry: olive, quay: granite, app_now_m: 180, known: [61] }
+    cologne_rhine:        { at: [50.940, 6.965], width_m: [330, 420], typical_m: 370, wet: silty_tan, dry: olive, quay: stone_wall, app_now_m: 260 }
+    cairo_nile:           { at: [30.050, 31.228], width_m: [250, 800], typical_m: 450, wet: olive, dry: olive, quay: stone_wall, app_now_m: 1100 }
+    varanasi_ganges:      { at: [25.310, 83.020], width_m: [350, 1000], typical_m: 500, wet: muddy_brown, dry: olive, quay: "ghat on the west bank, bare sand on the east bank", app_now_m: 380 }
+    rome_tiber:           { at: [41.890, 12.470], width_m: [80, 120], typical_m: 100, wet: silty_tan, dry: olive, quay: stone_wall_12m, app_now_m: 95 }
+    florence_arno:        { at: [43.768, 11.253], width_m: [70, 130], typical_m: 100, wet: silty_tan, dry: algal_green, quay: stone_wall }
+    budapest_danube:      { at: [47.498, 19.045], width_m: [280, 600], typical_m: 380, wet: silty_tan, dry: olive, quay: stone_two_level, app_now_m: 750 }
+    vienna_danube:        { at: [48.230, 16.410], width_m: [270, 310], typical_m: 285, wet: silty_tan, dry: olive, quay: block_slope }
+    warsaw_vistula:       { at: [52.240, 21.035], width_m: [300, 600], typical_m: 400, wet: silty_tan, dry: olive, quay: "wall on the west bank, wild sand and willows on the east" }
+    moscow_moskva:        { at: [55.750, 37.615], width_m: [100, 180], typical_m: 120, wet: olive, dry: olive, quay: granite }
+    kyiv_dnieper:         { at: [50.450, 30.545], width_m: [400, 900], typical_m: 550, wet: olive, dry: algal_green, quay: concrete }
+    volgograd_volga:      { at: [48.700, 44.530], width_m: [900, 2500], typical_m: 1300, wet: olive, dry: algal_green, quay: concrete, app_now_m: 380 }
+    lisbon_tagus:         { at: [38.695, -9.170], width_m: [1700, 14000], typical_m: 2200, wet: silty_tan, dry: olive, quay: stone_wall, tide_m: [2, 3.8] }
+    porto_douro:          { at: [41.140, -8.612], width_m: [130, 300], typical_m: 170, wet: silty_tan, dry: clear_green, quay: granite }
+    bordeaux_garonne:     { at: [44.840, -0.566], width_m: [400, 600], typical_m: 480, wet: muddy_brown, dry: muddy_brown, quay: stone_wall, tide_m: [3, 6] }
+    hamburg_elbe:         { at: [53.544, 9.966], width_m: [300, 600], typical_m: 400, wet: olive, dry: olive, quay: concrete, tide_m: [3, 4] }
+    baghdad_tigris:       { at: [33.330, 44.400], width_m: [150, 260], typical_m: 200, wet: silty_tan, dry: olive, quay: concrete, app_now_m: 260 }
+    khartoum_blue_nile:   { at: [15.612, 32.530], width_m: [300, 700], typical_m: 500, wet: muddy_brown, dry: clear_green, quay: natural }
+    delhi_yamuna:         { at: [28.620, 77.260], width_m: [100, 600], typical_m: 200, wet: silty_tan, dry: urban_dark, quay: natural, app_now_m: 130 }
+    kolkata_hooghly:      { at: [22.580, 88.340], width_m: [400, 800], typical_m: 500, wet: muddy_brown, dry: silty_tan, quay: ghat, tide_m: [2, 5] }
+    patna_ganges:         { at: [25.630, 85.120], width_m: [600, 6000], typical_m: 1200, wet: muddy_brown, dry: olive, quay: ghat }
+    dhaka_buriganga:      { at: [23.703, 90.405], width_m: [180, 450], typical_m: 280, wet: silty_tan, dry: urban_dark, quay: timber, app_now_m: 750 }
+    bangkok_chao_phraya:  { at: [13.740, 100.492], width_m: [200, 350], typical_m: 250, wet: muddy_brown, dry: silty_tan, quay: concrete, app_now_m: 95 }
+    saigon_river:         { at: [10.775, 106.708], width_m: [220, 350], typical_m: 270, wet: silty_tan, dry: silty_tan, quay: concrete }
+    hanoi_red_river:      { at: [21.040, 105.860], width_m: [400, 1200], typical_m: 700, wet: laterite_red, dry: laterite_red, quay: "natural inside dykes" }
+    wuhan_yangtze:        { at: [30.560, 114.290], width_m: [1000, 1700], typical_m: 1200, wet: silty_tan, dry: silty_tan, quay: block_slope, app_now_m: 1100 }
+    guangzhou_pearl:      { at: [23.113, 113.265], width_m: [160, 400], typical_m: 200, wet: silty_tan, dry: olive, quay: railing_promenade }
+    tokyo_sumida:         { at: [35.700, 139.793], width_m: [130, 220], typical_m: 155, wet: olive, dry: olive, quay: concrete }
+    new_york_hudson:      { at: [40.760, -74.010], width_m: [1100, 1500], typical_m: 1250, wet: olive, dry: olive, quay: concrete }
+    new_orleans:          { at: [29.950, -90.055], width_m: [500, 900], typical_m: 650, wet: muddy_brown, dry: silty_tan, quay: "grass levee with stone foot", app_now_m: 1100 }
+    st_louis_mississippi: { at: [38.627, -90.182], width_m: [450, 650], typical_m: 550, wet: muddy_brown, dry: silty_tan, quay: stone_slope, app_now_m: 1100 }
+    chicago_river:        { at: [41.888, -87.630], width_m: [45, 90], typical_m: 65, wet: algal_green, dry: algal_green, quay: concrete }
+    manaus_negro:         { at: [-3.140, -60.030], width_m: [2500, 9000], typical_m: 3500, wet: black_tannin, dry: black_tannin, quay: "floating docks, stilts", app_now_m: 380 }
+    brazzaville_congo:    { at: [-4.300, 15.280], width_m: [1500, 20000], typical_m: 3500, wet: black_tannin, dry: black_tannin, quay: natural, app_now_m: 750 }
+    bamako_niger:         { at: [12.630, -7.990], width_m: [500, 1500], typical_m: 900, wet: silty_tan, dry: olive, quay: natural }
+  india_silt:              # yearly load / yearly flow, worked out from the 1996 table; shows how unlike Indian rivers are
+    ganges: { flow_km3: 493, silt_mt: 329, mean_mg_l: 667 }
+    brahmaputra: { flow_km3: 510, silt_mt: 597, mean_mg_l: 1171 }
+    godavari: { flow_km3: 92, silt_mt: 170, mean_mg_l: 1848 }
+    krishna: { flow_km3: 30, silt_mt: 4, mean_mg_l: 133 }
+    mahanadi: { flow_km3: 67, silt_mt: 1.9, mean_mg_l: 28 }
+    cauvery: { flow_km3: 21, silt_mt: 0.04, mean_mg_l: 2 }
+sources:
+  1: { title: "City of Paris: length, depth and width of the Seine in Paris", url: "https://www.paris.fr/pages/paris-sous-toutes-ses-longueurs-7504", terms: facts only }
+  2: { title: "UNESCO urban heritage atlas: Paris, Banks of the Seine (order of low wall, platform, upper wall)", url: "https://whc.unesco.org/fr/atlas-patrimoine-urbain/Paris", terms: facts only; seen as search extract }
+  3: { title: "Global River Widths from Landsat (GRWL), Allen and Pavelsky", url: "https://zenodo.org/records/1297434", terms: "CC BY 4.0; simplified vector file 43.2 MB, for the pipeline only" }
+  4: { title: "Messager et al. 2021, Global prevalence of non-perennial rivers and streams", url: "https://pubmed.ncbi.nlm.nih.gov/34135525/", terms: "facts only; seen as search extract, the 95 % for hot deserts from a press summary (Axios)" }
+  5: { title: "Subramanian 1996, The sediment load of Indian rivers - an update, IAHS 236", url: "https://iahs.info/uploads/dms/10436.183-189-236-Subramanian.pdf", terms: facts only }
+  6: { title: "Forel-Ule classification of MERIS ocean colour, Ocean Science 9, 477 (2013), table of chromaticities", url: "https://os.copernicus.org/articles/9/477/2013/os-9-477-2013.pdf", terms: CC BY }
+  7: { title: "The Color of Rivers (Gardner et al.), press account of yellow, green and blue shares", url: "https://www.livescience.com/us-rivers-changing-color.html", terms: facts only; seen as search extract }
+  8: { title: "AGU: Climate change is making lakes less blue (Yang et al. 2022, 85360 lakes)", url: "https://news.agu.org/press-release/climate-change-is-making-lakes-less-blue/", terms: facts only; seen as search extract }
+  9: { title: "Hong Kong CEDD, Port Works Manual part 5: beach slope by grain size", url: "https://www.cedd.gov.hk/filemanager/eng/content_102/p5_table.pdf", terms: facts only; seen as search extract }
+  10: { title: "Iribarren number: breaker types", url: "https://en.wikipedia.org/wiki/Iribarren_number", terms: CC BY-SA }
+  11: { title: "Beaufort scale", url: "https://en.wikipedia.org/wiki/Beaufort_scale", terms: CC BY-SA }
+  12: { title: "Atmos. Chem. Phys. 16, 13725 (2016), quotes the 1980 whitecap formula", url: "https://acp.copernicus.org/articles/16/13725/2016/acp-16-13725-2016.pdf", terms: CC BY; seen as search extract }
+  13: { title: "Bosboom and Stive, Coastal Dynamics: micro, meso and macro tides", url: "https://geo.libretexts.org/Bookshelves/Oceanography/Coastal_Dynamics_(Bosboom_and_Stive)/04%3A_Global_wave_and_tidal_environments/4.04%3A_Large-scale_variation_in_tidal_characteristics/4.4.01%3A_Global_tidal_environments", terms: facts only }
+  14: { title: "USDA ARS, meander shape and channel design (wavelength and bend radius against width; quotes Leopold and Wolman)", url: "https://www.ars.usda.gov/ARSUserFiles/6112/meanderShapeAndTheDesign.pdf", terms: public domain; seen as search extract with USGS record 70015687 }
+  15: { title: "NASA Landsat Science on Luijendijk et al. 2018, share of sandy shores", url: "https://landsat.gsfc.nasa.gov/article/landsat-based-global-study-of-worlds-beaches-shows-threat-to-protected-areas", terms: facts only; seen as search extract }
+  16: { title: "Young and Carilli 2019, Global distribution of coastal cliffs", url: "https://escholarship.org/content/qt579326kr/qt579326kr.pdf?t=q273tq", terms: facts only; seen as search extract }
+  17: { title: "FAO, mangrove area and distribution; country shares from UN World Ocean Assessment chapter 48", url: "https://www.fao.org/forestry/mangrove/distribution/", terms: facts only; seen as search extract }
+  18: { title: "Canadian Ice Service, Sea ice: types and forms", url: "https://www.canada.ca/en/environment-climate-change/services/ice-forecasts-observations/latest-conditions/educational-resources/sea/types-forms.html", terms: facts only; seen as search extract }
+  19: { title: "Canadian Ice Service, Iceberg shapes, sizes and colours", url: "https://www.canada.ca/en/environment-climate-change/services/ice-forecasts-observations/latest-conditions/educational-resources/icebergs/shapes-sizes-colours.html", terms: facts only; seen as search extract }
+  20: { title: "Primary transverse crevasses, Journal of Glaciology (depths and spacings), with a companion paper on crevasse penetration", url: "https://cambridge.org/core/journals/journal-of-glaciology/article/primary-transverse-crevasses/A3B53BEAD225C3D7FE991C7ADBC68D2C", terms: facts only; seen as search extract }
+  21: { title: "Creek networks of natural and restored salt marshes, University of Southampton", url: "https://eprints.soton.ac.uk/487514/1/1_s2.0_S0048969724012063_main.pdf", terms: facts only; seen as search extract }
+  22: { title: "Quaestiones Geographicae 2020, waterfalls and the World Waterfall Database (count of falls 100 to 1000 m)", url: "https://reference-global.com/article/10.2478/quageo-2020-0005?tab=article", terms: facts only; seen as search extract }
+  23: { title: "Tidal range: mean ranges of the largest places", url: "https://en.wikipedia.org/wiki/Tidal_range", terms: CC BY-SA }
+  24: { title: "Spur and groove formation; Molokai values from USGS laser survey", url: "https://en.wikipedia.org/wiki/Spur_and_groove_formation", terms: CC BY-SA; seen as search extract }
+  25: { title: "Greenhouse gases of Dutch peat polders: ditch share and spacing", url: "https://link.springer.com/article/10.1007/s10533-009-9395-8", terms: facts only; seen as search extract }
+  26: { title: "Tamil Nadu 12th Five Year Plan, agriculture chapter: number of tanks (mean size worked out from an FAO table)", url: "https://agritech.tnau.ac.in/12th_fyp_tn/2. Agriculture and Allied Sectors/2_9.pdf", terms: facts only; seen as search extract }
+  27: { title: "Area 2009, ponds of Bangladesh; WorldFish household figures", url: "https://pjatkins.webspace.durham.ac.uk/wp-content/uploads/sites/201/2022/07/Area-2009.pdf", terms: facts only; seen as search extract }
+  28: { title: "Salt evaporation pond: colours by salinity", url: "https://en.wikipedia.org/wiki/Salt_evaporation_pond", terms: CC BY-SA }
+  29: { title: "NASA Earth Observatory, How glaciers turn lakes turquoise", url: "https://science.nasa.gov/earth/earth-observatory/how-glaciers-turn-lakes-turquoise-145055", terms: facts only; seen as search extract }
+  30: { title: "Whitewater river (river type): Secchi depth 20 to 60 cm; black water 60 to 120 cm from a companion result", url: "https://en.wikipedia.org/wiki/Whitewater_river_(river_type)", terms: CC BY-SA; seen as search extract }
+  31: { title: "Colour and light in Finnish humic lakes, University of Helsinki", url: "https://helda.helsinki.fi/server/api/core/bitstreams/cd9cc82e-9580-4612-8673-8fbe6878314a/content", terms: facts only; seen as search extract }
+  32: { title: "Grand Canal (Venice), widths and depth", url: "https://en.wikipedia.org/wiki/Grand_Canal_(Venice)", terms: CC BY-SA; seen as search extract }
+  33: { title: "Han River (Korea) and Sognefjord articles: width, flow, length, depth", url: "https://en.wikipedia.org/wiki/Han_River_(Korea)", terms: "CC BY-SA; Sognefjord from https://www.wikipedia.org/wiki/Sognefjord" }
+  34: { title: "US National Park Service, coastal sediments: sand colours", url: "https://home.nps.gov/articles/coastal-sediments-sand-colors.htm", terms: public domain; seen as search extract with a Smithsonian list of coloured beaches }
+  35: { title: "Chesil Beach", url: "https://en.wikipedia.org/wiki/Chesil_Beach", terms: CC BY-SA }
+  36: { title: "Reflectance and albedo differences between wet and dry surfaces (Applied Optics 1986) and later work quoting dry 0.182, wet 0.091", url: "https://opg.optica.org/abstract.cfm?URI=ao-25-3-431", terms: facts only; seen as search extract }
+  37: { title: "Wohl and Merritt 2005: slope limits of mountain stream types after Montgomery and Buffington", url: "https://wpg.forestry.oregonstate.edu/sites/default/files/seminars/2005_Wohl%26Merritt.pdf", terms: facts only; seen as search extract }
+  38: { title: "Atoll: count, island height, latitude limits", url: "https://en.wikipedia.org/wiki/Atoll", terms: CC BY-SA }
+  39: { title: "Bosboom and Stive, beach states (dissipative to reflective)", url: "https://geo.libretexts.org/Bookshelves/Oceanography/Coastal_Dynamics_(Bosboom_and_Stive)/07%3A_Cross-shore_transport_and_profile_development/7.03%3A_Morphodynamics_of_the_upper_shoreface/7.3.2%3A_Beach_states", terms: facts only; seen as search extract }
+  40: { title: "Bertoldi 2026, active width of braided gravel rivers in Canterbury", url: "https://iris.unitn.it/retrieve/37082551-57ff-4c48-ab5d-4c4972a42c90/Bertoldi2026_ESPL_Predicting-active-width.pdf", terms: facts only; seen as search extract }
+  41: { title: "ArchDaily, Varanasi's ghats: water level swing of 10 to 15 m", url: "https://archdaily.com/1002292/varanasis-ghats-the-adaptable-riverscapes-of-india", terms: facts only; seen as search extract }
+  42: { title: "Embanking of the tidal Thames: about 250 m wide between solid walls", url: "https://en.wikipedia.org/wiki/Embanking_of_the_tidal_Thames", terms: CC BY-SA; seen as search extract }
+  43: { title: "Canals of Amsterdam: total length", url: "https://en.wikipedia.org/wiki/Canals_of_Amsterdam", terms: CC BY-SA }
+  44: { title: "Indira Gandhi Canal; second canal section from a TIFAC study of irrigation canals", url: "https://en.wikipedia.org/wiki/Indira_Gandhi_Canal", terms: CC BY-SA; seen as search extract }
+  45: { title: "Jerlov water types reprinted by Williamson and Hollins (used in data/hydrosphere/seas.yaml, not opened again here)", url: "https://apps.dtic.mil/sti/tr/pdf/AD1012965.pdf", terms: public domain }
+  46: { title: "Apsley, University of Manchester, wave statistics: JONSWAP fetch-limited curves", url: "https://personalpages.manchester.ac.uk/staff/david.d.apsley/lectures/hydraulics3/WavesStatistics.pdf", terms: facts only; seen as search extract }
+  47: { title: "HydroLAKES and HydroRIVERS (HydroSHEDS)", url: "https://www.hydrosheds.org/products/hydrolakes", terms: "HydroLAKES CC BY 4.0; HydroRIVERS free also for commercial use under the HydroSHEDS licence; for the pipeline only" }
+  48: { title: "Meybeck and Moatar 2014: suspended solids below 10 mg/l at lake outlets, over 10000 in the Huang He", url: "https://hal.sorbonne-universite.fr/hal-01140664v1/file/Meybeck_ICCE2014.pdf", terms: "facts only; seen as search extract, the file itself refused" }
+  49: { title: "Natural Earth, rivers and lake centre lines: note that large intermittent rivers are left out", url: "https://www.naturalearthdata.com/?p=1578", terms: public domain; seen as search extract }
+  50: { title: "Deendayal (Kandla) port, tide levels", url: "https://www.deendayalport.gov.in/wp-content/uploads/2023/08/TideFlood-Level-Temperature-WindSpeed.pdf", terms: facts only; seen as search extract }
+  51: { title: "Arctic melt pond fraction, EGUsphere 2025-4480; March ice extents from NOAA NCEI monthly reports", url: "https://egusphere.copernicus.org/preprints/2025/egusphere-2025-4480/egusphere-2025-4480-manuscript-version2.pdf", terms: CC BY; seen as search extract }
+  52: { title: "Medial moraine and other moraines: sizes", url: "https://en.wikipedia.org/wiki/Medial_moraine", terms: CC BY-SA }
+  53: { title: "Glacier: crevasses, ogives, speed", url: "https://en.wikipedia.org/wiki/Glacier", terms: CC BY-SA }
+  54: { title: "Characteristics of the wavelength of ripples on icicles", url: "https://arxiv.org/pdf/1103.5208", terms: facts only; seen as search extract }
+  55: { title: "Snow line: altitudes by region", url: "https://en.wikipedia.org/wiki/Snow_line", terms: CC BY-SA }
+  56: { title: "Grenfell and Maykut 1977, optical properties of ice and snow", url: "https://www.cambridge.org/core/journals/journal-of-glaciology/article/optical-properties-of-ice-and-snow-in-the-arctic-basin/EE9874935EE49EB944960B83BC53397C", terms: facts only; seen as search extract }
+  57: { title: "Huangpu River", url: "https://en.wikipedia.org/wiki/Huangpu_River", terms: CC BY-SA }
+  58: { title: "NOAA NCEI, Northern Hemisphere snow cover, March 2022", url: "https://www.ncei.noaa.gov/access/monitoring/monthly-report/global-snow/202203", terms: public domain; seen as search extract }
+  60: { title: "Prague embankments: narrowest and widest Vltava", url: "https://prague-boats.cz/prague-embankment", terms: facts only; seen as search extract }
+  61: { title: "Neva: width along the river; Bolshaya Neva from a city guide", url: "https://en.wikipedia.org/wiki/Neva", terms: CC BY-SA; seen as search extract }
+gaps:
+  - Rows marked "# as XXX" in the country tables (27 islands and territories) are copies of a similar place and were not researched.
+  - "`sure: measured` means the leading numbers are from the source; in the same feature, spacings, colours and roughness not listed below are estimates. From sources: Paris 30 to 200 m wide and 5.7 m deep; Seoul, Shanghai, London widths; dry-river shares; Ganges months; Indian loads; river and lake colour shares; Forel-Ule table; meander and stream-type ratios; beach slopes by grain; sand and cliff shares; breaker limits; Beaufort; whitecap formula; wave growth curves; floe and iceberg classes; crevasse depth, width and spacing; moraine extremes; ditch spacing and share; tank and pond counts; canal sections; spur and groove; Chesil; icicle ripples."
+  - "The body colours and kd of all inland water classes are estimates set to match the look and Secchi depth of each class; no reflectance spectra were opened. `river_wet`, `river_dry`, `sand`, `shore`, `still`, `quay` and most `tide_m` in the country table are estimates from general knowledge; no country row was checked against a national source."
+  - "Tide: measured only for Fundy, Ungava, Bristol Channel (mean ranges) and Kandla. A free global tide grid with a clear licence was not looked for; without one the ranges in the table are the base."
+  - "Heights of the Paris walls are estimates. Project papers seen in search extracts give about 26 m NGF for the zero of the Austerlitz gauge, 1 to 2 m on it in normal times and 29.3 m for the low quay flooding, which fits a low quay about 2 m above the water; the upper wall was not found."
+  - "width = 7.2 Q^0.5 is quoted from memory (Andreadis et al. 2013); the paper could not be opened. It is only a fallback for GRWL."
+  - "Widths in `city_river` without `known` are estimates and should be replaced by GRWL when the pipeline runs. Cologne: a weak page says 350 m. Cairo: 800 m from a weak page, 500 m for the whole reach from UNESCO."
+  - "Snow by month: only the permanent line (Snow line article), snow and ice albedo ranges and one hemispheric total were found; depths and month tables are estimates. The melt model has not been run."
+  - "GeoGuessr guides opened no water clues; the clue scores are judgement. Whether the raw Natural Earth file marks some lines as intermittent was not checked, because the raw files are not in the repository."
+  - "Not covered: sea floor beyond reefs, currents, tidal bores, freak events, water inside buildings, fountains and swimming pools."

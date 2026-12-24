@@ -1,0 +1,2240 @@
+# Every number marked `sourced` was read in the listed source. All others are estimates from general knowledge.
+# How to read the numbers, the same in every feature:
+#   albedo_linear   dry, lit evenly, linear sRGB primaries. Soil colours were computed from Munsell notation with the published renotation table (source 6).
+#   wet             reflectance when soaked / when dry
+#   rough           GGX roughness (perceptual, 0 mirror .. 1) of the dry mineral grain, F0 0.04      sigma_deg  slope spread for the rough diffuse model (Oren-Nayar family)
+#   bands           [wavelength in m, rms height in mm]: the height spectrum. rms slope of one band = 2 pi h / wavelength
+#   grain_mm        [d10, d50, d90]      grain_contrast  standard deviation of the brightness of single grains / mean
+#   sizes           log-normal unless said otherwise; geometric_sd is the factor of one standard deviation
+subject: ground
+summary: >
+  The ground looks like plastic because nothing on it is smaller than about 8 mm: every material is one painted 2 m tile of 512 pixels (3.9 mm each), so within 4 m of the camera
+  a texel is larger than a pixel and the picture is a smooth smear, and soil clods and gravel are drawn 5 to 10 times too big. The second fault is light: roughness is in the data
+  but never read, dry ground is plain Lambert, rain wets nothing. The third is colour: the hue of soil is folded into one number, so red earths come out orange with a fifth to a half of
+  their blue missing, and climate defaults paint Florida, Japan, Java, the Po valley, Texas and north-east Thailand with a red-orange soil they do not have.
+features:
+# ---------------------------------------------------------------- how ground is drawn
+  - id: ground_detail_bands
+    name: Three bands of detail that hand over to each other (grain, texture, colour)
+    size_m: [0.0001, 100]
+    seen_from_m: 60000
+    where: { world: true, setting: every pixel of dry land }
+    amount: { bands_always_present: 3, visible_octaves_at_any_distance: [6, 8] }
+    numbers:
+      pixel_m: 'p = distance * uPix; uPix is about 0.00107 for 60 degrees and 1080 lines, so p = 1.8 mm at 1.7 m, 11 mm at 10 m, 11 cm at 100 m; along the view the footprint is p / cos(angle)'
+      band_full_when_wavelength_over_p: 4
+      band_gone_when_wavelength_over_p: 2
+      grain_band_m: [0.0001, 0.008]
+      texture_band_m: [0.004, 0.5]
+      patch_band_m: [0.5, 100]
+      region_band_m: [100, 60000]
+      hidden_slope_to_roughness: 'rough2 = min(1, rough*rough + 2 * sum of (2 pi h / wavelength)^2 over bands that are gone)'
+      shade_loss_of_hidden_bumps: 'multiply colour by 1 - 0.35 * rms_slope_hidden, so the mean brightness does not jump when bumps vanish'
+      largest_allowed_brightness_step_between_neighbour_distances: 0.02
+    recipe: >
+      Give every surface its list of bands (wavelength, height, colour contrast). For each band compute weight w = smoothstep(2, 4, wavelength / p) with p taken from the long axis of the pixel footprint.
+      Add w * height to the height used for blending and w * slope to the normal; add (1 - w) * slope squared to the roughness and to the diffuse sigma. Colour contrast fades to the mean of
+      the band, never to another colour. Never fade by distance alone (the app uses smoothstep(260, 60, dist)); only the footprint decides, so zoom lenses and grazing views stay right. Bands 0.5 m and larger are read from the
+      noise texture in ground coordinates, 4 mm to 0.5 m from the tile, below that from the hashed grain.
+    clue: 0
+    status: partly
+    now: web/src/shaders/terrain.js mat() fades one 2 m tile and one 16 m copy by distance and pixel size; there is no band below 4 mm, and slope that fades out is lost instead of going into roughness.
+    check: Render a flat patch at 1, 2, 4 .. 512 m. Mean brightness changes by less than 2 percent per step; standard deviation of brightness between neighbouring pixels is at least 0.02 at every step under 30 m (now it falls to near 0 inside 3 m).
+    sure: estimated
+    sources: [34, 35]
+  - id: ground_grain_noise
+    name: Grain you can see at your feet, made by hashing (no texture)
+    size_m: [0.0001, 0.008]
+    seen_from_m: 12
+    where: { world: true, setting: all loose or crusted ground }
+    never: { setting: 'standing water, glare ice, polished rock' }
+    amount: { octaves_drawn: 2, shares_of_cover: 1 }
+    numbers:
+      cell_m: 'c = 2^ceil(log2(1.5 * p)), and the next one 2c, cross-faded by the fraction of the log'
+      contrast_in_a_cell: 'C(c) = grain_contrast * min(1, d50 / c)  (mean of (c/d)^2 random grains)'
+      example_dune_sand_0.25mm_contrast_0.30_at_1.7m: 0.019
+      example_beach_sand_0.5mm_contrast_0.45_at_1.7m: 0.058
+      example_grit_3mm_contrast_0.35_at_1.7m: 0.27
+      normal_jitter_slope_when_grain_is_seen: 0.5
+      dark_mineral_share: { quartz_dune: 0.02, river_sand: 0.10, granite_grit: 0.20, coral_sand: 0.005, basalt_sand: 0.92 }
+      hash: '32 bit integer hash of the floor of ground coordinates (int part and fraction kept apart, as vO does), never sin()'
+    recipe: >
+      In the ground plane take cell size c as above. Hash each cell to a normal number g and a slope pair. Multiply colour by exp(C(c) * g - C*C/2). When a grain is larger than a pixel, draw the 3x3 neighbour cells as rounded
+      grains with their own height, colour drawn from the mineral list, and a dark gap between (occlusion 0.5 at the gap). Cells are fixed to the ground, so nothing swims; the cross-fade between c and 2c hides the change
+      of octave; the contrast law makes it fade as 1 / distance without any threshold.
+    clue: 0
+    status: missing
+    now: No grain. The finest texel is 3.9 mm at medium and high quality and 7.8 mm at low (web/src/engine.js mat 512 and 256, tile 2 m in web/src/shaders/terrain.js).
+    check: At eye height 1.7 m looking straight down, the power of brightness at wavelengths 4 to 12 mm is at least 10 percent of that at 4 to 12 cm for every soil, sand and gravel; a camera moved by 1 cm gives the same pattern shifted, correlation above 0.95.
+    sure: estimated
+    sources: []
+  - id: ground_soil_colour
+    name: Right soil hue (Munsell to linear, three numbers instead of two)
+    size_m: [500, 3000000]
+    seen_from_m: 3000000
+    where: { world: true }
+    amount: { soil_classes: 35, regions_to_add: 53 }
+    numbers:
+      value_to_luminance: 'Y = (1.1914 V - 0.22533 V^2 + 0.23352 V^3 - 0.020484 V^4 + 0.00081939 V^5) / 100'
+      app_blue_over_true_blue: { sichuan_purple: 0.53, parana_purple: 0.62, colorado_plateau: 0.62, south_china_red: 0.66, georgia_red: 0.72, ferralsol: 0.73, loess_plateau: 1.26 }
+      example_ferralsol_true: [0.299, 0.107, 0.054]
+      example_ferralsol_app: [0.267, 0.116, 0.040]
+      verge_in_vietnam_picture_sRGB: [151, 96, 31]
+      verge_should_be_about_sRGB: [149, 92, 66]
+      variation_inside_a_region: { value_sd: 0.4, chroma_sd: 0.6, hue_sd_steps_of_2.5: 0.5, patch_m: [30, 400] }
+      top_dry_dust_lighter_by: 1.15
+      cut_bank_or_fresh_dig_redder: 'chroma + 1, value + 0.5 (subsoil shows)'
+    recipe: >
+      Convert each soil once at build time from the renotation table and store three bytes (square root of r, g, b) in the half-degree map; it has room because the second soil byte can be split, or use a palette index byte into 35 classes.
+      Vary value and chroma, not only brightness, with 30 to 400 m noise. Keep the ratio blue / red of a red soil between 0.15 and 0.25. Use the table soil_classes below; use soil_by_country where no region box exists.
+    clue: 3
+    status: wrong
+    now: web/src/farm.js munsell() folds hue and chroma into one redness value and soilRGB() turns it back; every hue redder than 7.5YR loses 20 to 47 percent of its blue and turns orange.
+    check: For every entry of soils.yaml the drawn linear colour is within 8 percent per channel of the renotation colour; for hues 10R to 5YR, blue / red is at least 0.14.
+    sure: measured
+    sources: [6]
+  - id: ground_soil_regions
+    name: Soils in the right countries
+    size_m: [20000, 3000000]
+    seen_from_m: 3000000
+    where: { world: true }
+    amount: { places_tested: 65, places_with_wrong_or_doubtful_soil: 24 }
+    numbers:
+      wrong_now: { Florida: 'orange, should be white-grey quartz sand', Kanto_Japan: 'orange, should be black ash soil', Java: 'red, should be dark brown ash soil', Po_valley: 'orange-brown, should be grey-brown', Texas_Blackland: 'orange, should be black clay', Louisiana: 'orange, should be grey-brown silt', southern_Illinois: 'orange, should be brown silt', Kansas_and_Krasnodar: 'orange, should be dark brown to black', Isan_Thailand: 'red, should be pale sand', Tamil_delta: 'red, should be grey clay', Iceland: 'light brown, should be near black', Hawaii: 'yellow-brown, should be black lava and red-brown', Chaco: 'red, should be grey-brown silt', Maldives: 'brown, should be white coral', Mexico_City: 'red-brown, should be dark ash and grey dust' }
+      sourced: 'pale sandy north-east Thailand 48, white quartz sand of Florida 49, ash soils of Japan, Java, Iceland, Chile, New Zealand 45, black clays 46, dark soils of the US prairie, pampas and north-east China 4'
+      area_million_ha: { acrisol: 1000, arenosol: 900, ferralsol: 750, podzol: 485, kastanozem: 465, vertisol: 335, solonchak: 300, chernozem: 230, nitisol: 200, phaeozem: 190, andosol: 110 }
+    recipe: >
+      Put the boxes of table soil_fixes before the climate fallbacks in soils.yaml (first match wins). Fallbacks must not be one red for a whole climate; for Cfa use a yellow-brown (acrisol_yellow), for Aw a mix by hash of
+      ferralsol_red 0.4, acrisol_yellow 0.35, arenosol_pale 0.25 in 20 to 60 km patches. Inside any region river flats (slope under 0.2 degrees, under 5 m above the river) take the alluvium class, steep ground takes regolith_grey mixed half and half.
+    clue: 3
+    status: wrong
+    now: data/geosphere/soils.yaml has 45 entries; everything Af, Am, Aw, As without a box is one red (ferralsol) and everything Cfa, Cwa is one orange (acrisol). Found by running the app's own lookup at 65 places.
+    check: The wrong places of table soil_test_places give the listed class; fewer than 25 percent of land cells fall to a climate default.
+    sure: observed
+    sources: [1, 2, 3, 4, 5, 45, 46, 48, 49, 50, 51]
+  - id: ground_light_response
+    name: How dry ground returns light (rough, brighter with the sun behind you, no plastic sheen)
+    size_m: [0.0001, 10]
+    seen_from_m: 20000
+    where: { world: true, setting: all dry ground }
+    never: { setting: wet ground and ice (own rule) }
+    amount: { share_of_dry_ground: 1 }
+    numbers:
+      sigma_deg: { dune_sand: 18, crusted_soil: 22, gravel: 32, ploughed: 38, litter: 35, moss: 40, snow: 12, salt_crust: 25, mud_film: 8 }
+      hotspot: { gain_at_zero_phase: 0.35, half_width_deg: 6, formula: 'f = 1 + B / (1 + tan(phase/2) / h), B 0.35, h 0.06' }
+      brightness_sun_behind_over_sun_ahead_at_40_deg_sun: { dune_sand: 1.25, crusted_soil: 1.6, gravel: 1.9, ploughed: 2.3, snow: 0.85 }
+      specular: { F0: 0.04, rough_dry: [0.85, 1.0], occlusion_of_specular_in_gaps: 0.3 }
+      dust_grazing_whitening: 'add 0.04 * (1 - NdotV)^4 of the sky colour, no more'
+      tint_deepens_in_hollows: 'colour in occluded gaps = albedo^(1 + 0.4 * (1 - ao)): light bounces twice there, so it gets more saturated, never grey'
+    recipe: >
+      Replace max(nl, 0) by a rough diffuse term (EON or the older qualitative Oren-Nayar) with sigma from the material plus the hidden slope of ground_detail_bands. Multiply by the hotspot factor of the phase angle between view and sun.
+      Add one GGX lobe with roughness 0.85 or more. Shade bumps by height and sun angle (the app has this), but keep the average over a tile equal to 1.
+    clue: 0
+    status: wrong
+    now: web/src/shaders/terrain.js is Lambert plus sky; `rough` in data/geosphere/materials.yaml is not read anywhere in web/src, and there is no highlight or back-lit difference on dry ground.
+    check: On a flat ploughed field at sun height 40 degrees the pixel mean looking away from the sun is 1.8 to 2.8 times the mean looking toward it; a white sphere test keeps the hemispherical reflectance within 3 percent of the albedo.
+    sure: estimated
+    sources: [35, 59, 63]
+  - id: ground_wetness
+    name: 'Wet states: damp, soaked, film, puddle'
+    size_m: [0.05, 3000]
+    seen_from_m: 5000
+    where: { world: true, setting: 'after rain, by water, in hollows, irrigated fields, melting snow' }
+    never: { climate: [BWh, BWk], setting: 'dry season ground away from water; loose dune sand more than 6 hours after rain' }
+    amount: { share_wet_in_rain: [0.8, 1.0], share_of_flat_ground_under_puddles_after_10mm: { paved: 0.06, clay: 0.10, loam: 0.04, sand: 0.0 } }
+    numbers:
+      wet_over_dry: { pale_sand: 0.50, dune_sand: 0.60, loam: 0.55, black_soil: 0.60, laterite: 0.55, peat: 0.70, litter: 0.55, gravel_stone: 0.60, ash: 0.45, moss: 0.80, concrete_dust: 0.50 }
+      sourced: 'old measurement of sand 0.182 dry and 0.091 wet, black mould 0.141 and 0.084 (19). For quartz sand in visible light almost all darkening is done by about 5 percent water by volume, little changes to 25 percent (18)'
+      states: { dry: 0, damp: 0.3, soaked: 0.7, film: 0.9, puddle: 1.0 }
+      colour_exponent_when_wet: 'albedo_wet = albedo^(1.25) * k with k set so the mean meets wet_over_dry: wet ground is darker AND more saturated'
+      rough_when: { damp: 0.75, soaked: 0.45, film: 0.12, puddle: 0.03 }
+      F0_film: 0.02
+      drying_hours_at_25C_sun: { rock: 0.5, sand: 3, gravel: 2, loam: 12, clay: 30, litter_under_trees: 60 }
+      drying_order: 'crests first, hollows last; the wet to dry border is 3 to 20 cm wide on soil, 1 to 3 cm on rock'
+      damp_ring_round_puddle_m: [0.1, 0.8]
+    recipe: >
+      Keep one wetness value per place from the weather model (rain in the last 48 hours, drying time of the material, distance to water, hollow map). Local wetness = place + 0.5 * (0.5 - height in tile) + 0.2 * noise at 0.5 m.
+      Colour goes to wet by smoothstep(0, 0.3); roughness falls between 0.3 and 0.9; from 0.9 the normal turns to the flat water normal and reflects the sky; from 1.0 it is a puddle whose edge is the height contour of the ground.
+    clue: 1
+    status: missing
+    now: '`wet` in data/geosphere/soils.yaml is never read; the terrain shader has only a 1.5 m dark edge at water and flooded fields; rain (weather.js) does not darken or shine any ground.'
+    check: With rain above 1 mm per hour every outdoor bare soil has mean albedo 0.45 to 0.75 of its dry value and roughness under 0.6; in BWh with no rain for 30 days no ground pixel is wetter than 0.1 except within 30 m of water.
+    sure: measured
+    sources: [18, 19]
+  - id: ground_patch_mosaic
+    name: Patches of cover and their borders
+    size_m: [0.2, 60]
+    seen_from_m: 3000
+    where: { world: true }
+    amount: { different_covers_within_10_m_of_the_eye: [3, 6], patches_per_100_m2: [4, 40] }
+    numbers:
+      patch_size_m: { litter: [0.5, 8], bare: [0.2, 5], stones: [0.3, 10], moss: [0.1, 3], crust: [0.2, 4] }
+      border_width_m: { stones_to_soil: [0.01, 0.1], litter_to_soil: [0.1, 0.4], sand_to_soil: [0.3, 3], moss_to_rock: [0.005, 0.03], snow_to_soil: [0.01, 0.05] }
+      sourced: 'desert pavement patches meet along borders 1 to 10 cm wide (7)'
+      rules: ['fine material fills hollows, stones stand out', 'litter gathers against stones, logs, kerbs and the lee of tufts', 'moss on the shaded side and in damp hollows', 'bare ring 0.3 to 1 m round tree trunks in dry land, thick litter ring in wet land', 'dust and sand lie downwind of every tuft as a tail 3 to 6 times its height']
+    recipe: >
+      For each cover make a score = share from table ground_mix + 0.35 * noise(patch size) + rule terms (hollow, shade, distance to trunk, wind side) and pick by height blend, w = max(0, height + score - (max - 0.05 .. 0.2)). The blend depth is the border width / patch size.
+      Do not average two covers over metres, that gives the smeared look; keep one winner per centimetre with a thin mixed border.
+    clue: 1
+    status: partly
+    now: terrain.js blends all materials by weight times exp2(height * 6); weights come from three climate bytes (tree, dry, sand) with 512 m noise, so patches are large and soft and biomes.yaml `ground` shares are used only as one dryness number (web/src/engine.js line 22).
+    check: In a 10 x 10 m patch at 5 mm per pixel at least 90 percent of pixels are ruled (weight over 0.8) by one cover, and cover shares match table ground_mix within 0.1.
+    sure: estimated
+    sources: [7]
+  - id: ground_loose_objects
+    name: Real small things lying on the ground (stones, twigs, leaves, cones, shells)
+    size_m: [0.01, 0.4]
+    seen_from_m: 25
+    where: { world: true, setting: all natural ground and road edges }
+    never: { setting: 'middle of paved lanes, ice sheets, wave-washed sand' }
+    amount: { per_m2_within_8_m: { gravel_plain: 25, forest_floor: 30, savanna: 6, steppe: 4, crusted_field: 5, beach_wrack: 40, dune: 0.05 } }
+    numbers:
+      stone_shape: { axis_ratios_river: [1, 0.75, 0.5], axis_ratios_angular: [1, 0.65, 0.4], triangles: [20, 60], buried_share: [0.2, 0.6] }
+      size_law: 'number larger than D goes as D^-2.5 between 1 and 40 cm'
+      twig: { length_m: [0.05, 0.6], diameter_mm: [2, 15], bends: [1, 4] }
+      contact_shadow: { darkening: 0.5, reach: '0.3 of the object height' }
+      soil_moat: 'fine soil heaped 0.1 of the stone height at its foot, 1 stone radius wide'
+      budget: { instances: 6000, triangles: 200000 }
+    recipe: >
+      Scatter by integer hash in 1 m cells within 25 m of the eye, size from the law, kind from the cover that wins at that point, so mesh stones stand where the texture shows stones. Shrink to zero between 15 and 25 m while the
+      texture takes over the same mean colour. Sink each object, tilt it to the ground, darken the ground at its foot. These break the flat outline of the ground; textures alone always look painted.
+    clue: 0
+    status: missing
+    now: web/src/stand.js puts crops and web/src/plants.js puts grass near the camera; no stones, twigs or leaves exist as objects.
+    check: Within 8 m of the eye on natural ground the count per m2 is within 30 percent of the table; no object floats, its lowest point is 0 to 0.6 of its height below the ground.
+    sure: estimated
+    sources: []
+  - id: ground_tiling
+    name: No visible repeat and no washed-out blend
+    size_m: [1, 100]
+    seen_from_m: 2000
+    where: { world: true }
+    amount: { texture_reads_per_layer: 3 }
+    numbers:
+      tile_m: { fine_soil_sand: 1.5, gravel_litter: 2.0, cracks: 2.0, rock: 3.0 }
+      hex_cell_over_tile: 0.35
+      contrast_left_by_plain_half_and_half_mix: 0.71
+      contrast_wanted: [0.95, 1.05]
+      rotate_tiles: { soil: true, gravel: true, litter: true, moss: true, ripples: false, rake_or_plough: false }
+      second_scale: 'reading the same tile again at 8 times its size paints clods of 1.6 m; use noise for the 0.5 to 10 m band instead'
+    recipe: >
+      Split the plane into a triangle grid, give each corner a random offset and turn, read the tile three times and blend with weights raised to a power of 7 (or blend by height). For colour divide the blended difference from the mean by the square root of the
+      sum of squared weights, which keeps the contrast. Normals may be turned freely if the slope vector is turned with them.
+    clue: 0
+    status: partly
+    now: terrain.js st() mixes two shifted copies by slow noise without keeping contrast (up to 29 percent contrast lost in half-mixed zones), never turns the tile, and reads it again at 16 m, which shows giant copies of leaves and pebbles.
+    check: The autocorrelation of a 40 x 40 m render of one material has no peak above 0.1 at any shift between 1 and 40 m; local standard deviation varies by less than 10 percent over the patch.
+    sure: observed
+    sources: [31, 32]
+  - id: ground_scanned_set
+    name: Twenty-two scanned CC0 surfaces as the 4 mm to 0.5 m band
+    size_m: [0.002, 3]
+    seen_from_m: 100
+    where: { world: true, setting: base structure of the matching surface }
+    amount: { surfaces: 22, total_megabytes: [16, 20] }
+    numbers:
+      shipped_per_surface: { colour: '1024 x 1024 WebP, brightness divided by its own mean, chroma kept at half strength', relief: '1024 x 1024 WebP, normal x and y plus height in blue' }
+      estimated_kB_per_surface: { colour: [250, 420], relief: [400, 600] }
+      texel_mm: [1.3, 2.9]
+      gpu_MB_if_uncompressed: 246
+      gpu_MB_as_BC1_and_BC5_or_ETC2: 46
+      licence: 'CC0 for all assets on both sites, no credit needed (read on 2026-12-24, sources 27 and 28)'
+      sizes_read: 'table scans gives the real 1K JPG sizes from the Poly Haven file list; the WebP sizes above are estimates, nothing was downloaded'
+    recipe: >
+      Fetch the 1K colour, normal and displacement maps once in the build pipeline, never at run time. Divide colour by its blurred mean so that only structure is left, then multiply by the soil or rock colour of the place; the scans must not bring their own country colour. Pack, decode in a worker, compress to
+      BC1/BC5 (or ETC2) there, and keep the 8 layers needed around the camera. Surfaces not covered by a scan (ripples, salt, peat, crust) stay procedural. If size must shrink, drop to 512 for snow, damp sand and field crust first.
+    clue: 0
+    status: missing
+    now: 11 procedural materials of 512 x 512 painted at start-up by web/src/textures.js from data/geosphere/materials.yaml; no scans.
+    check: Packed size under 20 MB; mean of each colour layer is 1.00 within 0.02 in all channels; opposite edges of each layer match (mean step across the seam is no larger than between inner rows).
+    sure: measured
+    sources: [27, 28, 29, 30]
+# ---------------------------------------------------------------- soils
+  - id: soil_crusted_bare
+    name: Bare field or yard soil with a rain crust
+    size_m: [0.001, 1]
+    seen_from_m: 3000
+    where: { world: true, setting: 'fields between crops, yards, road edges, overgrazed land' }
+    never: { climate: [EF], setting: under closed forest or thick turf }
+    amount: { share_of_bare_fields: { fresh_tilled: 0.2, crusted: 0.8 }, share_of_farmland_bare_by_season: [0.05, 0.6] }
+    numbers:
+      crust_thickness_mm: [1, 10]
+      hairline_cracks: { cell_m: [0.02, 0.10], width_mm: [0.3, 2] }
+      crumbs: { size_mm: [1, 20], median_mm: 5, geometric_sd: 2.2, cover: [0.05, 0.4] }
+      stones: { cover: [0.0, 0.15], median_mm: 15 }
+      rain_smooth_skin_share: [0.4, 0.8]
+      bands: [[1.0, 8], [0.3, 5], [0.1, 3], [0.03, 1.4], [0.01, 0.5], [0.003, 0.15]]
+      rough: 0.95
+      sigma_deg: 22
+      wet: 0.55
+      grain_mm: [0.01, 0.08, 0.6]
+      grain_contrast: 0.20
+      tilled_rms_height_mm: { harrowed: 15, ploughed: 25 }
+      sourced: 'tilled rms heights 1.5 and 2.5 cm (56)'
+    colors: { albedo_linear: 'class of the place, table soil_classes', crust_lighter_than_crumbs: 1.12 }
+    recipe: >
+      Smooth skin with fbm bumps of the bands, cut by a fine Worley crack net, then crumbs thrown on top as small rounded stones of soil colour x 0.9 with a dark side. Skin is lighter and smoother than broken soil, so any foot, wheel or
+      animal mark shows darker. Runs of 0.3 to 2 m between crumb-rich and bare skin follow the slope.
+    clue: 1
+    status: wrong
+    now: The `soil` material in data/geosphere/materials.yaml has 10 clods per 2 m tile, so clods of 20 cm and 7 cm and nothing smaller; `tilth` has 14 cm, 7 cm and 3 cm.
+    check: Median drawn crumb is 3 to 8 mm and no soil lump over 5 cm lies on untilled ground; rms height over 1 m2 is 4 to 12 mm.
+    sure: measured
+    sources: [56]
+  - id: soil_dark_crumbly
+    name: Dark humus topsoil (chernozem, prairie, molehill earth)
+    size_m: [0.001, 0.3]
+    seen_from_m: 5000
+    where: { boxes: [[17, 45, 26, 48.3], [26, 44.5, 88, 56], [121, 42.5, 134, 50.5], [-104, 37, -83.5, 53], [-65, -40, -53, -28]], setting: tilled or dug ground on old grassland }
+    never: { climate: [BWh, Af, EF] }
+    amount: { share_of_cropland_in_the_boxes: 0.7 }
+    numbers:
+      crumbs: { size_mm: [1, 12], median_mm: 3.5, geometric_sd: 1.9, round: 0.8 }
+      bands: [[0.3, 8], [0.1, 5], [0.03, 2.5], [0.01, 1.0], [0.003, 0.3]]
+      rough: 1.0
+      sigma_deg: 32
+      wet: 0.60
+      dry_skin_greyer: 'value + 1 after a week without rain'
+      area_million_ha: { chernozem: 230, kastanozem: 465, phaeozem: 190 }
+      sourced: areas and colour words from 4
+    colors: { albedo_linear_moist: [0.059, 0.046, 0.036], albedo_linear_dry: [0.131, 0.100, 0.073] }
+    recipe: Crumb heaps of three sizes, nearly no smooth skin when tilled, straw bits (30 to 150 mm, pale) on 2 to 20 percent. Grey where the skin has dried, black in fresh furrows and hoof marks.
+    clue: 3
+    status: partly
+    now: Colour boxes exist in soils.yaml (chernozem, corn_belt_black, pampas_black, manchuria_black); Kuban, Kansas and the eastern Corn Belt south of 39.8 N fall outside and turn orange; no crumbs.
+    check: At 45.1 N 39.0 E and at 38.5 N 99.5 W bare soil luminance is under 0.13.
+    sure: observed
+    sources: [4]
+  - id: soil_red_earth
+    name: Red tropical earth (ferralsol, nitisol)
+    size_m: [0.0005, 2]
+    seen_from_m: 20000
+    where: { countries: [BRA, PRY, ARG, UGA, KEN, TZA, RWA, BDI, COD, COG, CAF, CMR, GHA, CIV, GIN, BEN, TGO, NGA, MDG, IND, KHM, VNM, LAO, MMR, AUS, CUB, ETH, MOZ, MWI, ZMB, AGO, ZWE], setting: 'uplands with good drainage, road cuts, tracks, yards' }
+    never: { climate: [BWk, Dfb, Dfc, ET], countries: [ISL, NOR, FIN, SWE, EST, LVA, LTU, IRL, POL, KAZ, MNG], setting: flood plains and swamps }
+    amount: { share_of_bare_ground: { UGA: 0.75, RWA: 0.7, PRY_east: 0.8, BRA_interior: 0.7, IND_south: 0.45, KHM: 0.35, THA: 0.25, GHA: 0.6 } }
+    numbers:
+      area_million_ha: { ferralsol: 750, nitisol: 200, acrisol: 1000 }
+      skin: 'smooth, powder dust 1 to 10 mm deep on tracks, hard as brick when dry'
+      bands: [[1.0, 10], [0.3, 5], [0.1, 2.5], [0.03, 0.9], [0.01, 0.3], [0.003, 0.08]]
+      rough: 0.95
+      wet: 0.55
+      ped_faces_shiny: { material: nitisol, rough: 0.6, size_mm: [5, 20] }
+      stain_on_things: { height_m: [0.2, 1.0], strength_at_ground: 0.6, on: 'walls, tree feet, poles, cars, road edges, goats' }
+      sourced: areas (2); Uganda reddish-orange, Ghana reddish in the middle and east, Kenya orangish (51); Brazil interior and Misiones dark red (50)
+    colors: { typical: [0.299, 0.107, 0.054], dark_nitisol: [0.193, 0.062, 0.032], basalt_purple: [0.206, 0.065, 0.040], orange: [0.373, 0.153, 0.060], dust_film: [0.425, 0.185, 0.094] }
+    recipe: Smooth clayey skin with few stones, dust in ruts and along kerbs, sharp-edged rills on cuts, colour stain rising up every wall and trunk with splash speckle. Vary from orange on ridges to brown-red in hollows over 50 to 300 m.
+    clue: 3
+    status: partly
+    now: Colour by box or climate in soils.yaml, but too orange (see ground_soil_colour); no dust, no stain on walls except what buildings.js may do.
+    check: In UGA, RWA and eastern PRY at least 60 percent of bare ground pixels have hue between 10R and 5YR; none in ISL, FIN, IRL.
+    sure: observed
+    sources: [2, 50, 51]
+  - id: soil_laterite_gravel
+    name: Laterite gravel (iron pebbles)
+    size_m: [0.002, 0.06]
+    seen_from_m: 400
+    where: { countries: [SEN, GMB, GIN, GNB, SLE, LBR, MLI, BFA, CIV, GHA, TGO, BEN, NGA, CMR, CAF, UGA, COD, IND, LKA, THA, LAO, KHM, VNM, AUS, BRA], climate: [Aw, As, Am, BSh], setting: 'low plateaus, dirt roads, borrow pits' }
+    never: { climate: [Cfb, Dfb, Dfc, ET, BWk] }
+    amount: { cover_on_dirt_roads: [0.3, 0.8], cover_on_plateau: [0.1, 0.5] }
+    numbers:
+      pisolite_mm: [2, 6, 25]
+      round: 0.75
+      polished_top: { rough: 0.55, share: 0.3 }
+      crust_plates_m: [0.2, 1.5]
+      bands: [[0.3, 6], [0.1, 4], [0.03, 3], [0.01, 1.4], [0.003, 0.3]]
+      wet: 0.55
+      fines_between: red dust, colour of the soil + 1 value
+      sourced: gravel of iron nodules set in fine silty clay (64)
+    colors: { pebble_dark: [0.131, 0.059, 0.041], pebble_red: [0.251, 0.084, 0.043], fines: [0.359, 0.132, 0.064] }
+    recipe: Rounded pebbles of 4 to 10 mm packed in red fines, washed clean and dark in wheel tracks and crests, buried in powder at the edges. Use the scan red_laterite_soil_stones for structure, place colour from this entry.
+    clue: 3
+    status: missing
+    now: One grey gravel material (albedo 0.23 0.215 0.195) is mixed 35 percent with soil colour everywhere.
+    check: Gravel on tracks in SEN, GIN, BFA, GHA has median 4 to 10 mm and red / blue albedo ratio over 3.
+    sure: estimated
+    sources: [64]
+  - id: soil_black_cotton
+    name: Black clay with deep cracks (vertisol, black cotton soil)
+    size_m: [0.003, 8]
+    seen_from_m: 5000
+    where: { boxes: [[73.6, 15.5, 80, 24.4], [32, 9, 36, 15], [36, 6.5, 41, 14.5], [147, -31, 152.3, -23], [-98, 28.5, -96, 33.3], [-60, -34, -55, -30], [13.5, 11.5, 15.5, 13.5]], setting: flat plains with a dry season }
+    never: { climate: [Dfc, ET, EF, Af], setting: slopes over 8 degrees }
+    amount: { crack_state: { rains: 0, month_1_dry: 0.4, 'month_3_and_later': 1.0 }, share_of_plain: 0.8 }
+    numbers:
+      crack_polygon_m: [0.3, 1.2]
+      second_order_polygon_m: [0.05, 0.2]
+      crack_width_mm: { main: [10, 60], second: [2, 10] }
+      crack_depth_m: [0.3, 1.5]
+      main_crack_share_of_area: 0.05
+      surface_mulch: { crumb_mm: [2, 8], thickness_mm: [10, 50], self_made: 'hard shiny blocks fall to small sharp crumbs' }
+      gilgai: { mound_to_hollow_m: [2, 8], height_m: [0.15, 0.5], australia_max: { wavelength_m: 120, height_m: 2.4 } }
+      wet_state: 'glossy (rough 0.3), sticks in cakes 2 to 5 cm to wheels and shoes, holds puddles for days'
+      bands: [[4, 60], [1.0, 12], [0.3, 6], [0.1, 3], [0.03, 1.6], [0.01, 0.6]]
+      rough: 0.9
+      wet: 0.60
+      sourced: gilgai sizes, area 335 million ha, black in low places and redder when drained (1); countries (46)
+    colors: { black: [0.097, 0.080, 0.063], deccan: [0.114, 0.090, 0.066], ethiopia: [0.108, 0.078, 0.056], brown: [0.150, 0.096, 0.062], sudan_grey: [0.154, 0.127, 0.098] }
+    recipe: >
+      Crack net from a Worley pattern whose corners meet in T shapes (split cells in turn, not all at once), main cracks sunk to black, edges slightly raised and crumbly. Crack opening follows months since the last month with over
+      60 mm rain. Grey and light-topped when bone dry, black in cracks and fresh plough.
+    clue: 3
+    status: partly
+    now: Colour boxes exist for the Deccan, Ethiopia and the Darling Downs; the crack pattern (`clay`, polygons of 22 cm) is used only for flat dry-climate playas; Texas Blackland and Sudan have the wrong colour.
+    check: In the Deccan box in April crack area is 3 to 8 percent of fallow ground, in August under 0.5 percent.
+    sure: measured
+    sources: [1, 46]
+  - id: soil_loess
+    name: Loess (yellow silt that stands as walls)
+    size_m: [0.00002, 40]
+    seen_from_m: 20000
+    where: { boxes: [[102, 34, 114.5, 40.5], [-121, 45, -116, 48.2], [66, 36.5, 74, 42], [-97, 40, -95, 43], [16, 44.8, 21, 47]], setting: 'road cuts, terraces, sunken lanes, field walls' }
+    never: { climate: [Af, Am, ET, EF], setting: shield rock and sand seas }
+    amount: { share_of_cuts_near_vertical: 0.8 }
+    numbers:
+      grain_mm: [0.005, 0.03, 0.07]
+      cut_angle_deg: [75, 90]
+      column_joints_m: [0.3, 1.5]
+      pores_mm: [0.5, 2]
+      dust_depth_on_tracks_mm: [5, 80]
+      bands: [[1.0, 8], [0.3, 4], [0.1, 1.8], [0.03, 0.6], [0.01, 0.2]]
+      rough: 1.0
+      sigma_deg: 20
+      wet: 0.55
+    colors: { china: [0.495, 0.346, 0.185], palouse: [0.196, 0.135, 0.088], central_europe: [0.394, 0.277, 0.154] }
+    recipe: Very smooth powder with no stones and no visible grain, vertical cuts with faint columns, small holes and root tubes, and a fan of fallen lumps at the foot. Flour-like dust in tracks takes sharp prints.
+    clue: 2
+    status: partly
+    now: Colour box loess_plateau exists; its blue is 26 percent too high, so it looks grey; no vertical cuts, no powder.
+    check: On the Chinese loess box stone cover is under 1 percent and blue / red albedo is 0.33 to 0.42.
+    sure: estimated
+    sources: []
+  - id: soil_pale_sandy
+    name: Pale sandy topsoil (podzol, coastal plain, Isan, Florida)
+    size_m: [0.0001, 2]
+    seen_from_m: 5000
+    where: { boxes: [[-87.5, 25, -80, 31], [-81, 31, -75, 36.5], [101, 14, 105.5, 18.3], [6, 52, 15, 54.5], [-2, 43.8, 0.3, 45], [18.2, -34.8, 20, -33], [115.5, -33.5, 116.2, -30], [-61, -34, -45, -8]], setting: 'pine and heath sands, paths, field corners' }
+    never: { setting: 'black earth plains, red basalt uplands' }
+    amount: { share_of_paths_white_or_grey_in_florida: 0.8 }
+    numbers:
+      grain_mm: [0.12, 0.25, 0.5]
+      grain_contrast: 0.30
+      salt_and_pepper: 'white quartz with dark humus grains, cells of 1 to 5 cm lighter and darker'
+      organic_top_cm: [0, 15]
+      bands: [[1.0, 15], [0.3, 8], [0.1, 3], [0.03, 0.8], [0.01, 0.2]]
+      rough: 0.95
+      wet: 0.50
+      sourced: north-east Thailand soils sandy and poor (48); Florida state soil with a white or light grey quartz layer, over 98 percent sand in the sandy soils (49); 485 million ha of podzol (5)
+    colors: { bleached: [0.524, 0.472, 0.412], grey_top: [0.239, 0.206, 0.174], isan: [0.466, 0.317, 0.206], pine_barrens: [0.412, 0.329, 0.241] }
+    recipe: Fine sand with soft foot-dimpled relief, needles and small leaves on it, grey where humus is mixed in and white where scuffed. Under a cut show a white layer 10 to 40 cm thick over a dark brown band.
+    clue: 2
+    status: wrong
+    now: All of these places are drawn with acrisol or ferralsol orange, or cambisol brown.
+    check: At 28.5 N 81.5 W and 15.8 N 103.0 E the red / blue ratio of bare soil is under 3 and luminance is over 0.18.
+    sure: observed
+    sources: [5, 48, 49]
+  - id: soil_alluvium_silt
+    name: River and delta silt
+    size_m: [0.00001, 1]
+    seen_from_m: 5000
+    where: { boxes: [[88, 21.5, 92, 25.5], [104.5, 8.5, 107, 11.2], [29.8, 24, 33, 31.6], [44, 29.8, 48.8, 34], [-92, 29, -88.5, 36], [79, 10.3, 80, 11.4], [120, 14.5, 121.2, 16.2], [8, 44.7, 12.6, 45.6]], setting: 'flood plains, paddies after harvest, canal banks' }
+    never: { setting: 'uplands, ridges' }
+    amount: { share_of_flood_plain: 0.9 }
+    numbers:
+      grain_mm: [0.002, 0.015, 0.08]
+      dried_film_flakes: { size_m: [0.02, 0.08], thickness_mm: [1, 4], curl_mm: [2, 12] }
+      crack_polygon_m: [0.05, 0.30]
+      bands: [[1.0, 6], [0.3, 3], [0.1, 1.5], [0.03, 0.8], [0.01, 0.2]]
+      rough: 0.85
+      wet: 0.52
+      mica_glints_per_m2: [50, 400]
+      hoof_and_foot_marks_kept_months: [1, 5]
+    colors: { delta_grey: [0.231, 0.187, 0.138], nile: [0.188, 0.137, 0.090], mesopotamia: [0.428, 0.328, 0.215], po: [0.310, 0.241, 0.162] }
+    recipe: Flat silky mud skin, cracked to hand-size plates when dry, plates curl up where the film is thin. Smooth with a dull shine when damp. Tiny mica sparkles in Himalaya, Alps and Andes rivers.
+    clue: 2
+    status: partly
+    now: Colour box delta_alluvium covers five deltas; Po, Louisiana, Kaveri, central Luzon and Assam are drawn red or orange.
+    check: Within 5 km of the Po, the lower Mississippi and the Kaveri delta the hue of bare soil is 10YR to 5Y.
+    sure: estimated
+    sources: []
+  - id: mud_wet
+    name: Wet mud
+    size_m: [0.02, 20]
+    seen_from_m: 200
+    where: { world: true, setting: 'tracks, gateways, pond edges, rice fields, building sites after rain' }
+    never: { climate: [BWh, BWk, EF], setting: sand and gravel ground }
+    amount: { share_of_dirt_tracks_in_wet_months: [0.1, 0.5] }
+    numbers:
+      ridge_height_mm: [20, 120]
+      print_depth_mm: [20, 100]
+      bands: [[1.0, 20], [0.3, 14], [0.1, 5], [0.03, 1.2], [0.01, 0.15]]
+      rough: { film: 0.12, squeezed: 0.3, drying: 0.6 }
+      standing_water_share: [0.05, 0.4]
+      wet: 0.5
+    colors: { albedo_linear: soil class of the place x wet }
+    recipe: Rounded lumps and squeezed ridges with smooth faces and no grain, water standing at one level in every print and rut, a shiny film on faces that look up, dull drier tops. Sky reflection in the film is what makes it read as mud.
+    clue: 1
+    status: missing
+    now: Not drawn; dirt roads and tracks stay dry and matt after rain.
+    check: A dirt track in a month with over 150 mm rain has water or film on 5 to 40 percent of its area, all water in one rut at one height.
+    sure: estimated
+    sources: []
+  - id: mud_cracks
+    name: Drying mud with cracks and curled flakes
+    size_m: [0.01, 0.6]
+    seen_from_m: 150
+    where: { world: true, setting: 'dried puddles, pond beds, reservoir edges, drained paddies, wadis, playas' }
+    never: { climate: [EF], setting: 'sandy ground, slopes over 3 degrees' }
+    amount: { share_of_dried_puddles: 0.7 }
+    numbers:
+      polygon_over_layer_thickness: [3, 10]
+      layer_mm_to_polygon_mm: { 2: 15, 10: 60, 30: 150, 80: 350 }
+      no_cracks_below_layer_mm: 1.5
+      crack_width_over_polygon: [0.05, 0.12]
+      corners: { T_shape_first_drying: 0.8, Y_shape_after_many_cycles: 0.8 }
+      sides_mean: 5.2
+      flake_curl: { layer_mm_under: 6, edge_lift_mm: [2, 15] }
+      bands: [[0.3, 5], [0.1, 4], [0.03, 1.2], [0.01, 0.3]]
+      rough: 0.75
+      sourced: 'wet clay tests: spacing of the order of the layer thickness, crack width grows with it, no cracks in the thinnest layers (65); the factor 3 to 10 is an estimate'
+    colors: { top_lighter: 1.15, crack_inside: 0.25, underside_of_curl_darker: 0.7 }
+    recipe: >
+      Choose the thickness of the last mud layer (hash by puddle), get the polygon size from it. First drying gives cracks one after the other: split the region by random curves, each new crack meeting an old one at a right angle. Old lake floors use a relaxed Worley net
+      (Y corners). Round the top edges by 5 percent of the cell, lift edges of thin flakes. Two orders: every cell has faint cracks at a third of its size.
+    clue: 1
+    status: partly
+    now: Pattern `cracks` in web/src/textures.js, one size (22 cm with 7 cm inside), Y corners only, used on dry-climate flats.
+    check: Mean number of polygon sides 4.8 to 6; polygon size varies at least threefold between different puddles; no cracks on soil classes with over 70 percent sand.
+    sure: estimated
+    sources: [65]
+  - id: soil_peat
+    name: Peat and black bog ground
+    size_m: [0.005, 3]
+    seen_from_m: 3000
+    where: { climate: [Cfb, Cfc, Dfb, Dfc, ET, Af], setting: 'bogs, cuttings, eroded hags, drained tropical swamp' }
+    never: { climate: [BWh, BWk, BSh], setting: steep or sandy ground }
+    amount: { bare_share_of_bog: [0.01, 0.1] }
+    numbers:
+      fibres: { length_mm: [5, 60], share: 0.3 }
+      cut_turf_block_m: { length: 0.30, width: 0.10, height: 0.10, stacks_m: 1.0 }
+      hag_height_m: [0.5, 2.5]
+      cracks_when_dry_m: [0.1, 0.4]
+      bands: [[1.0, 40], [0.3, 15], [0.1, 5], [0.03, 1.5], [0.01, 0.4]]
+      rough: 0.9
+      wet: 0.70
+    colors: { wet: [0.030, 0.020, 0.015], dry: [0.078, 0.051, 0.037] }
+    recipe: Almost black, soft, with pale fibres and sticks, shining when wet, brown and crumbly when dry. Bog pools dark as coffee. In Ireland, Scotland, Finland and Belarus show straight cut faces with spade marks and rows of small stacks.
+    clue: 2
+    status: missing
+    now: No peat; Ireland is drawn with cambisol brown.
+    check: Bare ground inside bogs has luminance under 0.06; no peat where the driest climate codes B occur.
+    sure: estimated
+    sources: []
+  - id: soil_volcanic_ash
+    name: Black ash soil and fresh ash
+    size_m: [0.00005, 2]
+    seen_from_m: 20000
+    where: { boxes: [[-24.6, 63.2, -13.4, 66.6], [138, 34.8, 141, 38], [130, 31, 132, 33.3], [106, -8.8, 115.8, -6.5], [-73, -43, -70.5, -36], [174.5, -40, 177.5, -37], [-92.5, 13.5, -88, 15.5], [-103, 18.5, -96.5, 20.5], [-79.5, -2.5, -77.5, 1.5], [36, -3.8, 38, 0]], setting: within about 100 km of volcanoes of the last ten thousand years }
+    never: { setting: old shields and sedimentary plains }
+    amount: { share_of_bare_ground_in_boxes: 0.6 }
+    numbers:
+      classes_mm: { ash: [0.01, 2], lapilli: [2, 64], bombs: [64, 1000] }
+      icelandic_black_sand_reflectance: [0.02, 0.04]
+      wet_over_dry: 0.34
+      ash_soil_dark_layer_m: [0.2, 0.5]
+      bands: [[1.0, 15], [0.3, 7], [0.1, 3], [0.03, 1.2], [0.01, 0.5]]
+      rough: 1.0
+      sigma_deg: 28
+      sourced: ash under 2 mm, lapilli 2 to 64 mm (66); sand reflectance 0.02 to 0.04 (20); wet dust 66 percent darker (21); dark top layer 20 to 50 cm (1); where (45)
+    colors: { iceland_sand: [0.035, 0.034, 0.033], japan_kuroboku: [0.052, 0.040, 0.031], java_top: [0.101, 0.067, 0.045], fresh_grey_ash: [0.273, 0.247, 0.215], brown_subsoil: [0.255, 0.141, 0.064] }
+    recipe: Fluffy, very dark, no shine, few stones in farmed ash soil; near cones loose black or rust-red cinders of 5 to 40 mm that sound and look like clinker. Fresh ash lies as an even pale grey sheet 1 to 100 mm thick over leaves, roofs and roads after an eruption only.
+    clue: 3
+    status: missing
+    now: No volcanic class in soils.yaml; Iceland drawn 0.18 0.14 0.09, Java and Kanto red-orange; landforms have a lava field.
+    check: Mean luminance of bare ground in the Iceland box is under 0.08 and in the Kanto, Java and central Chile boxes under 0.10.
+    sure: measured
+    sources: [1, 20, 21, 45, 66]
+  - id: soil_limestone_pale
+    name: Pale limy ground, chalk with flints, red pockets on limestone
+    size_m: [0.002, 3]
+    seen_from_m: 5000
+    where: { boxes: [[-1.8, 50.6, 1.4, 52], [2.5, 48, 5, 50.2], [-6, 36.5, 0, 42], [34, 29.5, 37, 34], [-90.5, 19, -87, 21.6], [14, 40, 20, 46], [21, 35, 27, 39.5]], setting: fields and paths on limestone and chalk }
+    never: { setting: granite shields and volcanic islands }
+    amount: { stones_cover_on_fields: [0.1, 0.5] }
+    numbers:
+      stones: { limestone_mm: [20, 60, 200], flint_mm: [30, 70, 180], angular: 0.8 }
+      flint: 'white rind, black glassy break with rough 0.25'
+      bands: [[1.0, 12], [0.3, 9], [0.1, 6], [0.03, 2], [0.01, 0.5]]
+      rough: 0.95
+      wet: 0.60
+      red_between_white_rock: { countries: [HRV, GRC, ITA, ESP, MEX, CUB, JAM, AUS], share: [0.3, 0.8] }
+    colors: { chalk_soil: [0.517, 0.439, 0.350], limestone: [0.622, 0.571, 0.496], terra_rossa: [0.292, 0.110, 0.049], marl: [0.497, 0.411, 0.288] }
+    recipe: White or grey stones thickly strewn over a pale brown soil; on karst red clay only in cracks and hollows between grey-white rock knobs. Dust and tracks are nearly white and glare in the sun.
+    clue: 2
+    status: partly
+    now: terra_rossa box exists; Spain south, Israel, Champagne and southern England use climate soils without white stones.
+    check: On chalk boxes path luminance is over 0.35; in Istria and Dalmatia both a red (hue under 5YR) and a white (luminance over 0.4) cover exceed 15 percent within 100 m.
+    sure: estimated
+    sources: []
+# ---------------------------------------------------------------- deserts
+  - id: sand_dune
+    name: Dune sand, by desert
+    size_m: [0.0001, 0.001]
+    seen_from_m: 100000
+    where: { climate: [BWh, BWk, BSh], setting: sand seas and dunes (zones.yaml) }
+    never: { climate: [Af, Dfc, EF], setting: gravel plains and hamada }
+    amount: { sand_share_in_dune_fields: [0.6, 1.0], share_of_all_desert_that_is_sand: 0.2 }
+    numbers:
+      grain_mm_by_desert: { sahara: [0.12, 0.22, 0.40], namib: [0.13, 0.24, 0.40], arabia: [0.10, 0.19, 0.35], taklamakan: [0.07, 0.11, 0.17], thar: [0.08, 0.15, 0.25], kalahari: [0.12, 0.21, 0.40], australia: [0.12, 0.20, 0.35], gobi_badain_jaran: [0.13, 0.22, 0.35], atacama: [0.12, 0.22, 0.45], white_sands_gypsum: [0.15, 0.35, 0.8] }
+      round_0_to_1: { sahara: 0.8, namib: 0.75, australia: 0.65, taklamakan: 0.5, thar: 0.55, white_sands_gypsum: 0.6 }
+      sorting: 'geometric sd 1.3 to 1.5, very even'
+      grain_contrast: 0.30
+      dark_grain_share: { sahara: 0.02, namib: 0.04, taklamakan: 0.08, atacama: 0.15 }
+      slip_face_deg: [31, 34]
+      rough: 0.95
+      sigma_deg: 18
+      glints_per_m2_visible: [5, 60]
+      wet: 0.60
+      sahara_albedo_sourced: { airborne: 0.40, on_the_ground: [0.47, 0.49] }
+      redder: 'inland and older sand carries more iron oxide coating (54, 55); in Australia redder away from the source'
+      sourced: 'dune sand very evenly sorted, 0.06 to 0.5 mm (60); the albedo values (22); grain sizes by desert are estimates'
+    colors: { sahara_west: [0.604, 0.387, 0.210], namib_coast: [0.542, 0.400, 0.261], namib_inland: [0.531, 0.225, 0.106], rub_al_khali: [0.614, 0.347, 0.188], wadi_rum: [0.518, 0.243, 0.131], taklamakan: [0.488, 0.396, 0.267], thar: [0.555, 0.363, 0.208], kalahari: [0.514, 0.244, 0.127], simpson: [0.454, 0.152, 0.072], white_sands: [0.78, 0.76, 0.70], erg_chebbi: [0.585, 0.289, 0.130] }
+    recipe: Smooth body with ripples on it (see sand_ripples), no ripples on the slip face, which shows small slide tongues 0.1 to 0.5 m wide. A dark film of heavy grains lies in ripple hollows. Crest sand is finer and paler. Rare single glints that switch on and off as the eye moves.
+    clue: 3
+    status: partly
+    now: One sand material (0.46 0.33 0.19) mixed 60 percent with the regional soil colour; colour boxes for nine deserts; no grain, no glints.
+    check: In each named dune field drawn sand colour is within 10 percent of the list; median grain used by ground_grain_noise equals the table.
+    sure: observed
+    sources: [22, 54, 55, 60]
+  - id: sand_ripples
+    name: Wind ripples
+    size_m: [0.05, 0.25]
+    seen_from_m: 60
+    where: { climate: [BWh, BWk, BSh, BSk], setting: 'loose dry sand; also dry upper beaches and coastal dunes of any climate' }
+    never: { setting: 'slip faces, damp sand, sand under trees, places without wind above 5 m/s' }
+    amount: { share_of_open_loose_sand: 0.8 }
+    numbers:
+      wavelength_m: [0.07, 0.10, 0.15]
+      wavelength_over_grain: 400
+      height_mm: [3, 6, 9]
+      length_over_height: { sand: 18, granule: 15, range: [15, 20] }
+      windward_slope_deg: [5, 10]
+      lee_slope_deg: [20, 30]
+      windward_share_of_length: 0.7
+      crest_length_over_wavelength: [5, 30]
+      forks_per_m2: [1, 4]
+      crest_wander_deg: 12
+      crest_grain_over_hollow_grain: 1.3
+      direction: across the wind of the last strong blow, bent up to 30 degrees where the dune slopes across the wind
+      drift_mm_per_min_in_strong_wind: 12
+      bands: [[0.10, 1.9], [0.05, 0.6], [0.01, 0.1]]
+      sourced: 'index 18 and 15 and range 15 to 20, dune ripples 10 to 15 cm long and a few mm high, steeper lee side (8); 90 to 375 micrometre sands gave 5 to 55 cm large and 0.3 to 3 cm small ripples in a wind tunnel (10)'
+    recipe: >
+      Phase = distance along the wind / wavelength + warp (noise at 1.5 m and 0.4 m), with forks made by adding vortex terms at hashed points, so crests end and join like a fingerprint. Profile: long gentle rise 70 percent, short steep fall. Turn with the local wind
+      projected on the slope; fade to nothing at slopes over 28 degrees and with wetness over 0.15. Keep phase in world coordinates.
+    clue: 1
+    status: wrong
+    now: Pattern `ripples` in web/src/textures.js, 14.3 cm long, straight along a chart axis instead of across the wind, with a drawn slope of about 3 degrees windward and 7 degrees lee, a third of the real steepness; also on beaches and slip faces.
+    check: Angle between ripple normal and local wind under 20 degrees for 90 percent of the area; height / wavelength 1/20 to 1/15; zero ripples on slopes over 30 degrees.
+    sure: measured
+    sources: [8, 10]
+  - id: sand_megaripples
+    name: Granule ripples
+    size_m: [0.3, 5]
+    seen_from_m: 500
+    where: { climate: [BWh, BWk], setting: 'flat corridors between dunes and wind gaps with mixed sand and fine gravel' }
+    never: { setting: 'even-grained dune sand, beaches of humid lands' }
+    amount: { share_of_interdune_flats: 0.1 }
+    numbers:
+      wavelength_m: [0.5, 1.0, 2.0]
+      extreme_wavelength_m: 25
+      height_m: [0.03, 0.06, 0.09]
+      crest_armour_mm: [1, 2, 4]
+      length_over_height: 15
+      sourced: up to 2 m long and 9 cm high, index 15 (8); several tens of cm to several m (67)
+    recipe: Same function as sand_ripples with coarse dark or pale grains 1 to 4 mm on the crests, fine sand in hollows with small ripples of 10 cm in it.
+    clue: 1
+    status: missing
+    now: Not drawn.
+    check: Only in dune corridors with slope under 3 degrees; crest cells take grain d50 over 1 mm.
+    sure: measured
+    sources: [8, 67]
+  - id: desert_pavement
+    name: Desert pavement (one layer of tight stones)
+    size_m: [0.01, 0.15]
+    seen_from_m: 3000
+    where: { climate: [BWh, BWk], setting: 'old fans, lava flows, gravel plains with slope under 6 degrees' }
+    never: { setting: 'active washes, dunes, humid lands' }
+    amount: { stone_cover: [0.65, 0.95], share_of_desert_flats: [0.3, 0.5] }
+    numbers:
+      types: [{ mean_mm: 12, cover: 0.95, geometric_sd: 1.7 }, { mean_mm: 22, cover: 0.87, geometric_sd: 2.0 }, { mean_mm: 45, cover: 0.69, geometric_sd: 2.0 }]
+      bare_patches_cover: [0.2, 0.65]
+      patch_border_m: [0.01, 0.10]
+      embedded: { small: 0.2, large: 0.5 }
+      varnish: { dark_share: [0.3, 0.9], rough: 0.5, takes_years: 10000 }
+      soil_between: pale silt with bubbles, 1 to 8 cm thick, no stones in it
+      bands: [[1.0, 8], [0.3, 5], [0.1, 4], [0.03, 3], [0.01, 0.8]]
+      wet: 0.65
+      sourced: the three stone types, 65 percent limit and border width from a Mojave lava flow (7); about half of the dry land of North America (7)
+    colors: { varnished: [0.081, 0.050, 0.039], fresh_stone: [0.309, 0.240, 0.171], silt: [0.510, 0.373, 0.241] }
+    recipe: Pack stones by Poisson disks of the three types until cover is met, all flat side up, tops level within 5 mm so the ground looks ironed. Dark satin tops, rust-orange undersides on turned stones, pale silt seams. Vehicle tracks and paths show as pale lines for decades.
+    clue: 2
+    status: wrong
+    now: Gravel is `stones`, Worley cells of 12.5 cm and 4.2 cm in one grey, blended softly with grass by noise.
+    check: On flat old fans in BWh stone cover is 0.65 to 0.95 and median stone 10 to 50 mm.
+    sure: measured
+    sources: [7]
+  - id: desert_gravel_plain
+    name: Gravel plain, stony desert and wash floor
+    size_m: [0.002, 0.4]
+    seen_from_m: 5000
+    where: { climate: [BWh, BWk, BSk], setting: 'reg, serir, gobi, bajada, dry stream beds' }
+    never: { climate: [Af, Am] }
+    amount: { stone_cover: [0.15, 0.6], larger_stones_per_100_m2: [5, 80] }
+    numbers:
+      grain_mm: { serir: [2, 8, 30], gobi: [3, 15, 60], wash: [0.5, 4, 80], hamada_blocks: [50, 200, 800] }
+      angular: { serir: 0.2, gobi: 0.5, wash: 0.6, hamada: 0.95 }
+      bands: [[1.0, 10], [0.3, 6], [0.1, 5], [0.03, 2.2], [0.01, 0.7]]
+      rough: 0.9
+      wet: 0.65
+      sand_tail_behind_stones: 4
+      wash: { bars_m: [1, 8], bar_height_m: [0.05, 0.3], mud_drapes_share: 0.1 }
+    colors: { gobi: [0.229, 0.187, 0.146], sahara_reg: [0.370, 0.226, 0.134], atacama: [0.355, 0.228, 0.155], gibber_australia: [0.221, 0.076, 0.041], patagonia: [0.254, 0.204, 0.154] }
+    recipe: Sand or silt base with stones set apart, small gravel between, each stone with a sand tail downwind. Gibber plains in Australia are deep red-brown and polished (rough 0.45). Washes show braided bars, coarse on top, sand in the lee.
+    clue: 2
+    status: partly
+    now: Grey gravel weight from slope and noise in terrain.js, no region colour and no stone objects.
+    check: In the Gibber plains (138 to 142 E, 26 to 30 S) stone hue is 10R to 5YR; in the Gobi it is 10YR or greyer.
+    sure: estimated
+    sources: []
+  - id: playa_clay
+    name: Clay flat (playa, takyr, kewir)
+    size_m: [0.03, 100]
+    seen_from_m: 100000
+    where: { climate: [BWh, BWk, BSk, BSh], setting: closed basins with slope under 0.1 degrees }
+    never: { setting: any slope over 0.5 degrees, climate: [Af, Cfb, Dfc] }
+    amount: { share_of_basin_floor: [0.3, 0.9] }
+    numbers:
+      plate_m: [0.05, 0.12, 0.30]
+      crack_mm: [1, 3, 8]
+      giant_cracks_m: [20, 80]
+      height_rms_mm_over_10_m: 5
+      bands: [[0.3, 1.2], [0.1, 1.0], [0.03, 0.4], [0.01, 0.1]]
+      rough: 0.6
+      sigma_deg: 10
+      low_sun_sheen: 'at grazing view the smooth clay mirrors sky softly, rough 0.45'
+      wet: 0.55
+    colors: { central_asia: [0.511, 0.407, 0.283], nevada: [0.565, 0.466, 0.351], sahara: [0.600, 0.422, 0.271], australia_claypan: [0.479, 0.224, 0.122] }
+    recipe: Dead flat, hard, a net of plates like tiles with hairline cracks, almost no stones or plants. A few pale and dark patches from the last flood, tyre lines that never fade.
+    clue: 2
+    status: partly
+    now: Material `clay` with 22 cm polygons on dry-climate flats, landform playa with 9 m polygons.
+    check: On playas height varies less than 3 cm over 100 m outside cracks; plates 5 to 30 cm.
+    sure: estimated
+    sources: []
+  - id: salt_crust
+    name: Salt flat with polygons
+    size_m: [0.001, 5]
+    seen_from_m: 100000
+    where: { boxes: [[-68.5, -20.8, -66.8, -19.6], [-114.2, 40.4, -113.5, 41.1], [-117, 35.9, -116.7, 36.4], [40, 13.8, 40.7, 14.7], [7.8, 33.4, 9, 34.2], [51, 34, 56, 36], [136.5, -29.5, 138, -27.8], [-68.6, -23.8, -67.9, -23.1], [51, 31.5, 54, 32.5]], setting: 'salars, chotts, sabkhas' }
+    never: { climate: [Af, Cfb, Dfb, Dfc], setting: running rivers }
+    amount: { share_of_salt_pan_with_polygons: 0.7 }
+    numbers:
+      polygon_m: [1, 1.5, 2]
+      polygon_range_m: [1, 10]
+      ridge_height_m: [0.01, 0.03, 0.10]
+      ridge_width_m: [0.05, 0.15]
+      crystal_mm: [0.5, 2, 10]
+      sides: 'mostly 5 and 6'
+      wet_season: { water_depth_m: [0.0, 0.1], mirror: true, months_uyuni: [12, 1, 2, 3] }
+      dirty_types: { sabkha_brown: 0.25, devils_golf_course: { height_m: [0.1, 0.5] }, puffed: 'soft, footprint 3 to 8 cm deep' }
+      rough: 0.7
+      glints: strong, up to 200 per m2 at 5 m
+      wet: 0.7
+      ridge_share_of_area: 0.24
+      sourced: 'polygons mostly 1 to 2 m, measured patterns 0.5 to 3 m, ridges on 24 percent of the surface, places (11); 1 to 10 m with ridges 1 to 10 cm (69); glassy, loose and puffed crusts, 260 to 340 million ha of saline soil (3)'
+    colors: { clean_halite: [0.74, 0.74, 0.72], uyuni_dry: [0.70, 0.69, 0.66], sabkha: [0.434, 0.356, 0.271], pink_lake_edge: [0.62, 0.45, 0.42] }
+    recipe: Relaxed Worley cells of 1.5 m with thin white raised borders that are rough and sharp, inside smooth with fine crystal grain. Fade borders with ground_detail_bands. In the wet months lay a sky mirror of 1 to 10 cm water on it. Edges brown with mud showing through.
+    clue: 3
+    status: partly
+    now: Playa landform with polygons 9 m wide and borders 16 cm high (data/geosphere/landforms/40_wind.yaml), so cells are 6 times too wide and borders too high; one white tint, no crystals, no water mirror.
+    check: On Uyuni median cell diameter 1 to 2 m and borders higher than centres by 1 to 10 cm.
+    sure: measured
+    sources: [3, 11, 69]
+  - id: salt_bloom
+    name: White salt bloom on fields and banks
+    size_m: [0.05, 30]
+    seen_from_m: 2000
+    where: { countries: [UZB, TKM, KAZ, PAK, IRQ, IRN, EGY, IND, CHN, AUS, TUR, SYR, ESP, TUN, USA], climate: [BWh, BWk, BSh, BSk], setting: 'over-watered fields, canal banks, lake edges' }
+    never: { climate: [Af, Cfb, Dfc] }
+    amount: { share_of_irrigated_dry_fields: [0.02, 0.15] }
+    numbers:
+      patch_m: [0.5, 5, 30]
+      thickness_mm: [0.2, 3]
+      rough: 0.9
+      cover_in_patch: [0.3, 0.9]
+      follows: ridges and clod tops, not furrows
+    colors: { bloom: [0.62, 0.60, 0.55] }
+    recipe: White fur on the high points of clods and ridge tops, thinning to soil colour in hollows; patches with soft edges, no crop inside, red or grey salt plants around.
+    clue: 2
+    status: missing
+    now: Not drawn.
+    check: Only where rain is under 500 mm a year; white share of irrigated land in UZB and southern PAK 2 to 15 percent.
+    sure: estimated
+    sources: [3]
+  - id: biocrust
+    name: Living soil crust (dark, knobbly skin of dry lands)
+    size_m: [0.001, 0.15]
+    seen_from_m: 1000
+    where: { climate: [BSk, BWk, BSh, BWh, Csa], setting: 'undisturbed sandy or silty ground between shrubs' }
+    never: { setting: 'moving sand, ploughed or trampled ground, closed forest' }
+    amount: { share_of_drylands: 0.30, share_of_world_land: 0.12, local_cover: [0.1, 0.7] }
+    numbers:
+      thickness_mm: [1, 10]
+      relief_mm: { flat_new: [0, 3], rolling: [5, 20], pinnacle_cold_desert: [20, 100] }
+      extreme_height_mm: 150
+      patch_m: [0.1, 1.5]
+      darkening_against_bare_soil: { cyanobacteria: 0.75, lichen_mixed: 0.65, moss: 0.55 }
+      bands: [[0.3, 4], [0.1, 6], [0.03, 2.5], [0.01, 0.6]]
+      rough: 1.0
+      sourced: moss crust 0.11 against bare soil 0.20 on the Loess Plateau (23); 12 percent of land and 30 percent of drylands (25); from a few mm up to 15 cm pinnacles (70)
+    colors: { young: soil class x 0.8, dark: [0.093, 0.069, 0.054], lichen_dots: [0.35, 0.33, 0.24], moss_wet: [0.05, 0.07, 0.02] }
+    recipe: Darken and roughen undisturbed ground between shrubs, with black knobs in cold deserts and a flat dark film in hot ones; yellow, white and green dots of 3 to 20 mm. Any path, track or hoof mark breaks it to pale soil. Green within an hour of rain.
+    clue: 1
+    status: missing
+    now: Not drawn; open ground between desert shrubs is clean sand or gravel.
+    check: Undisturbed ground in BSk and BWk has crust on 10 to 70 percent; crust under 5 percent within 2 m of paths and tracks.
+    sure: measured
+    sources: [23, 25, 70]
+# ---------------------------------------------------------------- shores and rivers
+  - id: beach_sand_dry
+    name: Beach sand, by coast
+    size_m: [0.0001, 0.003]
+    seen_from_m: 20000
+    where: { world: true, setting: beaches above the last high tide }
+    never: { climate: [EF], setting: inland dunes, countries: [MNG, NPL, BTN, TCD, NER, CHE, AUT] }
+    amount: { kinds_per_coast: 'table beach_by_country, first is the usual one' }
+    numbers:
+      grain_mm: { quartz_fine: [0.12, 0.20, 0.35], quartz_medium: [0.2, 0.35, 0.8], coral: [0.2, 0.5, 2.0], basalt: [0.2, 0.5, 1.5], shell_hash: [0.5, 1.5, 6] }
+      grain_contrast: { quartz_white: 0.12, quartz_tan: 0.40, coral: 0.15, basalt: 0.25, shell_hash: 0.5 }
+      slope_deg: { grain_0.2mm: 2, grain_0.5mm: 6, grain_1mm: 8, shingle: [10, 20] }
+      footprint_dimples: { spacing_m: 0.35, depth_mm: [15, 50], where: loose zone near paths and towns }
+      bands: [[1.0, 25], [0.3, 12], [0.1, 3], [0.03, 0.6], [0.01, 0.15]]
+      rough: 0.95
+      wet: 0.50
+      sourced: 'colour by origin: basalt black, olivine green, foraminifera pink, quartz or reef lime white (42); steeper with coarser grain (71); black sand countries (47)'
+    colors: { quartz_white: [0.635, 0.568, 0.485], quartz_tan: [0.500, 0.392, 0.274], quartz_gold: [0.523, 0.338, 0.180], coral_white: [0.722, 0.638, 0.531], coral_pink: [0.680, 0.513, 0.428], basalt_black: [0.045, 0.043, 0.041], grey_volcanic: [0.178, 0.157, 0.134], olivine_green: [0.202, 0.157, 0.061], grey_silt: [0.286, 0.246, 0.189], red_iron: [0.376, 0.149, 0.083], garnet_dark_streaks: [0.102, 0.079, 0.060] }
+    recipe: Loose dimpled sand near paths, wind ripples away from them, coarse shell lines, dark heavy-mineral streaks 0.5 to 5 cm wide along the slope on 10 percent of the area. Choose the colour by the table, then vary value by 0.5 along the coast every 5 to 40 km.
+    clue: 3
+    status: partly
+    now: All beaches use the one yellow sand mixed with the soil colour of the land behind, so Java, Iceland and Hawaii get yellow-brown and coral islands get brown beaches (Maldives soil drawn as 0.18 0.12 0.05).
+    check: Beach luminance over 0.5 in MDV and KIR and under 0.08 on the south coast of ISL.
+    sure: observed
+    sources: [42, 47, 71]
+  - id: beach_wet_zone
+    name: Wet sand by the waves
+    size_m: [0.05, 60]
+    seen_from_m: 5000
+    where: { world: true, setting: between low water and the last wave }
+    never: { setting: 'above the high tide line, shingle (drains at once)' }
+    amount: { width_m: '(tide range + wave run-up) / tan(slope); 3 to 300 m' }
+    numbers:
+      zones: [{ name: mirror film, width_m: [1, 6], rough: 0.05, lasts_s: [3, 20] }, { name: dark damp, width_m: [3, 100], rough: 0.4 }, { name: drying, width_m: [1, 10], rough: 0.7 }]
+      swash_lines: { spacing_m: [0.3, 3], width_mm: [3, 15], of: 'foam scum, shell grit, mica' }
+      backwash_v_marks: { width_m: [0.03, 0.15], behind: 'shells and pebbles' }
+      bubble_holes_mm: [2, 8]
+      worm_casts: { per_m2: [0, 40], size_m: [0.01, 0.05], where: 'cool silty tidal flats' }
+      crab_holes: { per_m2: [0, 6], size_m: [0.01, 0.06], pellets_mm: [2, 6], where: warm coasts }
+      firm: 'footprint only 5 to 15 mm deep'
+      wet: 0.50
+      sourced: wet to dry about one half (19), darkening complete at a few percent of water (18)
+    recipe: Smooth, no ripples at the top, dark, with a sliding mirror edge that follows each wave of the water module. Draw arcs of scum where each wave ended. The mirror shows sky and people upside down, cut off sharply where the film drains.
+    clue: 1
+    status: partly
+    now: A dark edge up to 1.5 m of water depth (vW) in terrain.js; no film, no lines.
+    check: Within 3 m of the water line on sand roughness is under 0.2 and albedo 0.4 to 0.6 of dry.
+    sure: measured
+    sources: [18, 19]
+  - id: tidal_ripples
+    name: Water ripples on tidal flats and shallow stream sand
+    size_m: [0.03, 0.3]
+    seen_from_m: 150
+    where: { world: true, setting: 'low tide sand flats, estuaries, sandy river beds' }
+    never: { setting: 'deserts away from water, dry upper beach' }
+    amount: { share_of_tidal_flat: 0.5 }
+    numbers:
+      wave_made: { wavelength_m: [0.05, 0.08, 0.15], height_over_length: 0.15, shape: 'even both sides, sharp crests, long straight' }
+      current_made: { wavelength_m: [0.10, 0.15, 0.25], height_mm: [10, 30], shape: 'steep on the down-stream side, broken into tongues' }
+      coarse_sand_large: { wavelength_m: [0.3, 1.2], height_m: [0.05, 0.15] }
+      water_left_in_hollows_share: 0.4
+      bands: [[0.10, 4], [0.05, 1.5], [0.01, 0.1]]
+      sourced: 'height over length near 0.15 to 0.17, and the large coarse-sand ripples (72)'
+    recipe: As sand_ripples but symmetric and four times steeper, always wet, with thin water shining in the hollows and brown algae film on crests. Crests run along the shore.
+    clue: 1
+    status: missing
+    now: Not drawn; the wind ripple tile is used.
+    check: Height / length 0.12 to 0.18 on wave ripples; only below high water.
+    sure: measured
+    sources: [72]
+  - id: shingle
+    name: Shingle and pebble beaches
+    size_m: [0.004, 0.25]
+    seen_from_m: 3000
+    where: { countries: [GBR, IRL, FRA, ITA, GRC, TUR, HRV, NZL, CAN, USA, CHL, NOR, ISL, DNK, DEU, JPN, ALB, MNE, CYP, GEO], setting: 'high-energy or steep coasts, cliff feet' }
+    never: { countries: [MDV, KIR, BGD, NLD, BEL], setting: low muddy tropical deltas }
+    amount: { share_of_beaches: { GBR: 0.35, HRV: 0.7, GRC: 0.4, ITA: 0.35, NZL: 0.3, default: 0.1 } }
+    numbers:
+      pebble_mm: [15, 35, 70]
+      along_beach_sorting: 'median may change from 25 to 50 mm along one long beach'
+      axis_ratios: [1, 0.72, 0.42]
+      round: 0.85
+      flat_stones_lean_seaward_deg: [10, 30]
+      berm_steps_m: [0.3, 1.5]
+      bands: [[1.0, 30], [0.3, 15], [0.1, 11], [0.03, 5], [0.01, 0.8]]
+      rough: 0.6
+      wet: { factor: 0.60, rough: 0.2, dries_in_min: 10 }
+      sourced: Chesil Beach 50 mm to under 25 mm (41); shingle is 4 to 64 mm (41)
+    colors: { flint_england: ['#8a6f52', '#b9a58a', '#4c4a48'], limestone_adriatic: ['#d8d4c8', '#c2bdb0'], greywacke_new_zealand: ['#7d8080', '#969893'], basalt: ['#3a3836'] }
+    recipe: Tightly packed ellipsoids (Poisson, three sizes 1, 0.6, 0.35), flat side down, colour per stone from the list, white quartz veins on 5 percent. Dark and glossy below the last wave. Use mesh stones within 6 m.
+    clue: 3
+    status: missing
+    now: Beaches are always sand coloured.
+    check: Share of shingle beaches in HRV over 0.5 and in NLD 0.
+    sure: measured
+    sources: [41]
+  - id: shell_coral_line
+    name: Shells, coral bits and the wrack line
+    size_m: [0.003, 0.4]
+    seen_from_m: 60
+    where: { world: true, setting: high tide line on all sea beaches }
+    never: { setting: lakes and rivers }
+    amount: { items_per_m2_on_the_line: [10, 120], coral_rubble_cover_on_reef_islands: [0.1, 0.6] }
+    numbers:
+      line_width_m: [0.2, 1.5]
+      lines: [1, 3]
+      shell_mm: [5, 20, 60]
+      coral_finger_mm: { length: [20, 100], thick: [5, 15] }
+      weed: { cool_coast: 'brown ribbons 0.1 to 2 m, piles 0.05 to 0.4 m', warm_coast: 'dry grass-like leaves, sargassum on Caribbean shores, months 3 to 9' }
+      driftwood_per_100_m: { cool_forest_coast: 20, tropical: 5, desert: 0.5 }
+    colors: { shells: ['#e9e2d2', '#c9a27e', '#7d7f8a'], coral: ['#efeae0'], weed: ['#3d2b18', '#5a4a22', '#1e1a14'] }
+    recipe: Scatter along the noise-bent contour of the last high tide, denser in the hollows of beach cusps, everything pointing along the line.
+    clue: 1
+    status: missing
+    now: Not drawn.
+    check: Every sea beach has at least one line within 0.3 m height of mean high water.
+    sure: estimated
+    sources: []
+  - id: river_gravel_bar
+    name: River pebbles and gravel bars
+    size_m: [0.002, 0.6]
+    seen_from_m: 5000
+    where: { world: true, setting: 'mountain and foothill rivers with slope over 0.1 percent, dry stream beds' }
+    never: { setting: 'delta plains, tidal rivers, peat streams' }
+    amount: { cover_on_bars: 0.9, bar_share_of_channel_in_low_water: [0.1, 0.7] }
+    numbers:
+      size_mm_by_slope: { 0.1_percent: [2, 10, 40], 0.5_percent: [10, 35, 120], 2_percent: [30, 90, 350] }
+      classes_mm: { pebble: [2, 75], cobble: [75, 250], stone: [250, 600], boulder: [600, 4000] }
+      lean_upstream_deg: [15, 35]
+      axis_ratios: [1, 0.75, 0.5]
+      sand_in_gaps_share: [0.05, 0.3]
+      bands: [[1.0, 45], [0.3, 28], [0.1, 13], [0.03, 4], [0.01, 0.8]]
+      wet: 0.60
+      algae_line_m_above_low_water: 0.3
+      sourced: size classes (37)
+    colors: { himalaya: ['#a8a9a4', '#c9c6bd', '#6e716d'], alps_limestone: ['#d6d3c8', '#b5b2a6'], andes: ['#8b7f78', '#6f6a67', '#a07b6a'], basalt: ['#4a4846'] }
+    recipe: Coarse stones on the bar head, finer to the tail, all leaning upstream like roof tiles, sand and driftwood on the lee. Mix 3 to 6 stone colours from the rocks upstream (rocks.yaml), pale when dry, dark and glossy at the edge.
+    clue: 1
+    status: missing
+    now: River banks take the soil or gravel of the land.
+    check: Median stone grows with river slope; bars are present only where slope is over 0.1 percent.
+    sure: estimated
+    sources: [37]
+# ---------------------------------------------------------------- forest and cold ground
+  - id: litter_broadleaf
+    name: Fallen leaves, temperate broadleaf forest
+    size_m: [0.02, 0.2]
+    seen_from_m: 200
+    where: { biomes: [temperate_broadleaf, continental_mixed, humid_subtropical, dry_continental], setting: under and near broadleaf trees }
+    never: { biomes: [hot_desert, tundra, ice_cap, boreal_forest], setting: mown lawns in summer }
+    amount: { cover_by_month_north: { 1: 0.85, 4: 0.75, 7: 0.45, 10: 0.90, 11: 1.0 }, leaves_per_m2: [150, 900] }
+    numbers:
+      leaf_length_mm: { oak: [70, 110, 150], beech: [50, 75, 100], maple: [70, 110, 160], birch: [30, 45, 65], hornbeam: [50, 70, 100] }
+      curl_height_mm: [3, 30]
+      depth_mm: { july: [5, 30], november: [40, 150] }
+      broken_share: { november: 0.05, april: 0.5, july: 0.8 }
+      drift_against_logs_m: [0.1, 0.4]
+      bands: [[1.0, 25], [0.3, 14], [0.1, 9], [0.03, 3.5], [0.01, 0.6]]
+      rough: { dry: 0.8, wet: 0.35 }
+      sigma_deg: 35
+      wet: 0.55
+      twigs_per_m2: [2, 15]
+      stock_g_per_m2: [100, 900]
+      sourced: litter stock 109 to 831 g per m2 in an eastern Chinese forest (73)
+    colors: { oak: [0.150, 0.082, 0.036], beech: [0.200, 0.095, 0.034], maple_fresh: [0.42, 0.14, 0.02], birch_fresh: [0.45, 0.30, 0.03], old_grey: [0.095, 0.070, 0.047], wet_dark: [0.050, 0.030, 0.016] }
+    recipe: Overlapping leaf shapes in 3 layers with real lobes from flora.yaml species standing above, each with its own tilt (sigma 25 degrees), colour and curl, darkness 0.3 in the gaps. Fresh colours only for 3 to 5 weeks, then brown, then grey fragments. Bare soil shows on steep and windy spots.
+    clue: 1
+    status: partly
+    now: One `leaf_litter` tile of generic ellipses 5 to 10 cm long, 729 per m2, one brown, all year and all forests; weight from tree cover.
+    check: Litter cover over 0.8 in November and under 0.6 in July for temperate_broadleaf at 50 N; leaf length matches the species listed within 20 percent.
+    sure: estimated
+    sources: [73]
+  - id: litter_needles
+    name: Needle and cone litter
+    size_m: [0.002, 0.15]
+    seen_from_m: 100
+    where: { biomes: [boreal_forest, larch_taiga, continental_mixed, subpolar_oceanic, mediterranean], setting: under conifers }
+    never: { biomes: [tropical_rainforest, hot_desert, tundra] }
+    amount: { cover_under_dense_conifer: 0.9, cones_per_m2: { pine: [2, 12], spruce: [0.5, 5] } }
+    numbers:
+      needle_mm: { spruce: [12, 18, 25], scots_pine: [30, 50, 70], maritime_or_longleaf_pine: [120, 200, 400], larch: [15, 25, 40], cedar: [10, 20, 30] }
+      needles_per_m2: [5000, 40000]
+      thickness_mm: 1
+      depth_mm: [20, 100]
+      cone_mm: { scots_pine: [30, 60], spruce: [90, 160], stone_pine: [80, 150] }
+      bands: [[1.0, 25], [0.3, 12], [0.1, 5], [0.03, 2.2], [0.01, 0.9], [0.003, 0.3]]
+      rough: 0.85
+      wet: 0.55
+    colors: { fresh_red_brown: [0.190, 0.090, 0.040], old: [0.090, 0.055, 0.030], larch_gold_october: [0.42, 0.24, 0.05] }
+    recipe: Dense felt of thin strokes, two crossing layers, smooth from 3 m on (needles are thinner than a pixel, so use the grain rule with contrast 0.3). Cones and bark flakes as objects. Paths and stones shine through as smooth reddish mats.
+    clue: 1
+    status: missing
+    now: Conifer forests use the same broadleaf tile.
+    check: Under boreal forest no leaf shape wider than 5 mm covers more than 15 percent.
+    sure: estimated
+    sources: []
+  - id: litter_tropical
+    name: Rainforest and monsoon forest floor
+    size_m: [0.03, 0.8]
+    seen_from_m: 60
+    where: { biomes: [tropical_rainforest, monsoon_forest], setting: under closed canopy }
+    never: { climate: [Dfc, ET, BWh, Cfb] }
+    amount: { leaf_cover: { rainforest: [0.6, 0.95], monsoon_dry_months: 1.0, monsoon_wet_months: 0.5 }, bare_soil: [0.02, 0.3] }
+    numbers:
+      leaf_length_mm: [80, 140, 300]
+      teak_leaf_mm: [250, 400, 600]
+      palm_frond_m: [1, 4]
+      depth_mm: [14, 224]
+      depth_typical_mm: 40
+      stock_g_per_m2: [300, 1050]
+      surface_roots_per_10_m2: [0.5, 4]
+      seedlings_per_m2: [1, 10]
+      bands: [[1.0, 30], [0.3, 18], [0.1, 9], [0.03, 3], [0.01, 0.5]]
+      rough: { dry: 0.75, wet: 0.25 }
+      wet: 0.55
+      sourced: litter depth 1.4 to 22.4 cm over 28 stands (26)
+    colors: { fresh_yellow_brown: [0.260, 0.150, 0.050], brown: [0.130, 0.075, 0.035], black_wet: [0.035, 0.024, 0.015], soil_between: [0.187, 0.102, 0.062] }
+    recipe: Large leathery leaves with a drip tip, mostly whole, brown with a few yellow or red, one or two layers over dark or ochre soil, roots and small dead fronds. In monsoon forest a thick crisp carpet from January to May, burnt or rotted away by July.
+    clue: 1
+    status: missing
+    now: Same tile as temperate leaves; many forest floors have soil from the climate red.
+    check: Median leaf over 100 mm in tropical_rainforest; monsoon litter cover in March at least 1.5 times that in August.
+    sure: measured
+    sources: [26]
+  - id: litter_eucalypt_savanna
+    name: Bark strips, gum leaves, savanna and bamboo litter
+    size_m: [0.02, 3]
+    seen_from_m: 100
+    where: { countries: [AUS, PRT, ESP, BRA, CHN, JPN, IND, THA, MMR, KEN, TZA, ZAF, ZMB, ZWE], setting: 'gum woods and plantations, dry savanna, bamboo groves' }
+    never: { climate: [Dfc, ET, EF] }
+    amount: { cover: { gum_wood: [0.5, 0.9], savanna_dry_months: [0.1, 0.4], bamboo: [0.9, 1.0] } }
+    numbers:
+      gum_leaf_mm: { length: [90, 140, 220], width: [12, 25] }
+      bark_strip_m: { length: [0.3, 2.5], width: [0.02, 0.12], per_10_m2: [2, 20] }
+      bamboo_sheath_m: [0.1, 0.35]
+      bamboo_leaf_mm: { length: [60, 160], width: [8, 20] }
+      savanna_stalks: { length_m: [0.2, 1.5], lying_share: 0.5 }
+      rough: 0.8
+    colors: { gum_leaf: [0.25, 0.17, 0.11], bark_strip: [0.30, 0.22, 0.16], bamboo_leaf: [0.42, 0.33, 0.18], savanna_straw: [0.36, 0.27, 0.13] }
+    recipe: Long sickle leaves lying flat in all directions with curled bark ribbons at each trunk; bamboo floor is an even pale straw colour without any plants; savanna floor is bare soil with flattened straw between tufts.
+    clue: 2
+    status: missing
+    now: Not drawn.
+    check: Bark strips only within 6 m of species whose bark sheds (flora.yaml).
+    sure: estimated
+    sources: []
+  - id: moss_carpet
+    name: Moss carpet
+    size_m: [0.002, 5]
+    seen_from_m: 300
+    where: { biomes: [boreal_forest, subpolar_oceanic, continental_mixed, temperate_broadleaf, tundra], setting: 'forest floor in wet cool lands, lava fields, shaded walls, roofs, logs' }
+    never: { climate: [BWh, BWk, BSh], setting: sunny sand }
+    amount: { cover: { boreal_spruce: [0.5, 0.95], pacific_and_atlantic_rainforest: [0.6, 1.0], temperate_wood: [0.05, 0.25], iceland_lava: [0.3, 0.9] } }
+    numbers:
+      cushion_m: [0.03, 0.12, 0.5]
+      shoot: { spacing_mm: [2, 6], height_mm: [10, 80] }
+      thickness_mm: [10, 100]
+      iceland_woolly_moss_mm: [50, 200]
+      bands: [[1.0, 40], [0.3, 25], [0.1, 9], [0.03, 2.5], [0.01, 1.0], [0.003, 0.35]]
+      rough: 1.0
+      sigma_deg: 40
+      edge_glow: 'light through shoots: add 0.25 of the sun colour x albedo when lit from behind'
+      wet: 0.80
+      dry_paler: 1.5
+    colors: { feather_moss: [0.085, 0.105, 0.022], star_moss_dark: [0.030, 0.050, 0.014], peat_moss_green: [0.160, 0.190, 0.060], peat_moss_red: [0.160, 0.055, 0.035], iceland_grey_green: [0.210, 0.215, 0.130] }
+    recipe: Soft rounded cushions that flow over stones and roots and hide every edge; fine star pattern from the grain rule, no shine, bright rims against the sun. Needles and leaves lie on it.
+    clue: 2
+    status: missing
+    now: Not drawn as a surface; Icelandic lava has a tint only.
+    check: Moss cover over 0.4 in boreal_forest and 0 in B climates.
+    sure: estimated
+    sources: []
+  - id: lichen_ground
+    name: Reindeer lichen ground
+    size_m: [0.005, 3]
+    seen_from_m: 1000
+    where: { climate: [Dfc, Dfd, Dwc, Dsc, ET], setting: 'open pine and larch woods on sand, heaths, tundra ridges' }
+    never: { biomes: [tropical_rainforest, hot_desert, temperate_broadleaf], setting: 'wet bogs, grazed yards' }
+    amount: { cover_in_dry_pine_wood: [0.2, 0.8], cover_after_reindeer_grazing: [0.02, 0.2] }
+    numbers:
+      cushion_m: [0.05, 0.10, 0.25]
+      height_mm: [30, 100]
+      branch_mm: 1
+      bands: [[0.3, 14], [0.1, 9], [0.03, 3.5], [0.01, 1.5]]
+      rough: 1.0
+      sigma_deg: 38
+      hotspot_strong: 0.5
+      wet_state: 'soft, slightly greener; dry crisp and pale'
+      sourced: pale Cladonia species are the brightest in visible light and all lichens shine most back toward the sun (63)
+    colors: { star_lichen: [0.40, 0.40, 0.28], grey_reindeer_lichen: [0.30, 0.31, 0.25], iceland_moss_brown: [0.11, 0.075, 0.040] }
+    recipe: Pale cream-grey foam cushions in a mosaic with dark moss, needles and bare sand; looks like a light floor under dark trees from far away.
+    clue: 2
+    status: missing
+    now: Not drawn.
+    check: Present in Dfc sand pine woods with luminance 0.25 to 0.42; absent south of 45 N except mountains.
+    sure: estimated
+    sources: [63]
+  - id: lichen_on_rock
+    name: Lichen and black streaks on rock and walls
+    size_m: [0.003, 0.4]
+    seen_from_m: 80
+    where: { world: true, setting: 'rock, boulders, old walls and roofs with clean air' }
+    never: { setting: 'rock freshly broken, wave-washed or rubbed; city centres with dirty air; hyper-arid inland desert' }
+    amount: { cover: { boreal_granite: [0.3, 0.8], alpine: [0.3, 0.7], british_wall: [0.2, 0.6], tropical_dark_film: [0.3, 0.9], dry_savanna_rock: [0.1, 0.4] } }
+    numbers:
+      disc_mm: [10, 40, 200]
+      growth_mm_per_year: [0.3, 1]
+      thickness_mm: [0.3, 3]
+      map_lichen_lines: 'yellow-green cells of 1 mm split by black lines'
+      cover_by_rock_age_years: { 30: 0.02, 100: 0.15, 500: 0.45, 5000: 0.75 }
+      rain_streak: { width_m: [0.05, 0.5], color_factor: 0.35, from: 'ledges and tops of domes' }
+      orange_kind: near the sea, bird perches and on limey roofs
+      rough: 1.0
+    colors: { yellow_green: ['#a3a63c'], grey_white: ['#b9bcb0'], orange: ['#c8811f'], black: ['#26241f'], tropical_film: ['#3a3a36'] }
+    recipe: Discs that touch but do not overlap (Poisson, size by age), lobed edges, paler rim, 2 to 4 kinds on one rock with the orange kind on tops. In the wet tropics whole rocks and walls go grey-black with vertical streaks.
+    clue: 1
+    status: missing
+    now: Not drawn; rock is one strata material tinted by the satellite colour.
+    check: Granite in Dfb and Dfc has at least 30 percent lichen; none on rock below high tide.
+    sure: estimated
+    sources: []
+  - id: frost_sorted_ground
+    name: Stone circles, nets and stripes of the frost lands
+    size_m: [0.1, 20]
+    seen_from_m: 2000
+    where: { climate: [ET], setting: 'stony silt flats and gentle slopes, high plateaus' }
+    never: { climate: [Af, Aw, BWh, Cfa, Csa], setting: under forest }
+    amount: { share_of_stony_tundra: [0.05, 0.4] }
+    numbers:
+      circle_m: [0.5, 1.5, 3]
+      polygon_max_m: 10
+      cell_over_largest_stone: 10
+      smallest_cell_m: 0.1
+      largest_cell_m: 20
+      diameter_over_sorting_depth: 3.57
+      stone_ring: { width_over_diameter: 0.2, height_m: [0.05, 0.4] }
+      stripes: { slope_deg: [2, 7], spacing_m: [0.3, 3], width_share_stones: 0.4 }
+      fine_centre: domed 5 to 20 cm, bare, damp
+      sourced: circles 0.5 to 3 m, polygons to 10 m (12); cell size grows with the stones, 0.1 to 20 m (13); ratio 3.57 (75); stripes on 2 to 7 degrees (61)
+    recipe: Relaxed Worley cells; stones where F2 - F1 is under the ring width, coarsest outside, bare silt inside. Stretch the cells downhill with slope, factor 1 at 1 degree to 8 at 5 degrees, so nets turn into stripes. Lichen on ring stones, none in the centre.
+    clue: 2
+    status: missing
+    now: Polygons exist only as the landform for ice wedges (data/geosphere/landforms/30_ice.yaml).
+    check: Only where the mean year is under 0 C; cells become stripes on slopes over 4 degrees; cell / largest stone 5 to 15.
+    sure: measured
+    sources: [12, 13, 61, 75]
+  - id: tundra_hummocks
+    name: Earth hummocks, ice-wedge nets and mud boils
+    size_m: [0.3, 80]
+    seen_from_m: 5000
+    where: { climate: [ET, Dfc, Dfd, Dwc, Dwd], setting: 'tundra, wet meadows, Icelandic pasture, Mongolian and Tibetan river flats' }
+    never: { climate: [Af, Aw, BWh, Csa, Cfa] }
+    amount: { hummock_share_of_wet_tundra: [0.2, 0.7], polygon_share_of_arctic_plain: [0.3, 0.8] }
+    numbers:
+      hummock: { diameter_m: [0.5, 1.0, 2.0], height_m: [0.2, 0.35, 0.6], gap_m: [0.1, 0.4] }
+      mud_boil: { diameter_m: [0.5, 1.5, 3], bare: 0.8 }
+      wedge_polygon_m: [10, 80]
+      trough: { width_m: [0.5, 3], depth_m: [0.2, 1.0], wet: true }
+      rims_m: [0.1, 0.5]
+      sourced: wedge polygons 10 to 80 m (58); Icelandic hummocks are the most common frost feature there (76)
+    recipe: Displace the mesh within 60 m with packed domes covered in grass, moss and dwarf shrubs, dark gaps; beyond that only shading. Ice wedge troughs hold sedge and water, brighter green or dark blue lines.
+    clue: 2
+    status: partly
+    now: Landform polygons exist for ice wedges; no hummocks, so Icelandic and Mongolian meadows are flat lawns.
+    check: In ISL lowland grass at least 20 percent has hummocks 0.2 to 0.6 m high at 0.6 to 2.4 m spacing.
+    sure: estimated
+    sources: [58, 76]
+# ---------------------------------------------------------------- snow surface (where snow lies belongs to `water`)
+  - id: snow_surface_fresh
+    name: Fresh and settled snow, close up
+    size_m: [0.0001, 3]
+    seen_from_m: 5000
+    where: { climate: [Dfa, Dfb, Dfc, Dfd, Dwa, Dwb, Dwc, Dwd, Dsb, Dsc, ET, EF, Cfb], setting: wherever snow lies }
+    never: { climate: [Af, Am, Aw], setting: above 3 degrees C for days }
+    amount: { state_share_of_winter: { fresh: 0.25, settled: 0.45, crusted: 0.30 } }
+    numbers:
+      grain_mm: { fresh: [0.05, 0.1, 0.5], settled: [0.2, 0.4, 0.8], melt_grain: [0.8, 1.5, 3] }
+      clumps_mm: [2, 15]
+      bands: [[3.0, 25], [1.0, 12], [0.3, 4], [0.1, 1.2], [0.03, 0.5], [0.01, 0.25]]
+      rough: 0.9
+      sigma_deg: 12
+      sun_glow: 'soft shade edges: light spreads 5 to 20 mm inside, so blur the shadow edge by that and tint shade blue'
+      shade_colour_over_sunlit: [0.75, 0.88, 1.10]
+      glints: { per_m2_at_5_m: [30, 300], size: one pixel, colour_split_share: 0.3 }
+      needles_and_bark_on_snow_in_forest_per_m2: [5, 200]
+      sourced: grain 0.05 to 0.1 mm new and about 1 mm in melting old snow; visible light albedo of clean snow close to 1 and little changed by grain size, dirt is what lowers it (36)
+    colors: { fresh: [0.90, 0.92, 0.94], settled: [0.82, 0.84, 0.87], forest_snow: [0.66, 0.65, 0.63] }
+    recipe: Soft cushions over everything that lies under it, no texture beyond 5 m except the broad waves. Light must bounce, so brighten hollows (many-bounce occlusion, ao^(1 - albedo)), never grey them. Glints from a hashed grid tied to pixel size, on only near the mirror direction.
+    clue: 1
+    status: partly
+    now: Material `snow` (drift, features 0.5 m) plus sparkles from a hash of 1.1 cm cells in terrain.js; hollows are darkened as on soil, so snow looks grey and clay-like.
+    check: Sunlit fresh snow is the brightest natural surface in the picture and its shaded parts have blue / red over 1.3.
+    sure: measured
+    sources: [33, 36]
+  - id: snow_surface_wind
+    name: Wind-worked snow (ripples, sastrugi, crust)
+    size_m: [0.05, 8]
+    seen_from_m: 3000
+    where: { climate: [ET, EF, Dfc, BSk], setting: 'open plains, ice sheets, ridges, frozen lakes' }
+    never: { setting: 'inside forest, streets', climate: [Af, Csa, Cfa] }
+    amount: { cover_on_ice_sheets: 0.8, cover_on_open_plains_in_winter: 0.4 }
+    numbers:
+      ripples: { wavelength_m: 0.15, height_mm: [5, 15] }
+      sastrugi: { length_m: [0.5, 2, 5], width_m: [0.2, 0.5, 1.0], height_m: [0.05, 0.15, 0.40], extreme_height_m: 3, point: into the wind, undercut_share: 0.3 }
+      crust_rough: 0.35
+      bands: [[3.0, 50], [1.0, 35], [0.3, 12], [0.1, 2], [0.03, 0.3]]
+      sourced: snow ripples near 15 cm, across the wind (77); sastrugi up to 3 m at the extreme (78)
+    recipe: Noise stretched 5 to 1 along the wind, cut with a sharp edge on the windward side, terraces of 2 to 6 cm like split slate. Low sun is what shows them. Glazed crust shines silver toward the sun.
+    clue: 1
+    status: partly
+    now: One stretched normal layer in terrain.js (3 by 11 m), always in the same map direction.
+    check: Long axis within 15 degrees of the winter wind of the place; none under trees.
+    sure: measured
+    sources: [77, 78]
+  - id: snow_surface_old
+    name: Old, melting and dirty snow
+    size_m: [0.02, 3]
+    seen_from_m: 1000
+    where: { climate: [Dfa, Dfb, Dfc, Dwa, Dwb, Dsb, ET, Cfb], setting: 'spring thaw, roadsides, summer snow patches' }
+    never: { climate: [Af, Aw, BWh] }
+    amount: { cover_in_thaw_month: [0.1, 0.7] }
+    numbers:
+      sun_cups_m: { across: [0.15, 0.35, 0.8], deep: [0.03, 0.10, 0.30] }
+      ring_melted_round_trunks_m: [0.2, 1.0]
+      dirt_albedo_steps: { clean_melting: 0.75, dirty: 0.45, road_edge: 0.15 }
+      icy_edge: { rough: 0.15, thickness_mm: [10, 60] }
+      wet_soil_ring_m: [0.2, 2]
+      bands: [[1.0, 25], [0.3, 28], [0.1, 6], [0.03, 1], [0.01, 0.6]]
+    colors: { clean: [0.74, 0.76, 0.78], dirty: [0.45, 0.42, 0.38], black_crust: [0.10, 0.095, 0.09], pink_alga: [0.72, 0.52, 0.50] }
+    recipe: Net of rounded cups with dark dirt on the thin ridges, patches shrink to north sides, hollows and drifts, a wet dark ring of flattened yellow grass round each. Beside roads a grey pitted wall that turns black by March.
+    clue: 1
+    status: missing
+    now: Thin snow lets stones poke through; no dirt, no cups, no melt ring.
+    check: In the first month above 0 C snow cover is broken into patches with over half of them on shaded slopes; mean albedo under 0.7.
+    sure: estimated
+    sources: [36]
+# ---------------------------------------------------------------- marks of life and weather
+  - id: ground_under_grass
+    name: What is seen between grass blades (thatch, gaps, bare spots)
+    size_m: [0.005, 2]
+    seen_from_m: 40
+    where: { world: true, setting: 'every meadow, pasture, lawn, steppe and savanna' }
+    never: { setting: 'sports turf, thick summer hay before cutting' }
+    amount: { gap_share: { lawn: 0.05, pasture: 0.15, steppe: 0.45, savanna_dry: 0.60, semi_desert: 0.85 } }
+    numbers:
+      gap_m: [0.02, 0.10, 0.60]
+      thatch: { thickness_mm: [5, 40], strand_mm: [30, 200] }
+      tussock_spacing_m: [0.3, 0.6, 1.2]
+      darkness_at_the_foot: 0.35
+      bands: [[1.0, 25], [0.3, 18], [0.1, 8], [0.03, 2], [0.01, 0.4]]
+      crust_or_moss_in_gaps_share: 0.4
+      small_leaves_per_m2: { clover_daisy_plantain: [5, 80] }
+    colors: { thatch: [0.23, 0.18, 0.09], thatch_wet: [0.10, 0.075, 0.035] }
+    recipe: The ground colour under grass meshes is soil plus straw, not green paint. Blades stand from it; between tussocks show the soil skin, crumbs, dung and old stalks. Flat leaves of clover and plantain as decals in humid lands.
+    clue: 1
+    status: wrong
+    now: The ground itself is painted green with a blade pattern of 7 to 17 cm (`grass`), so gaps look like green plastic.
+    check: Removing all plant meshes in steppe leaves over 80 percent of the ground with hue 5YR to 5Y, not green.
+    sure: estimated
+    sources: []
+  - id: ground_deadwood
+    name: Twigs, branches, logs, stumps, roots on the ground
+    size_m: [0.02, 25]
+    seen_from_m: 150
+    where: { biomes: [tropical_rainforest, monsoon_forest, temperate_broadleaf, continental_mixed, boreal_forest, subpolar_oceanic, larch_taiga, humid_subtropical, mediterranean, subtropical_highland], setting: in woods }
+    never: { biomes: [ice_cap, hot_desert], setting: 'villages of poor dry lands (all burnt as fuel), parks' }
+    amount: { logs_per_ha: { old_growth: [60, 300], managed: [5, 30], fuel_gathering_lands: [0, 3] }, twigs_per_m2: [1, 15] }
+    numbers:
+      log_diameter_m: [0.1, 0.25, 1.0]
+      rot: { hard: 0.3, mossy: 0.4, crumbling: 0.3 }
+      stump_height_m: [0.1, 0.4]
+      surface_root: { diameter_mm: [20, 60, 200], reach_over_trunk_diameter: [3, 8], on: 'thin soil, slopes, paths, beech, fig and spruce' }
+      twig_mm: { diameter: [2, 6, 20], length: [50, 200, 1500] }
+    colors: { fresh_bark: from the tree species, grey_dead: ['#8c867c'], rotten_red: ['#6b3f26'] }
+    recipe: Logs lie downhill or downwind with a contact shadow, litter piled on the upper side, moss on top. Roots are ridges in the ground height within 4 trunk diameters, joined with the trunk foot, bare and polished on paths.
+    clue: 1
+    status: missing
+    now: Not drawn; trunks go into flat ground.
+    check: Old-growth boreal and rainforest chunks have at least 40 logs per ha; India, Ethiopia and Haiti farm woods under 5.
+    sure: estimated
+    sources: []
+  - id: termite_mounds
+    name: Termite mounds
+    size_m: [0.2, 9]
+    seen_from_m: 1500
+    where: { climate: [Aw, As, BSh, Cwa, Cwb, Am, BWh], countries: [AUS, BRA, PRY, ARG, BOL, NAM, BWA, ZAF, ZWE, ZMB, MOZ, TZA, KEN, UGA, COD, COG, CAF, CMR, NGA, BEN, TGO, GHA, BFA, CIV, MLI, SEN, GIN, TCD, ETH, SDN, SDS, AGO, MWI, IND, LKA, THA, KHM, LAO, VNM, MMR], setting: 'savanna, pasture, open woodland' }
+    never: { countries: [DEU, GBR, JPN, CAN, RUS, KAZ, NZL, CHL], setting: 'irrigated and ploughed fields, sand seas' }
+    amount: { per_ha: { brazil_pasture: [68, 127, 408], brazil_caatinga_giant: 25, africa_large: [1, 6], australia_magnetic: [20, 100], default: 5 } }
+    numbers:
+      kinds:
+        brazil_pasture_dome: { height_m: [0.3, 0.8, 1.8], base_over_height: 1.2, area_share: [0.004, 0.010] }
+        brazil_caatinga_cone: { height_m: [2, 4], base_m: 9, spacing_m: 20, region_km2: 230000 }
+        africa_cathedral: { height_m: [1.5, 3, 7], base_over_height: 0.6, spire_lean_deg: 'to the noon sun, 5 to 19' }
+        africa_low_wide: { height_m: [0.5, 2], base_m: [5, 20], trees_on_top: 0.6 }
+        australia_magnetic: { height_m: [1.0, 2.0, 3.0], long_m: [1, 2.5], thick_m: [0.1, 0.4], axis_deg_from_north: [0, 10] }
+        australia_cathedral: { height_m: [2, 4, 5], fluted: true }
+        mushroom: { height_m: [0.2, 0.5], cap_m: 0.3, where: wet west and central Africa }
+      hard_surface: { rough: 0.9, bumps_mm: [5, 40] }
+      sourced: Brazil numbers (14, 15, 16); magnetic mounds about 2 m, edges north-south, 0 to 10 degrees east (17)
+    colors: { albedo_linear: 'subsoil of the place, chroma + 1; grey in northern Australian black-soil flats' }
+    recipe: Even spacing (Poisson disk with 0.7 of the mean distance), stretched noise-covered domes, cones, fins or fluted towers. Bare ring of 0.5 to 3 m at the foot, taller greener grass around in Africa.
+    clue: 3
+    status: missing
+    now: Not drawn.
+    check: Magnetic fins only in 130 to 134 E, 15 to 11 S; caatinga cones inside about 43.5 to 39.5 W, 15 to 9 S with 20 to 30 per ha; none in never countries.
+    sure: measured
+    sources: [14, 15, 16, 17]
+  - id: animal_diggings
+    name: Molehills, burrows, ant nests, worm casts
+    size_m: [0.005, 4]
+    seen_from_m: 300
+    where: { world: true, setting: 'grassland, open woods, desert flats' }
+    never: { climate: [EF], setting: rock and flooded land }
+    amount: { molehills_per_ha_in_their_patches: [50, 600], burrow_mounds_per_ha: { marmot_steppe: [2, 20], ground_squirrel_prairie_dog: [20, 200], rabbit: [10, 60] }, worm_casts_per_m2: [5, 60] }
+    numbers:
+      molehill: { diameter_m: [0.2, 0.3, 0.6], height_m: [0.08, 0.15, 0.25], fresh_dark: true, countries: 'Europe to Japan, not Ireland, Iceland, northern Norway' }
+      wood_ant_heap: { diameter_m: [0.5, 1, 2.5], height_m: [0.3, 0.6, 1.5], of: needles, biomes: boreal and mountain conifer }
+      leaf_cutter_nest: { diameter_m: [1, 4, 12], bare: true, countries: 'Texas to Argentina' }
+      harvester_ant_disc: { diameter_m: [1, 3, 8], bare: true }
+      worm_cast_mm: { across: [10, 25, 50], high: [5, 15, 40] }
+      burrow_hole_m: { mouse: 0.04, rabbit: 0.12, fox: 0.25, aardvark: 0.5, wombat: 0.45 }
+      dug_soil: 'subsoil colour, crumbs of soil_dark_crumbly'
+    recipe: Clustered (Thomas process, 5 to 30 per cluster, 8 m radius). Heaps of crumbs in fresh soil colour, old ones flattened and grassed.
+    clue: 1
+    status: missing
+    now: Not drawn.
+    check: No molehills in IRL, ISL, AUS, the Americas, Africa.
+    sure: estimated
+    sources: []
+  - id: regular_ground_patterns
+    name: Fairy circles, Mima mounds, heuweltjies and other regular spots
+    size_m: [2, 45]
+    seen_from_m: 20000
+    where: { countries: [NAM, ZAF, AGO, AUS, USA, ARG, KEN], setting: arid grassland and prairies }
+    never: { countries: [GBR, DEU, FRA, IND, CHN], setting: farmland }
+    amount: { mima_mounds_per_ha: [5, 425] }
+    numbers:
+      fairy_circle: { diameter_m: [2, 6, 12], bare_red_sand: true, taller_grass_ring_m: 0.4, spacing_over_diameter: [1.5, 2.5], belt: '160 km inland, 2400 km long from Angola to north-west South Africa; also near Newman, Australia' }
+      mima_mound: { diameter_m: [6, 15, 45], height_m: [0.3, 0.8, 1.2] }
+      heuweltjie: { diameter_m: [15, 30], height_m: [0.5, 2], place: western South Africa }
+      sourced: fairy circle sizes and places (43); Mima sizes and density (44)
+    recipe: Relaxed point set (each point pushed from its neighbours until spacing varies less than 20 percent), draw disc or low dome, change plant cover inside.
+    clue: 3
+    status: missing
+    now: Not drawn.
+    check: Fairy circles only within 200 km of the coast in NAM and AGO and near 23.4 S 119.9 E.
+    sure: measured
+    sources: [43, 44]
+  - id: dung
+    name: Dung
+    size_m: [0.008, 0.4]
+    seen_from_m: 40
+    where: { world: true, setting: 'pasture, tracks to water, village lanes and roads where animals walk' }
+    never: { setting: 'city centres without animals, arable fields in crop' }
+    amount: { cow_pats_per_ha: { grazed_pasture: [210, 250], share_of_area_end_of_season: 0.014, village_road_india_per_100_m: [2, 15] } }
+    numbers:
+      cow_pat: { diameter_m: [0.20, 0.26, 0.32], thickness_mm: [15, 40], area_m2: 0.05, fresh_rough: 0.3, dry_after_days: 20, gone_after_days: 150 }
+      sheep_goat_pellets: { mm: [8, 14], per_patch: [20, 80] }
+      horse_donkey: { ball_mm: 50, heap_m: 0.25 }
+      camel_pellets_mm: [20, 35]
+      elephant_ball_mm: [100, 180]
+      dung_cakes: { diameter_m: 0.2, on: 'walls and roofs in the north Indian plain, stacked in cones 1 to 3 m high' }
+      greener_ring_m: 0.3
+      sourced: 0.021 to 0.025 pats per m2 and 1.3 to 1.5 percent of area at season end (39); 0.05 m2 each (40)
+    colors: { cow_fresh: ['#2c2412'], cow_dry: ['#8a7a58'], pellets: ['#1f1a14'] }
+    recipe: Flat rounded decal with 2 to 4 concentric folds, dries from the rim, cracks, goes pale; ring of long dark grass in humid pasture. Type follows the animals of the place.
+    clue: 1
+    status: missing
+    now: Not drawn.
+    check: Present only where `farms` or `life` puts that animal; density per ha within the range.
+    sure: measured
+    sources: [39, 40]
+  - id: footprints
+    name: Foot and hoof prints
+    size_m: [0.03, 0.35]
+    seen_from_m: 40
+    where: { world: true, setting: 'sand, snow, mud, dust and silt, near paths, water, beaches, houses' }
+    never: { setting: 'rock, gravel, dry hard crust, thick turf' }
+    amount: { prints_per_m2: { town_beach: [1, 5], lonely_beach: [0, 0.05], water_hole_edge: [10, 60], village_lane_dust: [2, 10] } }
+    numbers:
+      human: { length_m: [0.24, 0.26, 0.28], width_m: 0.095, step_m: 0.70, stride_m: 1.41, line_offset_m: 0.09 }
+      depth_mm: { loose_sand: [20, 50], damp_sand: [5, 15], fresh_snow_share_of_depth: 0.6, mud: [20, 80], dust: [3, 10] }
+      cattle_hoof: { length_m: 0.11, width_m: 0.10, two_toes: true }
+      sheep_goat_hoof_m: 0.05
+      horse_hoof_m: 0.13
+      dog_paw_m: 0.07
+      camel_pad_m: 0.20
+      rim_height_over_depth: 0.25
+      life_time: { dry_sand_in_wind_h: [1, 24], damp_silt_months: [1, 6], snow: until the next fall }
+      sourced: human foot, step and stride (79)
+    recipe: Chains along hashed curved paths between things people use. Stamp = foot shape pushed down with a rim; in dry sand the walls slump to 30 degrees, leaving a dimple with no toe detail; in damp sand sharp edges. Loose beaches near towns are nothing but overlapping dimples.
+    clue: 0
+    status: missing
+    now: Not drawn.
+    check: Prints form chains with 0.6 to 0.8 m steps; none more than 200 m from a path, house or herd except animal chains.
+    sure: measured
+    sources: [79]
+  - id: trampled_paths
+    name: Worn paths and cattle trails
+    size_m: [0.2, 4]
+    seen_from_m: 3000
+    where: { world: true, setting: 'between houses, fields, shops, bus stops and water, across grass corners, on grazed hills' }
+    never: { setting: untouched land far from people and herds }
+    amount: { paths_per_house_in_villages: [1, 3], hill_terracette_lines_per_10_m: [3, 8] }
+    numbers:
+      foot_path: { bare_width_m: [0.25, 0.45, 0.9], worn_edge_m: [0.2, 0.6], sunk_mm: [10, 150] }
+      cattle_trail: { width_m: [0.25, 0.4], sunk_mm: [30, 200], fan_in_to_water: true }
+      hill_steps: { height_m: [0.2, 0.6], tread_m: [0.3, 0.8], slope_deg: [20, 40] }
+      surface: 'smooth, 1.15 times lighter than soil when dry, no litter, stones polished (rough 0.6), puddles in the middle'
+      wander: { wavelength_m: [5, 25], amplitude_m: [0.2, 1.0] }
+    recipe: Cheapest-way curves between pairs of points, slope counted twice; merge where they come within 2 m. Blend bare soil in the middle, short grass and plantain at the edge, roots and stones showing.
+    clue: 1
+    status: missing
+    now: Only mapped or planned roads and tracks are drawn.
+    check: Every rural house has at least one bare line of 0.25 to 0.9 m from the door to the road, unless paved.
+    sure: estimated
+    sources: []
+  - id: tyre_marks
+    name: Tyre ruts and tracks on soft ground
+    size_m: [0.02, 4]
+    seen_from_m: 500
+    where: { world: true, setting: 'field gates, dirt lanes, verges, forest rides, desert plains' }
+    never: { setting: 'paved roads, untouched slopes over 20 degrees' }
+    amount: { share_of_field_gates: 0.9, desert_tracks_per_km_of_main_track: [2, 12] }
+    numbers:
+      car: { tyre_width_m: 0.19, track_m: 1.5 }
+      truck: { tyre_width_m: 0.27, pair_width_m: 0.6, track_m: 1.9 }
+      tractor: { tyre_width_m: [0.35, 0.65], track_m: 1.8, lug_spacing_m: 0.20, lug_angle_deg: 45, lug_depth_mm: 40 }
+      cart: { rim_m: 0.06, track_m: 1.3 }
+      rut_depth_m: { dry_lane: [0.01, 0.05], mud_lane: [0.05, 0.30], sand: [0.05, 0.15] }
+      ridge_middle: { width_m: 0.6, grass_share_humid: 0.7 }
+      tread_block_mm: [15, 40]
+      water_in_ruts_after_rain: 0.5
+    recipe: Two parallel sunk lines with squeezed rims, tread pattern where wetness was 0.3 to 0.8 when pressed, polished floor where often used. On desert plains many old parallel pale lines that cross.
+    clue: 1
+    status: partly
+    now: Two darker lanes on dirt roads in web/src/shaders/street.js; no depth, no tread, none off the road.
+    check: Rut spacing is one of the listed track widths within 5 percent; mud lanes hold water at one level.
+    sure: estimated
+    sources: []
+  - id: rills_gullies
+    name: Rills and small gullies
+    size_m: [0.02, 3]
+    seen_from_m: 3000
+    where: { climate: [Aw, As, BSh, BSk, BWh, Csa, Cwa, Cwb, Am, Cfa], setting: 'bare slopes over 3 degrees, road cuts, badlands, construction banks' }
+    never: { climate: [EF], setting: 'under forest or thick turf, dune sand, flat ground' }
+    amount: { rills_per_10_m_across_bare_slope: { 5_deg: 3, 15_deg: 10, 30_deg: 20 }, share_of_road_cuts_in_tropics: 0.6 }
+    numbers:
+      width_m: [0.05, 0.12, 0.30]
+      depth_m: [0.02, 0.10, 0.30]
+      gully_starts_at_cross_section_cm2: 929
+      join_angle_deg: [15, 40]
+      first_rill_below_the_top_m: [2, 10]
+      fan_at_foot: { length_over_width: 1.2, sorted: 'coarse at the top, silt at the edge' }
+      pillars_under_stones_mm: [10, 60]
+      sourced: 5 to 30 cm wide, up to 30 cm deep, border to gullies 929 cm2 (38)
+    recipe: Flow lines downhill from hashed starts, each merges with a neighbour within its reach, width grows with the root of the length above. V shape in silt, U shape with steps in clay. Cut deeper soil shows subsoil colour. Add a small fan across the road ditch.
+    clue: 1
+    status: missing
+    now: Larger valleys come from the terrain; road cuts and banks are smooth.
+    check: Bare slopes over 10 degrees in Aw have 5 to 25 rills per 10 m; none under tree cover over 0.7.
+    sure: measured
+    sources: [38]
+  - id: rain_pits_splash
+    name: Raindrop pits, splash and runoff marks
+    size_m: [0.002, 0.8]
+    seen_from_m: 12
+    where: { world: true, setting: 'bare fine soil, dust, sand after rain; foot of light walls' }
+    never: { setting: 'under trees, on gravel and turf' }
+    amount: { pits_per_m2_after_light_rain: [500, 5000], pits_after_heavy_rain: merged into a smooth skin }
+    numbers:
+      pit_mm: { across: [4, 8, 15], deep: [1, 2, 4], rim: 0.5 }
+      drops_mm: [1, 2, 5]
+      splash_on_walls: { height_m: [0.2, 0.4, 0.8], strength: 0.5 }
+      drip_line_under_eaves: { width_m: 0.15, depth_mm: [10, 50], pebbles_exposed: true }
+      runoff_films: { width_m: [0.05, 0.5], of: 'washed pale sand and leaf bits in small dams' }
+    recipe: In the first minutes of rain draw dark dots of 5 to 25 mm that fill the ground; after drying keep pits on dust and silt. Under roof edges a straight pitted line. Soil-coloured speckle on wall feet, dense at 0.1 m, gone at 0.8 m.
+    clue: 0
+    status: missing
+    now: Not drawn.
+    check: Buildings on red soil have a stain band whose hue equals the soil class of the place.
+    sure: estimated
+    sources: []
+  - id: puddle_edge
+    name: Puddles and their edges
+    size_m: [0.1, 15]
+    seen_from_m: 200
+    where: { world: true, setting: 'after rain on clay, silt, dirt roads, worn asphalt, trampled gates' }
+    never: { setting: 'gravel, dune sand, slopes over 2 degrees', climate: [EF] }
+    amount: { lasts_days_at_15C: { paved: 0.5, loam: 2, clay: 6 }, spacing_on_dirt_road_m: [3, 15] }
+    numbers:
+      depth_m: [0.005, 0.03, 0.15]
+      dirt_road_puddle_m: { long: [0.5, 2, 6], wide: [0.3, 0.8, 1.8] }
+      edge: { film_mm: 20, dark_ring_m: [0.05, 0.4], pale_dry_line_after: true }
+      water_colour: { clear_paved: black mirror, red_earth: [0.410, 0.188, 0.113], loam: [0.253, 0.183, 0.117], milky_share: 0.7 }
+      rough: 0.03
+      rain_rings: { per_m2_s: [5, 60], radius_max_m: 0.05, life_s: 0.4 }
+      ice_state: 'white crackled lid under 0 C, 2 to 20 mm'
+    recipe: Fill the local height map to a level, so the outline follows bumps and tyre lines. Cloudy water shows its mud colour near your feet and the sky far off (Fresnel). After it dries leave a smooth silt disc with fine cracks (mud_cracks).
+    clue: 1
+    status: missing
+    now: Not drawn.
+    check: All water of one puddle has one height within 2 mm; none on slopes over 2 degrees; colour hue equals soil class.
+    sure: estimated
+    sources: []
+  - id: dust_film
+    name: Dust on roadside plants, walls and things
+    size_m: [0.0001, 50]
+    seen_from_m: 500
+    where: { climate: [Aw, As, BSh, BSk, BWh, BWk, Csa, Cwa, Cwb], setting: 'within 30 m of dirt roads, quarries, cement works, in dry months' }
+    never: { climate: [Af, Cfb, Cfc, ET], setting: 'after heavy rain, far from bare ground' }
+    amount: { cover_at_road_edge_end_of_dry_season: [0.3, 0.8], halving_distance_m: 8 }
+    numbers:
+      grain_mm: [0.005, 0.02, 0.06]
+      lies_on: { up_facing: 1.0, vertical: 0.3, down_facing: 0.05 }
+      heap_at_kerb: { width_m: [0.1, 0.8], depth_mm: [2, 30] }
+      powder_on_dirt_road_mm: [3, 60]
+      wash_off_by_rain_mm: 10
+      rough: 1.0
+    colors: { dust: 'soil class of the place, value + 1, chroma x 0.8' }
+    recipe: 'Mix = dust cover x (0.3 + 0.7 * up-facing) x exp(-distance / 11.5 m) into plants, walls, roofs and parked cars, reset by rain. Fill road corners with a soft pale wedge.'
+    clue: 2
+    status: missing
+    now: Not drawn; roadside plants are as green in April as in August.
+    check: In Aw at the end of the dry season plants within 5 m of a dirt road have hue shifted at least 25 percent toward the soil colour.
+    sure: estimated
+    sources: []
+  - id: burnt_ground
+    name: Burnt ground
+    size_m: [0.01, 5000]
+    seen_from_m: 100000
+    where: { climate: [Aw, As, BSh, Csa, Csb, Cwa, Dfc, Cfa], setting: 'savanna, stubble, gorse and pine slopes, slash plots' }
+    never: { climate: [BWh, EF, Af], setting: wet season green land }
+    amount: { savanna_share_burnt_per_year: [0.2, 0.6], peak_months: { northern_savanna: [11, 12, 1], southern_savanna: [6, 7, 8, 9], india_stubble: [4, 5, 10, 11], mediterranean: [7, 8, 9] } }
+    numbers:
+      char_cover: { day_1: 0.9, day_30: 0.4, day_90: 0.1 }
+      ash_white_patches: { share: 0.08, size_m: [0.2, 3], follows: burnt logs and heaps }
+      stubs_height_m: [0.02, 0.15]
+      regrowth_green_after_days: [7, 30]
+      edge: 'tongues 5 to 50 m long, 0.2 m sharp'
+      rough: 0.95
+    colors: { char: [0.022, 0.021, 0.020], ash: [0.45, 0.44, 0.42], heated_soil: [0.316, 0.123, 0.056] }
+    recipe: Black dust and stalk stubs over soil that shows through between tufts, white ash shadows of fallen trees, scorched brown leaves up to 2 to 4 m on trunks. Bright green shoots come before the rains.
+    clue: 1
+    status: missing
+    now: Not drawn.
+    check: Burnt share of Aw land follows peak_months; zero in Af.
+    sure: estimated
+    sources: []
+  - id: mountain_grit
+    name: Weathered grit and frost rubble of high mountains
+    size_m: [0.002, 0.5]
+    seen_from_m: 5000
+    where: { climate: [ET, EF, Dsc, BWk], setting: 'above the plants, high passes, glacier forelands' }
+    never: { climate: [Af, Aw, Cfa] }
+    amount: { bare_share_above_plants: [0.6, 1.0] }
+    numbers:
+      stones_mm: { granite_grit: [2, 5, 12], slate_chips: [10, 40, 150], frost_blocks: [100, 400, 1500], glacier_till: [0.01, 5, 800] }
+      angular: 0.95
+      bands: [[3.0, 120], [1.0, 60], [0.3, 25], [0.1, 9], [0.03, 3], [0.01, 0.9]]
+      rough: 0.85
+      wet: 0.60
+      rock_flour_film: 'pale grey silt, shiny when wet, in till and on glacier plains'
+    colors: { granite: ['#a9a49b'], slate: ['#5c5f63'], limestone: ['#c9c6bc'], red_sandstone: ['#93604a'], till: [0.266, 0.225, 0.174] }
+    recipe: No soil; stones of all sizes with sharp edges, coarser on top, grit in the gaps, lines of slate chips standing on edge where frost sorts them. Colour is only that of the rock near by.
+    clue: 1
+    status: partly
+    now: Materials `scree` (albedo 0.205 0.19 0.17) and `rock`, both one grey for the world with a little satellite tint.
+    check: Above the plant line soil cover is under 20 percent and stone colour is within 15 percent of the rock class in rocks.yaml.
+    sure: estimated
+    sources: []
+tables:
+  # Soil colour classes. munsell: hue counts as in data/geosphere/soils.yaml (0 = 10R, 2.5 = 2.5YR, 5 = 5YR, 7.5, 10 = 10YR, 12.5 = 2.5Y, 15 = 5Y).
+  # Munsell values are estimates for dry topsoil; the linear colours are computed from them (source 6). wet = soaked / dry.
+  soil_classes:
+    chernozem_black: { munsell: [10, 3.1, 1.2], albedo_linear: [0.085, 0.065, 0.049], wet: 0.60 }
+    kastanozem_brown: { munsell: [10, 4.6, 2.2], albedo_linear: [0.210, 0.151, 0.097], wet: 0.58 }
+    phaeozem_dark: { munsell: [10, 3.5, 1.5], albedo_linear: [0.112, 0.083, 0.059], wet: 0.60 }
+    vertisol_black: { munsell: [11, 3.6, 1.2], albedo_linear: [0.112, 0.090, 0.068], wet: 0.60 }
+    vertisol_brown: { munsell: [9.5, 4.4, 1.9], albedo_linear: [0.188, 0.137, 0.094], wet: 0.58 }
+    ferralsol_red: { munsell: [2.8, 4.4, 5.6], albedo_linear: [0.299, 0.107, 0.054], wet: 0.55 }
+    nitisol_dark_red: { munsell: [2.5, 3.6, 5.0], albedo_linear: [0.202, 0.067, 0.035], wet: 0.55 }
+    basalt_purple: { munsell: [1, 3.7, 5.2], albedo_linear: [0.220, 0.068, 0.042], wet: 0.55 }
+    laterite_red: { munsell: [3, 4.7, 6.0], albedo_linear: [0.346, 0.125, 0.060], wet: 0.55 }
+    acrisol_orange: { munsell: [5, 5.0, 5.6], albedo_linear: [0.361, 0.155, 0.068], wet: 0.55 }
+    acrisol_yellow: { munsell: [8, 5.6, 4.6], albedo_linear: [0.395, 0.221, 0.105], wet: 0.55 }
+    sichuan_purple: { munsell: [1.5, 4.6, 3.6], albedo_linear: [0.270, 0.133, 0.098], wet: 0.55 }
+    terra_rossa: { munsell: [4, 4.6, 5.6], albedo_linear: [0.316, 0.123, 0.056], wet: 0.55 }
+    luvisol_brown: { munsell: [9.5, 5.0, 2.8], albedo_linear: [0.264, 0.180, 0.109], wet: 0.58 }
+    cambisol_brown: { munsell: [9.5, 4.7, 2.5], albedo_linear: [0.228, 0.157, 0.097], wet: 0.58 }
+    podzol_grey: { munsell: [10, 5.0, 1.4], albedo_linear: [0.229, 0.187, 0.146], wet: 0.56 }
+    podzol_white_sand: { munsell: [10, 7.4, 1.0], albedo_linear: [0.524, 0.472, 0.412], wet: 0.50 }
+    peat_black: { munsell: [7.5, 2.2, 1.2], albedo_linear: [0.048, 0.033, 0.026], wet: 0.70 }
+    gley_grey: { munsell: [12.5, 5.0, 1.2], albedo_linear: [0.218, 0.190, 0.149], wet: 0.55 }
+    alluvium_grey: { munsell: [11.5, 5.6, 1.8], albedo_linear: [0.297, 0.244, 0.174], wet: 0.52 }
+    alluvium_brown: { munsell: [10.5, 5.2, 2.4], albedo_linear: [0.272, 0.201, 0.129], wet: 0.54 }
+    loess_yellow: { munsell: [10.5, 6.5, 3.8], albedo_linear: [0.479, 0.334, 0.177], wet: 0.55 }
+    calcisol_pale: { munsell: [9.5, 6.8, 3.2], albedo_linear: [0.517, 0.372, 0.232], wet: 0.58 }
+    gypsum_white: { munsell: [10, 8.4, 1.0], albedo_linear: [0.702, 0.641, 0.563], wet: 0.65 }
+    chalk_white: { munsell: [10, 7.4, 1.4], albedo_linear: [0.541, 0.470, 0.387], wet: 0.60 }
+    andosol_black: { munsell: [10, 2.6, 1.0], albedo_linear: [0.059, 0.046, 0.036], wet: 0.45 }
+    andosol_brown: { munsell: [8.5, 3.6, 2.2], albedo_linear: [0.133, 0.085, 0.053], wet: 0.50 }
+    arenosol_red: { munsell: [2.5, 5.2, 6.8], albedo_linear: [0.446, 0.155, 0.073], wet: 0.60 }
+    arenosol_orange: { munsell: [5, 6.0, 6.0], albedo_linear: [0.525, 0.242, 0.112], wet: 0.60 }
+    arenosol_yellow: { munsell: [9, 6.8, 4.2], albedo_linear: [0.557, 0.364, 0.196], wet: 0.60 }
+    arenosol_pale: { munsell: [9.5, 6.8, 2.6], albedo_linear: [0.495, 0.376, 0.258], wet: 0.52 }
+    saline_white: { munsell: [11, 7.8, 1.2], albedo_linear: [0.595, 0.536, 0.452], wet: 0.65 }
+    coral_white: { munsell: [10, 8.3, 1.5], albedo_linear: [0.707, 0.619, 0.508], wet: 0.60 }
+    regolith_grey: { munsell: [11, 5.6, 1.6], albedo_linear: [0.294, 0.244, 0.183], wet: 0.60 }
+    cryosol_brown: { munsell: [10, 3.9, 1.6], albedo_linear: [0.141, 0.105, 0.074], wet: 0.62 }
+  # Boxes to add to soils.yaml before the climate fallbacks. Same form: [west, south, east, north].
+  soil_fixes:
+    iceland: { class: andosol_black, where: [[-24.6, 63.2, -13.4, 66.6]] }
+    kanto_tohoku: { class: andosol_black, where: [[138.5, 34.9, 141, 38], [140.5, 38, 142, 41.5]] }
+    hokkaido_east: { class: andosol_black, where: [[141, 42, 145.8, 44.4]] }
+    kyushu_south: { class: andosol_black, where: [[130, 31, 131.5, 33.3]] }
+    west_japan: { class: acrisol_yellow, where: [[131.5, 33, 138.5, 35.8]] }
+    java_bali: { class: andosol_brown, where: [[105.2, -8.8, 115.8, -5.9]] }
+    sumatra_volcanoes: { class: andosol_brown, where: [[98, 1.5, 99.5, 3.6], [100, -2, 102, 0.2]] }
+    luzon_plain: { class: alluvium_grey, where: [[120.2, 14.6, 121.2, 16.2]] }
+    bicol_taal: { class: andosol_brown, where: [[120.5, 13.6, 121.6, 14.4], [123.2, 12.9, 124.2, 13.6]] }
+    isan: { class: arenosol_pale, where: [[101.3, 14.2, 105.6, 18.3]] }
+    chao_phraya: { class: alluvium_grey, where: [[99.6, 13.4, 101.2, 16.6]] }
+    assam_valley: { class: alluvium_grey, where: [[89.8, 25.8, 95.5, 27.6]] }
+    kaveri_krishna_godavari: { class: vertisol_brown, where: [[78.9, 10.2, 79.9, 11.6], [80.3, 15.7, 82.4, 17]] }
+    south_tamil_black: { class: vertisol_black, where: [[77.3, 8.9, 78.4, 9.9], [76.9, 10.7, 77.6, 11.2]] }
+    kerala_coast: { class: laterite_red, where: [[74.8, 8.3, 76.9, 12.8]] }
+    taiwan_west: { class: alluvium_grey, where: [[120, 22.4, 120.7, 24.9]] }
+    red_river: { class: alluvium_brown, where: [[105.3, 19.8, 107, 21.4]] }
+    northeast_thai_cambodia_basalt: { class: nitisol_dark_red, where: [[102, 12.4, 104, 13.2], [106.2, 11.3, 108.4, 14.4]] }
+    florida: { class: podzol_white_sand, where: [[-87.5, 25, -80, 30.6]] }
+    us_coastal_plain: { class: arenosol_pale, where: [[-89, 30.4, -81, 32], [-81.5, 32, -75.2, 37.4], [-75.6, 38.4, -74, 40.4]] }
+    mississippi_alluvium: { class: alluvium_brown, where: [[-92, 29, -88.8, 37]] }
+    texas_blackland: { class: vertisol_black, where: [[-98.2, 29.4, -95.6, 33.8], [-97.8, 26.8, -95, 29.4]] }
+    midwest_loess: { class: luvisol_brown, where: [[-95.5, 36.5, -82, 39.8]] }
+    kansas_nebraska: { class: kastanozem_brown, where: [[-101.5, 37.2, -95.5, 43]] }
+    california_valley: { class: alluvium_brown, where: [[-122.4, 35, -118.8, 40.2]] }
+    hawaii: { class: ferralsol_red, where: [[-160.3, 20.5, -155.9, 22.3]] }
+    hawaii_big_island: { class: andosol_black, where: [[-156.2, 18.8, -154.7, 20.4]] }
+    mexico_volcanic_belt: { class: andosol_brown, where: [[-104.5, 18.6, -96.6, 20.6]] }
+    yucatan: { class: terra_rossa, where: [[-90.6, 19, -86.7, 21.7]] }
+    central_american_volcanoes: { class: andosol_brown, where: [[-92.4, 13.4, -88, 15.4], [-87, 11.8, -83.4, 13]] }
+    andes_north_ash: { class: andosol_black, where: [[-79.5, -2.5, -75, 6]] }
+    chile_ash: { class: andosol_brown, where: [[-73.2, -43, -70.8, -36]] }
+    chaco: { class: alluvium_brown, where: [[-64, -30, -58, -17.5]] }
+    uruguay_entre_rios: { class: vertisol_black, where: [[-60.5, -35, -53.4, -30]] }
+    po_valley: { class: alluvium_brown, where: [[7.6, 44.4, 12.6, 46]] }
+    netherlands_sea_clay: { class: gley_grey, where: [[3.4, 51.3, 5.4, 53.5]] }
+    north_german_sand: { class: podzol_grey, where: [[5.6, 51.2, 15, 54.4], [8, 54.4, 9.6, 57.6]] }
+    champagne_chalk: { class: chalk_white, where: [[3.4, 48.2, 5, 49.8]] }
+    south_england_chalk: { class: chalk_white, where: [[-2.4, 50.7, 0.6, 51.8]] }
+    kuban: { class: chernozem_black, where: [[37, 44.4, 43, 46]] }
+    spain_meseta: { class: calcisol_pale, where: [[-3.6, 38.8, 1.2, 42.2]] }
+    levant_coast_hills: { class: terra_rossa, where: [[34.6, 31.4, 36.6, 35.6]] }
+    gezira_sudan_clay: { class: vertisol_brown, where: [[32, 9, 36, 15]] }
+    lake_chad_clay: { class: vertisol_brown, where: [[13.5, 11.3, 15.8, 13.4]] }
+    madagascar_highland: { class: ferralsol_red, where: [[45.5, -22.5, 48.8, -15.5]] }
+    rift_volcanoes: { class: andosol_brown, where: [[28.8, -2, 30.2, -0.8], [35.5, -4, 37.8, 0.4]] }
+    north_island_ash: { class: andosol_brown, where: [[174, -40, 177.8, -37]] }
+    canterbury: { class: luvisol_brown, where: [[170.8, -44.6, 173, -43]] }
+    cape_west_coast: { class: arenosol_pale, where: [[17.8, -34.8, 18.7, -31.5]] }
+    perth_coast: { class: podzol_white_sand, where: [[115.3, -33.6, 116.1, -29.8]] }
+    sydney_sandstone: { class: acrisol_yellow, where: [[150, -35.2, 151.8, -32.6]] }
+    top_end_australia: { class: laterite_red, where: [[129, -15.5, 137, -11]] }
+    coral_atolls: { class: coral_white, where: [[72.5, -1, 73.8, 7.2], [165, 4.5, 173, 15], [172.5, -3, 175, 3.6], [71, -8, 73, -5]] }
+  # 65 places looked up in the app on 2026-12-24 with its own functions. app = nearest entry of soils.yaml, should = class expected here. Only the wrong or doubtful ones are listed.
+  soil_test_places:
+    iceland_south: { at: [63.7, -19.5], app: palouse, should: andosol_black }
+    java_yogyakarta: { at: [-7.6, 110.4], app: south_china_red, should: andosol_brown }
+    khorat: { at: [15.8, 103.0], app: ferralsol, should: arenosol_pale }
+    florida_orlando: { at: [28.5, -81.5], app: acrisol, should: podzol_white_sand }
+    kanto: { at: [36.0, 139.8], app: acrisol, should: andosol_black }
+    po_valley: { at: [45.0, 10.5], app: sichuan_purple, should: alluvium_brown }
+    south_illinois: { at: [38.6, -89.0], app: acrisol, should: luvisol_brown }
+    texas_blackland: { at: [32.0, -97.0], app: south_china_red, should: vertisol_black }
+    louisiana: { at: [30.2, -91.0], app: acrisol, should: alluvium_brown }
+    krasnodar: { at: [45.1, 39.0], app: sichuan_purple, should: chernozem_black }
+    hawaii_island: { at: [19.7, -155.3], app: ethiopia_vertisol, should: andosol_black }
+    chaco: { at: [-22.5, -60.0], app: cerrado_red, should: alluvium_brown }
+    tamil_delta: { at: [10.8, 79.4], app: south_india_red, should: vertisol_brown }
+    assam: { at: [26.5, 93.0], app: south_china_red, should: alluvium_grey }
+    madagascar: { at: [-19.0, 47.0], app: acrisol, should: ferralsol_red }
+    maldives: { at: [4.2, 73.5], app: ethiopia_vertisol, should: coral_white }
+    luzon: { at: [15.5, 120.8], app: south_india_red, should: alluvium_grey }
+    mexico_city: { at: [19.4, -99.0], app: sichuan_purple, should: andosol_brown }
+    guatemala: { at: [14.6, -90.6], app: acrisol, should: andosol_brown }
+    kansas: { at: [38.5, -99.5], app: acrisol, should: kastanozem_brown }
+    virginia_coast: { at: [36.9, -76.8], app: acrisol, should: arenosol_pale }
+    uruguay: { at: [-33.0, -56.0], app: sichuan_purple, should: vertisol_black }
+    taiwan_west: { at: [23.7, 120.4], app: sichuan_purple, should: alluvium_grey }
+    perth: { at: [-31.9, 116.0], app: mediterranean_soil, should: podzol_white_sand }
+  # What lies on natural, unfarmed ground, share of the area seen from above when plants above knee height are taken away. Rows add up to 1.
+  # soil: bare or crusted soil, grass: grass foot and thatch, crust: living crust, wood: roots and dead wood
+  ground_mix:
+    tropical_rainforest: { litter: 0.74, soil: 0.10, wood: 0.08, moss: 0.03, grass: 0.03, stones: 0.02 }
+    monsoon_forest: { litter: 0.62, soil: 0.18, grass: 0.10, wood: 0.05, stones: 0.05 }
+    tropical_savanna: { grass: 0.45, soil: 0.35, litter: 0.10, stones: 0.07, wood: 0.03 }
+    hot_steppe: { soil: 0.42, grass: 0.30, stones: 0.15, crust: 0.08, litter: 0.05 }
+    hot_desert: { stones: 0.55, sand: 0.25, soil: 0.15, crust: 0.03, grass: 0.02 }
+    cold_desert: { stones: 0.45, soil: 0.22, crust: 0.18, sand: 0.10, grass: 0.05 }
+    cold_steppe: { grass: 0.50, soil: 0.27, crust: 0.10, stones: 0.10, litter: 0.03 }
+    mediterranean: { soil: 0.25, litter: 0.25, stones: 0.22, grass: 0.22, crust: 0.03, wood: 0.03 }
+    humid_subtropical: { litter: 0.50, grass: 0.28, soil: 0.13, moss: 0.03, wood: 0.05, stones: 0.01 }
+    dry_winter_subtropical: { grass: 0.35, litter: 0.32, soil: 0.23, stones: 0.07, wood: 0.03 }
+    subtropical_highland: { grass: 0.48, litter: 0.20, soil: 0.15, stones: 0.10, moss: 0.05, wood: 0.02 }
+    temperate_broadleaf: { litter: 0.52, grass: 0.28, moss: 0.07, soil: 0.06, wood: 0.05, stones: 0.02 }
+    subpolar_oceanic: { moss: 0.35, grass: 0.35, litter: 0.10, stones: 0.10, soil: 0.05, wood: 0.05 }
+    continental_mixed: { litter: 0.50, moss: 0.17, grass: 0.20, soil: 0.05, wood: 0.06, stones: 0.02 }
+    dry_continental: { grass: 0.48, litter: 0.22, soil: 0.20, stones: 0.07, wood: 0.03 }
+    boreal_forest: { moss: 0.52, litter: 0.20, lichen: 0.10, grass: 0.06, wood: 0.07, stones: 0.03, soil: 0.02 }
+    larch_taiga: { lichen: 0.25, moss: 0.32, litter: 0.20, grass: 0.10, stones: 0.05, wood: 0.05, soil: 0.03 }
+    tundra: { grass: 0.32, moss: 0.27, stones: 0.18, lichen: 0.13, soil: 0.10 }
+    ice_cap: { snow: 0.97, stones: 0.03 }
+  # Scanned CC0 surfaces (Poly Haven, sources 28, 29). size_m: real width of the scan. jpg_1k_kB and jpg_2k_kB: real sizes of the colour, normal and height files. ship_kB: estimate for one 1024 WebP colour and one 1024 WebP relief.
+  scans:
+    gravelly_sand: { use: 'desert sand with fine gravel', size_m: 2.5, texel_mm: 2.4, jpg_1k_kB: [1063, 1388, 390], jpg_2k_kB: [4403, 5955, 1267], ship_kB: 990 }
+    sandy_gravel_02: { use: 'reddish desert gravel', size_m: 2.5, texel_mm: 2.5, jpg_1k_kB: [947, 1185, 473], jpg_2k_kB: [4098, 5311, 1601], ship_kB: 860 }
+    damp_beach_sand: { use: 'wet and dry beach sand', size_m: 2.0, texel_mm: 2.0, jpg_1k_kB: [687, 685, 283], jpg_2k_kB: [3249, 3345, 1048], ship_kB: 550 }
+    coast_sand_03: { use: 'coarse beach with shell and coral bits', size_m: 3.0, texel_mm: 2.9, jpg_1k_kB: [1165, 1523, 443], jpg_2k_kB: [4279, 5636, 1317], ship_kB: 1080 }
+    coral_gravel: { use: 'coral island ground', size_m: 2.0, texel_mm: 2.0, jpg_1k_kB: [799, 1209, 259], jpg_2k_kB: [3229, 5158, 880], ship_kB: 810 }
+    clean_pebbles: { use: 'shingle', size_m: 2.0, texel_mm: 2.0, jpg_1k_kB: [821, 1418, 627], jpg_2k_kB: [3029, 4871, 1753], ship_kB: 910 }
+    ganges_river_pebbles: { use: 'river bars', size_m: 2.2, texel_mm: 2.1, jpg_1k_kB: [869, 1213, 411], jpg_2k_kB: [3265, 4616, 1180], ship_kB: 840 }
+    gravel_stones: { use: 'angular gravel, scree foot', size_m: 2.0, texel_mm: 2.0, jpg_1k_kB: [802, 1485, 634], jpg_2k_kB: [3220, 5469, 1862], ship_kB: 930 }
+    pebble_ground_01: { use: 'soil with small stones', size_m: 1.5, texel_mm: 1.5, jpg_1k_kB: [532, 1005, 241], jpg_2k_kB: [1982, 3492, 704], ship_kB: 620 }
+    rocks_ground_08: { use: 'stony damp dirt', size_m: 3.0, texel_mm: 2.9, jpg_1k_kB: [968, 1435, 192], jpg_2k_kB: [3862, 5707, 598], ship_kB: 970 }
+    dry_mud_field_001: { use: 'crusted field and yard soil', size_m: 3.0, texel_mm: 2.9, jpg_1k_kB: [340, 588, 134], jpg_2k_kB: [1376, 2345, 401], ship_kB: 380 }
+    mud_cracked_dry_riverbed_002: { use: 'cracked mud', size_m: 2.0, texel_mm: 2.0, jpg_1k_kB: [741, 1358, 505], jpg_2k_kB: [3200, 5623, 1522], ship_kB: 850 }
+    mud_cracked_dry_03: { use: 'curled flakes', size_m: 1.5, texel_mm: 1.5, jpg_1k_kB: [975, 1292, 465], jpg_2k_kB: [3910, 5026, 1399], ship_kB: 910 }
+    brown_mud_03: { use: 'wet mud', size_m: 1.3, texel_mm: 1.3, jpg_1k_kB: [526, 1229, 103], jpg_2k_kB: [2133, 3728, 277], ship_kB: 720 }
+    red_laterite_soil_stones: { use: 'laterite gravel', size_m: 2.0, texel_mm: 2.0, jpg_1k_kB: [907, 1495, 687], jpg_2k_kB: [3594, 5924, 2169], ship_kB: 970 }
+    forrest_ground_03: { use: 'needle litter', size_m: 2.0, texel_mm: 2.0, jpg_1k_kB: [821, 1587, 334], jpg_2k_kB: [3523, 6813, 1220], ship_kB: 980 }
+    dry_decay_leaves: { use: 'old broadleaf litter', size_m: 2.0, texel_mm: 2.0, jpg_1k_kB: [756, 1073, 416], jpg_2k_kB: [2856, 3921, 1191], ship_kB: 740 }
+    forest_leaves_03: { use: 'autumn broadleaf litter', size_m: 2.3, texel_mm: 2.2, jpg_1k_kB: [1001, 1405, 406], jpg_2k_kB: [3404, 5278, 1143], ship_kB: 970 }
+    forest_ground_05: { use: 'dark forest soil', size_m: 2.0, texel_mm: 2.0, jpg_1k_kB: [656, 1167, 420], jpg_2k_kB: [2760, 4831, 1297], ship_kB: 740 }
+    forest_leaves_02: { use: 'mossy forest floor', size_m: 3.0, texel_mm: 2.9, jpg_1k_kB: [438, 577, 114], jpg_2k_kB: [1668, 2324, 332], ship_kB: 410 }
+    burned_ground_01: { use: 'burnt ground, dark grit', size_m: 1.0, texel_mm: 1.0, jpg_1k_kB: [1033, 367, 220], jpg_2k_kB: [4128, 1434, 657], ship_kB: 550 }
+    snow_02: { use: 'fresh snow', size_m: 2.0, texel_mm: 2.0, jpg_1k_kB: [325, 1082, 144], jpg_2k_kB: [1314, 4762, 432], ship_kB: 580 }
+    spare_from_ambientcg: { use: 'moss close up (Moss001, 0.45 m wide), white beach sand (Ground052, 2.0 m), forest floor with moss (Ground037, 2.1 m)', zip_1k_jpg_MB: [11.0, 7.0, 10.6] }
+  # Usual bare ground at the roadside, commonest class first. From general soil geography, helped by sources 1 to 5, 45, 46, 48 to 51; estimated. Tiny countries follow the default of their region.
+  soil_by_country:
+    # estimated: copied from the most similar place, not researched
+    JAM: [andosol_brown, acrisol_orange] # as LCA
+    CYM: [terra_rossa, vertisol_black, coral_white] # as BRB
+    TCA: [terra_rossa, vertisol_black, coral_white] # as BRB
+    BHS: [terra_rossa, vertisol_black, coral_white] # as BRB
+    BMU: [terra_rossa, vertisol_black, coral_white] # as BRB
+    CUW: [terra_rossa, vertisol_black, coral_white] # as BRB
+    ABW: [terra_rossa, vertisol_black, coral_white] # as BRB
+    VCT: [andosol_brown, acrisol_orange] # as LCA
+    DMA: [andosol_brown, acrisol_orange] # as LCA
+    KNA: [andosol_brown, acrisol_orange] # as LCA
+    VIR: [andosol_brown, acrisol_orange] # as LCA
+    FJI: [andosol_brown, nitisol_dark_red] # as WSM
+    COK: [andosol_brown, nitisol_dark_red] # as WSM
+    PYF: [andosol_brown, nitisol_dark_red] # as WSM
+    ASM: [andosol_brown, nitisol_dark_red] # as WSM
+    FSM: [andosol_brown, nitisol_dark_red] # as WSM
+    NCL: [andosol_black, coral_white] # as VUT
+    NIU: [andosol_brown, coral_white] # as TON
+    GUM: [andosol_brown, coral_white] # as TON
+    MNP: [andosol_brown, coral_white] # as TON
+    PLW: [andosol_black, coral_white] # as VUT
+    TUV: [coral_white] # as KIR
+    MHL: [coral_white] # as KIR
+    IMN: [cambisol_brown, chalk_white, peat_black, luvisol_brown] # as GBR
+    JEY: [cambisol_brown, chalk_white, peat_black, luvisol_brown] # as GBR
+    FLK: [andosol_black, regolith_grey] # as ISL
+    SGS: [andosol_black, peat_black] # as ATF
+    default: [luvisol_brown, regolith_grey]
+    FRA: [luvisol_brown, chalk_white, terra_rossa, podzol_grey]
+    BEL: [luvisol_brown, podzol_grey, gley_grey]
+    NLD: [gley_grey, podzol_grey, peat_black]
+    LUX: [luvisol_brown, cambisol_brown]
+    DEU: [luvisol_brown, podzol_grey, cambisol_brown]
+    AUT: [cambisol_brown, chernozem_black, regolith_grey]
+    CHE: [cambisol_brown, regolith_grey]
+    GBR: [cambisol_brown, chalk_white, peat_black, luvisol_brown]
+    IRL: [gley_grey, peat_black, cambisol_brown]
+    SWE: [podzol_grey, regolith_grey, peat_black]
+    NOR: [podzol_grey, regolith_grey, peat_black]
+    FIN: [podzol_grey, peat_black]
+    DNK: [luvisol_brown, podzol_grey]
+    ISL: [andosol_black, regolith_grey]
+    GRL: [cryosol_brown, regolith_grey]
+    EST: [podzol_grey, chalk_white, peat_black]
+    LVA: [podzol_grey, luvisol_brown, peat_black]
+    LTU: [luvisol_brown, podzol_grey]
+    ITA: [cambisol_brown, alluvium_brown, terra_rossa, andosol_brown]
+    ESP: [calcisol_pale, terra_rossa, cambisol_brown]
+    PRT: [cambisol_brown, podzol_grey, terra_rossa]
+    GRC: [terra_rossa, cambisol_brown, calcisol_pale]
+    CYP: [chalk_white, terra_rossa]
+    CYN: [chalk_white, terra_rossa]
+    MLT: [terra_rossa, chalk_white]
+    ALB: [cambisol_brown, terra_rossa]
+    HRV: [terra_rossa, luvisol_brown, alluvium_brown]
+    SVN: [cambisol_brown, terra_rossa]
+    BIH: [cambisol_brown, terra_rossa]
+    SRB: [chernozem_black, luvisol_brown]
+    MNE: [terra_rossa, regolith_grey]
+    KOS: [cambisol_brown, vertisol_brown]
+    MKD: [cambisol_brown, vertisol_brown]
+    BGR: [chernozem_black, vertisol_black, luvisol_brown]
+    POL: [podzol_grey, luvisol_brown]
+    CZE: [luvisol_brown, cambisol_brown, chernozem_black]
+    SVK: [luvisol_brown, chernozem_black]
+    HUN: [chernozem_black, arenosol_pale, luvisol_brown]
+    ROU: [chernozem_black, luvisol_brown]
+    MDA: [chernozem_black]
+    UKR: [chernozem_black, podzol_grey, kastanozem_brown]
+    BLR: [podzol_grey, peat_black]
+    RUS: [podzol_grey, chernozem_black, kastanozem_brown, cryosol_brown]
+    USA: [luvisol_brown, phaeozem_dark, acrisol_orange, calcisol_pale, arenosol_pale]
+    CAN: [podzol_grey, chernozem_black, regolith_grey]
+    MEX: [calcisol_pale, andosol_brown, vertisol_black, terra_rossa]
+    GTM: [andosol_brown, acrisol_orange, terra_rossa]
+    BLZ: [terra_rossa, arenosol_pale]
+    HND: [acrisol_orange, cambisol_brown]
+    SLV: [andosol_brown]
+    NIC: [andosol_brown, acrisol_orange]
+    CRI: [andosol_brown, ferralsol_red]
+    PAN: [acrisol_orange, ferralsol_red]
+    COL: [acrisol_orange, andosol_black, alluvium_brown]
+    ECU: [andosol_black, acrisol_orange, alluvium_brown]
+    PER: [arenosol_pale, regolith_grey, acrisol_orange]
+    BOL: [regolith_grey, acrisol_orange, alluvium_brown, saline_white]
+    VEN: [acrisol_orange, alluvium_brown, laterite_red]
+    BRA: [ferralsol_red, acrisol_yellow, basalt_purple, arenosol_pale]
+    ARG: [phaeozem_dark, regolith_grey, basalt_purple, alluvium_brown]
+    URY: [vertisol_black, phaeozem_dark]
+    PRY: [basalt_purple, alluvium_brown, arenosol_orange]
+    CHL: [andosol_brown, calcisol_pale, regolith_grey, alluvium_brown]
+    CUB: [nitisol_dark_red, vertisol_black]
+    DOM: [terra_rossa, cambisol_brown]
+    HTI: [terra_rossa, chalk_white, cambisol_brown]
+    TTO: [acrisol_yellow, vertisol_brown]
+    PRI: [acrisol_orange, cambisol_brown]
+    GUY: [podzol_white_sand, gley_grey, acrisol_yellow]
+    SUR: [podzol_white_sand, gley_grey, acrisol_yellow]
+    TUR: [calcisol_pale, cambisol_brown, vertisol_brown, terra_rossa]
+    SYR: [calcisol_pale, terra_rossa, gypsum_white]
+    LBN: [terra_rossa, chalk_white]
+    ISR: [terra_rossa, loess_yellow, chalk_white]
+    PSX: [terra_rossa, chalk_white, loess_yellow]
+    JOR: [calcisol_pale, regolith_grey, arenosol_orange]
+    IRQ: [alluvium_brown, calcisol_pale, saline_white]
+    IRN: [calcisol_pale, regolith_grey, saline_white]
+    SAU: [arenosol_yellow, calcisol_pale, arenosol_orange]
+    ARE: [arenosol_orange, arenosol_pale, saline_white]
+    QAT: [calcisol_pale, arenosol_pale]
+    KWT: [arenosol_pale, calcisol_pale]
+    OMN: [regolith_grey, calcisol_pale, arenosol_orange]
+    YEM: [regolith_grey, calcisol_pale]
+    MAR: [calcisol_pale, terra_rossa, arenosol_yellow, vertisol_black]
+    SAH: [arenosol_pale, calcisol_pale]
+    DZA: [calcisol_pale, arenosol_yellow, terra_rossa]
+    TUN: [calcisol_pale, terra_rossa, saline_white]
+    LBY: [arenosol_yellow, calcisol_pale, terra_rossa]
+    EGY: [alluvium_brown, arenosol_yellow, calcisol_pale]
+    KAZ: [kastanozem_brown, chernozem_black, calcisol_pale, saline_white]
+    KGZ: [kastanozem_brown, regolith_grey, loess_yellow]
+    UZB: [calcisol_pale, loess_yellow, saline_white, arenosol_yellow]
+    TKM: [arenosol_yellow, calcisol_pale, saline_white]
+    TJK: [loess_yellow, regolith_grey]
+    MNG: [kastanozem_brown, regolith_grey, arenosol_yellow]
+    GEO: [cambisol_brown, acrisol_orange, chernozem_black]
+    ARM: [kastanozem_brown, regolith_grey, andosol_brown]
+    AZE: [calcisol_pale, kastanozem_brown, saline_white]
+    AFG: [calcisol_pale, regolith_grey, loess_yellow]
+    IND: [alluvium_brown, vertisol_black, ferralsol_red, laterite_red]
+    PAK: [alluvium_brown, calcisol_pale, saline_white]
+    BGD: [alluvium_grey, acrisol_orange]
+    NPL: [cambisol_brown, acrisol_orange, alluvium_grey]
+    BTN: [cambisol_brown, acrisol_orange]
+    LKA: [laterite_red, acrisol_orange, cambisol_brown]
+    THA: [arenosol_pale, acrisol_orange, alluvium_grey, laterite_red]
+    LAO: [acrisol_orange, arenosol_pale, laterite_red]
+    KHM: [arenosol_pale, laterite_red, nitisol_dark_red, alluvium_grey]
+    VNM: [alluvium_grey, ferralsol_red, acrisol_yellow]
+    MMR: [acrisol_orange, arenosol_orange, alluvium_grey, vertisol_brown]
+    MYS: [acrisol_yellow, laterite_red, gley_grey]
+    SGP: [acrisol_orange]
+    BRN: [acrisol_yellow, podzol_white_sand]
+    IDN: [andosol_brown, acrisol_yellow, peat_black, laterite_red]
+    TLS: [cambisol_brown, terra_rossa]
+    PHL: [andosol_brown, alluvium_grey, acrisol_orange]
+    JPN: [andosol_black, acrisol_yellow, alluvium_grey]
+    KOR: [acrisol_yellow, cambisol_brown]
+    PRK: [cambisol_brown, acrisol_yellow]
+    CHN: [loess_yellow, acrisol_orange, alluvium_brown, phaeozem_dark, regolith_grey, sichuan_purple]
+    TWN: [alluvium_grey, acrisol_orange]
+    NGA: [laterite_red, arenosol_orange, acrisol_orange]
+    GHA: [laterite_red, acrisol_orange, arenosol_pale]
+    SEN: [arenosol_orange, laterite_red, arenosol_pale]
+    GMB: [arenosol_orange, laterite_red]
+    GNB: [laterite_red, gley_grey]
+    GIN: [laterite_red, acrisol_orange]
+    SLE: [laterite_red, acrisol_yellow]
+    LBR: [laterite_red, acrisol_yellow]
+    CIV: [laterite_red, ferralsol_red]
+    BFA: [laterite_red, arenosol_orange]
+    MLI: [arenosol_orange, laterite_red, alluvium_grey]
+    NER: [arenosol_orange, arenosol_yellow]
+    MRT: [arenosol_yellow, arenosol_orange, calcisol_pale]
+    TGO: [laterite_red, vertisol_brown]
+    BEN: [laterite_red, acrisol_orange]
+    CMR: [ferralsol_red, laterite_red, andosol_brown, vertisol_brown]
+    TCD: [arenosol_orange, arenosol_yellow, vertisol_brown]
+    CAF: [laterite_red, ferralsol_red]
+    COG: [acrisol_yellow, arenosol_pale, ferralsol_red]
+    COD: [ferralsol_red, acrisol_yellow, arenosol_pale]
+    GAB: [acrisol_yellow, ferralsol_red]
+    GNQ: [acrisol_yellow, andosol_black]
+    AGO: [arenosol_pale, ferralsol_red, arenosol_orange]
+    KEN: [nitisol_dark_red, ferralsol_red, vertisol_black, calcisol_pale]
+    UGA: [ferralsol_red, laterite_red, gley_grey]
+    TZA: [ferralsol_red, vertisol_brown, acrisol_orange, andosol_brown]
+    RWA: [nitisol_dark_red, ferralsol_red, andosol_black]
+    BDI: [ferralsol_red, nitisol_dark_red]
+    ETH: [nitisol_dark_red, vertisol_black, calcisol_pale]
+    ERI: [regolith_grey, calcisol_pale]
+    DJI: [regolith_grey, saline_white]
+    SOM: [arenosol_orange, calcisol_pale, gypsum_white]
+    SOL: [calcisol_pale, arenosol_orange]
+    SDS: [vertisol_brown, laterite_red]
+    SDN: [arenosol_orange, vertisol_brown, regolith_grey]
+    MDG: [ferralsol_red, arenosol_orange, laterite_red]
+    ZAF: [ferralsol_red, calcisol_pale, arenosol_orange, vertisol_black]
+    SWZ: [ferralsol_red, nitisol_dark_red]
+    LSO: [cambisol_brown, vertisol_black]
+    NAM: [arenosol_orange, regolith_grey, calcisol_pale]
+    BWA: [arenosol_orange, arenosol_pale, calcisol_pale]
+    ZWE: [arenosol_pale, ferralsol_red, nitisol_dark_red]
+    ZMB: [ferralsol_red, arenosol_pale, vertisol_brown]
+    MWI: [ferralsol_red, acrisol_orange]
+    MOZ: [arenosol_orange, ferralsol_red, vertisol_brown]
+    AUS: [arenosol_red, arenosol_orange, vertisol_black, acrisol_yellow, podzol_white_sand]
+    NZL: [andosol_brown, cambisol_brown, luvisol_brown]
+    PNG: [acrisol_orange, andosol_black, gley_grey]
+    SLB: [acrisol_orange, coral_white]
+    VUT: [andosol_black, coral_white]
+    ATA: [regolith_grey]
+    ATF: [andosol_black, peat_black]
+    HKG: [acrisol_orange]
+    MAC: [acrisol_orange]
+    AND: [regolith_grey, cambisol_brown]
+    LIE: [cambisol_brown, regolith_grey]
+    MCO: [terra_rossa]
+    SMR: [cambisol_brown]
+    BHR: [calcisol_pale, saline_white]
+    MUS: [nitisol_dark_red, andosol_brown]
+    CPV: [andosol_brown, regolith_grey]
+    COM: [andosol_brown, ferralsol_red]
+    STP: [andosol_brown, ferralsol_red]
+    SYC: [acrisol_orange, coral_white]
+    MDV: [coral_white]
+    BRB: [terra_rossa, vertisol_black, coral_white]
+    LCA: [andosol_brown, acrisol_orange]
+    GRD: [andosol_brown]
+    ATG: [vertisol_black, coral_white]
+    WSM: [andosol_brown, nitisol_dark_red]
+    TON: [andosol_brown, coral_white]
+    KIR: [coral_white]
+    FRO: [peat_black, andosol_brown]
+    GIB: [chalk_white, terra_rossa]
+  # Usual beach sand, commonest first (colours in beach_sand_dry). Landlocked countries are left out. Volcanic coasts helped by source 47, the rest estimated.
+  beach_by_country:
+    # estimated: copied from the most similar place, not researched
+    JAM: [grey_volcanic, quartz_gold] # as LCA
+    CYM: [coral_white, coral_pink] # as BRB
+    TCA: [coral_white, coral_pink] # as BRB
+    BHS: [coral_white, coral_pink] # as BRB
+    BMU: [coral_white, coral_pink] # as BRB
+    CUW: [coral_white, coral_pink] # as BRB
+    ABW: [coral_white, coral_pink] # as BRB
+    VCT: [grey_volcanic, quartz_gold] # as LCA
+    DMA: [grey_volcanic, quartz_gold] # as LCA
+    KNA: [grey_volcanic, quartz_gold] # as LCA
+    VIR: [grey_volcanic, quartz_gold] # as LCA
+    FJI: [coral_white, basalt_black] # as WSM
+    COK: [coral_white, basalt_black] # as WSM
+    PYF: [coral_white, basalt_black] # as WSM
+    ASM: [coral_white, basalt_black] # as WSM
+    FSM: [coral_white, basalt_black] # as WSM
+    NCL: [basalt_black, coral_white] # as VUT
+    NIU: [coral_white] # as TON
+    GUM: [coral_white] # as TON
+    MNP: [coral_white] # as TON
+    PLW: [basalt_black, coral_white] # as VUT
+    TUV: [coral_white] # as KIR
+    MHL: [coral_white] # as KIR
+    IMN: [quartz_gold, shingle, quartz_tan] # as GBR
+    JEY: [quartz_gold, shingle, quartz_tan] # as GBR
+    FLK: [basalt_black, shingle] # as ISL
+    SGS: [basalt_black, shingle] # as ATF
+    default: [quartz_tan]
+    FRA: [quartz_gold, quartz_tan, shingle]
+    BEL: [quartz_tan]
+    NLD: [quartz_tan]
+    DEU: [quartz_white, quartz_tan]
+    GBR: [quartz_gold, shingle, quartz_tan]
+    IRL: [quartz_gold, shingle]
+    SWE: [quartz_tan, shingle]
+    NOR: [quartz_white, shingle]
+    FIN: [quartz_gold]
+    DNK: [quartz_white, quartz_tan, shingle]
+    ISL: [basalt_black, shingle]
+    GRL: [grey_silt, shingle]
+    EST: [quartz_white]
+    LVA: [quartz_white]
+    LTU: [quartz_white]
+    POL: [quartz_white]
+    RUS: [quartz_tan, grey_silt, shingle]
+    ITA: [quartz_tan, shingle, basalt_black, quartz_white]
+    ESP: [quartz_gold, quartz_tan, basalt_black]
+    PRT: [quartz_gold, basalt_black]
+    GRC: [quartz_gold, shingle, basalt_black]
+    CYP: [quartz_tan, grey_volcanic, shingle]
+    CYN: [quartz_gold]
+    MLT: [quartz_gold, red_iron]
+    ALB: [quartz_tan, shingle]
+    HRV: [shingle, quartz_tan]
+    SVN: [shingle]
+    BIH: [shingle]
+    MNE: [shingle, quartz_tan, red_iron]
+    BGR: [quartz_gold, garnet_dark_streaks]
+    ROU: [quartz_tan, shell_hash]
+    UKR: [quartz_tan, shell_hash]
+    GEO: [shingle, basalt_black]
+    TUR: [quartz_gold, shingle, grey_volcanic]
+    SYR: [quartz_tan]
+    LBN: [quartz_gold, shingle]
+    ISR: [quartz_gold]
+    PSX: [quartz_gold]
+    USA: [quartz_white, quartz_tan, grey_volcanic, basalt_black, olivine_green]
+    CAN: [shingle, quartz_tan, red_iron]
+    MEX: [quartz_tan, coral_white, grey_volcanic]
+    GTM: [basalt_black]
+    BLZ: [coral_white]
+    HND: [coral_white, quartz_tan]
+    SLV: [basalt_black, grey_volcanic]
+    NIC: [grey_volcanic, quartz_tan]
+    CRI: [grey_volcanic, coral_white]
+    PAN: [grey_volcanic, coral_white]
+    COL: [quartz_tan, grey_volcanic]
+    ECU: [quartz_tan, grey_volcanic]
+    PER: [quartz_tan, grey_silt]
+    CHL: [quartz_gold, grey_volcanic]
+    ARG: [quartz_tan, shingle]
+    URY: [quartz_white, quartz_gold]
+    BRA: [quartz_white, quartz_gold]
+    VEN: [quartz_gold, coral_white]
+    GUY: [grey_silt, shell_hash]
+    SUR: [grey_silt, shell_hash]
+    CUB: [coral_white]
+    DOM: [coral_white, quartz_gold, grey_volcanic]
+    HTI: [coral_white, grey_volcanic]
+    TTO: [quartz_gold, coral_white]
+    PRI: [coral_white, quartz_gold, garnet_dark_streaks]
+    BRB: [coral_white, coral_pink]
+    LCA: [grey_volcanic, quartz_gold]
+    GRD: [coral_white, basalt_black]
+    ATG: [coral_white, coral_pink]
+    JOR: [quartz_tan]
+    SAU: [quartz_tan, coral_white]
+    YEM: [quartz_white, grey_volcanic]
+    OMN: [quartz_tan, quartz_white]
+    ARE: [quartz_white, coral_white]
+    QAT: [quartz_tan]
+    KWT: [quartz_tan]
+    BHR: [quartz_tan]
+    IRQ: [grey_silt]
+    IRN: [quartz_tan, grey_silt]
+    AZE: [grey_silt, shell_hash]
+    KAZ: [shell_hash]
+    TKM: [shell_hash, quartz_tan]
+    PAK: [grey_silt, quartz_tan]
+    IND: [quartz_gold, grey_silt, garnet_dark_streaks]
+    BGD: [grey_silt]
+    LKA: [quartz_gold, garnet_dark_streaks]
+    MDV: [coral_white]
+    MMR: [quartz_white, grey_silt]
+    THA: [coral_white, quartz_gold]
+    KHM: [quartz_white]
+    VNM: [quartz_white, quartz_gold, grey_silt]
+    MYS: [quartz_gold, coral_white]
+    SGP: [quartz_tan]
+    BRN: [quartz_white]
+    IDN: [basalt_black, coral_white, quartz_gold]
+    TLS: [coral_white, grey_volcanic]
+    PHL: [coral_white, grey_volcanic, basalt_black]
+    TWN: [grey_volcanic, coral_white, quartz_gold]
+    CHN: [quartz_tan, grey_silt, quartz_gold]
+    HKG: [quartz_gold]
+    MAC: [grey_silt]
+    KOR: [quartz_tan]
+    PRK: [quartz_tan]
+    JPN: [grey_volcanic, quartz_white, shingle]
+    MAR: [quartz_gold]
+    SAH: [quartz_tan]
+    MRT: [quartz_tan, shell_hash]
+    SEN: [quartz_tan]
+    GMB: [quartz_tan]
+    GNB: [quartz_tan, grey_silt]
+    GIN: [grey_silt, quartz_gold]
+    SLE: [quartz_gold]
+    LBR: [quartz_gold]
+    CIV: [quartz_gold]
+    GHA: [quartz_gold]
+    TGO: [quartz_gold]
+    BEN: [quartz_gold]
+    NGA: [quartz_tan]
+    CMR: [basalt_black, quartz_tan]
+    GNQ: [basalt_black, quartz_tan]
+    STP: [quartz_gold, basalt_black]
+    GAB: [quartz_gold]
+    COG: [quartz_gold]
+    COD: [quartz_gold]
+    AGO: [quartz_gold]
+    NAM: [quartz_tan, garnet_dark_streaks]
+    ZAF: [quartz_white, quartz_gold]
+    MOZ: [quartz_gold, coral_white]
+    TZA: [coral_white]
+    KEN: [coral_white]
+    SOM: [quartz_white]
+    SOL: [quartz_white]
+    DJI: [coral_white, grey_volcanic]
+    ERI: [coral_white]
+    SDN: [coral_white]
+    EGY: [quartz_gold, coral_white]
+    LBY: [quartz_gold]
+    TUN: [quartz_gold]
+    DZA: [quartz_gold]
+    MDG: [quartz_white, coral_white]
+    MUS: [coral_white]
+    SYC: [coral_white]
+    COM: [coral_white, basalt_black]
+    CPV: [quartz_gold, basalt_black]
+    AUS: [quartz_white, quartz_gold]
+    NZL: [quartz_gold, basalt_black, shingle]
+    PNG: [grey_volcanic, coral_white]
+    SLB: [coral_white, basalt_black]
+    VUT: [basalt_black, coral_white]
+    WSM: [coral_white, basalt_black]
+    TON: [coral_white]
+    KIR: [coral_white]
+    FRO: [basalt_black]
+    ATF: [basalt_black, shingle]
+    ATA: [shingle, basalt_black]
+    MCO: [shingle]
+    GIB: [quartz_gold]
+sources:
+  1: { title: 'FAO Lecture notes on the major soils of the world, chapter with Andosols, Arenosols, Vertisols', url: 'https://www.fao.org/4/y1899e/y1899e06.htm', terms: facts only }
+  2: { title: 'FAO Lecture notes, soils of the wet tropics (Ferralsols, Nitisols, Acrisols, Plinthosols)', url: 'https://www.fao.org/4/y1899e/y1899e08a.htm', terms: facts only }
+  3: { title: 'FAO Lecture notes, soils of dry lands (Solonchaks, Gypsisols, Calcisols)', url: 'https://www.fao.org/4/y1899e/y1899e09.htm', terms: facts only }
+  4: { title: 'FAO Lecture notes, soils of the steppes (Chernozems, Kastanozems, Phaeozems)', url: 'https://www.fao.org/4/y1899e/y1899e11.htm', terms: facts only }
+  5: { title: 'FAO Lecture notes, soils of humid temperate lands (Podzols, Luvisols, Umbrisols)', url: 'https://www.fao.org/4/y1899e/y1899e12.htm', terms: facts only }
+  6: { title: 'Munsell renotation data, Rochester Institute of Technology', url: 'https://www.rit-mcsl.org/MunsellRenotation/real.dat', terms: 'measured data, used for computing only' }
+  7: { title: 'Wood, Graham, Wells 2005, Surface control of desert pavement, Catena 59', url: 'https://www.resolutionmineeis.us/sites/default/files/references/wood-graham-wells-2005.pdf', terms: facts only }
+  8: { title: 'Blown by wind, nonlinear dynamics of aeolian sand ripples', url: 'https://personal.math.ubc.ca/~njb/Research/ripples.pdf', terms: facts only }
+  10: { title: 'EGU25-10467, wind tunnel sand ripples of two sizes', url: 'https://meetingorganizer.copernicus.org/EGU25/EGU25-10467.html', terms: facts only }
+  11: { title: 'Lasser et al., Salt polygons and porous media convection', url: 'https://ar5iv.labs.arxiv.org/html/1902.03600', terms: facts only }
+  12: { title: 'Summerfield, Global geomorphology, periglacial chapter (table of patterned ground, read in search result)', url: 'https://is.muni.cz/el/sci/jaro2018/Z0051/um/67908986/Summerfield_Global_geomorphology_Periglacial.pdf?lang=cs', terms: facts only }
+  13: { title: 'Frost-sorted patterned ground, a review, Quaternary Research (read in search result)', url: 'https://www.cambridge.org/core/journals/quaternary-research/article/frost-sorted-patterned-ground-a-review1/1FB2124596E20161375DB17C64E7C4A3', terms: facts only }
+  14: { title: 'Martin et al. 2018, A vast 4,000-year-old spatial pattern of termite mounds', url: 'https://researchconnect.buffalo.edu/en/publications/a-vast-4000-year-old-spatial-pattern-of-termite-mounds/', terms: facts only }
+  15: { title: 'Termite mounds in pastures of Mato Grosso do Sul', url: 'https://agris.fao.org/search/en/records/64746b98bf943c8c798078d8', terms: facts only }
+  16: { title: 'Nest-building termites in Brachiaria pastures in the Cerrado', url: 'https://scielo.br/j/asagr/a/TB57zp8WvKG7y7DMZbkLnJK/?lang=en', terms: facts only }
+  17: { title: 'Orientation of magnetic termite mounds, Australian Journal of Zoology', url: 'https://connectsci.au/zo/article/25/1/87/42144/An-Analysis-of-the-Orientation-of-magnetic-Termite', terms: facts only }
+  18: { title: 'Nolet et al. 2014, surface moisture and reflectance of beach sand', url: 'https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0112151', terms: CC BY }
+  19: { title: 'Lekner and Dorf, Why some things are darker when wet (read in search result)', url: 'https://www.wgtn.ac.nz/scps/staff/pdf/darkerwhenwet.pdf', terms: facts only }
+  20: { title: 'Reflectance of Icelandic volcanic sand and glacial silt, ELS-XV-2015-163', url: 'https://meetingorganizer.copernicus.org/ELS-XV-2015/ELS-XV-2015-163.pdf', terms: facts only }
+  21: { title: 'Volcanic dust of Iceland and Chile, optical properties, Frontiers in Earth Science 2024', url: 'https://www.frontiersin.org/articles/10.3389/feart.2024.1348082/full', terms: CC BY }
+  22: { title: 'Albedo of the Sahara, 1983 (abstract)', url: 'https://ui.adsabs.harvard.edu/abs/1983smrb.rept...60T/abstract', terms: facts only }
+  23: { title: 'Moss biocrusts strongly decrease soil surface albedo (abstract)', url: 'https://experts.nau.edu/en/publications/moss-biocrusts-strongly-decrease-soil-surface-albedo-altering-lan/', terms: facts only }
+  25: { title: 'Biocrusts and water in drylands, review 2022', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9545944', terms: facts only }
+  26: { title: 'Kaspari and Yanoviak 2008, litter depth in tropical forests', url: 'https://louisville.edu/biology/faculty/yanoviak/publication-archive/2008%20Func%20Ecol.pdf', terms: facts only }
+  27: { title: ambientCG licence, url: 'https://docs.ambientcg.com/license/', terms: CC0 for assets }
+  28: { title: Poly Haven licence, url: 'https://polyhaven.com/license', terms: CC0 for assets }
+  29: { title: 'Poly Haven asset list and file sizes', url: 'https://api.polyhaven.com/assets?t=textures', terms: 'CC0 assets; the live service itself has its own terms and is not needed at run time' }
+  30: { title: ambientCG asset list, url: 'https://ambientcg.com/api/v2/full_json?type=Material&q=ground', terms: CC0 assets }
+  31: { title: 'Heitz and Neyret 2018, by-example noise with histogram-preserving blending', url: 'https://hal.archives-ouvertes.fr/LJK/hal-01824773v1', terms: method }
+  32: { title: 'Mikkelsen 2022, Practical real-time hex-tiling', url: 'https://jcgt.org/published/0011/03/05/paper.pdf', terms: method }
+  33: { title: 'Deliot and Belcour 2023, real-time glinty appearances', url: 'https://diglib.eg.org/handle/10.1111/cgf14866', terms: method }
+  34: { title: 'Toksvig, Mipmapping normal maps', url: 'https://developer.download.nvidia.com/whitepapers/2006/Mipmapping_Normal_Maps.pdf', terms: method }
+  35: { title: 'EON, a practical energy-preserving rough diffuse BRDF', url: 'https://arxiv.org/pdf/2410.18026', terms: method }
+  36: { title: 'Warren and Wiscombe 1980 / Wiscombe and Warren, model for the spectral albedo of snow (abstract)', url: 'https://ui.adsabs.harvard.edu/abs/1980JAtS...37.2712W/abstract', terms: facts only }
+  37: { title: 'Soils glossary table 4, rock fragment classes', url: 'https://agronomy.org/files/publications/soils-glossary/table-4.pdf', terms: facts only }
+  38: { title: 'Gao 2013, Rill and gully development processes', url: 'https://pegao.expressions.syr.edu/wp-content/uploads/gaoTiG2013.pdf', terms: facts only }
+  39: { title: 'Dung pat density on grazed pasture, Japanese grassland study', url: 'https://www.jstage.jst.go.jp/article/grass/46/2/46_KJ00001917250/_article/-char/en', terms: facts only }
+  40: { title: 'Nutrient recycling by grazing cattle, PDA', url: 'https://pda.org.uk/?p=88', terms: facts only }
+  41: { title: Chesil Beach, url: 'https://en.wikipedia.org/wiki/Chesil_Beach', terms: CC BY-SA text, facts only }
+  42: { title: 'Coastal sediments, sand colours, US National Park Service', url: 'https://home.nps.gov/articles/coastal-sediments-sand-colors.htm', terms: public domain }
+  43: { title: Fairy circle, url: 'https://en.wikipedia.org/wiki/Fairy_circle_(arid_grass_formation)', terms: facts only }
+  44: { title: Mima mounds, url: 'https://www.wikipedia.org/wiki/Mima_mound', terms: facts only }
+  45: { title: Andosol, url: 'https://en.wikipedia.org/wiki/Andosol', terms: facts only }
+  46: { title: Vertisol, url: 'https://en.wikipedia.org/wiki/Vertisol', terms: facts only }
+  47: { title: Black sand, url: 'https://en.wikipedia.org/wiki/Black_sand', terms: facts only }
+  48: { title: 'FAO, sandy soils of north-east Thailand (read in search result)', url: 'https://www.fao.org/4/ag125e/AG125E05.htm', terms: facts only }
+  49: { title: 'University of Florida, soils of Florida SS655 (read in search result)', url: 'https://ask.ifas.ufl.edu/publication/SS655', terms: facts only }
+  50: { title: 'GeoTips, South America', url: 'https://geotips.net/south-america', terms: facts only }
+  51: { title: 'GeoTips, Africa', url: 'https://geotips.net/africa', terms: facts only }
+  54: { title: 'Walden and White, controls on dune colour in the Namib (abstract)', url: 'https://research-portal.st-andrews.ac.uk/en/publications/investigation-of-the-controls-on-dune-colour-in-the-namib-sand-se/', terms: facts only }
+  55: { title: 'NASA Earth Observatory, Sandscapes of the Namib Desert', url: 'https://earthobservatory.nasa.gov/images/146138/sandscapes-of-the-namib-desert', terms: public domain }
+  56: { title: 'Roughness of ploughed and harrowed soil in north-east China, IEEE JSTARS 2024 (abstract)', url: 'https://doaj.org/article/f3d3fe6eefa84621a19753d38b8804ea', terms: facts only }
+  58: { title: 'Norwegian Polar Institute, polar landscape forms', url: 'https://npolar.no/en/themes/polar-landscape-formations/', terms: facts only }
+  59: { title: 'Sand dune ridge alignment effects on surface BRF over Libya-4 (abstract)', url: 'https://pubmed.ncbi.nlm.nih.gov/25654721/', terms: facts only }
+  60: { title: 'Lumen Learning, Dunes', url: 'https://courses.lumenlearning.com/suny-earthscience/chapter/dunes/', terms: facts only }
+  61: { title: Patterned ground, url: 'https://en.wikipedia.org/wiki/Patterned_ground', terms: facts only }
+  63: { title: 'Kuusinen et al. 2020, spectra of boreal ground lichens', url: 'https://acris.aalto.fi/ws/portalfiles/portal/43830970/1_s2.0_S0034425720303254_main.pdf', terms: CC BY }
+  64: { title: 'Lateritic gravels for roads in Cameroon (read in search result)', url: 'https://orbi.uliege.be/bitstream/2268/300644/1/Assessment%20of%20Lateritic%20Gravelled%20Materials%20for%20Use%20in%20Road%20Pavements%20in%20Cameroon.pdf', terms: facts only }
+  65: { title: 'Topology of desiccation crack patterns in clay', url: 'https://ar5iv.labs.arxiv.org/html/1412.2842', terms: facts only }
+  66: { title: Tephra, url: 'https://volcanoes.sdsu.edu/Tephra.html', terms: facts only }
+  67: { title: Ripple marks, url: 'https://en.wikipedia.org/wiki/Ripple_marks', terms: facts only }
+  69: { title: 'Self-organized pattern formation in geological soft matter (read in search result)', url: 'https://arxiv.org/pdf/2412.18999', terms: facts only }
+  70: { title: Biological soil crust, url: 'https://en.wikipedia.org/wiki/Biological_soil_crust', terms: facts only }
+  71: { title: 'Grain size and foreshore slope on mixed sand shingle beaches (read in search result)', url: 'https://ref.coastalrestorationtrust.org.nz/site/assets/files/5104/relationships_between_grain_size_size_sorting_and_foreshore_slope_on_mixed_sand_shingle_beaches.pdf', terms: facts only }
+  72: { title: 'Wave ripples on a coarse sand beach, JMSE 2015, and wave ripple formation (read in search results)', url: 'https://mdpi.com/2077-1312/3/4/1568', terms: CC BY }
+  73: { title: 'Litter stock in a 20 ha forest plot, eastern China (abstract)', url: 'https://academic.oup.com/jpe/article/12/4/769/5419807', terms: facts only }
+  75: { title: 'Effect of climate on sorted circles and polygons, Svalbard 2017 (abstract)', url: 'https://ideas.repec.org/a/wly/perpro/v28y2017i4p663-674.html', terms: facts only }
+  76: { title: 'Periglacial features of Iceland, Polarforschung (read in search result)', url: 'https://epic.awi.de/28180/1/Polarforsch1984_2_3.pdf', terms: facts only }
+  77: { title: 'Snow bedforms of the Colorado Front Range, The Cryosphere discussion 2018 (read in search result)', url: 'https://tc.copernicus.org/preprints/tc-2018-293/tc-2018-293.pdf', terms: CC BY }
+  78: { title: Classifications of snow, url: 'https://en.wikipedia.org/wiki/Classifications_of_snow', terms: facts only }
+  79: { title: 'Fossil footprints by ground radar, table of foot, step and stride 2019 (read in search result)', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6848204/table/Tab1', terms: facts only }
+gaps:
+  - Rows marked "# as XXX" in the country tables (27 islands and territories) are copies of a similar place and were not researched.
+  - Most Munsell values and all box edges are estimates from general soil geography; no digital soil map could be used, so a class can be wrong inside a country, above all in China, Russia, Brazil, Mexico and Indonesia.
+  - Dune grain sizes by desert, grain contrast, rough diffuse sigma, hotspot strength, drying times and most height spectra are estimates; the Columbia material table and the Labarre soil roughness paper did not answer.
+  - Visible reflectance of moss, lichen, peat, salt and coral sand was not found as numbers; the colours given are estimates.
+  - The scans were chosen by name, real size and the maker's description; nobody has looked at them or downloaded them. WebP sizes are estimated, only the JPG sizes are real.
+  - Soil statements in player guides could be read for few countries (GeoTips); Plonk It pages came back empty.
+  - Vertisol crack widths, hoof prints, molehill density, footprint depth, hummock sizes, sastrugi typical height and burnt share by month are from general knowledge.
+  - Countries that countries.yaml holds only inside a shared list (small islands) are not in the tables and use the default, which is wrong for coral and volcanic islands.
+  - Road and yard surfaces, rock types, snow cover and crop soil states belong to other files; only their skin is defined here.

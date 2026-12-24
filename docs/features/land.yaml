@@ -1,0 +1,2138 @@
+subject: land
+summary: >-
+  Mountains look real when bare rock shows wherever ground is too steep for soil and snow, when that decision is made from
+  the true 5 to 10 m slope and not from the smoothed far mesh, and when rock has beds, joints, ledges and a rubble apron below it.
+  The app fails at all three: seen at 320 m sampling its slopes are 8 to 22 degrees gentler than at 5 m, white pixels of the satellite map force snow
+  onto cliffs, every rock on Earth uses one grey 6 m tile with 0.9 m cells, and there is no talus.
+  Famous single rocks (Uluru, Sugarloaf, Devils Tower, Sigiriya) are missing because the 1.85 km map cannot hold them.
+# Numbers marked "app measured" in `now` come from running web/src/terrain.js in node on 24 December 2026 with the bundled heights.
+# `sure` speaks for the whole feature: where sources give only some numbers it stays `estimated` and numbers.from_sources names the sourced ones.
+# Slopes are in degrees unless named otherwise. The shader's `slope` is 1 - cos(angle): 0.11 = 27, 0.27 = 43, 0.39 = 52 degrees.
+features:
+# ---------------------------------------------------------------- what makes a mountain look like rock
+  - id: rock_on_steep_ground
+    name: Share of bare rock by slope
+    size_m: [2, 3000]
+    seen_from_m: 100000
+    where: { world: true, setting: 'natural ground not under ice' }
+    never: { setting: 'as an even grey film over a whole hillside; at 30 to 45 degrees rock and soil make patches with sharp edges' }
+    amount: { rock_share_at_slope_deg: { 25: 0.02, 30: 0.05, 35: 0.14, 40: 0.34, 45: 0.61, 50: 0.83, 55: 0.94, 60: 0.98 } }
+    numbers:
+      from_sources: '30 degree start, 37 degree debris mode, patchy pattern'
+      formula: 'share = 1 / (1 + exp(-(slope_deg - centre) / 4.5)), slope taken over 5 to 10 m'
+      centre_deg: { amount_row_above: 43, alpine_above_treeline: 40, temperate_forest: 46, wet_tropics: 56, mediterranean: 38, steppe: 34, desert: 27, loess_or_soft_clay: 70 }
+      add_deg_by_rock: { granite: -3, quartzite: -4, limestone: -3, sandstone: -2, basalt: 0, schist: 2, shale: 9 }
+      patch_size_m: [3, 60]
+      patch_edge_blend_m: [0.2, 1.0]
+      patches_longer_along_strike_by: [1.5, 5]
+      mean_slope_where_rock_starts_deg: 30
+      debris_slope_mode_deg: 37
+    recipe: >-
+      1. Take slope from the 5 to 10 m height function, not from the drawn mesh. 2. Compute share from the formula with the climate
+      and rock centre. 3. Turn share into a hard mask, share > n(x), where n is noise stretched along bedding strike at 60, 15 and 4 m.
+      4. On ledges (local slope under 30 inside a rock patch) put grass, snow or grit. 5. Edge blend at most 1 m.
+    clue: 2
+    status: wrong
+    now: web/src/shaders/terrain.js uses smoothstep(.11+hold, .27+hold) on 1-cos, so rock is a soft film from 27 to 51 degrees, taken from the normal of the drawn level of detail
+    check: 'on a generated 2 km tile, rock share in 5 degree slope bins is within 0.10 of the table, and at least 70 % of mask pixels are under 0.1 or over 0.9'
+    sure: estimated
+    sources: [1, 11]
+  - id: far_slope_memory
+    name: Steepness kept when seen from far away
+    size_m: [5, 2000]
+    seen_from_m: 300000
+    where: { world: true, setting: 'every coarse mesh cell and far pixel' }
+    amount: { per_mesh_cell: 1 }
+    numbers:
+      app_mean_slope_deg_by_sample_m: { area: '6 x 6 km, 700 points', everest: { 5: 52, 10: 49, 20: 47, 80: 43, 320: 38 }, matterhorn: { 5: 43, 10: 40, 20: 37, 80: 31, 320: 21 }, eiger: { 5: 50, 10: 48, 20: 46, 80: 40, 320: 33 }, k2: { 5: 50, 10: 49, 20: 47, 80: 45, 320: 42 } }
+      app_share_over_45_deg: { everest: { 5: 0.72, 320: 0.23 }, matterhorn: { 5: 0.42, 320: 0.00 }, eiger: { 5: 0.66, 320: 0.10 } }
+      sub_cell_slope_spread: 'tan of slope is close to a Rayleigh spread; sigma of tan grows with cell^(1 - H), H = 0.75'
+      quantiles_to_store: [0.25, 0.5, 0.75]
+      bytes_per_vertex: 2
+    recipe: >-
+      Per vertex of a coarse mesh add mean and spread of the slope that the finer rungs would add (known in closed form from the
+      amplitudes of the rungs left out: variance of slope = sum of (2 pi a / lambda)^2 / 2). In the far shader integrate the rock and
+      snow curves over that spread, then shade with a darker, rougher rock mix; use the noise tile at 200 to 800 m as the threshold so
+      black faces and white chutes stay visible down to 3 pixels. Bake it once in worker.js.
+    clue: 1
+    status: missing
+    now: slope is 1-dot(n, up) of the current level of detail in web/src/shaders/terrain.js, so high ranges turn into smooth white blobs beyond a few km
+    check: rock share of the same 5 km square computed at 10 m and at 320 m sampling differs by less than 0.08
+    sure: estimated
+    sources: []
+  - id: snow_on_rock
+    name: Snow that clings to and slides off steep rock
+    size_m: [0.3, 2000]
+    seen_from_m: 100000
+    where: { setting: 'above the snow line of the month, all mountain climates', climate: [ET, EF, Dfc, Dfb, Dsb, Dsc, Dwc, Dwb, BSk, BWk, Cfb, Csb, Dwd, Dfd, Dsa] }
+    never: { setting: 'an unbroken white sheet on ground steeper than 55 degrees; the only near exceptions are fluted ice faces in the wet tropics and coastal Alaska and Patagonia (rime)' }
+    amount: { rock_showing_share_midwinter: { 30: 0.02, 40: 0.08, 45: 0.22, 50: 0.45, 55: 0.62, 60: 0.76, 70: 0.88, 85: 0.95 } }
+    numbers:
+      from_sources: 'thickness, storm depth, volume share, test face, avalanche slopes'
+      mean_thickness_measured_m: { slope_35_to_40: '1.0 or more, a plateau', slope_60_to_90: 0.25 }
+      new_snow_from_one_storm_on_60_to_90_deg_m: 0.10
+      snow_volume_share_steeper_than_60: 0.10
+      test_face: 'Chlein Schiahorn: mean 50 deg, 25 % of area over 60, 11 % over 70'
+      slab_avalanche_slopes_deg: [30, 50]
+      ledge_snow_width_m: [0.3, 3]
+      ledge_snow_colour_line_thickness_m: [0.2, 1.0]
+      chute_width_m: [5, 40]
+      chute_slope_deg: [35, 55]
+      chute_spacing_m: [60, 250]
+      days_until_face_clears_after_storm: [2, 10]
+      sun_side_shift_deg: -6
+      wind_scoured_crest_width_m: [5, 40]
+      lee_cornice_overhang_m: [1, 5]
+      everest_note: 'windward rock above about 7,500 m is mostly dark from November to May; snow holds on the east face and in couloirs'
+    recipe: >-
+      Snow depth d = storm depth x hold(slope) + slide. hold = 1 under 35, falls to 0.25 at 60 and stays there. Draw the part over 50
+      degrees only as lines on ledges (from the strata and joint functions, where local slope < 40) and as chutes along the steepest
+      descent. Add fans at chute feet, 25 to 35 degrees. Shift slope limits by aspect. Delete snow on crests facing the wind of the
+      month, add it on the lee. Rock poking out is dry and dark, never whitened.
+    clue: 2
+    status: wrong
+    now: 'web/src/shaders/terrain.js line 118 clears snow between 38 and 52 degrees, but line 119 then takes max(sn, bright satellite pixel), which puts full snow back on any cliff; rock is also tinted by the same white pixel'
+    check: in a January tile above the snow line, white share on ground of 60 to 90 degrees (10 m slope) is 0.10 to 0.35, on 45 to 50 degrees 0.45 to 0.80
+    sure: estimated
+    sources: [2, 47]
+  - id: summit_height
+    name: Summits at their true height
+    size_m: [50, 8849]
+    seen_from_m: 300000
+    where: { world: true, setting: 'named peaks' }
+    amount: { peaks_in_index: 641 }
+    numbers:
+      allowed_error_m: 25
+      app_overshoot_m: { everest: 491, matterhorn_box: 390, illimani: 604, median_of_68_peaks_over_2500_m: 144, p90: 411, p10: -580 }
+      true_heights_m: { everest: 8849, k2: 8611, matterhorn: 4478, eiger: 3967, denali: 6190, fuji: 3776, kilimanjaro: 5895, aconcagua: 6961 }
+      nothing_higher_within_m: 3000
+    recipe: >-
+      The pipeline already lifts the map to the listed height, then the noise rungs are added on top. Around each named peak multiply
+      the added height by a window that is 0 at the summit and 1 at 1.5 km, and clamp the sum: h <= H - 0.35 x distance for
+      distance < 1 km. Where the map misses the peak (minus errors) add a horn_peak of the missing height, base radius = height / 0.9.
+    clue: 1
+    status: wrong
+    now: pipeline/build_rasters.py raises the 1.85 km map to the peak; web/src/landform.js then adds up to 600 m of ridged noise
+    check: 'for all peaks in web/assets/index.json: |highest point within 1.5 km - listed height| < 25 m, or a higher listed peak is that near'
+    sure: estimated
+    sources: []
+  - id: horn_peak
+    name: Pyramid peak with three or four faces
+    size_m: [300, 2500]
+    seen_from_m: 150000
+    where: { setting: 'glaciated ranges above the ice-age snow line', boxes: [[5.5, 44, 14, 47.6], [70, 27, 98, 37.5], [-78, -56, -68, -30], [-153, 58, -112, 64], [-125, 44, -109, 60], [166, -46, 172, -42], [6, 60, 20, 69], [-78.5, -11, -76, -8], [66, 34, 96, 44.5], [40, 41.8, 48, 43.9], [-55, 60, -20, 83], [-77, -23, -65, -8], [19.5, 49, 20.5, 49.4], [-1, 42.3, 2.5, 43], [-8.5, 30.8, -7.5, 31.4], [19.5, 42.3, 20.2, 42.7], [85, 48, 90, 51], [41, 40, 46, 43.5], [-119, 36, -104.5, 49], [82, 27, 105, 34], [-65, -75, -55, -62], [60, -79, 170, -70], [50.5, 35.5, 52.5, 36.6], [35, -0.5, 38, 0.5]] }
+    never: { setting: 'unglaciated ranges such as the Appalachians, Western Ghats, Urals south, Atlas foothills; they have rounded tops' }
+    amount: { per_100_km2_of_high_ground: [1, 4] }
+    numbers:
+      faces: [3, 4]
+      face_slope_deg: { mean: [45, 60], base: [35, 45], top_quarter: [55, 75] }
+      ridge_slope_deg: [35, 50]
+      ridge_crest_angle_deg: [60, 110]
+      profile: 'height = H x (1 - r)^1.35 with r the distance over base radius along a ridge; faces are 1.25 times as steep and hollow by 5 to 12 %'
+      base_radius_over_height: [0.8, 1.3]
+      ridge_step_height_m: [10, 120]
+    recipe: >-
+      Voronoi of cirque bowls around the summit gives the ridge plan: 3 or 4 lines leaving the top at 80 to 130 degrees apart, each bent
+      by up to 15 degrees. Height falls along ridges in steps (treads 30 to 150 m, risers 60 to 80 degrees). Faces hang between ridges
+      as slightly concave sheets cut by chutes. Then apply strata, joints, rock and snow rules.
+    variants: [clean pyramid (Matterhorn, Ama Dablam), broad pyramid (K2, Everest), tooth (Cerro Torre, Trango), dome with ice cap (Mont Blanc)]
+    clue: 2
+    status: missing
+    now: high summits are ridged noise in web/src/landform.js; no form has planned faces and ridges
+    check: 'around a horn, crest lines found at 20 m sampling number 3 or 4 and at least 55 % of ground within 500 m is steeper than 45 degrees'
+    sure: estimated
+    sources: []
+  - id: ridge_crest
+    name: Knife ridge and jagged skyline
+    size_m: [0.5, 20000]
+    seen_from_m: 100000
+    where: { climate: [ET, EF, Dfc, BSk, BWk, Cfb, Csb], setting: 'glaciated or fast rising ranges, relief over 600 m in 5 km' }
+    never: { setting: 'soil-covered hills; there crests are round with radius 20 to 200 m' }
+    amount: { crest_km_per_km2: [0.6, 1.5] }
+    numbers:
+      crest_width_m: { arete: [0.5, 5], temperate_soil_ridge: [10, 40], old_upland: [100, 1000] }
+      notch_spacing_m: [30, 200]
+      notch_depth_m: [5, 60]
+      spire_height_over_width: [1, 4]
+      skyline_height_noise: 'power law, H = 0.8 above 100 m, 0.5 from 100 m to 5 m'
+      crest_curvature_per_m: { arete_at_5_m: [-0.4, -0.1], soil_ridge_at_5_m: [-0.05, -0.005] }
+      side_slopes_deg: { arete: [45, 75], soil_ridge: [15, 38] }
+    recipe: >-
+      Keep crests as lines: in the ridged noise replace the rounding term with one that reaches sample size at 5 m. Along the crest add a
+      1D profile of notches where joint planes cross it, asymmetric: gentle on the bedding dip side, sheer on the other. Near 2 km give
+      the crest its own thin strip of triangles so the skyline is never a smooth curve.
+    clue: 1
+    status: partly
+    now: web/src/landform.js rounds crests to the grid (term 14*(grid*k)^2); silhouettes are soft at every distance
+    check: 'skyline of a high range from 10 km has at least 8 turns of more than 20 degrees per 10 degrees of view'
+    sure: estimated
+    sources: []
+  - id: cliff_face
+    name: Rock wall
+    size_m: [3, 1400]
+    seen_from_m: 50000
+    where: { world: true, setting: 'canyon sides, fault scarps, glacial walls, cap-rock edges, river bluffs' }
+    never: { setting: 'unconsolidated plains (loess excepted), dunes, lowland clay' }
+    amount: { cliff_share_of_area: { alpine: [0.08, 0.25], canyon: [0.10, 0.30], hills: [0.0, 0.02], plain: 0 } }
+    numbers:
+      slope_deg: [55, 90]
+      overhang_share_of_wall: [0.02, 0.10]
+      famous_heights_m: { great_trango: 1340, mount_thor: 1250, troll_wall: 1100, el_capitan: 900, half_dome_vertical_part: 610 }
+      ledge_spacing_m: { bedded: [1, 15], massive_granite: [20, 120] }
+      ledge_depth_m: [0.2, 3]
+      relief_of_face_m: { massive: 0.02 x height, jointed: 0.06 x height }
+      corner_and_pillar_width_m: [2, 30]
+      fresh_scar_share: [0.01, 0.08]
+      fresh_scar_colour_vs_wall: 1.4 times as bright
+      wet_streak_width_m: [0.3, 4]
+      wet_streak_length_m: [10, 300]
+      vegetation_share_on_ledges: { desert: 0, temperate: 0.15, wet_tropics: 0.6 }
+    recipe: >-
+      Heights alone smear a wall. When slope over 10 m > 55 degrees and the viewer is within 1.5 km, resample the strip in wall
+      coordinates (along the wall, up): one vertex per 0.5 to 2 m, push out by bed and joint functions, shade with textures laid in
+      those coordinates. Add dark streaks from wet notches at the rim, pale scars with a fresh rubble tongue below each.
+    clue: 2
+    status: wrong
+    now: walls are stretched height-map triangles; texture is a three-way blend of the 6 m strata tile in web/src/shaders/terrain.js
+    check: 'on ground over 60 degrees, edge length on the surface is under 3 m within 300 m of the eye, and height noise normal to the wall has a peak at the joint spacing of its rock class'
+    sure: estimated
+    sources: [36]
+  - id: rock_strata
+    name: Beds of rock
+    size_m: [0.05, 300]
+    seen_from_m: 50000
+    where: { world: true, setting: 'sandstone, limestone, shale, basalt flows, much schist (as foliation)' }
+    never: { setting: 'granite and gabbro bodies have no beds; do not stripe Yosemite, Rio, the Mont Blanc massif, Torres del Paine lower towers' }
+    amount: { beds_visible_share_of_rock: { sandstone: 0.9, limestone: 0.8, shale: 0.9, basalt_flows: 0.9, schist: 0.5, granite: 0 } }
+    numbers:
+      bed_thickness_m: { shale: [0.005, 0.1], limestone: [0.2, 3], sandstone: [0.3, 30], flood_basalt_flow: [10, 80], schist_foliation: [0.005, 0.05] }
+      thickness_spread: log-normal, sigma of ln = 0.8
+      hard_bed_slope_deg: [65, 90]
+      soft_bed_slope_deg: [28, 38]
+      hard_beds_stick_out_m: [0.1, 1.5]
+      dip_deg: { platform_or_plateau: [0, 3], foreland: [5, 25], fold_belt: [20, 80], overturned_share: 0.05 }
+      dip_change_per_km_deg: { plateau: 0.2, fold_belt: [10, 40] }
+      brightness_step_between_beds: [0.08, 0.35]
+      cross_bed_dip_deg: [15, 32]
+      grand_canyon_m: { coconino: [90, 107], redwall: [150, 240] }
+    recipe: >-
+      One function s(x) = dot(x, bed normal) + folds; the bed normal comes from a 5 km field, so beds run on through neighbouring
+      hills. Layer index = search in a 1D random stack, seeded by rock province. Use the same s for height (cliff or slope), colour and
+      micro ledges at three scales: groups 20 to 100 m, beds 0.3 to 5 m, laminae below 5 cm (normal map only).
+    clue: 2
+    status: partly
+    now: 'web/src/landform.js table() steps heights only for sandstone, basalt and limestone and only horizontal; the shader draws random bands by noise of height (z/220, z/47) on ALL rock, granite included'
+    check: 'colour bands and height steps share the same phase (correlation > 0.6); granite tiles have no correlation of colour with height'
+    sure: estimated
+    sources: [29]
+  - id: joint_sets
+    name: Joints that cut rock into blocks
+    size_m: [0.01, 30]
+    seen_from_m: 3000
+    where: { world: true, setting: 'every hard rock' }
+    never: { setting: 'as round or honeycomb cells; the only honeycomb is columnar basalt' }
+    amount: { sets: [2, 4] }
+    numbers:
+      from_sources: 'granodiorite and site medians, single spacings, fracture density'
+      median_spacing_m: { granodiorite_sierra: 0.39, sites_range: [0.01, 0.39], massive_dome_granite: [3, 20], sandstone: [0.8, 6], limestone: [0.3, 2], schist: [0.05, 0.4], shale: [0.01, 0.08], basalt_entablature: [0.1, 0.4], andesite: [0.2, 1.2] }
+      single_spacings_measured_m: [0.002, 5.0]
+      spacing_spread: log-normal, sigma of ln 0.7 to 1.0
+      bedded_rock_spacing_over_bed_thickness: [0.6, 1.6]
+      angle_between_two_steep_sets_deg: [70, 110]
+      third_set: along bedding, or parallel to the surface in granite
+      crack_width_m: [0.002, 0.15]
+      crack_depth_over_width: [3, 20]
+      crack_albedo_factor: 0.35
+      persistence: set 1 runs 5 to 30 spacings, set 2 stops at set 1 in 60 % of cases
+      fracture_density_m_per_m2: { san_gabriel: 1.8, san_jacinto: 0.45 }
+    recipe: >-
+      Per 2 km cell choose three plane directions. For each set k: u = dot(x, dir_k) / spacing_k warped by 10 % noise; the crack is where
+      u is near a whole number; hash of floor(u) moves the spacing. A block is the triple of whole numbers: give it its own push out
+      (0 to 0.3 spacing), tilt (0 to 4 degrees) and brightness (plus or minus 12 %). Flat faces, sharp corners, dark cracks. Run it in
+      the shader from 3D position, with a level for 10x and 0.1x spacing; no texture needed.
+    clue: 1
+    status: wrong
+    now: 'web/src/textures.js pattern strata = Voronoi cells, 7 per 6 m tile, on every rock: this is the cell pattern the owner sees'
+    check: 'on a rock patch, edge directions gather in 2 to 4 peaks each under 15 degrees wide; Voronoi patterns fail this'
+    sure: estimated
+    sources: [8, 51]
+  - id: talus_slope
+    name: Rubble apron below a cliff
+    size_m: [10, 800]
+    seen_from_m: 30000
+    where: { world: true, setting: 'foot of nearly every cliff that no river or sea clears' }
+    never: { setting: 'below walls standing in a river, sea or on a glacier (there it becomes moraine)', climate: [Af] }
+    amount: { share_of_cliff_length_with_talus: { alpine: 0.8, desert: 0.6, temperate: 0.5, wet_tropics: 0.15 } }
+    numbers:
+      from_sources: 'usual slope 35, coarser downslope at some sites'
+      slope_deg: { straight_upper_part: [32, 37], usual: 35, lower_third: [20, 30], foot: [5, 15] }
+      height_over_cliff_height: [0.25, 1.2]
+      cone_width_m: [50, 400]
+      cone_apex: at a chute in the wall
+      size_sorting: 'median block size grows downslope by 2 to 5 times; largest blocks roll 20 to 100 m past the foot'
+      fresh_stripe_share: [0.05, 0.25]
+      fresh_stripe_brightness: 1.25
+      lichen_or_varnish_on_old_part: true
+      plant_cover: { active: 0.02, old_temperate: 0.6 }
+      surface_roughness_m: 0.5 x median block size
+    recipe: >-
+      For each point walk up the smoothed slope up to 400 m; if a wall of height Hc is met, target height = foot + min(0.7 Hc,
+      distance x tan 35). Take the higher of ground and target, so aprons lap onto the wall and join into a scalloped line. Under
+      chutes push the apron out by 30 % as a cone. Paint with the block-size field, streaks down the slope, no soil until age noise > 0.6.
+    clue: 1
+    status: missing
+    now: only a scree colour by slope and cold in web/src/shaders/terrain.js; no apron shape, and boulders ignore walls
+    check: 'along 80 % of alpine cliff feet (over 60 degrees above, over 30 m high) a belt at 30 to 38 degrees at least 20 m wide follows'
+    sure: estimated
+    sources: [7, 8]
+  - id: boulder_sizes
+    name: Size and shape of loose blocks
+    size_m: [0.05, 15]
+    seen_from_m: 1500
+    where: { world: true, setting: 'talus, moraine, river beds, desert pavement edges, blockfields' }
+    never: { setting: 'river plains of clay and silt, sand seas, peat, coral islands' }
+    amount: { blocks_over_0_5_m_per_100_m2: { fresh_granite_talus: [60, 200], limestone_talus: [10, 60], shale_slope: [0, 1], moraine: [3, 20], desert_plain: [0, 0.5], temperate_meadow_in_glaciated_land: [0, 0.3] } }
+    numbers:
+      from_sources: 'median width, length and thickness over joint spacing, median range, longest, stream medians, class start'
+      median_width_from_joint_spacing: 1.42 x median joint spacing
+      length_over_joint_spacing: 2.5
+      thickness_over_joint_spacing: 0.48
+      median_width_range_m: [0.01, 0.575]
+      longest_measured_m: 5.45
+      tail: 'number larger than D falls as D^-2.5 (range 2 to 3.5), Weibull with shape 0.8 to 1.3 below the median'
+      axis_ratio_length_width_thickness: { granite: [1.76, 1, 0.34], schist_slab: [2.2, 1, 0.2], limestone: [1.5, 1, 0.55], river_worn: [1.4, 1, 0.7] }
+      buried_share_of_height: { talus: 0.2, moraine: 0.45, field: 0.5 }
+      lean: flat face lies within 20 degrees of the slope
+      corner_radius_over_width: { fresh: 0.02, old_granite: 0.25, river: 0.4 }
+      cliff_fed_stream_median_m: [0.06, 0.32]
+      soil_fed_stream_median_m: [0.001, 0.002]
+      boulder_class_starts_m: 0.256
+    recipe: >-
+      Mesh: a box cut by 6 to 12 random planes (corner cuts 5 to 30 %), 12 variants per rock class, 60 to 200 triangles, flat normals
+      with a small bevel. Draw sizes from the law with the joint spacing of the wall above. Place by dart throwing with radius 0.45 x
+      size, large first, so they touch in talus. Tilt by the ground, sink by the buried share, darken a ring of contact shade.
+    clue: 1
+    status: wrong
+    now: 'web/src/terrain.js line 190: at most one boulder per 13 m cell, size .35 + R^5 x 4.2 everywhere, chance from bare ground and hollows only; web/src/grow.js rock() is one smooth potato of 11 x 7 faces'
+    check: 'fit of ln(count) against ln(size) over 0.5 to 5 m has slope -2 to -3.5, and median width below a cliff is 1.0 to 2.0 times the joint spacing of its class'
+    sure: estimated
+    sources: [8, 9, 10, 46]
+  - id: rock_colour
+    name: Colour of rock by kind and region
+    size_m: [0.1, 100000]
+    seen_from_m: 300000
+    where: { world: true }
+    never: { setting: 'one grey for all; red walls in the Alps north side, white chalk in the Deccan, orange rock in Norway' }
+    amount: { rock_classes: 16 }
+    numbers:
+      see_table: rocks
+      wet_factor: 0.55
+      fresh_break_factor: 1.4
+      patch_variation_plus_minus: 0.18
+      hue_shift_over_100_m_deg: [2, 8]
+      limestone_brighter_than_dolomite: true
+      granite_weathering_changes_colour: lichen changes it more than weathering
+    recipe: >-
+      Give rock its own colour from the table by class and province; use the satellite pixel only for a gain between 0.75 and 1.3 and
+      only when that pixel is not snow (all channels over 0.5) or forest (green largest and dark). Mix a stain layer (iron, varnish,
+      lichen) by climate. Multiply blocks and beds by their own random tone.
+    clue: 3
+    status: wrong
+    now: 'web/src/shaders/terrain.js uses uAlb[5] (0.21, 0.195, 0.175) for all rock, times the satellite colour clamped .5 to 1.8 per channel, so rock beside snow turns white; the tint in data/geosphere/rocks.yaml only shades the ground colour'
+    check: 'mean colour of rock pixels in Wadi Rum, Dolomites, Deccan and Sierra Nevada tiles is within delta E 12 of the table entry'
+    sure: estimated
+    sources: [50, 66]
+  - id: terrain_statistics
+    name: Numbers every piece of ground must meet
+    size_m: [30, 100000]
+    seen_from_m: 300000
+    where: { world: true }
+    amount: { reference_areas: 24 }
+    numbers:
+      from_sources: 'exponent about 2 for long lines'
+      see_table: terrain_targets
+      spectrum_exponent_1d: 'about 2.0 along straight lines over long ranges; 2.0 to 2.6 from 0.4 to 4 km; steeper (2.8 to 4) below the hillslope length, about 100 to 300 m, in soil hills; 2.0 to 2.4 down to 10 m in bare rock'
+      app_exponent_400_to_4000_m: { everest: 2.53, matterhorn: 2.88, eiger: 2.97, yosemite: 2.53, grand_canyon: 2.46 }
+      app_exponent_40_to_400_m: { everest: 2.56, matterhorn: 1.79, yosemite: 3.78, namib: 4.49 }
+      hypsometric_integral: { young_ranges: [0.35, 0.5], plateau_cut_by_canyons: [0.55, 0.75], old_hills: [0.2, 0.35] }
+      aspect_bias: 'cold dry hills: shaded sides 3 to 8 degrees steeper and greener'
+    recipe: >-
+      Extend tools/slopes.mjs: for each reference box sample 10 m and 90 m grids, print all table columns, fail outside the range. Get
+      the targets once, on the build machine, from an open 30 m height set and store only about 24 x 12 numbers. Geomorpho90m (CC BY 4.0)
+      holds ready slope layers at 90 m for a wider check.
+    clue: 0
+    status: partly
+    now: 'tools/slopes.mjs tests slope, relief and valley spacing at 12 places on a 90 m grid only; Namib is off (2.4 against 4 to 14 degrees). At 10 m the app is too steep: 6 km around Everest has mean 49 degrees and 66 % over 45, which the 90 m test cannot see'
+    check: all rows of table terrain_targets inside their ranges
+    sure: estimated
+    sources: [6, 48]
+  - id: valley_network
+    name: Branching valleys
+    size_m: [20, 300000]
+    seen_from_m: 300000
+    where: { world: true, setting: 'all land above sea level except sand seas, ice sheets, young lava and open karst' }
+    never: { setting: 'dune fields, lava younger than about 10,000 years, karst plains: there water sinks and no branching valleys form' }
+    amount: { drainage_density_km_per_km2: { humid_temperate: [2, 5], wet_tropics: [3, 8], semi_arid: [4, 15], badlands: [48, 464], arid: [1, 4], granite_shield: [1, 2.5], limestone: [0.2, 1.5], young_lava: [0, 0.3], tibet_east: [0.1, 2.5] } }
+    numbers:
+      from_sources: 'first order spacing, outlet spacing, Hack exponent, branching ratio 3 to 5, badland and Tibet densities'
+      first_order_spacing_m_by_site: { dragons_back: 30, point_of_the_mountain: 54, gabilan_mesa: 163, range_all_sites: [30, 300] }
+      hack: 'longest stream km = 1.4 x (area km2)^0.57; exponent a little under 0.6'
+      bifurcation_ratio: [3, 5]
+      length_ratio: [1.5, 3]
+      area_ratio: [3, 6]
+      range_scale_outlet_spacing: 'half width of the range / 2.1 (1.91 to 2.23)'
+      junction_angle_deg: { gentle: [60, 80], steep: [35, 55] }
+      channel_gradient: 'S = k x A^-0.45'
+      floor_width_over_depth: { headwater_v: 0.05, trunk: [0.5, 5] }
+      patterns: { even_rock: tree, folded_beds: trellis, volcano: radial, jointed_granite_or_sandstone: rectangular, plain: parallel }
+    recipe: >-
+      Build the big net first, on the real 1.85 km map: fill hollows, route flow, snap to real rivers. Then grow side valleys down to
+      the first-order spacing of the rock and climate, each joining a larger one, heights falling by S = k A^-0.45. Subtract depth from
+      the ridge surface; drop the free stripes near these lines. Store nothing: seed by basin id.
+    clue: 1
+    status: partly
+    now: web/src/landform.js draws stripes down the local slope; water is not routed, valleys end blind and real rivers cut across spurs (docs/research/landforms.md, Known limits)
+    check: 'on a 10 km tile walk downhill from 1,000 random points: over 95 % reach the edge, a lake or the sea without climbing more than 2 m; stream counts per order fall by 3 to 5'
+    sure: estimated
+    sources: [3, 4, 15, 18, 19, 67]
+# ---------------------------------------------------------------- mountains: ice, folds, faults
+  - id: cirque
+    name: Cirque (armchair hollow)
+    size_m: [200, 2500]
+    seen_from_m: 80000
+    where: { setting: 'ranges that held ice; floors near the ice-age snow line', climate: [ET, EF, Dfc, Dfb, Cfb, Cfc, Csb, Dsb, Dsc, BSk, Dwc] }
+    never: { countries: [SAU, YEM, NGA, BRA, AUS], setting: 'hot lowlands; AUS has a few only in the Snowy Mountains and Tasmania (treat as a zone)' }
+    amount: { per_10_km_of_high_crest: [4, 12] }
+    numbers:
+      from_sources: 'length, width, height, floor and headwall limits'
+      length_width_height_m: [744, 749, 309]
+      floor_slope_max_deg: 20
+      headwall_steeper_than_deg: 36
+      headwall_slope_deg: [45, 65]
+      side_facing_share: { north_hemisphere_n_to_e: 0.65, south_hemisphere_s_to_e: 0.65 }
+      lip_height_m: [3, 30]
+      lake_share: 0.35
+    recipe: >-
+      Bowl centred on the crest side: radius r = 375 m x lognormal(0.4). Floor flat inside 0.45 r, wall rising along (d/r)^3 to the crest,
+      open on the downhill side with a low lip. Pick places by hollows of the coarse map that face the cold side. Two bowls back to
+      back make an arete, three a horn. Lake if lip exists, scree cone at the wall foot.
+    clue: 1
+    status: partly
+    now: 'data/geosphere/landforms/30_ice.yaml cirques 1500 m apart, 150 m deep (half the measured height), placed at random on slopes, no side preference'
+    check: 'detected bowls have median length 500 to 1,000 m, height 200 to 420 m, and over half face the cold side'
+    sure: estimated
+    sources: [40]
+  - id: u_valley
+    name: Glacial trough with hanging side valleys
+    size_m: [500, 60000]
+    seen_from_m: 150000
+    where: { countries: [CHE, AUT, ITA, FRA, NOR, NZL, CHL, ARG, CAN, USA, GRL, ISL, SWE, IND, NPL, PAK, KGZ, TJK, GBR, CHN, RUS, SVN, BTN, PER, BOL, GEO, KAZ, AND, ATF, IRL, LIE], setting: 'valleys once filled by ice; upper parts only in the Himalaya and Andes' }
+    never: { countries: [ZAF, SAU, IDN, THA, NGA, EGY, YEM], setting: 'valleys below the ice limit: Himalayan gorges under about 2,500 m, the Appalachians, southern Europe lowlands' }
+    amount: { share_of_trunk_valleys_in_iced_ranges: 0.8 }
+    numbers:
+      from_sources: 'b for Fiordland and Marlborough'
+      cross_section: 'height = a x |distance|^b'
+      b_mean: { fiordland_glacial: 1.54, marlborough_river: 1.28, u_shape_in_models: 2.0 }
+      wall_slope_deg: [45, 75]
+      floor_width_m: [300, 3000]
+      depth_m: [300, 2500]
+      spur_ends_cut_off: true
+      hanging_valley_step_m: [100, 600]
+      long_steps: 'floor falls in steps 50 to 300 m high, basins between hold lakes or flat gravel'
+      shoulder_change_of_slope_deg: 20
+    recipe: >-
+      Take routed trunk valleys inside the ice mask; replace the V with floor width w and flanks a|x|^b, b drawn from 1.4 to 2.1, to a
+      shoulder at 60 to 80 % of the relief; above it the slope eases, then steep crest. Side valleys end at their own height: a
+      waterfall point for the water subject. Fill the floor with 0.2 degree gravel, side fans and talus.
+    clue: 2
+    status: partly
+    now: 'web/src/landform.js trough blends the cross-section of every rung to a U, so small gullies are U-shaped too; no flat floors, shoulders or hanging valleys'
+    check: 'power-law fit across trunk valleys gives mean b 1.45 to 2.1 inside the ice mask and under 1.35 outside'
+    sure: estimated
+    sources: [5]
+  - id: v_valley
+    name: River-cut mountain valley with interlocking spurs
+    size_m: [50, 20000]
+    seen_from_m: 100000
+    where: { setting: 'mountains never iced, and Himalaya and Andes below 2,500 m', climate: [Cwa, Cwb, Cfa, Cfb, Csa, Csb, Af, Am, Aw, BSh, BSk, Dwb] }
+    never: { setting: 'ice-carved troughs of the Alps, Norway, Fiordland' }
+    amount: { share_of_valleys_outside_ice: 0.9 }
+    numbers:
+      side_slope_deg: { active_ranges: [30, 40], old_ranges: [15, 28], gorge_lowest_100_m: [45, 80] }
+      cross_section_exponent_b: [1.0, 1.35]
+      floor_width_m: [0, 100]
+      spur_wavelength_over_valley_width: [2, 6]
+      slope_mode_deg: 37
+    recipe: >-
+      From the routed line rise with straight sides at the set slope, round only the top 30 to 80 m (soil creep). Bend the line with a
+      wavelength of 2 to 6 valley widths so spurs overlap. Fast rising areas: add an inner gorge with convex sides 50 to 200 m high.
+    clue: 1
+    status: partly
+    now: trough -0.4 to -0.5 for hills and mountains in data/geosphere/landforms/00_carved.yaml; spurs do not follow a routed river
+    check: floor under 5 degrees covers less than 3 % of area and slope histogram has one mode at 28 to 38 degrees
+    sure: estimated
+    sources: [1, 5]
+  - id: couloir
+    name: Chutes, ribs and avalanche tracks on faces
+    size_m: [3, 1500]
+    seen_from_m: 40000
+    where: { setting: 'rock faces over 40 degrees in snow or rain climates', climate: [ET, Dfc, Dfb, Cfb, Csb, BSk, Dwc, EF, Cwb, Dsb, Dsc] }
+    never: { setting: 'massive granite domes, slickrock, dune slopes' }
+    amount: { per_km_of_face: [4, 15] }
+    numbers:
+      width_m: [5, 40]
+      depth_m: [3, 30]
+      slope_deg: [35, 55]
+      spacing_over_face_height: [0.12, 0.35]
+      join_downhill: 'two into one every 150 to 400 m, like a tree'
+      follows_joints_within_deg: 15
+      avalanche_release_slopes_deg: [30, 50]
+      treeless_track_width_m: [20, 200]
+      foot_cone_slope_deg: [20, 34]
+    recipe: >-
+      Walk uphill from cone tips at the foot, 60 to 250 m apart, branching at joint lines; cut a V with rounded floor. Floors keep snow
+      two months longer than ribs. Below tree line clear trees along the track and put bent shrubs there; end in a cone.
+    clue: 1
+    status: partly
+    now: downslope stripes in web/src/landform.js make gullies of all sizes, but they do not join, hold no snow and cut no forest
+    check: chute floors keep snow at least 20 percentage points more often than ribs in May (north) at 2,500 m
+    sure: estimated
+    sources: [47]
+  - id: fold_ridges
+    name: Parallel fold ridges and hogbacks
+    size_m: [100, 200000]
+    seen_from_m: 300000
+    where: { boxes: [[-86, 34, -75, 41.5], [45, 27, 57, 36], [5.5, 46, 8.5, 47.6], [128, -26, 136, -22], [66, 25, 71, 33], [18.5, -34.2, 25.5, -32.8], [-6, 30, 10, 36], [105, 28, 110, 32], [-106, 38, -104.5, 41], [92, 20, 95.5, 27], [8.5, 34, 10.5, 37], [33, 35.2, 34, 35.5], [46, 40, 50, 42], [-119, 49, -114, 54], [72.5, 24, 77, 28.2], [128, -26, 139, -22]], setting: 'folded beds of unequal hardness' }
+    never: { setting: 'shield areas, volcanic arcs, flat plateaus' }
+    amount: { ridges_per_10_km_across: [2, 6] }
+    numbers:
+      ridge_spacing_m: { appalachian: [1500, 6000], zagros: [8000, 20000], hogback: [200, 1500] }
+      length_over_spacing: [10, 60]
+      height_m: { appalachian: [150, 450], zagros: [600, 1800], hogback: [30, 200] }
+      side_slopes_deg: { dip_side: [15, 35], scarp_side: [30, 60] }
+      water_gap_every_km: [10, 40]
+      flatiron_width_m: [150, 600]
+      crest_level_change_per_10_km_m: [20, 100]
+    recipe: >-
+      Fold axis field with a slow turn; height from hard beds cut by a surface: ridge where a hard bed crops out. Drainage runs along the
+      soft beds (trellis) and breaks through in water gaps. On dip slopes over 30 degrees cut the sheet by V notches into flatirons.
+      Domes (Zagros) keep the whole arch, with gorges at right angles through the middle.
+    clue: 3
+    status: missing
+    now: no form in data/geosphere/landforms has a strike direction; ridges in the Zagros and Appalachians are noise
+    check: 'ridge directions in the Pennsylvania and Zagros boxes: over 70 % within 15 degrees of the local fold axis'
+    sure: estimated
+    sources: []
+  - id: fault_block_range
+    name: Tilted block range beside a flat basin
+    size_m: [2000, 150000]
+    seen_from_m: 300000
+    where: { boxes: [[-120, 31, -109, 43], [29, -12, 41, 14], [70, 38, 100, 48], [20, 36, 32, 40], [100, 48, 112, 56], [-112, 24, -104, 31.5], [41, 10.5, 43.5, 13], [32, 22, 36, 29], [79, 29, 91, 34]], setting: 'stretched crust' }
+    never: { setting: 'shield plains and fold belts' }
+    amount: { ranges_per_100_km_across: { nevada: [3, 5], elsewhere: [1, 3] } }
+    numbers:
+      range_width_km: [10, 20]
+      basin_width_km: [15, 30]
+      relief_m: [600, 2000]
+      front_line: straight within 500 m over 10 km
+      fault_side_slope_deg: [25, 40]
+      back_side_slope_deg: [8, 18]
+      triangle_facet: { base_m: [300, 1500], height_m: [100, 600], slope_deg: [25, 38] }
+      fresh_scarp_height_m: [1, 8]
+      basin_floor_slope_deg: [0, 0.5]
+    recipe: >-
+      The coarse map already holds the blocks. Sharpen: find the straight break of slope, move the front to it, cut the ends of spurs by
+      a plane (facets), start one canyon every range half-width / 2.1, put a fan at each mouth and a playa in the lowest floor.
+    clue: 2
+    status: partly
+    now: pediment form handles desert foot slopes; no facets, no fans, no straight fronts
+    check: front in the Death Valley box has facets and one fan per canyon mouth larger than 2 km2
+    sure: estimated
+    sources: [4]
+  - id: escarpment
+    name: Great plateau edge
+    size_m: [200, 1500000]
+    seen_from_m: 300000
+    where: { boxes: [[72.8, 8, 77.5, 21], [27, -33, 31, -24], [36, 6, 41, 14.5], [-52, -30, -40, -18], [35, 12, 46, 22], [13, -19, 16, -11], [146, -38, 153, -27], [48.5, -21, 49.5, -14], [-14, 9, -10, 13], [80.4, 6.5, 81, 7.5], [-13, 17, -8, 21], [42, 9, 51, 12], [26, -17, 30, -14], [122.5, -19, 130, -13.8], [76, 23, 83, 26], [-60, -20, -44, -9]], setting: 'edge between high plateau and lowland' }
+    amount: { gorges_per_100_km: [10, 40] }
+    numbers:
+      drop_m: { western_ghats: [600, 1200], drakensberg: [900, 1500], ethiopian_edge: [1000, 2500], serra_geral: [600, 1000] }
+      wall_height_m: [100, 600]
+      edge_wander: 'fractal line, dimension 1.2 to 1.35 from 1 to 50 km'
+      below_wall_slope_deg: [28, 38]
+      plateau_top_slope_deg: [0, 5]
+      waterfall_per_gorge: 1
+    recipe: >-
+      Take the steepest line of the coarse map, rebuild the step: flat top to the lip, wall by strata stack (trap steps in India and
+      Lesotho), forest or grass skirt at 30 degrees, spurs every 2 to 5 km. Rivers of the top fall at gorge heads.
+    clue: 2
+    status: partly
+    now: 'lava_plateau and tableland strata give steps, but the lip stays blurred over 1.85 km cells; web/src/landform.js'
+    check: 'across the Western Ghats at 18 N the drop of 500 m happens within 1.5 km on at least half of 20 sections'
+    sure: estimated
+    sources: []
+  - id: alluvial_fan
+    name: Alluvial fan and joined fans
+    size_m: [10, 150000]
+    seen_from_m: 200000
+    where: { climate: [BWh, BWk, BSh, BSk, Csa, Dfc, ET, Cwa], setting: 'where a valley leaves steep ground' }
+    never: { setting: 'valley mouths standing in deep water (delta instead)' }
+    amount: { per_10_km_of_dry_front: [2, 6] }
+    numbers:
+      from_sources: 'slope range, largest radius'
+      slope_deg: { all: [1.5, 25], debris_flow: [6, 15], river: [1, 4], giant_humid: [0.05, 0.5] }
+      long_profile: concave, foot slope 0.3 to 0.5 of the slope at the tip
+      radius_km: { typical_dry: [1, 8], max: 75 }
+      area_km2: '0.4 x (catchment km2)^0.9'
+      plan_angle_deg: [90, 180]
+      channel_depth_at_tip_m: [2, 15]
+      block_size_m: { tip: [0.3, 3], foot: [0.002, 0.03] }
+      old_surface_share: 0.5
+      old_surface: dark varnish, smooth pavement; young washes pale and braided
+      green_line_at_foot: true
+    recipe: >-
+      Cone segment: z = tip - R x tan(slope) x (1 - 0.35 r/R), blended max with the basin floor. Braided stripes from the tip, spacing 30
+      to 150 m, depth 0.3 to 2 m; pick 1 to 3 active lobes (pale), the rest dark by age. Neighbours join into one apron.
+    clue: 1
+    status: missing
+    now: 'pediment in data/geosphere/landforms/00_carved.yaml roughens foot slopes; no cones'
+    check: at canyon mouths in dry boxes contour lines bend outward (positive plan curvature) over at least 90 degrees
+    sure: estimated
+    sources: [38]
+  - id: moraine
+    name: Moraine ridges
+    size_m: [5, 30000]
+    seen_from_m: 50000
+    where: { setting: 'beside and below glaciers, and at ice-age ends', climate: [ET, EF, Dfc, Dfb, Cfb, Cfc, BSk, Dwc, Csb, Dsc] }
+    never: { countries: [NGA, IDN, SAU, THA, VNM], setting: 'ground never iced' }
+    amount: { ridges_per_glacier: [2, 6] }
+    numbers:
+      height_m: { side: [20, 200], end: [5, 60], hummock: [2, 15] }
+      inner_side_slope_deg: [35, 55]
+      outer_side_slope_deg: [25, 34]
+      crest_width_m: [1, 8]
+      hummock_spacing_m: [30, 150]
+      blocks_over_1_m_per_100_m2: [1, 8]
+      matrix: unsorted grey silt to boulders
+      gullies_on_inner_side_spacing_m: [5, 20]
+    recipe: >-
+      Trace the ice edge at 2 or 3 older heights (ice raised 50 to 150 m); drop a ridge with the slopes above along each line. Colour
+      paler than lichen-dark slopes above it: the trim line. Ice-age ends: arcs across the valley, broken by the river, forested.
+    clue: 1
+    status: missing
+    now: web/src/landform.js draws dark stripes on the ice only
+    check: each valley glacier longer than 3 km has a ridge pair within 500 m of its edge
+    sure: estimated
+    sources: []
+  - id: drumlin_esker
+    name: Drumlins and eskers
+    size_m: [50, 800000]
+    seen_from_m: 50000
+    where: { countries: [CAN, USA, IRL, GBR, FIN, SWE, EST, LVA, LTU, POL, DEU, DNK, NOR, RUS, BLR], setting: 'ground under the ice sheets' }
+    never: { countries: [IND, BRA, AUS, ESP, GRC, ZAF, CHN, MEX] }
+    amount: { drumlins_per_km2_in_fields: [1.5, 5], esker_km_per_1000_km2: [5, 30] }
+    numbers:
+      from_sources: 'drumlin length and width, esker width and height'
+      drumlin_m: { length: 629, width: 209, height: [5, 30] }
+      drumlin_shape: blunt end faces where the ice came from
+      esker_m: { height: [20, 30], height_max: 50, width: 100, side_slope_deg: [20, 30], length_usual: [2000, 10000] }
+      esker_sinuosity: 1.05
+      direction: follows ice flow within 15 degrees
+    recipe: >-
+      Drumlins as now, but turned by the flow field of the ice sheet (stored as about 60 arrows). Eskers: chain of points along the flow
+      with gaps of 0.2 to 1 km, ridge of sand and gravel, often with a road or forest strip on top and lakes beside.
+    clue: 2
+    status: partly
+    now: drumlins exist (30_ice.yaml) with a direction from noise in web/src/landform.js; eskers missing
+    check: 'mean drumlin direction in Ireland, Wisconsin and Finland boxes within 20 degrees of the stored flow arrows'
+    sure: estimated
+    sources: [39, 64]
+  - id: scoured_shield
+    name: Ice-scraped bedrock humps
+    size_m: [2, 2000]
+    seen_from_m: 50000
+    where: { countries: [CAN, FIN, SWE, NOR, RUS, GRL, USA, GBR], setting: 'hard old rock swept by ice sheets' }
+    never: { setting: 'soft sediment plains' }
+    amount: { rock_share_of_land: { labrador: [0.3, 0.6], finland: [0.03, 0.15], outer_coast: [0.5, 0.9] } }
+    numbers:
+      hump_length_m: [5, 500]
+      hump_height_over_length: [0.1, 0.3]
+      up_ice_side_slope_deg: [8, 20]
+      down_ice_side_slope_deg: [35, 80]
+      scratches: { width_m: [0.001, 0.02], length_m: [0.1, 5], parallel_within_deg: 10 }
+      stray_blocks_per_ha: [1, 15]
+      soil_only_in_cracks_m: [0, 0.5]
+    recipe: Asymmetric bumps along the ice flow at 3 sizes (20, 100, 500 m), smooth on one side, joint steps on the other; pines and moss only in hollows; pale pinkish to grey rock with black lichen bands near water.
+    clue: 2
+    status: partly
+    now: scoured_shield gives bumps and lakes without direction, and rock shows only by slope, so flat bare shield is drawn green
+    check: bare rock share at slopes under 15 degrees in the Labrador box is over 0.2
+    sure: estimated
+    sources: []
+  - id: rock_glacier
+    name: Rock glacier
+    size_m: [100, 3000]
+    seen_from_m: 20000
+    where: { climate: [ET, BSk, BWk, Dfc, Dsc, Dwc], setting: 'dry high ranges with permafrost below cirques; Andes 20 to 35 S and Central Asia above all' }
+    never: { setting: 'wet maritime ranges with big glaciers' }
+    amount: { per_100_km2_of_high_dry_range: [3, 20] }
+    numbers:
+      length_m: [200, 1500]
+      width_m: [100, 500]
+      front_height_m: [15, 50]
+      front_slope_deg: [33, 40]
+      ridge_spacing_m: [10, 40]
+      ridge_height_m: [1, 6]
+      block_size_m: [0.3, 3]
+      moving_depth_m: [15, 30]
+    recipe: Tongue below talus; add arcs of ridges bulging downhill, spacing 10 to 40 m, steep pale front, dark lichened top.
+    clue: 1
+    status: missing
+    now: nothing in web/src
+    check: tongues exist in the Argentine box [-70.5, -34, -69, -28] and none in Norway below 800 m
+    sure: estimated
+    sources: [17]
+  - id: frost_ground
+    name: Block fields, stone circles and stripes
+    size_m: [0.05, 2000]
+    seen_from_m: 3000
+    where: { climate: [ET, EF, Dfc, Dfd, Dwd, Dwc], setting: 'summits and plateaus with hard frost' }
+    never: { climate: [Af, Am, Aw, BWh, Cfa] }
+    amount: { share_of_frost_plateaus: [0.1, 0.5] }
+    numbers:
+      from_sources: 'circle size, stripe slopes, polygon size, block field depth'
+      circle_diameter_m: [0.1, 5]
+      stripes_on_slopes_deg: [2, 7]
+      ice_wedge_polygon_m: [3, 30]
+      block_field_depth_m: 1
+      block_field_max_slope_deg: 25
+      block_size_m: [0.2, 2]
+      stone_rim_width_over_diameter: 0.2
+    recipe: Voronoi-like cells on flat ground with coarse stones in the rims and fines inside; stretch cells downslope with slope, stripes above 3 degrees, none above 10; block field = talus blocks lying flat.
+    clue: 1
+    status: partly
+    now: permafrost polygons 19 m wide in 30_ice.yaml; no sorted stones, no block fields
+    check: 'cells stretch ratio grows from 1 at 0 to over 4 at 5 degrees'
+    sure: estimated
+    sources: [34]
+# ---------------------------------------------------------------- dry lands and layered rock
+  - id: canyon
+    name: Layered canyon
+    size_m: [30, 30000]
+    seen_from_m: 200000
+    where: { boxes: [[-114.2, 34.8, -107, 40.2], [-108.5, 26.5, -106.5, 28.5], [15.5, -29, 18.5, -26.5], [-73, -16.5, -71, -14.5], [35, 29.5, 36.5, 32], [78.8, 43.2, 79.5, 43.6], [36.5, 9.5, 39.5, 12.5], [-43, -22, -40, -12], [-8, 31, -4, 32.5], [18.9, 43, 19.3, 43.3], [56.5, 22.8, 58, 23.7], [48, 15, 50, 17.2]], setting: 'plateau cut by a river, dry enough for bare walls' }
+    never: { setting: 'lowland Europe, West Siberia, Amazon plain' }
+    amount: { canyon_share_of_plateau: [0.05, 0.35] }
+    numbers:
+      from_sources: 'Coconino, Redwall, Supai thickness and which layers stand as cliffs'
+      stack: 'see canyon.beds in data/geosphere/landforms/10_rock.yaml'
+      coconino_wall_m: [90, 107]
+      redwall_m: [150, 240]
+      supai_m: [180, 335]
+      hard_layers: Coconino and Redwall make cliffs; Hermit shale makes the bench
+      width_over_depth: { slot: [0.02, 0.3], side_canyon: [1, 3], grand: [8, 15] }
+      side_canyon_spacing_m: [800, 4000]
+      rim_plan: scalloped, bays 200 to 1500 m across with sharp points between
+      slot_width_m: [0.5, 5]
+      wall_stain_share: 0.25
+    recipe: >-
+      Route the river, cut to its real level, let walls retreat by hardness: horizontal distance from river to layer = sum of layer
+      thickness / tan(layer slope). This keeps the same stair on both sides and round every point. Red wash from upper red beds stains
+      pale layers below. Slots: joint-guided cuts in massive sandstone only.
+    clue: 3
+    status: partly
+    now: the bed stack is good, but it is applied to noise relief; over 6 x 6 km 20 % of ground is above 60 degrees at 5 m sampling, 16 % at 10 m
+    check: 'Grand Canyon box: share over 60 degrees at 10 m is 0.06 to 0.18 and layer heights agree within 30 m between points 5 km apart'
+    sure: estimated
+    sources: [29]
+  - id: mesa_butte
+    name: Mesa, butte and spire
+    size_m: [20, 20000]
+    seen_from_m: 100000
+    where: { boxes: [[-114, 34, -103, 42], [-13, 18, 14, 27], [34.5, 27, 38, 30.5], [14, -28, 25, -22], [120, -28, 136, -13.8], [-70, 3, -58, 8], [-48, -17, -40, -7], [44, 16, 50, 26], [20, -33, 27, -30], [20, 15, 24, 19]], setting: 'flat hard bed over soft rock, dry' }
+    never: { setting: 'glaciated uplands, young mountains, wet lowland' }
+    amount: { per_100_km2: [0.5, 6] }
+    numbers:
+      height_m: { monument_valley: 240, usual: [30, 300] }
+      cap_wall_slope_deg: [80, 90]
+      cap_height_share: { monument_valley: 0.55, usual: [0.2, 0.6] }
+      skirt_slope_deg: [28, 36]
+      top_width_over_height: { mesa: '> 1', butte: [0.4, 1], spire: '< 0.3' }
+      top_relief_m: [0, 5]
+      blocks_on_skirt_per_ha: [10, 80]
+      skirt_gully_spacing_m: [8, 30]
+      heights_equal_within_m: 15
+      layers_monument_valley: De Chelly sandstone wall over Organ Rock shale slope
+    recipe: >-
+      Leave hills where a Voronoi edge distance is large: all tops at the same old surface height. Plan outline by joints (rectangles with
+      bites). Wall by cliff_face, skirt by talus_slope with fine soft ledges, fallen blocks at the foot. Distance between plateau edge,
+      mesas, buttes and spires follows retreat: big near the edge, thin further out.
+    clue: 3
+    status: partly
+    now: 'mesa bumps in 10_rock.yaml are round (radius from a point) with a wall over 55 % of the width; generated relief at Monument Valley is 168 m of 240 in a 1.2 km box and no slope there passes 58 degrees'
+    check: tops inside one 10 km tile lie within 15 m of each other along the bed plane, and wall slope at 5 m is over 70 degrees
+    sure: estimated
+    sources: [56]
+  - id: fins_and_arches
+    name: Slickrock, fins and stone arches
+    size_m: [1, 300]
+    seen_from_m: 8000
+    where: { boxes: [[-111.5, 36.5, -109, 39], [21, 16, 23.5, 18], [34.8, 29, 36, 30.2], [8, 24, 11, 27]], setting: 'thick massive sandstone' }
+    never: { setting: 'schist, shale, granite, basalt' }
+    amount: { arches_in_arches_np: 2000, arches_elsewhere_per_100_km2: [0, 2] }
+    numbers:
+      from_sources: 'arch count and openings'
+      arch_opening_m: [1, 97]
+      fin_spacing_m: [5, 30]
+      fin_width_m: [3, 15]
+      fin_height_m: [10, 60]
+      slickrock_slope_deg: [5, 35]
+      cross_bed_line_spacing_m: [0.02, 0.3]
+      arch_thickness_over_opening: [0.1, 0.4]
+    recipe: Parallel cuts along one joint set make fins with round tops; an arch is a mesh of its own (rock plate with an oval hole, 1 in 40 fins in the box) because a height map cannot hold it.
+    clue: 2
+    status: missing
+    now: docs/research/landforms.md lists arches as impossible with one height per point
+    check: arch meshes occur only in massive sandstone boxes and each has at least 1 m of opening
+    sure: estimated
+    sources: [43]
+  - id: hoodoo
+    name: Hoodoos and fairy chimneys
+    size_m: [1.5, 45]
+    seen_from_m: 5000
+    where: { boxes: [[-112.6, 37.2, -111.6, 38.2], [34.2, 38.2, 35.3, 39], [-113.5, 50.5, -111, 51.7], [6.2, 44, 7.2, 45.2], [23.3, 41.4, 23.5, 41.6]], setting: 'soft beds with hard caps' }
+    never: { setting: 'anywhere without named soft layered rock or tuff' }
+    amount: { per_ha_in_field: { bryce: [50, 300], cappadocia: [5, 40] } }
+    numbers:
+      from_sources: 'height ranges'
+      height_m: { bryce: [1.5, 45], cappadocia: [2, 40] }
+      width_over_height: { bryce: [0.12, 0.3], cappadocia: [0.25, 0.6] }
+      beads: 'width swings by 10 to 35 % with each bed, beds 0.5 to 3 m'
+      cap: { share: { bryce: 0.4, cappadocia: 0.5 }, cap_width_over_neck: [1.1, 1.6] }
+      rows: along joints, spacing 4 to 12 m
+    recipe: Lathe profile r(z) from the bed stack, 10 to 16 sides, bent by noise; rows along fins at the rim; colour by bed (orange, pink, white). Cappadocia cones smooth, cream, dark basalt hat, doors carved in some.
+    clue: 3
+    status: missing
+    now: 'Bryce box gives 189 m of relief and plain gullies'
+    check: meshes per hectare in the boxes above within range, zero elsewhere
+    sure: estimated
+    sources: [44]
+  - id: badland
+    name: Badlands
+    size_m: [0.2, 500]
+    seen_from_m: 50000
+    where: { boxes: [[-108, 42.5, -101, 48], [-113, 50, -110, 52], [-2.6, 36.8, -1.2, 42.4], [16, 39.9, 17, 41], [57, 25, 66, 27], [44, 39.5, 50, 42], [99, 38.5, 101, 39.5], [-68.5, -30.5, -67, -29], [34.7, 30.6, 35.2, 31], [-68.3, -16.8, -67.8, -16.3], [11, 43.8, 12.6, 44.6], [31, 39.4, 32.4, 40.2], [53, 38.5, 56, 40.5], [120.3, 22.7, 120.6, 23.1]], setting: 'soft clay and silt with little plant cover' }
+    never: { climate: [Af, Am, Cfc, ET] }
+    amount: { drainage_density_km_per_km2: [48, 464] }
+    numbers:
+      from_sources: 'drainage density'
+      slope_deg: [35, 50]
+      ridge_spacing_m: [2, 20]
+      rill_spacing_m: [0.3, 1.5]
+      relief_m: [10, 120]
+      crest: { clay: 'round, 0.5 to 2 m radius', silt: knife }
+      band_thickness_m: [0.2, 5]
+      band_colours: ['#d8cbb0', '#b98a6c', '#8d8f86', '#a55f4a', '#e6dfcf']
+      foot: sharp break to a flat wash at 2 to 5 degrees
+      popcorn_crust_m: [0.01, 0.05]
+    recipe: Fine branching net down to 2 m on straight 40 degree slopes; colour strictly by height s(x), nearly level; flats between are smooth and pale; cap remnants with grass on top (Dakota).
+    clue: 2
+    status: partly
+    now: badlands form has gullies to 520 m spacing and 85 m floor; valleys found every 493 m, real nets have dozens per km; bands come from noise
+    check: crest lines per km across the slope are at least 40 at 2 m sampling in the Dakota box
+    sure: estimated
+    sources: [19]
+  - id: loess_gully
+    name: Loess gullies, terraces and flat remnants
+    size_m: [1, 5000]
+    seen_from_m: 50000
+    where: { countries: [CHN], boxes: [[104, 34.5, 113, 39]] }
+    never: { setting: 'rock colours other than pale yellow; no scree and no boulders in loess' }
+    amount: { gully_km_per_km2: { mean: 2.3, range: [0, 4.8], densest_counties: 10 } }
+    numbers:
+      from_sources: 'density, length, width, thickness'
+      gully_length_m: { mean: 38, range: [2.1, 308] }
+      gully_width_m: { mean: 11.5, range: [1.3, 87] }
+      wall_slope_deg: [70, 90]
+      wall_height_m: [3, 40]
+      thickness_m: [150, 200]
+      upper_slope_deg: [5, 25]
+      terrace: { riser_m: [2, 6], tread_m: [5, 30], share_of_slopes: [0.3, 0.7] }
+      cave_houses_at_gully_edge: true
+      colour: ['#c9ad7f', '#b8986a']
+    recipe: Flat remnant (yuan), long ridge (liang), round knoll (mao) from the same net with rising density; vertical walls at the gully edge line; terraces follow contours; sinkhole pits 1 to 5 m near walls.
+    clue: 3
+    status: partly
+    now: loess_gullies in 00_carved.yaml is good at 90 m (15.7 degrees); there is no vertical wall at the gully line
+    check: in the box at least 25 % of gully edge length has a step over 3 m at over 65 degrees at 2 m sampling
+    sure: estimated
+    sources: [30]
+  - id: red_sandstone_towers
+    name: Sandstone pillars (Zhangjiajie) and Danxia red cliffs
+    size_m: [10, 400]
+    seen_from_m: 50000
+    where: { countries: [CHN], boxes: [[110.2, 29.2, 110.7, 29.5], [113.5, 24.8, 113.9, 25.2], [116.8, 28, 117.2, 28.4], [117, 26.7, 118.2, 27.9], [105.6, 28.2, 106.2, 28.7], [110.5, 26.2, 110.9, 26.6]] }
+    never: { setting: 'outside the boxes; Danxia sites number about 1,100 in China, mostly in the south-east, south-west and north-west' }
+    amount: { zhangjiajie_pillars: 3100, danxia_sites_china: 1100 }
+    numbers:
+      pillar_height_m: [50, 350]
+      pillar_width_m: [10, 60]
+      pillar_wall_deg: [80, 90]
+      plan: squares and rectangles, joint spacing 15 to 60 m
+      beds_m: [0.3, 3]
+      danxia: { top: round and forested, wall_deg: [70, 90], foot: 'talus 25 to 35 deg', height_m: [50, 300] }
+      colours: { pillar: ['#a89a86', '#8f8f86', '#c0a98c'], danxia: ['#a8573c', '#c4714e', '#7e4a3a'] }
+      trees_on_top_and_ledges: 0.4
+    recipe: Two joint sets cut a plateau into blocks; remove each block to the valley floor with a chance that grows towards the river; survivors keep the plateau height. Thin beds as grooves; pines on top.
+    clue: 3
+    status: missing
+    now: Zhangjiajie gives 133 m of relief in 1.2 km, mean slope 16 degrees and 2 % of ground over 45; no zone exists in data/geosphere/zones.yaml
+    check: at least 20 separate pillars over 100 m tall and under 60 m wide per km2 in the core box
+    sure: estimated
+    sources: [41, 42]
+  - id: tepui
+    name: Tepui table mountain
+    size_m: [500, 40000]
+    seen_from_m: 200000
+    where: { countries: [VEN, GUY, BRA, SUR, COL], boxes: [[-68, 1, -56, 7], [-74, 0, -70, 3]] }
+    never: { setting: 'any other continent' }
+    amount: { gran_sabana: 115 }
+    numbers:
+      wall_height_m: [300, 1000]
+      top_above_sea_m: [1000, 3000]
+      top: bare black stained rock with cracks 1 to 10 m wide, pools, no tall trees
+      skirt_slope_deg: [25, 35]
+      waterfall_share: 0.7
+      wall_colour: ['#c79a86', '#a86f5c', '#6b625c']
+    recipe: Real outlines as about 40 polygons (2 kB); vertical wall by strata, forest skirt, cloud ring; angular cracks on top.
+    clue: 3
+    status: partly
+    now: tableland strata in 10_rock.yaml give steps; tops follow the smooth map
+    check: Roraima and Auyan boxes have walls over 300 m at more than 75 degrees along 60 % of the outline
+    sure: observed
+    sources: [35]
+  - id: laterite_mesa
+    name: Breakaways and laterite caps
+    size_m: [2, 5000]
+    seen_from_m: 30000
+    where: { climate: [Aw, BSh, BWh], boxes: [[114, -33, 129, -20], [-16, 8, 15, 17], [74, 10, 79, 19], [-55, -22, -43, -8], [14, 2, 27.5, 11], [24, 4, 33, 10], [9, -4, 14.5, 2.5], [12, -18, 24, -6], [-60, -20, -44, -8]] }
+    never: { climate: [Dfb, Dfc, Cfb, ET] }
+    amount: { cap_share_of_area: [0.02, 0.15] }
+    numbers:
+      cap_thickness_m: [1, 10]
+      scarp_height_m: [3, 40]
+      cap_colour: ['#6e3524', '#8a4a2e', '#57301f']
+      below_cap_pale_zone_colour: ['#d9c3a5', '#cfa88a']
+      foot_slope_deg: [3, 12]
+      loose_gravel_size_m: [0.005, 0.04]
+    recipe: Flat remnant with a thin dark red broken lip, hollows under it, pale crumbling slope, red gravel spread 100 to 500 m from the foot.
+    clue: 2
+    status: missing
+    now: no laterite class in data/geosphere/rocks.yaml
+    check: flat-topped rises in the Mali and Yilgarn boxes carry the dark cap colour on over 80 % of rims
+    sure: estimated
+    sources: []
+# ---------------------------------------------------------------- limestone and granite
+  - id: karst_tower
+    name: Limestone towers
+    size_m: [20, 700]
+    seen_from_m: 80000
+    where: { countries: [CHN, VNM, LAO, THA, MMR, MYS, PHL, IDN, CUB, KHM, MDG], setting: 'pure thick limestone in warm wet climates; zone guilin in data/geosphere/zones.yaml' }
+    never: { countries: [IND, KOR, JPN, DEU, GBR, NOR], setting: 'cold or dry limestone: Dinaric Alps, Causses, Zagros have pits and plateaus, no towers' }
+    amount: { ground_per_unit_km2: 0.18 }
+    numbers:
+      height_m: { guilin: [100, 300], halong: [50, 200], phang_nga: [50, 300], vinales: [100, 300] }
+      width_over_height: [0.5, 1.6]
+      wall_slope_deg: [60, 90]
+      top: rounded, forested
+      foot: 'notch 1 to 4 m high at old water level, then flat plain within 10 m'
+      bare_wall_share: [0.15, 0.4]
+      wall_colour: ['#c9c6bb', '#8e8f8b', '#5f625f']
+      stains: vertical black, white and orange bands 0.5 to 5 m wide
+      stalactite_overhang_share: 0.1
+      tree_cover: 0.7
+    recipe: Union of 1 to 4 steep superellipse cones per tower, cut by two joint sets, lined up along rivers; walls bare above 65 degrees, vines on ledges; keep the plain dead flat between.
+    clue: 3
+    status: partly
+    now: bumps of 430 m spacing and 300 m height, all from one round profile; plain between is not flat
+    check: 'in the Yangshuo box over 35 % of the ground is under 3 degrees and over 15 % is above 45 degrees, little between'
+    sure: estimated
+    sources: [52]
+  - id: karst_cones
+    name: Cone karst and cockpits
+    size_m: [30, 400]
+    seen_from_m: 50000
+    where: { countries: [CHN, IDN, PHL, PRI, VNM, PNG], boxes: [[104, 23, 110, 27], [110.3, -8.3, 111.3, -7.9], [123.8, 9.6, 124.5, 10], [-78, 18.1, -77.3, 18.5], [-67, 18.2, -66.2, 18.5], [104, 20, 107, 23.3], [141, -7, 146, -4]] }
+    amount: { bohol_hills: [1260, 1776], bohol_area_km2: 50 }
+    numbers:
+      from_sources: 'Bohol count, height, area'
+      height_m: { bohol: [30, 50], bohol_max: 120, usual: [40, 150] }
+      side_slope_deg: [30, 45]
+      spacing_over_height: [2, 5]
+      similar_heights_spread: 0.2
+      colours: { bohol_wet: '#6f8f45', bohol_dry_season: '#8a6a43' }
+      flats_between: { sewu: farmed clay, bohol: rice, cockpit: 'star-shaped pits 50 to 100 m deep, forested' }
+    recipe: Hex-like jittered points; half-dome z = H (1 - r^2)^1.2; near equal heights; hollows drained by a sink, never a river.
+    clue: 3
+    status: done
+    now: cone_karst in 10_rock.yaml, zones guizhou; season colour of the Bohol grass comes from the map pixel
+    check: 'Bohol box: median height 30 to 60 m, spacing 100 to 300 m'
+    sure: observed
+    sources: [24]
+  - id: doline
+    name: Sinkholes and karst plateaus
+    size_m: [2, 700]
+    seen_from_m: 20000
+    where: { setting: 'limestone and gypsum on level ground; karstifiable carbonate rock covers 15.2 percent of ice-free land' }
+    never: { setting: 'granite, basalt, shale; slopes over 12 degrees' }
+    amount: { per_km2: { slovenia_low_plateau: 94, slovenia_max: 500, aggtelek: [5, 35], usual: [2, 30] } }
+    numbers:
+      from_sources: 'all Slovenian and Aggtelek numbers'
+      diameter_m: { slovenia_mean: 42, area_median_m2: 541 }
+      depth_m: { slovenia_mean: 9, matarsko_median: 3, collapse_mean: 49 }
+      size_spread: log-normal
+      side_slope_deg: [10, 35]
+      collapse_wall_deg: [70, 90]
+      tiankeng_min_m: 250
+      floor: flat clay, field or tree ring; lake share in Florida 0.5
+    recipe: Lognormal pits on slopes under 12 degrees, clustered along fracture lines; 1 in 100 is a collapse pit with walls. No surface streams within the field; dry valleys end in pits.
+    clue: 2
+    status: partly
+    now: pits 210 m apart, 13 m deep, all alike, on slopes up to 19 degrees (limestone_hills)
+    check: 'Slovenian karst box: 60 to 150 pits per km2, median depth 2 to 5 m; none on slopes over 15 degrees'
+    sure: measured
+    sources: [22, 23, 27]
+  - id: karren
+    name: Limestone pavement, blades and stone forest
+    size_m: [0.01, 60]
+    seen_from_m: 5000
+    where: { countries: [MDG, CHN, GBR, IRL, MYS, SVN, HRV, FRA, CHE, AUT, AUS, ESP, ITA, MNE], setting: 'bare pure limestone' }
+    never: { setting: 'sandstone or granite; Shilin type only in Yunnan, tsingy only in western and northern Madagascar and a few Kimberley and Borneo spots' }
+    amount: { bare_share: { burren: 0.4, tsingy: 0.9, dinaric: [0.1, 0.4] } }
+    numbers:
+      pavement: { block_m: [0.5, 3], crack_width_m: [0.05, 0.5], crack_depth_m: [0.3, 2.5] }
+      tsingy: { height_m: [10, 60], blade_spacing_m: [1, 5], tip_radius_m: 0.02 }
+      shilin: { height_m: [5, 30], width_m: [2, 10], street_width_m: [1, 6] }
+      runnel: { width_m: [0.01, 0.03], depth_m: [0.005, 0.03] }
+      colour: ['#b9b7ad', '#8c8d88', '#d6d3c8']
+    recipe: Pavement = flat rock with two crossing joint sets opened 0.05 to 0.5 m, ferns in cracks. Tsingy and Shilin = tall blocks from the same joints, tops sharpened by runnels; meshes within 400 m, dark-streaked height field beyond.
+    clue: 3
+    status: missing
+    now: limestone only differs by pits and step beds
+    check: tsingy meshes only inside the Madagascar boxes [44.5, -19.4, 45.1, -16] and [49, -13.2, 49.3, -12.6]
+    sure: estimated
+    sources: []
+  - id: granite_dome
+    name: Bare granite dome
+    size_m: [100, 3000]
+    seen_from_m: 100000
+    where: { boxes: [[-120, 36.3, -118, 38.3], [-43.8, -23.1, -40, -18], [126.8, 37.5, 128.6, 38.3], [76.8, 11.5, 79.5, 17], [28, -21, 32.5, -17], [-99.2, 30.3, -98.6, 30.7], [31, -26.6, 31.6, -25.8], [-84.4, 33.7, -84, 33.9], [35, -16.5, 40, -12], [6.5, 6.5, 12, 12], [55.2, -4.8, 55.9, -4.2], [115.5, -34, 124, -26], [125, 38, 129, 41], [79.8, 6, 81.8, 9], [14.4, -23, 17, -20], [110, 22.5, 120, 30.5]], setting: 'massive granite or gneiss with few joints' }
+    never: { setting: 'bedded rock; no level colour bands on them' }
+    amount: { per_100_km2_in_zone: [2, 15] }
+    numbers:
+      from_sources: 'Half Dome height'
+      height_m: { sugarloaf_rio: 396, half_dome_above_valley: 1444, usual: [50, 500] }
+      top_slope_deg: [0, 25]
+      side_slope_deg: [45, 80]
+      profile: convex all the way, steepest at 20 to 40 % of the height from the ground
+      bare_share: [0.6, 0.95]
+      colour: ['#a9a39a', '#8d8780', '#6d6965']
+      dark_water_streaks: { width_m: [0.3, 3], spacing_m: [2, 15], colour: '#4a4744' }
+      sheet_edge_steps_m: [0.3, 5]
+    recipe: 'z = H (1 - r^p)^(1/q), p 2.2 to 3, q 1.6 to 2.4, stretched 1.2 to 2.5 along one joint set, flat face where a joint cuts it; no fine noise above 0.5 m except sheet edges and streaks; wet tropics: bromeliad and tree belts on ledges.'
+    clue: 3
+    status: partly
+    now: 'granite_domes bumps exist; Rio Sugarloaf box shows 5 m of relief because the map has sea there and bumps are placed at random'
+    check: named domes in table named_shapes within 15 % of their height; roughness at 5 m under 0.5 m on 70 % of dome ground
+    sure: estimated
+    sources: [36, 57]
+  - id: exfoliation_sheets
+    name: Onion-skin sheets on granite
+    size_m: [0.05, 200]
+    seen_from_m: 3000
+    where: { setting: 'domes and smooth granite walls' }
+    never: { setting: 'schist, limestone, sandstone beds (their layers do not follow the hill surface)' }
+    amount: { sheet_edges_per_100_m_downhill: [2, 10] }
+    numbers:
+      from_sources: 'spacing from centimetres to metres, deepest 100 m'
+      thickness_near_surface_m: [0.05, 1]
+      thickness_deeper_m: [1, 10]
+      deepest_seen_m: 100
+      edge_plan: curved arcs 10 to 200 m long, concave downhill
+      edge_shadow_gap_m: [0.02, 0.3]
+      loose_slabs_per_ha: [5, 60]
+      slab_axis_ratio: [4, 3, 0.6]
+    recipe: Layers of depth below the dome surface, not of height. Peel mask by low noise; each peeled layer drops the surface by its thickness with a sharp arc edge and a shadow line; slabs slide to the foot.
+    clue: 2
+    status: missing
+    now: granite uses the same strata tile
+    check: step edges on domes run within 25 degrees of the contour or in closed arcs, step height 0.05 to 5 m
+    sure: estimated
+    sources: [12]
+  - id: inselberg
+    name: Island mountain on a plain
+    size_m: [30, 5000]
+    seen_from_m: 150000
+    where: { countries: [NAM, ZWE, MOZ, TZA, KEN, NGA, GHA, BFA, CIV, CMR, AGO, BRA, IND, LKA, AUS, MRT, TCD, SDN, SUR, GUY, MDG, UGA, MWI, ZAF, TGO, BEN, BWA, NER, CAF, COD, GNQ, LBR, SAU, SDS, SLE, URY], setting: 'old crystalline plains' }
+    never: { countries: [NLD, DNK, POL, BGD, HUN, EST], setting: 'young sediment basins' }
+    amount: { per_1000_km2: { nampula: [8, 25], damara: [3, 8], south_india: [5, 20], northern_nigeria: [2, 8], wheatbelt: [1, 5] } }
+    numbers:
+      from_sources: 'definition over 30 m; Uluru in the check'
+      height_m: [30, 600]
+      foot_angle: 'break from 1 to 3 degrees to over 30 degrees within 20 m'
+      side_slope_deg: [30, 75]
+      bare_share: [0.4, 0.95]
+      width_over_height: [2, 6]
+      cluster: 60 % stand in groups along one line
+      foot_tree_ring_m: [5, 50]
+      tropics_colour: ['#7f7a72', '#5b5753']
+      australia_colour: ['#b56a43', '#a4532f']
+    recipe: Real ones over 200 m from the height map where present, others seeded in zones by table density; dome, castle of blocks, or whaleback; greener ring at the foot from runoff.
+    clue: 3
+    status: partly
+    now: 'inselbergs form with 4.2 km spacing and 210 m in boxes; Uluru box shows 78 m of 348 with no slope over 16 degrees; Sigiriya 17 m of 180'
+    check: 'Uluru box: relief 330 to 365 m, outline length 8.5 to 10.5 km, sides over 45 degrees on most of the outline'
+    sure: estimated
+    sources: [25, 57]
+  - id: tor_and_balancing_rocks
+    name: Tors, kopjes and round boulder heaps
+    size_m: [1, 50]
+    seen_from_m: 8000
+    where: { countries: [IND, ZWE, NAM, ZAF, TZA, KEN, GBR, AUS, USA, CZE, PRT, ESP, NGA, MNG, CMR, KOR, BWA, HKG, MAC, SYC], setting: 'granite weathered along joints' }
+    never: { setting: 'glacier-scraped granite, sedimentary hills' }
+    amount: { per_km2: { hampi_and_deccan: [5, 60], kopje_serengeti: [0.05, 0.5], dartmoor: [0.1, 0.3] } }
+    numbers:
+      heap_height_m: [3, 30]
+      block_m: [1, 8]
+      roundness_corner_radius_over_width: [0.2, 0.5]
+      stacked_layers: [2, 6]
+      colour: { deccan: ['#b08d72', '#9a7a63', '#c7a98c'], dartmoor: ['#8f8f8a', '#77776f'] }
+      perched_block_share: 0.05
+    recipe: Fill a joint grid (3 sets, 1.5 to 5 m) in a small dome, erode each block by rounding to a superellipsoid with exponent 2.5 to 4, drop outer blocks to the ground, leave the core stacked; trees between.
+    clue: 3
+    status: missing
+    now: 'zone hampi is drawn as round 210 m domes; web/src/grow.js boulder is one potato shape'
+    check: in the Hampi box at least 60 % of hills over 20 m carry blocks of 1 to 8 m on more than half of their surface
+    sure: estimated
+    sources: []
+  - id: tafoni
+    name: Hollows and honeycomb in rock
+    size_m: [0.01, 5]
+    seen_from_m: 300
+    where: { climate: [BWh, BWk, BSh, BSk, Csa, Csb], setting: 'granite and sandstone in dry or salty places, sea cliffs, Antarctica' }
+    never: { setting: 'shale, basalt interiors, wet cold uplands' }
+    amount: { share_of_blocks: { corsica: 0.3, petra: 0.3, atacama: 0.2, elsewhere: 0.03 } }
+    numbers:
+      from_sources: 'honeycomb below about 2 to 5 cm, caves to metres'
+      honeycomb_cell_m: [0.01, 0.05]
+      cave_diameter_m: [0.05, 3]
+      depth_over_width: [0.3, 0.9]
+      placed: lower and shaded sides, base of blocks, along beds
+      wall_between_cells_m: [0.005, 0.03]
+    recipe: Near view only, parallax cells on faces turned down or away from the sun; large hollows as dents in the boulder mesh with a pale fresh inside.
+    clue: 1
+    status: missing
+    now: none
+    check: absent on faces that look upward
+    sure: estimated
+    sources: [33]
+# ---------------------------------------------------------------- skin of the rock
+  - id: varnish_and_streaks
+    name: Desert varnish and water streaks
+    size_m: [0.00001, 200]
+    seen_from_m: 20000
+    where: { climate: [BWh, BWk, BSh, BSk], setting: 'old stable faces and pavement' }
+    never: { climate: [Af, Cfb, Dfb], setting: 'fresh breaks and crumbling rock' }
+    amount: { cover_of_stable_rock: { hyper_arid: 0.6, arid: 0.35, semi_arid: 0.12 } }
+    numbers:
+      thickness_um: [5, 200]
+      growth_um_per_1000_years: [1, 40]
+      colour_by_metal: { manganese: '#2b2320', mixed: '#6b4a38', iron: '#9a4f2c' }
+      streak_width_m: [0.3, 5]
+      streak_length_m: [5, 150]
+      cover_after_years: { 1000: 0.05, 10000: 0.4, 100000: 0.85 }
+      sheen_roughness: 0.45
+    recipe: Age noise per block and per wall panel; colour = mix(rock, varnish, cover); streaks hang from rim notches, sharp at the top, fading down; fresh scars and undersides stay pale; petroglyph contrast 3 to 1.
+    clue: 2
+    status: missing
+    now: single rock tone in web/src/shaders/terrain.js
+    check: rock luminance spread within a 100 m wall is over 0.25 (std / mean) in desert sandstone
+    sure: estimated
+    sources: [31]
+# ---------------------------------------------------------------- volcanoes
+  - id: stratovolcano
+    name: Steep cone volcano
+    size_m: [2000, 40000]
+    seen_from_m: 300000
+    where: { countries: [IDN, JPN, PHL, CHL, ARG, ECU, PER, BOL, GTM, SLV, NIC, CRI, MEX, USA, RUS, NZL, PNG, VUT, ITA, TUR, IRN, ARM, COL, HND, CMR, TZA, SLB, CPV, GNQ, GRD, LCA, RWA, STP, UGA], setting: 'named volcanoes of the bundled list' }
+    never: { countries: [BRA, AUS, ZAF, FIN, GBR, POL], setting: 'any cone not in the list' }
+    amount: { holocene_worldwide: 700 }
+    numbers:
+      slope_deg: { top_fifth: [30, 35], middle: [18, 27], lower: [6, 14], ring_plain: [1, 5] }
+      height_above_base_m: [800, 3000]
+      width_over_height: [6, 14]
+      crater_width_m: [200, 900]
+      crater_depth_over_width: [0.2, 0.5]
+      ravines_at_mid_height: 'radial, 40 to 90 around, 20 to 150 m deep, joining downhill'
+      bare_top_colour: ['#5d5552', '#7a5a4d', '#8a8378']
+      young_smooth_cone: under 1,000 years without ravines
+      moat_or_old_rim_share: 0.25
+    recipe: 'z = H (1 - (r/R)^0.55)^1.6 fitted to the listed height; ravines start 200 to 500 m below the rim; lava ribs between; lobes and domes from the type; ash fans at the foot.'
+    clue: 2
+    status: partly
+    now: 20_fire.yaml edifice reach_m 9000 and steep 2.1; web/src/landform.js; same shape for all 1,192
+    check: 'for Fuji, Mayon, Kliuchevskoi, Osorno: height within 25 m, slope of the top fifth 28 to 36 degrees'
+    sure: estimated
+    sources: [60]
+  - id: shield_volcano
+    name: Shield volcano
+    size_m: [3000, 200000]
+    seen_from_m: 300000
+    where: { boxes: [[-160.6, 18.8, -154.6, 22.4], [-92, -1.5, -89, 0.8], [-24.6, 63.3, -13.4, 66.6], [55, -21.5, 56, -20.8], [35, -2, 43, 14], [43, -12.5, 44.5, -11.3], [57.3, -20.6, 57.9, -19.9], [-173, -14.5, -171, -13.3]], setting: 'hot spots and rifts' }
+    never: { countries: [JPN, IDN, PHL], setting: 'as a common form in island arcs' }
+    amount: { listed_only: true }
+    numbers:
+      from_sources: 'slopes'
+      slope_deg: { foot: [2, 3], middle: 10, steepest_mauna_loa: 12, summit: [1, 4] }
+      caldera_width_km: [1, 6]
+      caldera_wall_m: [50, 200]
+      gullies: none on young lava; canyons 500 to 1200 m deep on the old wet side
+      flow_stripes: 'dark tongues 0.2 to 2 km wide of differing age'
+    recipe: Low dome following the real map; paint 5 to 15 flow tongues by age (black, grey-brown, green in wet zones); pit craters and cinder cones on two or three rift lines.
+    clue: 2
+    status: partly
+    now: shield_volcano in 20_fire.yaml; no flow tongues of different age
+    check: mean slope within 20 km of Mauna Loa summit is 3 to 8 degrees
+    sure: estimated
+    sources: [16]
+  - id: caldera
+    name: Caldera and crater lake
+    size_m: [1000, 100000]
+    seen_from_m: 300000
+    where: { setting: 'calderas of the bundled list' }
+    never: { setting: 'impact or mine pits' }
+    amount: { listed_only: true }
+    numbers:
+      width_km: [2, 40]
+      inner_wall_slope_deg: [30, 60]
+      inner_wall_m: [100, 900]
+      outer_slope_deg: [3, 12]
+      lake_share: 0.4
+      island_cone_share: 0.4
+    recipe: Ring wall with landslide bites 0.5 to 2 km wide, flat floor or lake at the listed level, young cone off centre; outer sheet of tuff cut by radial gullies.
+    clue: 2
+    status: partly
+    now: caldera edifice fixed at 6 km reach
+    check: ring width within 25 % for Crater Lake (8 x 10 km), Santorini, Aso, Ngorongoro, Toba
+    sure: estimated
+    sources: []
+  - id: cinder_cone
+    name: Cinder cone
+    size_m: [100, 2500]
+    seen_from_m: 60000
+    where: { setting: 'lava fields and the flanks of large volcanoes; about 1,000 in Michoacan; Canary Islands, Auvergne, Auckland, Pinacate, Harrat, Payunia' }
+    never: { setting: 'fold belts and shields without young lava' }
+    amount: { per_100_km2_of_field: [1, 15] }
+    numbers:
+      flank_slope_deg: { fresh: [30, 34], loose_max: 40, age_0_2_to_0_7_my: 20.5, age_2_5_to_5_my: 12 }
+      height_over_width: { fresh: 0.18, age_0_2_to_0_7_my: 0.09, age_2_5_to_5_my: 0.06 }
+      height_m: [30, 424]
+      crater_width_over_base: 0.4
+      colour: ['#2f2a28', '#6a352a', '#4b3b34']
+      open_side_share: 0.3
+    recipe: 'Truncated cone from height_over_width and age, crater bowl, one side breached with a lava tongue 0.5 to 5 km long; old ones with gullies, grass and fields.'
+    clue: 2
+    status: partly
+    now: cones in lava_field all fresh, height 0.18 of width
+    check: cone slopes in a 2 million year old field are 10 to 20 degrees, in Pinacate 25 to 34
+    sure: estimated
+    sources: [58]
+  - id: lava_flow
+    name: Lava surface, smooth and rubbly
+    size_m: [0.02, 50000]
+    seen_from_m: 50000
+    where: { countries: [ISL, USA, ECU, ITA, ESP, SAU, ETH, ERI, DJI, SYR, JOR, YEM, COM, MEX, ARG, CHL, NIC, RUS, VUT, AUS, UGA, COD, CPV, WSM, KEN, LBY, CHN, NZL, ARM, CMR, IDN], setting: 'flows younger than about 50,000 years' }
+    never: { setting: 'shields, limestone, plains without listed volcanoes' }
+    amount: { smooth_share: { hawaii: 0.5, iceland: 0.6, arcs: 0.05 } }
+    numbers:
+      from_sources: 'hill height under 10 m, lobe sizes'
+      smooth: { sheet_lobe_m: [0.5, 20], lobe_height_m: [0.2, 5], rope_ridge_m: [0.02, 0.1], rope_height_m: [0.01, 0.05], hill_max_height_m: 10, crack_width_m: [0.1, 2] }
+      rubbly: { edge_height_m: [2, 12], clinker_m: [0.05, 1.5], side_ridge_height_m: [2, 10], edge_slope_deg: [33, 45] }
+      colour_by_age: { 0: '#1f1e1f', 1000: '#3a3633', 10000: '#5b4a3e' }
+      moss_iceland: '#8d9a62'
+      albedo_fresh: [0.04, 0.09]
+    recipe: Smooth = overlapping ellipses each with sunk middle crack and ropes near the front; rubbly = angular clinker field with raised sides and a steep front. Moss (Iceland, 0.1 to 0.3 m thick) or bare with tufts by rain.
+    clue: 2
+    status: partly
+    now: lava hummocks and lobes in web/src/landform.js; no ropes, no clinker mesh, one colour
+    check: rubbly flows end in a step of 2 m or more along 90 % of their edge
+    sure: estimated
+    sources: [13]
+  - id: columnar_basalt
+    name: Basalt columns
+    size_m: [0.08, 60]
+    seen_from_m: 3000
+    where: { countries: [ISL, GBR, USA, ARM, IND, KOR, FRO, DEU, CZE, FRA, AUS, VNM, NAM, RUS, MEX, ISR, CHN, PRT, ESP, NZL, HUN, ATF, HKG], setting: 'cliffs through thick lava flows and necks: canyons, sea cliffs, waterfalls' }
+    never: { setting: 'sandstone, limestone, granite, thin lava crusts' }
+    amount: { share_of_basalt_cliff_length: { iceland: 0.3, columbia: 0.4, deccan: 0.03 } }
+    numbers:
+      from_sources: 'side length range, Devils Tower widths'
+      sides: { 5: 0.35, 6: 0.45, 7: 0.15, 4: 0.05 }
+      side_length_m: [0.08, 3.38]
+      usual_width_m: [0.3, 1]
+      devils_tower_width_m: { base: [1.8, 2.4], top: 1.2 }
+      lower_tier_height_m: [3, 25]
+      upper_tier: narrow, bent, 0.1 to 0.3 m, 2 to 3 times as tall
+      cross_break_spacing_m: [0.2, 1.5]
+      tilt_from_vertical_deg: [0, 15]
+    recipe: Relaxed Voronoi (3 rounds) in the plane of the flow; extrude at right angles to it; break tops at random levels at the foot; upper tier with a warped axis. Column line length is the only place cell patterns are allowed on rock.
+    clue: 2
+    status: missing
+    now: none
+    check: mean number of sides 5.4 to 6.0 and only on basalt or andesite
+    sure: estimated
+    sources: [26, 28]
+  - id: trap_steps
+    name: Flood basalt stairs
+    size_m: [10, 3000]
+    seen_from_m: 100000
+    where: { boxes: [[73, 16, 80, 23], [36, 7, 41, 14.5], [27, -31, 30, -28], [-122, 44, -117, 48], [88, 65, 100, 71], [-7.8, 61.3, -6.2, 62.5], [-32, 68, -22, 71], [-24.6, 65, -21, 66.6], [-55, -30, -49, -25], [68, -50, 71, -48.4], [-72, -48, -65, -40], [127, 41.3, 129.3, 42.6]] }
+    never: { setting: 'fold mountains, Himalaya, Aravalli' }
+    amount: { steps_per_300_m_of_height: [5, 12] }
+    numbers:
+      flow_thickness_m: [10, 80]
+      riser_slope_deg: [55, 85]
+      tread_slope_deg: [8, 25]
+      hill_top: flat within 3 degrees
+      riser_colour: ['#4a4541', '#5c5048', '#6b5a4c']
+      tread_colour_dry_season_deccan: '#b99a5f'
+      tread_colour_monsoon: '#5f8a3a'
+      red_layer_between_flows_share: 0.15
+    recipe: Level risers traced along contours for kilometres, each bare and dark, treads with grass; spurs end in flat tops with a bastion; soil black in the flats below.
+    clue: 3
+    status: partly
+    now: lava_plateau stack in 10_rock.yaml; steps show only under 300 m sample spacing, so they vanish from afar
+    check: 'height histogram on spurs near Mahabaleshwar shows peaks at a fixed spacing 40 to 120 m over 10 km'
+    sure: estimated
+    sources: []
+# ---------------------------------------------------------------- sand
+  - id: barchan
+    name: Crescent dune
+    size_m: [15, 1500]
+    seen_from_m: 50000
+    where: { climate: [BWh, BWk], boxes: [[-76.5, -17.5, -71, -5], [14, -27.5, 15.5, -17], [28, 21, 33, 27], [-17, 18, -12, 28], [14, 15, 20, 19], [50, 18, 57, 24], [60, 29, 63, 32], [80, 37, 92, 41]], setting: 'little sand on hard flat ground, one wind' }
+    never: { setting: 'sand seas with deep sand, two-wind deserts such as Australia' }
+    amount: { per_km2: [1, 15] }
+    numbers:
+      from_sources: 'width, length, horn, speed, slip face'
+      width_m: '8.8 + 8.6 x height'
+      length_m: '10.8 + 5.5 x height'
+      horn_length_over_height: 9.1
+      height_m: [1.5, 15]
+      slip_face_deg: [31, 34]
+      windward_slope_deg: [6, 12]
+      speed_m_per_year: { height_3_m: [15, 60], height_15_m: [4, 15] }
+      brink_edge_radius_m: 0.3
+    recipe: Parabola plan with horns downwind; windward dome 8 to 10 degrees, sharp brink, plane slip face; ground between bare gravel. Sizes log-normal; corridors downwind.
+    clue: 1
+    status: partly
+    now: barchan form in 40_wind.yaml, height scales with width without offset; brink is rounded by the grid
+    check: 'fit of width against height over 50 dunes gives slope 7 to 10, slip face 31 to 34 degrees'
+    sure: measured
+    sources: [37]
+  - id: transverse_dune
+    name: Wavy dune ridges across the wind
+    size_m: [30, 4000]
+    seen_from_m: 100000
+    where: { climate: [BWh, BWk], setting: 'thick sand, one main wind; zones namib_coast, algodones, white_sands, tengger, badain_jaran, lencois' }
+    never: { climate: [Cfb, Dfb], setting: 'inland outside mapped sand seas; Lencois in BRA has rain pools January to September' }
+    amount: { crests_per_km: { small: [3, 10], mega: [0.3, 0.6] } }
+    numbers:
+      from_sources: 'Rub al Khali mean, Badain Jaran maximum'
+      spacing_m: { usual: [100, 500], mega: [1500, 3500] }
+      height_over_spacing: [0.04, 0.1]
+      mega_height_m: { rub_al_khali_mean: 144, badain_jaran_max: 500 }
+      windward_slope_deg: [5, 15]
+      slip_face_deg: [31, 34]
+      crest_wander_over_spacing: 0.3
+      small_dunes_on_big: { spacing_m: [20, 150], height_m: [1, 8] }
+    recipe: Asymmetric ridge as in dune(), but the slip face must be a plane at 32 to 34 degrees ending at a sharp brink line drawn as a mesh edge within 1 km; small dunes only on windward sides.
+    clue: 1
+    status: partly
+    now: 'dune() in web/src/landform.js smooths the brink (mix of f*(2-f)); app slope in the Namib box is 2.4 degrees against 4 to 14'
+    check: 5 to 15 % of a transverse field lies at 30 to 34 degrees and none above 35
+    sure: estimated
+    sources: [14, 45, 53]
+  - id: linear_dune
+    name: Long parallel dunes
+    size_m: [50, 300000]
+    seen_from_m: 200000
+    where: { boxes: [[14.8, -26.5, 16.2, -23.2], [18, -29, 23, -22], [136, -28, 141, -23], [119, -25, 129, -18], [-9, 18, 0, 28], [24, 24, 28, 29.5], [44.5, 16.5, 52, 22], [9, 13, 20, 20], [24, 11.5, 31, 16], [55, 37, 64, 43], [57.5, 21, 59.2, 23]] }
+    never: { setting: 'one-wind coasts, star dune basins' }
+    amount: { ridges_per_km: { simpson: [1.5, 2.5], namib: 0.5, kalahari: [2, 3] } }
+    numbers:
+      from_sources: 'Namib and Great Sand Sea spacing, maximum height and length'
+      spacing_m: { namib_simple: 972, great_sand_sea: [1500, 2500], australia: [300, 1000] }
+      height_m: { namib_simple: 22, namib_complex: [50, 150], australia: [10, 25], max: 300 }
+      length_km: [10, 200]
+      side_slope_deg: { vegetated: [8, 20], bare_crest: [20, 33] }
+      y_joins_open_against_wind_per_10_km: [1, 3]
+      australia: red sand, spinifex on sides, bare top 5 to 20 m wide
+      colours: { simpson: '#b0532c', namib_inland: '#c46a37', namib_coast: '#d3b58a', kalahari: '#c07a48' }
+    recipe: Stripes along the wind with tuning-fork joins; both flanks near equal; crest sinuous at 100 to 300 m on tall ones; colour by region, redder with age and distance from the coast.
+    clue: 2
+    status: partly
+    now: linear_dunes in 40_wind.yaml; sand has one albedo (0.46, 0.33, 0.19) in data/geosphere/materials.yaml, colour differs only through the map pixel
+    check: ridge direction within 10 degrees of the zone wind on 80 % of crest length
+    sure: estimated
+    sources: [14, 53]
+  - id: star_dune
+    name: Star dune
+    size_m: [200, 3000]
+    seen_from_m: 100000
+    where: { boxes: [[4, 29, 10, 33], [15.2, -25, 15.8, -24.4], [-114.8, 31.5, -113.5, 32.3], [53, 18, 56, 21], [100.5, 39.4, 104, 41.2], [-105.7, 37.6, -105.4, 37.9], [-4.1, 31, -3.9, 31.3], [98, 42, 108, 45.5], [8, 30.5, 10, 33]], setting: 'winds from many sides' }
+    never: { setting: 'trade-wind coasts' }
+    amount: { per_100_km2: [15, 40] }
+    numbers:
+      height_m: { usual: [80, 200], sossusvlei: 325 }
+      width_over_height: [6, 12]
+      arms: [3, 5]
+      arm_slope_deg: [15, 34]
+      flat_clay_between: true
+    recipe: 3 to 5 curved knife crests falling from a peak; each flank a slip face on one side; flats of white clay between in the Namib.
+    clue: 2
+    status: partly
+    now: stars in 40_wind.yaml; Big Daddy box shows 89 m of 325
+    check: crest lines meeting at the peak number 3 to 5; relief in the Sossusvlei box over 250 m
+    sure: estimated
+    sources: [14]
+  - id: grass_dune
+    name: Hairpin and grassed dunes
+    size_m: [20, 12000]
+    seen_from_m: 30000
+    where: { countries: [IND, PAK, USA, NLD, POL, DNK, BRA, AUS, ZAF, FRA, DEU, MRT, SEN, MLI, NER, SDN, HUN, LTU, SOM], setting: 'half-dry inland and coasts with plants' }
+    amount: { per_km2: [0.5, 5] }
+    numbers:
+      height_m: { usual: [3, 30], nebraska: [20, 120], thar: [10, 40] }
+      arm_length_m: [100, 12000]
+      points: arms point against the wind, nose downwind
+      bare_share: { thar_dry_season: 0.4, coast: 0.3, nebraska: 0.02 }
+      side_slope_deg: [8, 30]
+    recipe: U-shaped ridge with open hollow inside; bare sand only at the nose and in the hollow; elsewhere plant cover from the plants subject.
+    clue: 1
+    status: partly
+    now: parabolic_dunes reverses the barchan; cover not linked to shape
+    check: bare sand lies on under 45 % of the Thar box in October
+    sure: estimated
+    sources: [14]
+  - id: yardang
+    name: Wind-cut ridges
+    size_m: [0.1, 5000]
+    seen_from_m: 100000
+    where: { countries: [CHN, IRN, EGY, TCD, PER, ARG, TUN, USA, NAM, LBY], climate: [BWh, BWk] }
+    never: { climate: [Af, Cfb, Dfb, ET] }
+    amount: { ridges_per_km_across: { lut: 2.4, qaidam: 7 } }
+    numbers:
+      from_sources: 'size classes, length over width at least 3'
+      length_over_width: [3, 10]
+      height_m: { mega: [30, 100], medium: [2, 20], small: [0.05, 1] }
+      medium_length_m: [10, 15]
+      head: steep and blunt towards the wind, tail low and thin
+      side_slope_deg: [50, 85]
+      beds: level bands visible on the sides
+      share_as_buttes_with_flat_top: 0.3
+      floor: flat, sand or gravel
+      colour: { lut: '#b98f66', qaidam: '#c2ab84', dunhuang: '#b5a07a' }
+    recipe: Boat-shaped plan, blunt end up-wind; steep sides with level ledges; stand on a flat floor, one direction for the whole field.
+    clue: 2
+    status: partly
+    now: yardangs use the symmetric dune ridge with slope 0.9; no blunt head, no ledges
+    check: up-wind end slope at least 1.8 times the down-wind end slope
+    sure: estimated
+    sources: [54]
+# ---------------------------------------------------------------- low ground, banks and soil cuts
+  - id: plain_microrelief
+    name: Plains that are really flat
+    size_m: [5, 500000]
+    seen_from_m: 100000
+    where: { setting: 'river, lake, sea and ice-lake plains' }
+    amount: { land_share_under_1_deg: 0.35 }
+    numbers:
+      mean_slope_deg: { ganges: [0.02, 0.2], kansas: [0.3, 1.5], pampas: [0.05, 0.4], west_siberia: [0.02, 0.2], red_river_canada: [0.01, 0.1] }
+      relief_per_km_m: { delta: [1, 3], ganges: [2, 6], loess_plain: [5, 25], till_plain: [5, 20] }
+      wave_length_m: { till: [100, 400], loess_plain: [500, 3000] }
+      hollow_depth_m: [0.2, 1.5]
+    recipe: Use 0.5 to 2 m of noise at 200 to 2000 m, nothing under 50 m except farm work, old channels and banks. Horizon must be a straight line; rises come from trees and people.
+    clue: 2
+    status: partly
+    now: plain and floodplain forms; slopes 0.1 to 0.7 degrees agree; polar, till and loess plains look alike
+    check: 'height spread (std) after removing the trend over 1 km is under 1 m in the Ganges, Red River and Mekong boxes'
+    sure: estimated
+    sources: []
+  - id: floodplain_marks
+    name: Old river bends, scroll bars and natural levees
+    size_m: [10, 20000]
+    seen_from_m: 50000
+    where: { setting: 'valley floors of winding rivers', climate: [Af, Am, Aw, Cfa, Cwa, Dfb, Dfc, Dfa, Cfb, BSk] }
+    never: { setting: 'braided gravel rivers of high mountains' }
+    amount: { oxbows_per_10_km_of_river: [2, 15] }
+    numbers:
+      from_sources: 'bend wavelength and radius'
+      bend_wavelength_over_width: [7, 12]
+      bend_radius_over_width: [2, 3]
+      floor_width_over_channel_width: [10, 40]
+      scroll_ridge: { spacing_over_width: 0.3, height_m: [0.3, 2] }
+      levee: { height_m: [0.5, 6], width_over_channel_width: [1, 4] }
+      oxbow_width_over_channel_width: [0.7, 1]
+    recipe: Run a simple bend-migration curve for 200 steps per reach, keep cut-off loops as shallow troughs and the last 10 positions as ridges. Fields, forest strips and villages follow them (levees high and lived on).
+    clue: 1
+    status: missing
+    now: floodplain carve 0.1 only
+    check: loops with radius 2 to 3 widths lie within 15 widths of the river in the Mississippi, Ucayali and Ob boxes
+    sure: estimated
+    sources: [21]
+  - id: river_terrace
+    name: River terraces
+    size_m: [2, 5000]
+    seen_from_m: 30000
+    where: { setting: 'valleys in rising or once iced land', climate: [Cfb, Csa, Csb, BSk, BWk, Cwa, Cwb, Dfb, Dfc] }
+    amount: { levels: [1, 6] }
+    numbers:
+      step_height_m: [2, 60]
+      riser_slope_deg: { gravel: [28, 36], silt_or_cemented: [40, 80] }
+      tread_slope_deg: [0.1, 2]
+      tread_width_m: [30, 3000]
+      pairs_on_both_sides_share: 0.5
+      rounded_gravel_in_cut_m: [0.02, 0.3]
+      towns_and_fields_on_treads: true
+    recipe: Height above river along the normal is a stair with 1 to 6 levels fixed per valley, lost where side fans or bends cut it. Show layered gravel in the risers.
+    clue: 1
+    status: missing
+    now: none; docs/research/landforms.md lists no terraces
+    check: height-above-river histogram has at least 2 peaks in the Indus at Leh, Naryn and Rakaia boxes
+    sure: estimated
+    sources: []
+  - id: river_bank_cut
+    name: River bank
+    size_m: [0.3, 20]
+    seen_from_m: 5000
+    where: { setting: 'all streams and rivers not lined by stone or concrete' }
+    amount: { cut_share_of_bank_length: [0.3, 0.5] }
+    numbers:
+      height_m: { stream: [0.3, 1.5], river: [1, 6], big_silt_river: [3, 12] }
+      outside_bend_slope_deg: [60, 90]
+      inside_bend_slope_deg: [2, 8]
+      grass_overhang_m: [0.05, 0.4]
+      slump_block_m: [0.5, 3]
+      layers_visible: 'dark topsoil 0.2 to 0.5 m over paler silt, sand or gravel'
+      sand_martin_holes_share: 0.02
+    recipe: Shape the channel with side slope by bend sign; steep side as wall strip with soil layers, roots, fallen sods at the foot; flat side of sand or gravel merging into water.
+    clue: 1
+    status: partly
+    now: rivers are painted and lowered in web/src/terrain.js; both banks are the same gentle slope
+    check: at bends the outer bank is at least 5 times as steep as the inner one
+    sure: estimated
+    sources: []
+  - id: soil_gully
+    name: Gullies and rills in soil
+    size_m: [0.05, 500]
+    seen_from_m: 8000
+    where: { climate: [BSh, BSk, Csa, Aw, Cwa, Cwb, Cfa], setting: 'bare, grazed or farmed slopes on deep soil; Lavaka type in MDG' }
+    never: { climate: [ET, EF], setting: 'closed forest, sand, rock' }
+    amount: { km_per_km2: { usual: [0.2, 3], chambal: [5, 20] }, lavaka_per_km2_highland_madagascar: [1, 10] }
+    numbers:
+      from_sources: 'rill limit, depth classes, teardrop shape'
+      rill_max_cross_section_m2: 0.0929
+      small_depth_m: [0.3, 1]
+      medium_depth_m: [1, 5]
+      large_depth_m: [5, 15]
+      width_over_depth: [1, 3]
+      head: vertical step 0.5 to 5 m
+      wall_slope_deg: [55, 90]
+      floor: flat, sandy, pale
+      lavaka: { shape: 'teardrop, wide uphill', length_m: [20, 200], depth_m: [5, 40], colour: '#b9482a' }
+      chambal_ravine_depth_m: [5, 30]
+    recipe: Start at a head step where slope x upstream area passes a limit, run down to the stream, width grows with sqrt(area); wall strip shows soil colour of the region.
+    clue: 2
+    status: partly
+    now: smooth V stripes; no steps or bare walls outside loess
+    check: gully walls are bare and carry the regional subsoil colour; dense lavaka fields (over 1 per km2) only in the MDG highlands
+    sure: estimated
+    sources: [55, 65]
+  - id: landslide_scar
+    name: Landslides and slips
+    size_m: [5, 5000]
+    seen_from_m: 50000
+    where: { setting: 'slopes of 25 to 50 degrees in wet or quake-prone hills', climate: [Cwa, Cwb, Cfa, Cfb, Am, Af, Csa, Csb, Dfb], countries: [IND, NPL, BTN, CHN, TWN, JPN, PHL, IDN, PNG, NZL, ITA, CHE, AUT, COL, PER, ECU, BOL, BRA, RUS, USA, CAN, TUR, KGZ, TJK, PAK, MMR, VNM, LAO, NOR, CHL, HTI, SLV, GTM, CRI, UGA, RWA, KOR, HND, PAN, TLS] }
+    never: { setting: 'slopes under 8 degrees (except quick clay), deserts without rain' }
+    amount: { per_km2_fresh: { himalaya_middle_hills: [0.2, 2], taiwan: [0.5, 5], alps: [0.02, 0.2] }, share_at_road_cuts: 0.4 }
+    numbers:
+      from_sources: 'exponent -2.4'
+      area_law: 'density falls as area^-2.4 above the peak; peak near 400 m2, few below'
+      length_over_width: [1.5, 5]
+      depth_m: '0.05 x area_m2^0.45'
+      scar_slope_deg: [35, 50]
+      foot_slope_deg: [10, 25]
+      bare_for_years: { wet_tropics: [2, 5], temperate: [10, 30], alpine: [30, 100] }
+      deep_slump: 'curved top scarp 5 to 100 m high, lumpy body with tilted trees and ponds'
+    recipe: Spoon-shaped cut at the top, bare streak, fan at the foot or in the river; colour of fresh subsoil; plants return with age. Extra ones above mountain roads.
+    clue: 1
+    status: missing
+    now: none
+    check: exponent fit over 1,000 generated slides is -2.1 to -2.7 and 90 % lie on slopes over 25 degrees
+    sure: estimated
+    sources: [20]
+  - id: terracettes
+    name: Animal steps on grass slopes
+    size_m: [0.2, 2]
+    seen_from_m: 3000
+    where: { setting: 'grazed grass slopes of 22 to 40 degrees', climate: [Cfb, BSk, Csa, Csb, Cwb, ET, Dfb], countries: [NZL, GBR, IRL, LSO, KGZ, KAZ, IND, NPL, PER, BOL, CHN, FRO, ISL, CHE, ZAF, ETH, TUR, GEO, ARM, MNG] }
+    never: { setting: 'forest, crops, slopes under 15 degrees' }
+    amount: { share_of_steep_pasture: [0.2, 0.7] }
+    numbers:
+      tread_width_m: [0.2, 0.6]
+      riser_height_m: [0.2, 0.7]
+      run_length_m: [3, 40]
+      link_ramps_every_m: [5, 30]
+      bare_tread_share: 0.4
+    recipe: Contour-following steps with period 0.4 to 1 m of height, broken and joined by noise; normal map past 60 m, thin contour lines in colour to 3 km.
+    clue: 1
+    status: missing
+    now: terraces exist only for loess farm steps of 7 m
+    check: appears only with grass cover over 0.6 and slope 20 to 42 degrees
+    sure: estimated
+    sources: [61]
+  - id: erratic
+    name: Lone boulders left by ice
+    size_m: [0.3, 20]
+    seen_from_m: 5000
+    where: { countries: [CAN, USA, FIN, SWE, EST, LVA, LTU, DEU, POL, DNK, NOR, IRL, GBR, RUS, CHE, BLR, NZL, CHL, ARG], setting: 'ground once iced' }
+    never: { countries: [HUN, ROU, SRB, BGR, CHN, IND, BRA], setting: 'ground never iced (for example Germany south of the ice limit)' }
+    amount: { over_1_m_per_ha: { estonia: [0.5, 5], finland: [2, 30], north_germany: [0.01, 0.1], prairie: [0.05, 0.5] } }
+    numbers:
+      from_sources: 'largest block'
+      size_m: [0.3, 5]
+      largest_t: 16500
+      corner_radius_over_width: [0.1, 0.35]
+      rock: 'granite or gneiss, unlike local rock; lichen and moss on the north side'
+      cleared_to_field_edges_share: 0.8
+    recipe: Place by density table; in farmed land move them to stone piles (every 100 to 300 m) and walls on field edges; half sunk.
+    clue: 1
+    status: missing
+    now: random boulders by bare ground and hollows in web/src/terrain.js, everywhere on Earth
+    check: zero lone granite boulders on alluvium outside the ice mask
+    sure: estimated
+    sources: [63]
+  - id: ground_without_stones
+    name: Where no loose rock may lie
+    size_m: [0.1, 15]
+    seen_from_m: 1500
+    where: { setting: 'alluvial, loess, delta, peat, dune and coral ground' }
+    amount: { boulders_per_km2_max: { alluvium_over_5_km_from_hills: 0, loess: 0, sand_sea: 0, coral_island: 'broken coral only, under 1 m', peat: 0 } }
+    numbers:
+      countries_nearly_without_natural_boulders: [BGD, NLD, KWT, MDV, HUN]
+      distance_from_rock_over_30_deg_m_for_blocks: '3 x wall height + 100'
+      river_cobble_reach_from_mountains_km: [10, 60]
+    recipe: 'Multiply boulder density by a source term: rock share within 500 m, or ice mask, or river gravel. Without a source the density is 0.'
+    clue: 1
+    status: wrong
+    now: web/src/terrain.js scatter() gives a block to up to 5 % of 13 m cells on bare dry ground, and never asks what the ground is made of, so dry uncropped alluvium gets grey rock blocks
+    check: no boulder instances over 0.4 m in 200 random tiles of rock class alluvium or loess more than 5 km from slopes over 25 degrees
+    sure: estimated
+    sources: []
+  - id: named_rock
+    name: Famous landforms by name
+    size_m: [20, 10000]
+    seen_from_m: 200000
+    where: { world: true, setting: 'the listed places only' }
+    never: { setting: 'copies elsewhere' }
+    amount: { list_length: [150, 300] }
+    numbers:
+      see_table: named_shapes
+      bytes_each: [20, 200]
+      height_error_allowed: 0.05
+      outline_error_allowed_m: 50
+    recipe: >-
+      Store name, place, height above foot, outline of 8 to 24 points, profile class (dome, block, spire, cone, bowl, wall), rock class.
+      One function lifts the ground inside the outline by the class profile; ordinary rules add strata, joints, rubble. 300 entries take
+      under 60 kB. These are what a player recognises first.
+    clue: 3
+    status: missing
+    now: 'app measured relief in a 1.2 km box: Uluru 78 of 348 m, Sugarloaf 5 of 396, Devils Tower 73 of 265, Sigiriya 17 of 180, Kata Tjuta 70 of 546'
+    check: for each entry relief inside its outline is within 5 % of the listed height
+    sure: estimated
+    sources: [25, 28, 36]
+tables:
+  # Goals for a generated tile. ms: mean slope at 90 m sampling; ms10: at 10 m; s40: share steeper than 40 deg at 10 m; rel: height range in 1 km
+  # windows, m; vs: distance between valley lines, m (at least 6 m deep); dd: drainage density km per km2 at 10 m; crest: typical crest curvature at
+  # 10 m, 1/m; rock: bare rock share outside ice; beta: 1D spectrum exponent 0.4 to 4 km. box: reference area. All ranges are estimates to be
+  # replaced once by values computed from an open 30 m height set (see terrain_statistics); the slopes at 90 m follow tools/slopes.mjs.
+  terrain_targets:
+    high_iced_range: { box: [86.5, 27.7, 87.2, 28.2], place: Everest region, ms: [28, 36], ms10: [34, 42], s40: [0.32, 0.55], rel: [550, 950], vs: [300, 1200], dd: [1.5, 3.5], crest: [-0.12, -0.03], rock: [0.35, 0.65], beta: [2.2, 2.7] }
+    alpine_iced: { box: [7.7, 46.3, 8.3, 46.7], place: Bernese Alps, ms: [24, 32], ms10: [29, 38], s40: [0.20, 0.40], rel: [400, 750], vs: [300, 1200], dd: [2, 4], crest: [-0.10, -0.02], rock: [0.20, 0.45], beta: [2.2, 2.7] }
+    granite_towers: { box: [75.9, 35.6, 76.5, 36.0], place: Baltoro, ms: [30, 40], ms10: [36, 48], s40: [0.40, 0.65], rel: [700, 1300], vs: [400, 1500], dd: [1.5, 3], crest: [-0.2, -0.04], rock: [0.45, 0.75], beta: [2.2, 2.7] }
+    fjord_coast: { box: [167.0, -45.3, 167.8, -44.6], place: Fiordland, ms: [28, 37], ms10: [32, 42], s40: [0.25, 0.5], rel: [500, 1000], vs: [400, 1500], dd: [2, 4], crest: [-0.08, -0.02], rock: [0.10, 0.30], beta: [2.2, 2.7] }
+    wet_tectonic: { box: [121.1, 23.6, 121.6, 24.3], place: Taiwan centre, ms: [30, 37], ms10: [34, 40], s40: [0.25, 0.45], rel: [450, 800], vs: [200, 800], dd: [3, 6], crest: [-0.08, -0.02], rock: [0.03, 0.12], beta: [2.3, 2.8] }
+    himalaya_middle_hills: { box: [84.5, 27.8, 85.5, 28.2], place: Nepal middle hills, ms: [22, 29], ms10: [25, 32], s40: [0.05, 0.15], rel: [300, 550], vs: [200, 700], dd: [3, 6], crest: [-0.05, -0.01], rock: [0.01, 0.05], beta: [2.3, 2.8] }
+    dry_high_range: { box: [77.0, 33.8, 78.0, 34.6], place: Ladakh, ms: [24, 32], ms10: [28, 36], s40: [0.12, 0.30], rel: [350, 700], vs: [300, 1000], dd: [2, 4], crest: [-0.06, -0.01], rock: [0.35, 0.60], beta: [2.2, 2.7] }
+    basin_and_range: { box: [-117.6, 36.0, -116.4, 37.0], place: Death Valley, ms: [9, 17], ms10: [12, 20], s40: [0.04, 0.12], rel: [150, 350], vs: [150, 700], dd: [4, 12], crest: [-0.08, -0.01], rock: [0.30, 0.55], beta: [2.2, 2.7] }
+    old_forest_range: { box: [-84.0, 35.3, -83.1, 35.9], place: Great Smoky Mountains, ms: [18, 26], ms10: [21, 28], s40: [0.01, 0.06], rel: [250, 480], vs: [250, 900], dd: [2.5, 5], crest: [-0.04, -0.008], rock: [0.00, 0.03], beta: [2.4, 2.9] }
+    fold_ridges: { box: [-78.0, 40.2, -76.6, 41.0], place: Pennsylvania ridges, ms: [6, 12], ms10: [8, 14], s40: [0, 0.01], rel: [80, 220], vs: [500, 2500], dd: [1.5, 3.5], crest: [-0.03, -0.005], rock: [0.00, 0.03], beta: [2.2, 2.8] }
+    soil_hills: { box: [-121.0, 35.7, -120.5, 36.1], place: Gabilan Mesa California, ms: [8, 15], ms10: [13, 20], s40: [0, 0.02], rel: [70, 160], vs: [130, 200], dd: [4, 7], crest: [-0.04, -0.01], rock: [0, 0.01], beta: [2.4, 3.0] }
+    limestone_hills: { box: [5.2, 43.7, 6.4, 44.3], place: Provence, ms: [9, 18], ms10: [12, 21], s40: [0.03, 0.10], rel: [150, 350], vs: [300, 1500], dd: [0.8, 2], crest: [-0.05, -0.01], rock: [0.08, 0.25], beta: [2.2, 2.8] }
+    tower_karst: { box: [110.3, 24.7, 110.6, 25.1], place: Yangshuo, ms: [14, 26], ms10: [20, 33], s40: [0.18, 0.35], rel: [180, 330], vs: [250, 900], dd: [0, 0.8], crest: [-0.10, -0.02], rock: [0.04, 0.15], beta: [1.8, 2.4] }
+    layered_canyon: { box: [-112.5, 35.9, -111.8, 36.3], place: Grand Canyon, ms: [20, 32], ms10: [25, 36], s40: [0.20, 0.38], rel: [350, 800], vs: [200, 1000], dd: [2, 6], crest: [-0.15, -0.02], rock: [0.45, 0.75], beta: [2.0, 2.5] }
+    badlands: { box: [-102.6, 43.6, -101.8, 44.0], place: Badlands South Dakota, ms: [4, 14], ms10: [10, 28], s40: [0.05, 0.25], rel: [30, 100], vs: [5, 60], dd: [48, 464], crest: [-0.4, -0.05], rock: [0.10, 0.40], beta: [1.8, 2.5] }
+    loess: { box: [109.0, 36.3, 110.4, 37.4], place: Yan'an, ms: [15, 28], ms10: [20, 32], s40: [0.06, 0.25], rel: [120, 260], vs: [100, 400], dd: [4, 12], crest: [-0.10, -0.01], rock: [0, 0.01], beta: [2.2, 2.8] }
+    flood_basalt: { box: [73.4, 17.6, 74.2, 18.8], place: Western Ghats Maharashtra, ms: [8, 18], ms10: [11, 22], s40: [0.05, 0.15], rel: [120, 400], vs: [300, 1200], dd: [2, 5], crest: [-0.05, -0.005], rock: [0.05, 0.18], beta: [2.0, 2.6] }
+    cone_volcano: { box: [138.6, 35.25, 138.85, 35.48], place: Fuji, ms: [9, 17], ms10: [11, 19], s40: [0, 0.03], rel: [130, 300], vs: [200, 900], dd: [1, 4], crest: [-0.04, -0.005], rock: [0.10, 0.35], beta: [2.5, 3.2] }
+    young_lava_shield: { box: [-155.8, 19.2, -155.3, 19.7], place: Mauna Loa, ms: [3, 8], ms10: [5, 11], s40: [0, 0.02], rel: [50, 160], vs: [2000, 1000000], dd: [0, 0.3], crest: [-0.10, -0.01], rock: [0.50, 0.95], beta: [2.4, 3.2] }
+    linear_dunes: { box: [15.2, -25.6, 15.8, -25.0], place: Namib, ms: [4, 14], ms10: [8, 17], s40: [0, 0], rel: [50, 150], vs: [900, 2600], dd: [0, 0], crest: [-0.15, -0.02], rock: [0, 0.02], beta: [2.4, 3.4] }
+    low_dunes: { box: [137.0, -25.5, 138.5, -24.0], place: Simpson, ms: [1, 4], ms10: [3, 8], s40: [0, 0], rel: [10, 28], vs: [400, 900], dd: [0, 0], crest: [-0.08, -0.01], rock: [0, 0], beta: [2.0, 3.0] }
+    ice_scraped_shield: { box: [-66.0, 56.0, -64.0, 57.0], place: Labrador interior, ms: [2, 6], ms10: [4, 10], s40: [0, 0.03], rel: [25, 90], vs: [400, 2000], dd: [0.5, 1.5], crest: [-0.05, -0.005], rock: [0.20, 0.55], beta: [1.8, 2.4] }
+    rolling_farmland: { box: [-98.9, 38.2, -98.0, 38.9], place: Kansas, ms: [0.3, 2], ms10: [0.8, 3], s40: [0, 0], rel: [6, 30], vs: [800, 1000000], dd: [0.8, 2], crest: [-0.01, -0.0005], rock: [0, 0.005], beta: [2.0, 2.8] }
+    river_plain: { box: [80.0, 26.0, 82.0, 27.0], place: Ganges plain, ms: [0, 0.6], ms10: [0, 1.5], s40: [0, 0.001], rel: [2, 8], vs: [5000, 1000000], dd: [0.2, 1], crest: [-0.02, 0], rock: [0, 0], beta: [1.5, 2.5] }
+  # Rock classes. dry: sRGB of dry weathered faces; fresh: broken face; bed and joint: median spacing m; cliff: usual wall angle; block: length : width : thickness;
+  # stain: what darkens it. Colours are estimates by eye from memory of common pictures, to be checked against photographs.
+  rocks:
+    granite: { dry: ['#a39d94', '#b5aca0', '#8a857e'], fresh: '#cfc8bd', pink_kind: '#b9917e', bed: null, joint: 2, cliff: 75, block: [1.76, 1, 0.34], stain: black water streaks and grey lichen, texture: 'crystals 2 to 10 mm, 5 to 15 % dark' }
+    gneiss: { dry: ['#8f8b86', '#a59d94', '#6f6c69'], fresh: '#bdb6ac', bed: 0.03, joint: 1, cliff: 65, block: [1.8, 1, 0.4], stain: lichen, texture: 'bands 5 to 50 mm, folded' }
+    schist_slate: { dry: ['#6f6f6c', '#7d766a', '#5a5d61'], fresh: '#8d9197', bed: 0.01, joint: 0.2, cliff: 50, block: [2.2, 1, 0.2], stain: rust, texture: shiny splitting sheets }
+    quartzite: { dry: ['#b9b0a6', '#c9b8ab', '#9b8f88'], fresh: '#e2dbd2', bed: 0.5, joint: 0.5, cliff: 75, block: [1.5, 1, 0.6], stain: orange and grey lichen, texture: hard shiny edges }
+    limestone: { dry: ['#c4c0b4', '#aeaca4', '#d6d1c2'], fresh: '#e4dfd2', bed: 0.8, joint: 0.8, cliff: 80, block: [1.5, 1, 0.55], stain: black and orange vertical bands, texture: 'runnels 10 to 30 mm' }
+    dolomite: { dry: ['#c9bfae', '#b8a994', '#a99f94'], fresh: '#e0d6c4', bed: 1.5, joint: 0.6, cliff: 82, block: [1.4, 1, 0.6], stain: yellow and rust fresh scars, texture: 'gravel chutes, blocky' }
+    chalk: { dry: ['#e9e6da', '#d9d6c9'], fresh: '#f4f2e9', bed: 0.8, joint: 0.3, cliff: 85, block: [1.3, 1, 0.7], stain: green algae low down, texture: 'black flint lines every 1 m' }
+    marble: { dry: ['#d6d2c8', '#bdb9b0'], fresh: '#f0eee8', bed: 2, joint: 1.5, cliff: 75, block: [1.4, 1, 0.8], stain: grey, texture: sugary }
+    sandstone_red: { dry: ['#b4694a', '#a2543a', '#c98663'], fresh: '#d79c7a', bed: 3, joint: 3, cliff: 82, block: [1.4, 1, 0.7], stain: 'dark brown varnish, black streaks', texture: slanted fine layers }
+    sandstone_pale: { dry: ['#cdb893', '#b9a27e', '#a39277'], fresh: '#e0cfad', bed: 1.5, joint: 1.5, cliff: 75, block: [1.4, 1, 0.7], stain: grey-black crust, texture: honeycomb }
+    shale_mudstone: { dry: ['#8b8578', '#77746f', '#a08f79'], fresh: '#6a6763', bed: 0.02, joint: 0.05, cliff: 35, block: [1.8, 1, 0.25], stain: none, texture: flakes }
+    conglomerate: { dry: ['#a08a74', '#8c7866'], fresh: '#b7a58f', bed: 3, joint: 5, cliff: 80, block: [1.2, 1, 0.9], stain: black streaks, texture: 'round stones 20 to 300 mm' }
+    basalt: { dry: ['#4d4844', '#5d5148', '#3b3837'], fresh: '#45474a', bed: 25, joint: 0.5, cliff: 75, block: [1.3, 1, 0.75], stain: 'red-brown rind, pale lichen', texture: 'fine, bubbles 1 to 20 mm' }
+    andesite: { dry: ['#7a716a', '#8a7a70', '#655f5b'], fresh: '#90898a', bed: 10, joint: 0.6, cliff: 60, block: [1.4, 1, 0.6], stain: 'yellow and red near vents', texture: pale 1 to 5 mm crystals }
+    tuff_ignimbrite: { dry: ['#d3bfa2', '#c4a78a', '#dccfb9'], fresh: '#e6dac5', bed: 5, joint: 3, cliff: 70, block: [1.2, 1, 0.8], stain: grey crust, texture: 'soft, pumice lumps' }
+    loess_silt: { dry: ['#c9ad7f', '#b8986a'], fresh: '#d3bb90', bed: 5, joint: 2, cliff: 85, block: [1.2, 1, 0.8], stain: none, texture: 'smooth, vertical cracks' }
+    laterite: { dry: ['#7a3b27', '#8f4d30', '#5b2f22'], fresh: '#b0603a', bed: 3, joint: 1, cliff: 75, block: [1.3, 1, 0.7], stain: black iron skin, texture: 'pea lumps 3 to 20 mm' }
+    serpentinite: { dry: ['#6b7466', '#7f7a62', '#55605a'], fresh: '#5d7668', bed: null, joint: 0.2, cliff: 45, block: [1.8, 1, 0.4], stain: rust brown, texture: 'polished green sheets' }
+  # Landmark shapes the 1.85 km map loses. h: height above foot, m; w: width at foot, m; d < 0 means a pit. Places and heights from public pages for Uluru,
+  # Kata Tjuta, Devils Tower, El Capitan, Half Dome, Trango, Thor, Troll Wall, Sugarloaf (project data); the rest are from memory, plus or minus 10 %.
+  named_shapes:
+    uluru: { at: [-25.345, 131.036], h: 348, w: 2400, kind: block, rock: sandstone_red, iso: AUS }
+    kata_tjuta: { at: [-25.30, 130.74], h: 546, w: 6500, kind: domes, count: 36, rock: conglomerate, iso: AUS }
+    sugarloaf: { at: [-22.949, -43.157], h: 396, w: 700, kind: dome, rock: gneiss, iso: BRA }
+    corcovado: { at: [-22.952, -43.210], h: 700, w: 1500, kind: dome, rock: gneiss, iso: BRA }
+    devils_tower: { at: [44.590, -104.715], h: 264, w: 300, kind: columns, rock: andesite, iso: USA }
+    half_dome: { at: [37.746, -119.533], h: 1444, w: 1200, kind: cut_dome, rock: granite, iso: USA }
+    el_capitan: { at: [37.734, -119.637], h: 900, w: 1500, kind: wall, rock: granite, iso: USA }
+    monument_valley: { at: [36.98, -110.10], h: 240, w: 300, kind: buttes, count: 12, rock: sandstone_red, iso: USA }
+    shiprock: { at: [36.688, -108.836], h: 480, w: 600, kind: spire, rock: andesite, iso: USA }
+    meteor_crater: { at: [35.027, -111.022], h: -170, w: 1200, kind: bowl, rock: limestone, iso: USA }
+    stone_mountain: { at: [33.806, -84.145], h: 250, w: 2000, kind: dome, rock: granite, iso: USA }
+    great_trango: { at: [35.757, 76.193], h: 1340, w: 1200, kind: wall, rock: granite, iso: PAK }
+    mount_thor: { at: [66.533, -65.317], h: 1250, w: 1500, kind: wall, rock: granite, iso: CAN }
+    troll_wall: { at: [62.500, 7.717], h: 1100, w: 1500, kind: wall, rock: gneiss, iso: NOR }
+    preikestolen: { at: [58.986, 6.190], h: 604, w: 25, kind: ledge, rock: granite, iso: NOR }
+    gibraltar: { at: [36.144, -5.342], h: 426, w: 1200, kind: fin, rock: limestone, iso: GIB }
+    penon_de_ifach: { at: [38.633, 0.077], h: 332, w: 800, kind: block, rock: limestone, iso: ESP }
+    meteora: { at: [39.722, 21.631], h: 300, w: 200, kind: pillars, count: 40, rock: conglomerate, iso: GRC }
+    old_man_of_hoy: { at: [58.886, -3.432], h: 137, w: 40, kind: spire, rock: sandstone_red, iso: GBR }
+    bass_rock: { at: [56.078, -2.641], h: 107, w: 400, kind: plug, rock: andesite, iso: GBR }
+    kirkjufell: { at: [64.942, -23.306], h: 463, w: 1300, kind: cone_steps, rock: basalt, iso: ISL }
+    uchisar: { at: [38.630, 34.805], h: 60, w: 150, kind: spires, rock: tuff_ignimbrite, iso: TUR }
+    sigiriya: { at: [7.957, 80.760], h: 180, w: 200, kind: block, rock: gneiss, iso: LKA }
+    savandurga: { at: [12.919, 77.293], h: 400, w: 1500, kind: dome, rock: granite, iso: IND }
+    rockfort_trichy: { at: [10.828, 78.697], h: 80, w: 250, kind: dome, rock: gneiss, iso: IND }
+    aso: { at: [32.884, 131.104], h: -400, w: 24000, kind: caldera, rock: andesite, iso: JPN }
+    phang_nga_tapu: { at: [8.274, 98.501], h: 20, w: 8, kind: spire, rock: limestone, iso: THA }
+    mayon: { at: [13.257, 123.685], h: 2463, w: 20000, kind: cone, rock: andesite, iso: PHL }
+    fuji: { at: [35.361, 138.728], h: 3000, w: 38000, kind: cone, rock: basalt, iso: JPN }
+    seongsan: { at: [33.458, 126.942], h: 180, w: 600, kind: tuff_ring, rock: tuff_ignimbrite, iso: KOR }
+    ulsanbawi: { at: [38.196, 128.474], h: 200, w: 1500, kind: fin, rock: granite, iso: KOR }
+    huangshan_lotus: { at: [30.127, 118.168], h: 800, w: 2500, kind: spires, rock: granite, iso: CHN }
+    zhangjiajie_core: { at: [29.350, 110.445], h: 250, w: 40, kind: pillars, count: 3100, rock: quartzite, iso: CHN }
+    spitzkoppe: { at: [-21.825, 15.200], h: 700, w: 1800, kind: dome, rock: granite, iso: NAM }
+    fish_river_canyon: { at: [-27.590, 17.615], h: -500, w: 5000, kind: canyon, rock: limestone, iso: NAM }
+    brandberg: { at: [-21.150, 14.580], h: 2000, w: 25000, kind: ring_massif, rock: granite, iso: NAM }
+    table_mountain: { at: [-33.960, 18.410], h: 1000, w: 3000, kind: wall_block, rock: quartzite, iso: ZAF }
+    drakensberg_amphitheatre: { at: [-28.750, 28.900], h: 1000, w: 5000, kind: wall, rock: basalt, iso: ZAF }
+    sibebe: { at: [-26.288, 31.180], h: 300, w: 2500, kind: dome, rock: granite, iso: SWZ }
+    kilimanjaro: { at: [-3.076, 37.353], h: 4900, w: 70000, kind: cone_dome, rock: basalt, iso: TZA }
+    ngorongoro: { at: [-3.170, 35.580], h: -600, w: 19000, kind: caldera, rock: basalt, iso: TZA }
+    aso_rock_abuja: { at: [9.083, 7.536], h: 400, w: 1500, kind: dome, rock: granite, iso: NGA }
+    zuma_rock: { at: [9.130, 7.234], h: 300, w: 800, kind: dome, rock: gneiss, iso: NGA }
+    pic_cana: { at: [14.92, -24.35], h: 2800, w: 25000, kind: cone, rock: basalt, iso: CPV }
+    richat: { at: [21.124, -11.400], h: 80, w: 40000, kind: rings, rock: quartzite, iso: MRT }
+    ben_amera: { at: [21.23, -13.67], h: 400, w: 1500, kind: dome, rock: gneiss, iso: MRT }
+    wadi_rum_um_ishrin: { at: [29.580, 35.460], h: 750, w: 3000, kind: wall_block, rock: sandstone_red, iso: JOR }
+    masada: { at: [31.315, 35.353], h: 400, w: 600, kind: mesa, rock: dolomite, iso: ISR }
+    jebel_fihrayn_edge: { at: [24.950, 46.000], h: 250, w: 3000, kind: wall, rock: limestone, iso: SAU }
+    teide: { at: [28.272, -16.642], h: 1700, w: 8000, kind: cone, rock: basalt, iso: ESP }
+    roraima: { at: [5.143, -60.762], h: 400, w: 9000, kind: tepui, rock: quartzite, iso: VEN }
+    auyan_tepui: { at: [5.900, -62.550], h: 900, w: 35000, kind: tepui, rock: quartzite, iso: VEN }
+    el_penol: { at: [6.221, -75.179], h: 200, w: 500, kind: dome, rock: granite, iso: COL }
+    torres_del_paine: { at: [-50.950, -72.980], h: 1200, w: 2500, kind: spires, count: 3, rock: granite, iso: CHL }
+    fitz_roy: { at: [-49.271, -73.043], h: 1500, w: 2000, kind: spire, rock: granite, iso: ARG }
+    huayna_picchu: { at: [-13.156, -72.546], h: 600, w: 800, kind: dome, rock: granite, iso: PER }
+    pitons: { at: [13.810, -61.067], h: 770, w: 1500, kind: plug, count: 2, rock: andesite, iso: LCA }
+    adams_peak: { at: [6.809, 80.499], h: 1000, w: 4000, kind: horn, rock: gneiss, iso: LKA }
+    ama_dablam: { at: [27.861, 86.861], h: 1800, w: 3500, kind: horn, rock: granite, iso: NPL }
+    matterhorn: { at: [45.976, 7.658], h: 1300, w: 2500, kind: horn, rock: gneiss, iso: CHE }
+    tre_cime: { at: [46.618, 12.303], h: 500, w: 800, kind: spires, count: 3, rock: dolomite, iso: ITA }
+    puy_de_dome: { at: [45.772, 2.964], h: 450, w: 1800, kind: lava_dome, rock: andesite, iso: FRA }
+  # Every country: forms (feature ids of this file) that give it its look, commonest exposed rock first (ids of table rocks), bare: rough share of land that is bare rock.
+  land_by_country:
+    # estimated: copied from the most similar place, not researched
+    JAM: {forms: [stratovolcano], rock: [andesite], bare: 0.02} # as LCA
+    CYM: {forms: [plain_microrelief, soil_gully], rock: [limestone], bare: 0.01} # as BRB
+    TCA: {forms: [plain_microrelief, soil_gully], rock: [limestone], bare: 0.01} # as BRB
+    BHS: {forms: [plain_microrelief, soil_gully], rock: [limestone], bare: 0.01} # as BRB
+    BMU: {forms: [plain_microrelief, soil_gully], rock: [limestone], bare: 0.01} # as BRB
+    CUW: {forms: [plain_microrelief, soil_gully], rock: [limestone], bare: 0.01} # as BRB
+    ABW: {forms: [plain_microrelief, soil_gully], rock: [limestone], bare: 0.01} # as BRB
+    VCT: {forms: [stratovolcano], rock: [andesite], bare: 0.02} # as LCA
+    DMA: {forms: [stratovolcano], rock: [andesite], bare: 0.02} # as LCA
+    KNA: {forms: [stratovolcano], rock: [andesite], bare: 0.02} # as LCA
+    VIR: {forms: [stratovolcano], rock: [andesite], bare: 0.02} # as LCA
+    FJI: {forms: [shield_volcano, lava_flow], rock: [basalt], bare: 0.05} # as WSM
+    COK: {forms: [shield_volcano, lava_flow], rock: [basalt], bare: 0.05} # as WSM
+    PYF: {forms: [shield_volcano, lava_flow], rock: [basalt], bare: 0.05} # as WSM
+    ASM: {forms: [shield_volcano, lava_flow], rock: [basalt], bare: 0.05} # as WSM
+    FSM: {forms: [shield_volcano, lava_flow], rock: [basalt], bare: 0.05} # as WSM
+    NCL: {forms: [stratovolcano, lava_flow], rock: [basalt, limestone], bare: 0.02} # as VUT
+    NIU: {forms: [ground_without_stones], rock: [limestone, basalt], bare: 0.01} # as TON
+    GUM: {forms: [ground_without_stones], rock: [limestone, basalt], bare: 0.01} # as TON
+    MNP: {forms: [ground_without_stones], rock: [limestone, basalt], bare: 0.01} # as TON
+    PLW: {forms: [stratovolcano, lava_flow], rock: [basalt, limestone], bare: 0.02} # as VUT
+    TUV: {forms: [ground_without_stones], rock: [limestone], bare: 0} # as KIR
+    MHL: {forms: [ground_without_stones], rock: [limestone], bare: 0} # as KIR
+    IMN: {forms: [tor_and_balancing_rocks, karren, terracettes, u_valley, drumlin_esker], rock: [sandstone_red, limestone, granite, schist_slate, chalk], bare: 0.03} # as GBR
+    JEY: {forms: [tor_and_balancing_rocks, karren, terracettes, u_valley, drumlin_esker], rock: [sandstone_red, limestone, granite, schist_slate, chalk], bare: 0.03} # as GBR
+    FLK: {forms: [lava_flow, trap_steps, columnar_basalt, shield_volcano, u_valley, cinder_cone], rock: [basalt, tuff_ignimbrite], bare: 0.45} # as ISL
+    SGS: {forms: [trap_steps, u_valley, columnar_basalt], rock: [basalt], bare: 0.4} # as ATF
+    default: { forms: [plain_microrelief, v_valley], rock: [limestone, granite], bare: 0.02 }
+    AFG: { forms: [horn_peak, alluvial_fan, river_terrace, fold_ridges], rock: [limestone, granite, schist_slate], bare: 0.3 }
+    AGO: { forms: [escarpment, inselberg, laterite_mesa], rock: [granite, sandstone_red, laterite], bare: 0.04 }
+    ALB: { forms: [doline, horn_peak, river_terrace], rock: [limestone, serpentinite, shale_mudstone], bare: 0.12 }
+    AND: { forms: [horn_peak, u_valley, cirque], rock: [granite, schist_slate], bare: 0.3 }
+    ARE: { forms: [linear_dune, transverse_dune, alluvial_fan], rock: [limestone, serpentinite], bare: 0.12 }
+    ARG: { forms: [horn_peak, alluvial_fan, rock_glacier, trap_steps, yardang, plain_microrelief], rock: [andesite, granite, basalt, sandstone_red], bare: 0.18 }
+    ARM: { forms: [stratovolcano, lava_flow, columnar_basalt], rock: [tuff_ignimbrite, basalt, andesite], bare: 0.12 }
+    ATA: { forms: [horn_peak, frost_ground, tafoni, moraine], rock: [granite, sandstone_pale, basalt], bare: 0.01 }
+    ATF: { forms: [trap_steps, u_valley, columnar_basalt], rock: [basalt], bare: 0.4 }
+    ATG: { forms: [doline, plain_microrelief], rock: [limestone, andesite], bare: 0.02 }
+    AUS: { forms: [inselberg, linear_dune, laterite_mesa, escarpment, tor_and_balancing_rocks], rock: [sandstone_red, granite, basalt, laterite], bare: 0.05 }
+    AUT: { forms: [horn_peak, u_valley, cirque, talus_slope], rock: [limestone, gneiss, schist_slate], bare: 0.14 }
+    AZE: { forms: [badland, fold_ridges, alluvial_fan], rock: [shale_mudstone, limestone], bare: 0.08 }
+    BDI: { forms: [soil_gully, v_valley], rock: [quartzite, granite], bare: 0.01 }
+    BEL: { forms: [plain_microrelief, v_valley], rock: [schist_slate, limestone], bare: 0.002 }
+    BEN: { forms: [inselberg, laterite_mesa], rock: [gneiss, laterite], bare: 0.01 }
+    BFA: { forms: [laterite_mesa, inselberg], rock: [laterite, granite, sandstone_pale], bare: 0.02 }
+    BGD: { forms: [plain_microrelief, floodplain_marks], rock: [shale_mudstone], bare: 0 }
+    BGR: { forms: [cirque, hoodoo, doline], rock: [granite, limestone, sandstone_red], bare: 0.03 }
+    BHR: { forms: [plain_microrelief], rock: [limestone], bare: 0.1 }
+    BIH: { forms: [doline, v_valley], rock: [limestone], bare: 0.06 }
+    BLR: { forms: [plain_microrelief, erratic, drumlin_esker], rock: [granite], bare: 0 }
+    BLZ: { forms: [doline], rock: [limestone], bare: 0.005 }
+    BOL: { forms: [stratovolcano, rock_glacier, badland, horn_peak, soil_gully], rock: [andesite, sandstone_red, schist_slate], bare: 0.2 }
+    BRA: { forms: [granite_dome, inselberg, escarpment, laterite_mesa, trap_steps, tepui], rock: [gneiss, granite, sandstone_red, basalt, laterite], bare: 0.02 }
+    BRB: { forms: [plain_microrelief, soil_gully], rock: [limestone], bare: 0.01 }
+    BRN: { forms: [v_valley], rock: [sandstone_pale, shale_mudstone], bare: 0.001 }
+    BTN: { forms: [v_valley, landslide_scar, horn_peak], rock: [gneiss, schist_slate], bare: 0.08 }
+    BWA: { forms: [linear_dune, tor_and_balancing_rocks, inselberg], rock: [granite, sandstone_red], bare: 0.01 }
+    CAF: { forms: [inselberg, laterite_mesa], rock: [granite, laterite], bare: 0.01 }
+    CAN: { forms: [scoured_shield, drumlin_esker, horn_peak, erratic, u_valley], rock: [granite, gneiss, limestone], bare: 0.18 }
+    CHE: { forms: [horn_peak, u_valley, cirque, moraine, fold_ridges], rock: [limestone, gneiss, granite], bare: 0.18 }
+    CHL: { forms: [stratovolcano, horn_peak, alluvial_fan, u_valley, barchan], rock: [andesite, granite], bare: 0.35 }
+    CHN: { forms: [karst_tower, karst_cones, loess_gully, red_sandstone_towers, yardang, transverse_dune, horn_peak], rock: [limestone, sandstone_red, granite, loess_silt, schist_slate], bare: 0.15 }
+    CIV: { forms: [laterite_mesa, inselberg], rock: [granite, laterite], bare: 0.01 }
+    CMR: { forms: [stratovolcano, inselberg, lava_flow], rock: [basalt, granite], bare: 0.02 }
+    COD: { forms: [lava_flow, v_valley, soil_gully, inselberg], rock: [gneiss, basalt, sandstone_red], bare: 0.005 }
+    COG: { forms: [v_valley, plain_microrelief], rock: [sandstone_red, quartzite], bare: 0.002 }
+    COL: { forms: [v_valley, stratovolcano, landslide_scar, tepui], rock: [andesite, schist_slate, sandstone_pale], bare: 0.03 }
+    COM: { forms: [shield_volcano, lava_flow], rock: [basalt], bare: 0.05 }
+    CPV: { forms: [stratovolcano, cinder_cone, lava_flow], rock: [basalt], bare: 0.45 }
+    CRI: { forms: [stratovolcano, v_valley, landslide_scar], rock: [andesite, basalt], bare: 0.01 }
+    CUB: { forms: [karst_tower, doline], rock: [limestone, serpentinite], bare: 0.02 }
+    CYN: { forms: [fold_ridges], rock: [limestone], bare: 0.1 }
+    CYP: { forms: [v_valley, soil_gully], rock: [basalt, serpentinite, limestone], bare: 0.08 }
+    CZE: { forms: [tor_and_balancing_rocks, doline], rock: [granite, sandstone_pale, limestone], bare: 0.004 }
+    DEU: { forms: [erratic, doline, v_valley, horn_peak], rock: [sandstone_red, limestone, granite, schist_slate], bare: 0.005 }
+    DJI: { forms: [lava_flow, cinder_cone, fault_block_range], rock: [basalt], bare: 0.55 }
+    DNK: { forms: [plain_microrelief, erratic, drumlin_esker, grass_dune], rock: [chalk], bare: 0.001 }
+    DOM: { forms: [v_valley, doline], rock: [limestone, andesite], bare: 0.01 }
+    DZA: { forms: [star_dune, linear_dune, mesa_butte, fins_and_arches], rock: [sandstone_red, limestone, granite], bare: 0.35 }
+    ECU: { forms: [stratovolcano, v_valley, lava_flow], rock: [andesite, basalt], bare: 0.04 }
+    EGY: { forms: [linear_dune, yardang, barchan, fault_block_range], rock: [limestone, granite, sandstone_red], bare: 0.45 }
+    ERI: { forms: [escarpment, lava_flow, soil_gully], rock: [basalt, schist_slate], bare: 0.3 }
+    ESP: { forms: [badland, karren, doline, tor_and_balancing_rocks, cinder_cone], rock: [limestone, granite, schist_slate], bare: 0.08 }
+    EST: { forms: [erratic, drumlin_esker, plain_microrelief], rock: [limestone], bare: 0.002 }
+    ETH: { forms: [trap_steps, escarpment, soil_gully, lava_flow], rock: [basalt, sandstone_pale, tuff_ignimbrite], bare: 0.1 }
+    FIN: { forms: [scoured_shield, erratic, drumlin_esker], rock: [granite, gneiss], bare: 0.03 }
+    FRA: { forms: [horn_peak, karren, doline, cinder_cone, u_valley], rock: [limestone, granite, gneiss, basalt], bare: 0.05 }
+    FRO: { forms: [trap_steps, cirque, columnar_basalt, terracettes], rock: [basalt], bare: 0.35 }
+    GAB: { forms: [laterite_mesa, v_valley], rock: [gneiss, laterite], bare: 0.003 }
+    GBR: { forms: [tor_and_balancing_rocks, karren, terracettes, u_valley, drumlin_esker], rock: [sandstone_red, limestone, granite, schist_slate, chalk], bare: 0.03 }
+    GEO: { forms: [horn_peak, v_valley, terracettes], rock: [granite, limestone, andesite], bare: 0.12 }
+    GHA: { forms: [inselberg, laterite_mesa], rock: [sandstone_pale, granite, laterite], bare: 0.005 }
+    GIB: { forms: [doline], rock: [limestone], bare: 0.4 }
+    GIN: { forms: [escarpment, laterite_mesa], rock: [sandstone_pale, laterite, granite], bare: 0.03 }
+    GMB: { forms: [plain_microrelief, laterite_mesa], rock: [laterite], bare: 0 }
+    GNB: { forms: [plain_microrelief, laterite_mesa], rock: [laterite], bare: 0 }
+    GNQ: { forms: [stratovolcano, inselberg], rock: [basalt, granite], bare: 0.01 }
+    GRC: { forms: [doline, v_valley, river_terrace], rock: [limestone, marble, schist_slate], bare: 0.12 }
+    GRD: { forms: [stratovolcano], rock: [andesite], bare: 0.01 }
+    GRL: { forms: [horn_peak, u_valley, scoured_shield, trap_steps], rock: [gneiss, granite, basalt], bare: 0.15 }
+    GTM: { forms: [stratovolcano, doline, landslide_scar], rock: [andesite, limestone, tuff_ignimbrite], bare: 0.02 }
+    GUY: { forms: [tepui, inselberg], rock: [quartzite, granite], bare: 0.01 }
+    HKG: { forms: [v_valley, tor_and_balancing_rocks, columnar_basalt], rock: [granite, tuff_ignimbrite], bare: 0.03 }
+    HND: { forms: [v_valley, stratovolcano, landslide_scar], rock: [tuff_ignimbrite, limestone], bare: 0.01 }
+    HRV: { forms: [doline, karren], rock: [limestone], bare: 0.1 }
+    HTI: { forms: [soil_gully, v_valley, landslide_scar, doline], rock: [limestone, basalt], bare: 0.04 }
+    HUN: { forms: [plain_microrelief, columnar_basalt], rock: [loess_silt, basalt, limestone], bare: 0.001 }
+    IDN: { forms: [stratovolcano, karst_cones, karst_tower, lava_flow, landslide_scar], rock: [andesite, limestone, basalt], bare: 0.01 }
+    IND: { forms: [trap_steps, tor_and_balancing_rocks, inselberg, granite_dome, grass_dune, v_valley, horn_peak, plain_microrelief, escarpment], rock: [basalt, granite, gneiss, sandstone_red, schist_slate, laterite], bare: 0.05 }
+    IRL: { forms: [karren, u_valley, drumlin_esker, terracettes], rock: [limestone, sandstone_red, granite], bare: 0.02 }
+    IRN: { forms: [fold_ridges, alluvial_fan, yardang, stratovolcano, badland], rock: [limestone, shale_mudstone, andesite], bare: 0.45 }
+    IRQ: { forms: [plain_microrelief, fold_ridges], rock: [limestone], bare: 0.1 }
+    ISL: { forms: [lava_flow, trap_steps, columnar_basalt, shield_volcano, u_valley, cinder_cone], rock: [basalt, tuff_ignimbrite], bare: 0.45 }
+    ISR: { forms: [canyon, badland, alluvial_fan], rock: [limestone, chalk, dolomite, basalt], bare: 0.25 }
+    ITA: { forms: [horn_peak, badland, stratovolcano, karren, landslide_scar], rock: [dolomite, limestone, gneiss, tuff_ignimbrite], bare: 0.09 }
+    JOR: { forms: [mesa_butte, canyon, lava_flow, fins_and_arches], rock: [sandstone_red, limestone, basalt], bare: 0.45 }
+    JPN: { forms: [stratovolcano, v_valley, landslide_scar, caldera], rock: [andesite, granite, tuff_ignimbrite], bare: 0.03 }
+    KAZ: { forms: [plain_microrelief, canyon, horn_peak, terracettes], rock: [granite, sandstone_red, limestone], bare: 0.06 }
+    KEN: { forms: [fault_block_range, inselberg, tor_and_balancing_rocks, lava_flow], rock: [basalt, gneiss, tuff_ignimbrite], bare: 0.06 }
+    KGZ: { forms: [horn_peak, u_valley, terracettes, river_terrace, alluvial_fan], rock: [granite, limestone, schist_slate], bare: 0.25 }
+    KHM: { forms: [plain_microrelief, karst_tower], rock: [sandstone_pale, limestone], bare: 0.003 }
+    KIR: { forms: [ground_without_stones], rock: [limestone], bare: 0 }
+    KOR: { forms: [granite_dome, tor_and_balancing_rocks, columnar_basalt], rock: [granite, gneiss, basalt], bare: 0.02 }
+    KOS: { forms: [v_valley, cirque], rock: [limestone, schist_slate], bare: 0.03 }
+    KWT: { forms: [plain_microrelief], rock: [sandstone_pale], bare: 0.01 }
+    LAO: { forms: [karst_tower, v_valley], rock: [limestone, sandstone_pale], bare: 0.02 }
+    LBN: { forms: [doline, v_valley], rock: [limestone], bare: 0.2 }
+    LBR: { forms: [inselberg, laterite_mesa], rock: [gneiss, laterite], bare: 0.002 }
+    LBY: { forms: [linear_dune, yardang, lava_flow, mesa_butte], rock: [limestone, sandstone_red, basalt], bare: 0.5 }
+    LCA: { forms: [stratovolcano], rock: [andesite], bare: 0.02 }
+    LIE: { forms: [horn_peak, u_valley], rock: [limestone], bare: 0.12 }
+    LKA: { forms: [inselberg, escarpment, granite_dome], rock: [gneiss], bare: 0.01 }
+    LSO: { forms: [trap_steps, terracettes, soil_gully, escarpment], rock: [basalt, sandstone_pale], bare: 0.12 }
+    LTU: { forms: [plain_microrelief, erratic, drumlin_esker, grass_dune], rock: [granite], bare: 0 }
+    LUX: { forms: [v_valley], rock: [sandstone_pale, schist_slate], bare: 0.003 }
+    LVA: { forms: [plain_microrelief, erratic, drumlin_esker], rock: [sandstone_red], bare: 0.001 }
+    MAC: { forms: [tor_and_balancing_rocks], rock: [granite], bare: 0.01 }
+    MAR: { forms: [fold_ridges, canyon, star_dune, alluvial_fan, horn_peak], rock: [limestone, sandstone_red, andesite, schist_slate], bare: 0.35 }
+    MCO: { forms: [doline], rock: [limestone], bare: 0.1 }
+    MDA: { forms: [plain_microrelief, soil_gully], rock: [limestone], bare: 0.002 }
+    MDG: { forms: [soil_gully, inselberg, karren, karst_tower], rock: [granite, gneiss, laterite, limestone, sandstone_red], bare: 0.04 }
+    MDV: { forms: [ground_without_stones], rock: [limestone], bare: 0 }
+    MEX: { forms: [stratovolcano, cinder_cone, canyon, doline, fault_block_range], rock: [andesite, limestone, tuff_ignimbrite, basalt], bare: 0.12 }
+    MKD: { forms: [v_valley, doline], rock: [limestone, marble, schist_slate], bare: 0.05 }
+    MLI: { forms: [mesa_butte, laterite_mesa, grass_dune, linear_dune], rock: [sandstone_red, laterite], bare: 0.15 }
+    MLT: { forms: [doline], rock: [limestone], bare: 0.1 }
+    MMR: { forms: [karst_tower, v_valley, fold_ridges], rock: [limestone, schist_slate], bare: 0.02 }
+    MNE: { forms: [doline, canyon, karren], rock: [limestone], bare: 0.15 }
+    MNG: { forms: [tor_and_balancing_rocks, frost_ground, star_dune, terracettes, fault_block_range], rock: [granite, basalt, schist_slate], bare: 0.12 }
+    MOZ: { forms: [inselberg, granite_dome], rock: [gneiss, granite], bare: 0.01 }
+    MRT: { forms: [linear_dune, escarpment, barchan, inselberg], rock: [sandstone_red, gneiss], bare: 0.35 }
+    MUS: { forms: [shield_volcano], rock: [basalt], bare: 0.02 }
+    MWI: { forms: [inselberg, fault_block_range], rock: [granite, gneiss], bare: 0.02 }
+    MYS: { forms: [karst_tower, v_valley], rock: [limestone, granite], bare: 0.005 }
+    NAM: { forms: [linear_dune, star_dune, granite_dome, tor_and_balancing_rocks, canyon, inselberg], rock: [granite, schist_slate, sandstone_red, dolomite], bare: 0.35 }
+    NER: { forms: [linear_dune, inselberg, laterite_mesa, grass_dune], rock: [granite, sandstone_red, laterite], bare: 0.2 }
+    NGA: { forms: [inselberg, granite_dome, laterite_mesa], rock: [granite, gneiss, laterite, sandstone_red], bare: 0.01 }
+    NIC: { forms: [stratovolcano, lava_flow], rock: [andesite, basalt], bare: 0.01 }
+    NLD: { forms: [plain_microrelief, grass_dune], rock: [loess_silt], bare: 0 }
+    NOR: { forms: [u_valley, scoured_shield, horn_peak, frost_ground], rock: [gneiss, granite, schist_slate], bare: 0.35 }
+    NPL: { forms: [horn_peak, v_valley, landslide_scar, river_terrace, u_valley], rock: [gneiss, schist_slate, limestone, granite], bare: 0.2 }
+    NZL: { forms: [horn_peak, u_valley, stratovolcano, terracettes, river_terrace, landslide_scar], rock: [schist_slate, andesite, granite, limestone], bare: 0.12 }
+    OMN: { forms: [alluvial_fan, linear_dune, canyon, doline], rock: [serpentinite, limestone], bare: 0.45 }
+    PAK: { forms: [horn_peak, u_valley, badland, river_terrace, alluvial_fan, grass_dune, fold_ridges], rock: [granite, limestone, shale_mudstone, gneiss], bare: 0.35 }
+    PAN: { forms: [v_valley, landslide_scar], rock: [basalt, andesite], bare: 0.003 }
+    PER: { forms: [horn_peak, cirque, u_valley, barchan, canyon, landslide_scar], rock: [andesite, granite, limestone], bare: 0.3 }
+    PHL: { forms: [stratovolcano, karst_cones, karst_tower, landslide_scar], rock: [andesite, limestone], bare: 0.01 }
+    PNG: { forms: [stratovolcano, v_valley, karst_cones, landslide_scar], rock: [limestone, andesite], bare: 0.01 }
+    POL: { forms: [plain_microrelief, erratic, drumlin_esker, cirque, grass_dune], rock: [granite, limestone, sandstone_pale], bare: 0.004 }
+    PRI: { forms: [karst_cones, doline], rock: [limestone, andesite], bare: 0.003 }
+    PRK: { forms: [granite_dome, trap_steps, v_valley], rock: [granite, gneiss, basalt], bare: 0.03 }
+    PRT: { forms: [tor_and_balancing_rocks, doline, columnar_basalt], rock: [granite, schist_slate, limestone], bare: 0.03 }
+    PRY: { forms: [plain_microrelief], rock: [sandstone_red, basalt], bare: 0.001 }
+    PSX: { forms: [doline, soil_gully], rock: [limestone, chalk], bare: 0.15 }
+    QAT: { forms: [plain_microrelief, barchan], rock: [limestone], bare: 0.2 }
+    ROU: { forms: [cirque, v_valley, plain_microrelief], rock: [schist_slate, limestone, conglomerate], bare: 0.02 }
+    RUS: { forms: [plain_microrelief, stratovolcano, trap_steps, frost_ground, horn_peak, drumlin_esker, scoured_shield], rock: [granite, basalt, schist_slate, andesite, limestone], bare: 0.06 }
+    RWA: { forms: [soil_gully, v_valley, stratovolcano, landslide_scar], rock: [quartzite, schist_slate, granite], bare: 0.005 }
+    SAH: { forms: [barchan, plain_microrelief], rock: [limestone, granite], bare: 0.25 }
+    SAU: { forms: [mesa_butte, escarpment, lava_flow, linear_dune, transverse_dune, inselberg], rock: [sandstone_red, limestone, granite, basalt], bare: 0.45 }
+    SDN: { forms: [inselberg, linear_dune, grass_dune], rock: [sandstone_red, granite, gneiss], bare: 0.2 }
+    SDS: { forms: [plain_microrelief, inselberg], rock: [laterite, gneiss], bare: 0.005 }
+    SEN: { forms: [plain_microrelief, laterite_mesa, grass_dune], rock: [laterite], bare: 0.005 }
+    SGP: { forms: [plain_microrelief], rock: [granite], bare: 0 }
+    SLB: { forms: [stratovolcano, v_valley], rock: [basalt, andesite, limestone], bare: 0.003 }
+    SLE: { forms: [inselberg, laterite_mesa], rock: [granite, laterite], bare: 0.005 }
+    SLV: { forms: [stratovolcano, landslide_scar], rock: [andesite, tuff_ignimbrite], bare: 0.01 }
+    SMR: { forms: [badland], rock: [limestone], bare: 0.05 }
+    SOL: { forms: [escarpment], rock: [limestone, granite], bare: 0.1 }
+    SOM: { forms: [escarpment, grass_dune], rock: [limestone, gneiss], bare: 0.12 }
+    SRB: { forms: [v_valley, plain_microrelief, doline], rock: [limestone, andesite], bare: 0.01 }
+    STP: { forms: [stratovolcano], rock: [basalt], bare: 0.01 }
+    SUR: { forms: [inselberg, tepui], rock: [granite, quartzite], bare: 0.003 }
+    SVK: { forms: [horn_peak, cirque, doline], rock: [granite, limestone, andesite], bare: 0.02 }
+    SVN: { forms: [doline, horn_peak, karren, u_valley], rock: [limestone], bare: 0.06 }
+    SWE: { forms: [scoured_shield, erratic, drumlin_esker, u_valley], rock: [granite, gneiss], bare: 0.06 }
+    SWZ: { forms: [granite_dome, soil_gully], rock: [granite, gneiss], bare: 0.02 }
+    SYC: { forms: [granite_dome, tor_and_balancing_rocks], rock: [granite], bare: 0.1 }
+    SYR: { forms: [lava_flow, plain_microrelief], rock: [basalt, limestone], bare: 0.2 }
+    TCD: { forms: [mesa_butte, linear_dune, yardang, barchan, inselberg, fins_and_arches], rock: [sandstone_red, granite, basalt], bare: 0.35 }
+    TGO: { forms: [inselberg, laterite_mesa], rock: [quartzite, gneiss], bare: 0.01 }
+    THA: { forms: [karst_tower, v_valley], rock: [limestone, granite, sandstone_red], bare: 0.01 }
+    TJK: { forms: [horn_peak, u_valley, river_terrace, alluvial_fan], rock: [schist_slate, granite, limestone], bare: 0.45 }
+    TKM: { forms: [linear_dune, badland, alluvial_fan], rock: [limestone, shale_mudstone], bare: 0.1 }
+    TLS: { forms: [v_valley, landslide_scar], rock: [limestone, schist_slate], bare: 0.03 }
+    TON: { forms: [ground_without_stones], rock: [limestone, basalt], bare: 0.01 }
+    TTO: { forms: [v_valley], rock: [schist_slate], bare: 0.002 }
+    TUN: { forms: [star_dune, fold_ridges, yardang], rock: [limestone, sandstone_pale], bare: 0.15 }
+    TUR: { forms: [hoodoo, stratovolcano, doline, fault_block_range, badland], rock: [limestone, tuff_ignimbrite, andesite, serpentinite, basalt], bare: 0.12 }
+    TWN: { forms: [v_valley, landslide_scar, badland], rock: [marble, schist_slate, shale_mudstone, sandstone_pale], bare: 0.05 }
+    TZA: { forms: [tor_and_balancing_rocks, inselberg, stratovolcano, caldera], rock: [granite, gneiss, basalt], bare: 0.02 }
+    UGA: { forms: [inselberg, stratovolcano, landslide_scar], rock: [granite, gneiss, basalt], bare: 0.005 }
+    UKR: { forms: [plain_microrelief, soil_gully], rock: [loess_silt, granite, limestone], bare: 0.002 }
+    URY: { forms: [plain_microrelief, inselberg], rock: [granite, basalt], bare: 0.01 }
+    USA: { forms: [canyon, mesa_butte, hoodoo, badland, fault_block_range, fold_ridges, granite_dome, horn_peak, shield_volcano, cinder_cone, plain_microrelief], rock: [sandstone_red, limestone, granite, basalt, shale_mudstone], bare: 0.08 }
+    UZB: { forms: [linear_dune, plain_microrelief], rock: [limestone, sandstone_red], bare: 0.1 }
+    VEN: { forms: [tepui, v_valley, plain_microrelief], rock: [quartzite, gneiss], bare: 0.02 }
+    VNM: { forms: [karst_tower, karst_cones, v_valley, landslide_scar], rock: [limestone, granite, basalt], bare: 0.02 }
+    VUT: { forms: [stratovolcano, lava_flow], rock: [basalt, limestone], bare: 0.02 }
+    WSM: { forms: [shield_volcano, lava_flow], rock: [basalt], bare: 0.05 }
+    YEM: { forms: [escarpment, canyon, trap_steps, lava_flow, linear_dune], rock: [limestone, basalt, granite, sandstone_pale], bare: 0.5 }
+    ZAF: { forms: [escarpment, trap_steps, mesa_butte, tor_and_balancing_rocks, granite_dome], rock: [sandstone_pale, basalt, granite, quartzite], bare: 0.08 }
+    ZMB: { forms: [escarpment, plain_microrelief], rock: [sandstone_red, gneiss], bare: 0.005 }
+    ZWE: { forms: [tor_and_balancing_rocks, granite_dome, inselberg], rock: [granite, gneiss], bare: 0.03 }
+  # Differences inside large countries. box: [west, south, east, north]; soil is the colour seen in cuts beside the rock.
+  land_by_region:
+    IND_western_ghats_deccan: { box: [73, 15.8, 79.5, 22], forms: [trap_steps, escarpment], rock: [basalt, laterite], soil: '#4a3f38' }
+    IND_south_granite: { box: [75, 8.5, 80, 16], forms: [tor_and_balancing_rocks, inselberg, granite_dome], rock: [granite, gneiss], soil: '#a3512f' }
+    IND_ganges: { box: [76, 24.8, 88.5, 29.5], forms: [plain_microrelief, floodplain_marks], rock: [], soil: '#b3a288' }
+    IND_thar: { box: [69, 24.5, 74.5, 29.8], forms: [grass_dune], rock: [sandstone_red, granite], soil: '#cfae7f' }
+    IND_aravalli: { box: [72.5, 24, 77, 28.2], forms: [fold_ridges], rock: [quartzite, marble, granite], soil: '#b98f66' }
+    IND_ladakh: { box: [76, 32.8, 79.5, 35.5], forms: [horn_peak, alluvial_fan, river_terrace], rock: [granite, shale_mudstone, serpentinite], soil: '#b7a78c' }
+    IND_himalaya_front: { box: [75.5, 29.5, 81, 32.5], forms: [v_valley, landslide_scar, horn_peak], rock: [gneiss, schist_slate, limestone], soil: '#9a8468' }
+    IND_north_east: { box: [89.8, 23, 97, 28], forms: [v_valley, fold_ridges, landslide_scar], rock: [sandstone_pale, shale_mudstone, gneiss], soil: '#a85f3c' }
+    IND_vindhya_chambal: { box: [76, 23, 82, 27], forms: [escarpment, soil_gully], rock: [sandstone_red], soil: '#b99a72' }
+    CHN_loess: { box: [104, 34.5, 113, 39], forms: [loess_gully], rock: [loess_silt], soil: '#c9ad7f' }
+    CHN_guangxi_guizhou: { box: [104.5, 22.5, 111.5, 27.5], forms: [karst_tower, karst_cones, doline], rock: [limestone], soil: '#a9603c' }
+    CHN_south_east: { box: [110, 22.5, 120.5, 30.5], forms: [red_sandstone_towers, granite_dome, v_valley], rock: [granite, sandstone_red], soil: '#b5532f' }
+    CHN_tibet: { box: [79, 29, 98, 36], forms: [horn_peak, frost_ground, fault_block_range], rock: [limestone, schist_slate, granite], soil: '#a8937a' }
+    CHN_xinjiang: { box: [74, 36.5, 95, 48], forms: [alluvial_fan, transverse_dune, yardang, horn_peak], rock: [sandstone_red, schist_slate], soil: '#c2a67c' }
+    CHN_north_plain: { box: [113.5, 32, 121, 40], forms: [plain_microrelief], rock: [], soil: '#b9a27f' }
+    CHN_north_east: { box: [119, 41, 134, 53], forms: [plain_microrelief, v_valley, cinder_cone], rock: [granite, basalt], soil: '#3b322b' }
+    USA_colorado_plateau: { box: [-114, 34.8, -107.5, 39.8], forms: [canyon, mesa_butte, fins_and_arches, hoodoo], rock: [sandstone_red, sandstone_pale, shale_mudstone], soil: '#b9714b' }
+    USA_basin_and_range: { box: [-120, 31.5, -111.5, 42], forms: [fault_block_range, alluvial_fan], rock: [limestone, andesite, granite], soil: '#b8a386' }
+    USA_sierra: { box: [-120.5, 35.8, -117.8, 39.5], forms: [granite_dome, u_valley, cirque], rock: [granite], soil: '#a08a70' }
+    USA_columbia: { box: [-121.5, 44, -116.5, 48], forms: [trap_steps, columnar_basalt], rock: [basalt, loess_silt], soil: '#a78f6c' }
+    USA_rockies: { box: [-117, 36, -104.5, 49], forms: [horn_peak, cirque, u_valley, fold_ridges], rock: [granite, limestone, sandstone_red], soil: '#957c60' }
+    USA_great_plains: { box: [-104.5, 31, -94, 49], forms: [plain_microrelief, badland, grass_dune], rock: [shale_mudstone, sandstone_pale], soil: '#7b6650' }
+    USA_appalachians: { box: [-86, 33.8, -74, 42], forms: [fold_ridges, v_valley], rock: [sandstone_pale, limestone, schist_slate], soil: '#a5643f' }
+    USA_new_england: { box: [-74, 41, -67, 47.5], forms: [scoured_shield, erratic, drumlin_esker], rock: [granite, schist_slate], soil: '#7a6450' }
+    USA_gulf_atlantic_plain: { box: [-98, 25, -75.5, 36.5], forms: [plain_microrelief, ground_without_stones, doline], rock: [limestone], soil: '#c08a5a' }
+    USA_alaska: { box: [-168, 54, -130, 71], forms: [horn_peak, u_valley, moraine, frost_ground, stratovolcano], rock: [schist_slate, granite, andesite], soil: '#6d5e4e' }
+    USA_hawaii: { box: [-160.6, 18.8, -154.6, 22.4], forms: [shield_volcano, lava_flow, cinder_cone], rock: [basalt], soil: '#8e4630' }
+    RUS_european_plain: { box: [28, 47, 58, 66], forms: [plain_microrelief, erratic, soil_gully], rock: [limestone], soil: '#7d6a55' }
+    RUS_karelia_kola: { box: [29, 60.5, 41, 69.8], forms: [scoured_shield, erratic, drumlin_esker], rock: [granite, gneiss], soil: '#7c6a58' }
+    RUS_west_siberia: { box: [62, 55, 88, 72], forms: [plain_microrelief, floodplain_marks], rock: [], soil: '#6b5b4a' }
+    RUS_putorana: { box: [88, 65, 101, 71.5], forms: [trap_steps, u_valley], rock: [basalt], soil: '#6e6256' }
+    RUS_kamchatka: { box: [155, 51, 164, 60], forms: [stratovolcano, lava_flow, caldera], rock: [andesite, basalt], soil: '#3f3631' }
+    RUS_north_east: { box: [125, 60, 180, 72], forms: [frost_ground, v_valley], rock: [schist_slate, granite], soil: '#75675a' }
+    RUS_caucasus: { box: [39.5, 42, 48.5, 44.2], forms: [horn_peak, u_valley, landslide_scar], rock: [granite, limestone, schist_slate], soil: '#8e785f' }
+    BRA_south_east_domes: { box: [-46.5, -23.6, -39.5, -17], forms: [granite_dome, v_valley], rock: [gneiss, granite], soil: '#b2562f' }
+    BRA_central_plateau: { box: [-60, -20, -44, -9], forms: [laterite_mesa, escarpment], rock: [laterite, sandstone_red], soil: '#b04a28' }
+    BRA_north_east: { box: [-43, -12, -35, -4], forms: [inselberg, plain_microrelief], rock: [granite, gneiss], soil: '#c08a5f' }
+    BRA_amazon: { box: [-72, -8, -50, 2], forms: [plain_microrelief, floodplain_marks, ground_without_stones], rock: [], soil: '#c98a4b' }
+    BRA_south: { box: [-55, -30, -49, -25], forms: [trap_steps, escarpment], rock: [basalt], soil: '#8c3f27' }
+    AUS_centre: { box: [126, -28, 139, -20], forms: [inselberg, linear_dune, fold_ridges], rock: [sandstone_red, quartzite], soil: '#b0532c' }
+    AUS_yilgarn: { box: [115.5, -34, 124, -26], forms: [laterite_mesa, granite_dome], rock: [laterite, granite], soil: '#b5623a' }
+    AUS_kimberley: { box: [122.5, -19, 130, -13.8], forms: [escarpment, mesa_butte], rock: [sandstone_red, limestone], soil: '#b4603a' }
+    AUS_great_divide: { box: [145, -38, 153.5, -24], forms: [escarpment, v_valley], rock: [sandstone_pale, granite, basalt], soil: '#a37a54' }
+    CAN_shield: { box: [-110, 47, -56, 66], forms: [scoured_shield, erratic, drumlin_esker], rock: [granite, gneiss], soil: '#6f5d4c' }
+    CAN_prairie: { box: [-114, 49, -96, 55], forms: [plain_microrelief, badland], rock: [shale_mudstone], soil: '#4f4337' }
+    CAN_rockies: { box: [-128, 49, -114, 60], forms: [horn_peak, u_valley, fold_ridges], rock: [limestone, quartzite], soil: '#8c7a66' }
+    ARG_puna: { box: [-69, -28, -65, -22], forms: [stratovolcano, alluvial_fan, yardang], rock: [andesite, sandstone_red, tuff_ignimbrite], soil: '#b39878' }
+    ARG_pampa: { box: [-65, -39, -57.5, -31], forms: [plain_microrelief, ground_without_stones], rock: [], soil: '#6e5a48' }
+    ARG_patagonia: { box: [-72, -52, -65, -40], forms: [trap_steps, horn_peak, moraine], rock: [basalt, granite], soil: '#a08b70' }
+    MEX_volcanic_belt: { box: [-105, 18.5, -96, 21], forms: [stratovolcano, cinder_cone, lava_flow], rock: [andesite, basalt], soil: '#6d5444' }
+    MEX_yucatan: { box: [-91, 18, -86.7, 21.7], forms: [doline, plain_microrelief], rock: [limestone], soil: '#8f4a32' }
+    TUR_cappadocia: { box: [34.2, 38.2, 35.6, 39.1], forms: [hoodoo, stratovolcano], rock: [tuff_ignimbrite], soil: '#cdb594' }
+sources:
+  1: { title: 'DiBiase, Heimsath, Whipple 2012, Hillslope response to tectonic forcing in threshold landscapes (abstract)', url: 'https://authors.library.caltech.edu/32616', terms: facts only }
+  2: { title: 'Sommer, Lehning, Mott 2015, Snow in a very steep rock face', url: 'https://www.frontiersin.org/articles/10.3389/feart.2015.00073/pdf', terms: CC BY 4.0 }
+  3: { title: 'Perron, Kirchner, Dietrich 2009, Formation of evenly spaced ridges and valleys (record and search extract)', url: 'https://dspace.mit.edu/handle/1721.1/64681', terms: facts only }
+  4: { title: 'Hovius 1996, Regular spacing of drainage outlets from linear mountain belts (abstract)', url: 'https://data.zhenzhi.com/details/1/866756123', terms: facts only }
+  5: { title: 'Fiordland and Marlborough valley cross sections, Nature Communications 2015 (search extract)', url: 'https://link.springer.com/article/10.1038/ncomms9028', terms: facts only }
+  6: { title: 'Recent advances in percolation theory and its applications (spectrum of topographic transects)', url: 'https://arxiv.org/pdf/1504.02898', terms: facts only }
+  7: { title: 'Talus slope study, French Alps, IRD (search extract; the site then refused)', url: 'https://horizon.documentation.ird.fr/exl-doc/pleins_textes/divers19-08/010048761.pdf', terms: facts only }
+  8: { title: 'Verdian, Sklar, Riebe, Moore 2021, Sediment size on talus slopes correlates with fracture spacing on bedrock cliffs', url: 'https://esurf.copernicus.org/articles/9/1073/2021/', terms: CC BY 4.0 }
+  9: { title: 'Neely and DiBiase 2020, Drainage area, bedrock fracture spacing and weathering controls on sediment grain size (abstract)', url: 'https://pure.psu.edu/en/publications/drainage-area-bedrock-fracture-spacing-and-weathering-controls-on/', terms: facts only }
+  10: { title: 'Dussauge et al. 2003, Statistical analysis of rockfall volume distributions', url: 'https://www.isterre.fr/IMG/pdf/DussaugeJGR-2003.pdf', terms: facts only }
+  11: { title: 'Milodowski, Mudd, Mitchard 2015, Topographic roughness as a signature of the emergence of bedrock', url: 'https://esurf.copernicus.org/articles/3/483/2015/', terms: CC BY 3.0 }
+  12: { title: 'Exfoliation joint, Wikipedia', url: 'https://en.wikipedia.org/wiki/Exfoliation_joint', terms: facts only }
+  13: { title: 'Lava flow surface features, US National Park Service', url: 'https://www.nps.gov/articles/000/lava-flow-surface-features.htm', terms: public domain }
+  14: { title: 'Dune, Wikipedia', url: 'https://en.wikipedia.org/wiki/Dune', terms: facts only }
+  15: { title: "Hack's law, Wikipedia", url: 'https://en.wikipedia.org/wiki/Hack%27s_law', terms: facts only }
+  16: { title: 'Shield volcano, Wikipedia', url: 'https://en.wikipedia.org/wiki/Shield_volcano', terms: facts only }
+  17: { title: 'Rock glacier inventory guidelines (RoGI)', url: 'https://folia.unifr.ch/documents/327247/files/231228_RoGI_BPCv1.0.pdf', terms: facts only }
+  18: { title: 'Strahler number, Wikipedia (branching ratio 3 to 5)', url: 'https://en.wikipedia.org/wiki/Strahler_number', terms: facts only }
+  19: { title: 'Badlands, Wikipedia (drainage density)', url: 'https://en.wikipedia.org/wiki/Badlands', terms: facts only }
+  20: { title: 'Malamud, Turcotte, Guzzetti, Reichenbach 2004, Landslide inventories and their statistical properties (abstract)', url: 'https://bibbase.org/network/publication/malamud-turcotte-guzzetti-reichenbach-landslideinventoriesandtheirstatisticalproperties-2004', terms: facts only }
+  21: { title: 'Leopold and Wolman 1960, River meanders, USGS', url: 'https://pubs.usgs.gov/publication/70185557', terms: public domain }
+  22: { title: 'Mihevc and Mihevc 2021, Dolines in Slovenia, a lidar based map (abstract)', url: 'https://ojs.zrc-sazu.si/carsologica/article/view/9462', terms: facts only }
+  23: { title: 'Morphometric properties of dolines in Matarsko podolje (abstract)', url: 'https://agris.fao.org/search/es/records/65df124963b8185d9caa947b', terms: facts only }
+  24: { title: 'Chocolate Hills, Wikipedia', url: 'https://en.wikipedia.org/wiki/Chocolate_Hills', terms: facts only }
+  25: { title: 'Uluru and Kata Tjuta facts, Parks Australia', url: 'https://uluru.gov.au/discover/highlights/amazing-facts/', terms: facts only }
+  26: { title: 'Columnar jointing at 50 sites, Bulletin of Volcanology 2011 (search extract)', url: 'https://doc.rero.ch/record/315259/files/445_2011_Article_534.pdf', terms: facts only }
+  27: { title: 'Goldscheider et al. 2020, Global distribution of carbonate rocks and karst water resources', url: 'https://link.springer.com/article/10.1007/s10040-020-02139-5', terms: facts only }
+  28: { title: 'How the Tower formed (Devils Tower), US National Park Service', url: 'https://www.nps.gov/deto/learn/nature/tower-formation.htm', terms: public domain }
+  29: { title: 'Geologic formations, Grand Canyon, US National Park Service; thickness from USGS Bulletin 613 and field guides', url: 'https://www.nps.gov/grca/learn/nature/geologicformations.htm', terms: public domain }
+  30: { title: 'Gullies in five Loess Plateau catchments, EGU 2020-147', url: 'https://meetingorganizer.copernicus.org/EGU2020/EGU2020-147.html', terms: CC BY 4.0 }
+  31: { title: 'Rock varnish and petroglyphs in the Owens and Rose Valleys (search extract)', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7405993', terms: facts only }
+  32: { title: 'Bradwell 2010, growth of Rhizocarpon geographicum in Scotland (abstract)', url: 'https://www.stir.ac.uk/research/hub/publication/592373', terms: facts only }
+  33: { title: 'Tafoni, Wikipedia', url: 'https://en.wikipedia.org/wiki/Tafoni', terms: facts only }
+  34: { title: 'Patterned ground, Wikipedia', url: 'https://en.wikipedia.org/wiki/Patterned_ground', terms: facts only }
+  35: { title: 'Tepui, Wikipedia', url: 'https://en.wikipedia.org/wiki/Tepui', terms: facts only }
+  36: { title: 'List of cliffs by continent, Wikipedia', url: 'https://en.wikipedia.org/wiki/List_of_cliffs_by_continent', terms: facts only }
+  37: { title: 'Sauermann et al., Modelling and measuring barchans in Peru (shape relations)', url: 'https://ar5iv.labs.arxiv.org/html/cond-mat/0201103', terms: facts only }
+  38: { title: 'Alluvial fan, Wikipedia', url: 'https://en.wikipedia.org/wiki/Alluvial_fan', terms: facts only }
+  39: { title: 'Esker, The Canadian Encyclopedia', url: 'https://thecanadianencyclopedia.ca/en/article/esker', terms: facts only }
+  40: { title: 'Barr and Spagnolo 2015, Glacial cirques as palaeoenvironmental indicators (means as quoted in docs/research/landforms.md)', url: 'https://e-space.mmu.ac.uk/619051/1/Barr%20and%20Spagnolo%20%25282015%2529%20(1).pdf', terms: facts only }
+  41: { title: 'Yan et al. 2018, Danxia landform sites in China, Scientific Reports', url: 'https://www.nature.com/articles/s41598-018-37238-7', terms: CC BY 4.0 }
+  42: { title: 'Largest concentration of sandstone pillars, Guinness World Records', url: 'https://www.guinnessworldrecords.com/world-records/593531-largest-concentration-of-sandstone-pillars', terms: facts only }
+  43: { title: 'Arches National Park, geologic formations, US National Park Service', url: 'https://www.nps.gov/arch/learn/nature/geologicformations.htm', terms: public domain }
+  44: { title: 'Hoodoo, Wikipedia', url: 'https://en.wikipedia.org/wiki/Hoodoo_(geology)', terms: facts only }
+  45: { title: 'Angle of repose, Wikipedia', url: 'https://en.wikipedia.org/wiki/Angle_of_repose', terms: facts only }
+  46: { title: 'Grain size, Wikipedia (boulder starts at 256 mm)', url: 'https://en.wikipedia.org/wiki/Grain_size', terms: facts only }
+  47: { title: 'Slope angle, Avalanche.org encyclopedia', url: 'https://avalanche.org/avalanche-encyclopedia/terrain/slope-characteristics/slope-angle/', terms: facts only }
+  48: { title: 'Amatulli et al. 2020, Geomorpho90m', url: 'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7256046/', terms: 'data CC BY 4.0 by its PANGAEA record; check on the download page' }
+  50: { title: 'Spectral reflectance and photometric properties of selected rocks, USGS 1971 (abstract)', url: 'https://pubs.usgs.gov/publication/70010345', terms: public domain }
+  51: { title: 'Neely et al., fracture density of cliffs in the San Gabriel and San Jacinto Mountains (abstract)', url: 'https://gsa.confex.com/gsa/2017AM/webprogram/Paper306736.html', terms: facts only }
+  52: { title: 'Guilin karst from a height model, Remote Sensing 11, 1950', url: 'https://www.mdpi.com/2072-4292/11/16/1950', terms: CC BY 4.0 }
+  53: { title: 'Namib and Rub al Khali dune spacing (as quoted in docs/research/landforms.md)', url: 'https://core.ac.uk/download/189218765.pdf', terms: facts only }
+  54: { title: 'Yardang, Wikipedia', url: 'https://en.wikipedia.org/wiki/Yardang', terms: facts only }
+  55: { title: 'Gully geometry and the 929 cm2 limit, SOIL Discussions 2015 (search extract)', url: 'https://soil.copernicus.org/articles/1/509/2015/', terms: CC BY 3.0 }
+  56: { title: 'Monument Valley buttes, C. Jones, University of Colorado (rock units)', url: 'https://cires1.colorado.edu/people/jones.craig/WUStectonics/large_photos/MonumentValleyButtes-Color.htm', terms: facts only }
+  57: { title: 'Bornhardt, Wikipedia', url: 'https://en.wikipedia.org/wiki/Bornhardt', terms: facts only }
+  58: { title: 'Cinder cone, Wikipedia', url: 'https://en.wikipedia.org/wiki/Cinder_cone', terms: facts only }
+  60: { title: 'Stratovolcano, Wikipedia', url: 'https://en.wikipedia.org/wiki/Stratovolcano', terms: facts only }
+  61: { title: 'Grazing agents drive terracette formation on steep hillslopes, arXiv 2025', url: 'https://arxiv.org/html/2504.17496v2', terms: facts only }
+  62: { title: 'John Muir rockfall stop, Yosemite, US National Park Service (lichen needs about 100 years)', url: 'https://www.nps.gov/places/000/geology-tour-john-muir-s-rockfall-experience-stop-7.htm', terms: public domain }
+  63: { title: 'Glacial erratic, Wikipedia', url: 'https://en.wikipedia.org/wiki/Glacial_erratic', terms: facts only }
+  64: { title: 'Clark et al. 2009, Size and shape characteristics of drumlins (as quoted in docs/research/landforms.md)', url: 'https://nora.nerc.ac.uk/id/eprint/6960/', terms: facts only }
+  65: { title: 'Lavaka, Wikipedia', url: 'https://en.wikipedia.org/wiki/Lavaka', terms: facts only }
+  66: { title: 'GLiM global lithological map, CSDMS record (class shares, 16 classes)', url: 'https://csdms.colorado.edu/wiki/Alldata:GLiM', terms: licence not confirmed }
+  67: { title: 'Drainage density at the eastern margin of the Tibetan Plateau, Frontiers in Earth Science 2021', url: 'https://www.frontiersin.org/articles/10.3389/feart.2021.755197', terms: CC BY 4.0 }
+gaps:
+  - Rows marked "# as XXX" in the country tables (27 islands and territories) are copies of a similar place and were not researched.
+  - The rock-share-by-slope and snow-by-slope curves are estimates. The sources give the turning point (about 30 degrees), the debris mode (37) and snow thickness on one Swiss face, not the full curves.
+  - Slope, relief, curvature, valley spacing and spectrum ranges in terrain_targets are estimates, not measured from a height set in this work. They should be computed once from open 30 m heights for the listed boxes.
+  - Rock colours are estimates by eye. No open table of field colour by rock class was found; ask the ground subject for reflectance spectra.
+  - 'Table land_by_country covers every country, but from general knowledge: no geological map was opened. The bare rock share is a rough guess, good to a factor of 2. CYN, KOS, PSX, SOL and SAH follow the project list.'
+  - GLiM would replace the hand-drawn rock boxes in data/geosphere/rocks.yaml; its host and the PANGAEA page could not be reached and its licence is not confirmed.
+  - Places and heights in named_shapes come partly from memory; check every entry against a gazetteer before use.
+  - Joint spacing by rock class outside California, sheet thickness on domes, sizes of tors, rock glaciers, terracettes, lavaka, moraines and shape of tower karst were not found as published statistics.
+  - Several papers could be read only as abstracts or search extracts (marked in sources). The 128 and 321 m valley spacings in docs/research/landforms.md could not be checked again.
+  - App numbers come from the height functions in node, not from pictures; no app window was opened, so the effect of each fault on screen is inferred from shader code.
