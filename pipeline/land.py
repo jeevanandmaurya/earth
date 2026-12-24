@@ -60,13 +60,15 @@ def parts(rest):
     """climate, water level, town share, and the lines, of an unzipped tile"""
     m = TH * TH; o = 4 * m; n, = struct.unpack_from('<I', rest, o); return u8(rest, 0, TH, TH), u16(rest, m, TH, TH), u8(rest, 3 * m, TH, TH), rest[o + 4:o + 4 + n]
 def join(kg, level, urban, lines): return d8(kg) + d16(level) + d8(urban) + struct.pack('<I', len(lines)) + lines
-def river(x, y, w, z):
-    """a river: first point, then steps, in 1 / 2^17 tile; width in metres; water surface in quarter metres. Runs downstream"""
-    n = len(x); p = lambda a: np.diff(a, prepend=0).astype(np.int64).astype(np.int16).view(np.uint8).reshape(-1, 2).T.tobytes()
-    return struct.pack('<HHii', 0x2000, n, int(x[0]), int(y[0])) + p(x - x[0]) + p(y - y[0]) + p(w) + p(z)
+def rivers(R):
+    """all rivers of a tile, each (x, y, width, height of the water) running downstream: 1 / 2^17 tile, metres, quarter metres. First how many points each has, then steps from point to point
+    (the first from 0; low bit = sign), one quantity after the other for the whole tile, low bytes before high bytes: like with like packs best"""
+    if not R: return b''
+    p = lambda a, t: np.asarray(a).astype(t).view(np.uint8).reshape(-1, np.dtype(t).itemsize).T.tobytes(); fold = lambda a: (a << 1) ^ (a >> 63); d = lambda q: fold(np.concatenate([np.diff(r[q], prepend=0 if q > 1 else r[q][0]) for r in R]).astype(np.int64))
+    b = p([len(r[0]) for r in R], '<u2') + p([r[0][0] for r in R], '<i4') + p([r[1][0] for r in R], '<i4') + b''.join(p(d(q), '<u2') for q in range(4)); return struct.pack('<HHI', 0x2000, len(R), len(b)) + b
 def _walk(rest):
     b = parts(rest)[3]; o = 0
-    while o < len(b): w, n = struct.unpack_from('<HH', b, o); e = o + (12 + 8 * n if w & 0xE000 == 0x2000 else 4 + 4 * n); yield w, n, b[o:e]; o = e
+    while o < len(b): w, n = struct.unpack_from('<HH', b, o); e = o + (8 + struct.unpack_from('<I', b, o + 4)[0] if w & 0xE000 == 0x2000 else 4 + 4 * n); yield w, n, b[o:e]; o = e
 def lines(rest):
     """(width word, points as whole numbers) of the old kind of line: 1 / 21845 tile, 21845 = the tile's corner"""
     for w, n, b in _walk(rest): yield w, np.frombuffer(b, '<u2', 2 * n, 4).reshape(-1, 2) if w & 0xE000 != 0x2000 else np.zeros((0, 2), np.uint16)

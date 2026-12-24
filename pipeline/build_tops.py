@@ -10,12 +10,13 @@ import sys, json, struct
 import numpy as np
 import land
 TOP = 1440; W = 86400; EDIFICE = ((9000, .12), None, None, (700, .7))                     # reach and crater of data/geosphere/landforms/20_fire.yaml; shields and calderas are wide enough for the map
-def seat(G, lat, lon, h):
+def seat(G, lat, lon, h, fame=0):
     """the cell of the top near a place, and what the summit should be there; None if they do not fit"""
     y, x = int((84 - lat) * 240), int((lon + 180) * 240); rx = int(np.ceil(1 / (.463 * np.cos(np.radians(lat))))); w = G[y - 3:y + 4, x - rx - 1:x + rx + 2].astype(float)
     if w.shape != (7, 2 * rx + 3): return None
     c = w[1:-1, 1:-1]; j, i = np.unravel_index(c.argmax(), c.shape); t = c[j, i]; ring = (w[j:j + 3, i:i + 3].sum() - t) / 8; est = t + .55 * (t - ring)
-    if not -60 < h - t < 450 or abs(h - est) > max(60, .6 * (t - ring) + 40): return None
+    much, off = (900, (t - ring) + 100) if fame >= 20 else (450, .6 * (t - ring) + 40)                     # a famous spire (Fitz Roy) may lose more to the grid than a hill nobody checked
+    if not -60 < h - t < much or abs(h - est) > max(60, off): return None
     la, lo = 84 - (y - 2 + j + .5) / 240, (x - rx + i + .5) / 240 - 180; far = np.hypot((la - lat) * 111.3, (lo - lon) * 111.3 * np.cos(np.radians(lat))); return (lat, lon) if far < .5 else (la, lo)
 def main(names, gmted, assets):
     G = np.load(gmted, mmap_mode='r'); P = [(99, p[3], p[1], p[2], p[0]) for p in json.load(open(assets + '/index.json'))['peaks']]
@@ -24,7 +25,7 @@ def main(names, gmted, assets):
         if f[6] == 'T' and f[7] in ('PK', 'MT', 'VLC') and f[15] and int(f[15]) >= 150: P.append((f[3].count(',') + 1 if f[3] else 0, int(f[15]), float(f[4]), float(f[5]), f[1]))
     P = [p for p in P if p[0] >= 8 and -55.9 < p[2] < 83.9]; P.sort(key=lambda p: (-p[0], -p[1])); near = {}; S = []; bad = 0
     for fame, h, lat, lon, name in P:
-        q = seat(G, lat, lon, h)
+        q = seat(G, lat, lon, h, fame if fame < 99 else 0)
         if not q: bad += 1; continue
         a, b = int(q[0] * 50 + 9000), int(q[1] * 50 + 9000)                                                   # one summit per 1.2 km
         if any(np.hypot((q[0] - r[0]) * 111.3, (q[1] - r[1]) * 111.3 * np.cos(np.radians(lat))) < 1.2 for i in (-1, 0, 1) for k in (-2, -1, 0, 1, 2) for r in near.get((a + i, b + k), ())): continue

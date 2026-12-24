@@ -32,11 +32,10 @@ features:
       width per vertex; carve() interpolates it. 4. Set the centre-line warp in carve() to min(330 m, 0.25 * width) and to 0 where urban > 0.3:
       today it moves the Seine by up to 400 m and through the houses. 5. Apply tables.city_river last.
     clue: 2
-    status: wrong
+    status: partly
     now: >-
-      pipeline/build_rasters.py `wid` turns the Natural Earth label rank into 13 fixed widths; web/src/raster.js reads it, web/src/terrain.js
-      carve() and chunk() use it. Decoded from the packs: Paris 260 m, Seoul 95 m (true over 1000), Bangkok 95 m, Cairo 1100 m, Cologne 260 m,
-      New Orleans 1100 m. The rank says how important the name is on a map, not how wide the water is.
+      pipeline/build_rivers.py: GRWL widths at every point, 7.2 * sqrt(flow) from RiverATLAS where GRWL has nothing; carve() bends rivers by at most a quarter of their width and not at all
+      in towns. In the app: Paris 132 m, London 233, Cologne 353, Cairo 498, Seoul 835 (1,012 at the widest). Out of range: Vienna 466 m, New Danube included. No line at all: Sumida, Tokyo.
     check: "for each row of tables.city_river the width decoded from the pack nearest that point lies inside width_m times 0.8 to 1.25; no neighbouring vertices differ by more than 10 % per width of distance; Paris (48.8566, 2.3522) is 30 to 200 m"
     sure: measured
     sources: [1, 3, 33, 42, 47, 57]

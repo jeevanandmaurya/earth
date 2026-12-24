@@ -1,0 +1,8 @@
+Data in this app (all sources with their terms: docs/DATA.md)
+
+Named summits: GeoNames, geonames.org, CC BY 4.0. Rearranged and thinned out.
+River lines and widths: GRWL, Allen and Pavelsky 2018, CC BY 4.0. Smoothed and thinned out.
+River direction, flow and smaller rivers: RiverATLAS 1.0, Linke et al. 2019, CC BY 4.0. Thinned out; widths estimated from the flow.
+Land height: GMTED2010, USGS and NGA. Some rocks: SRTM and 3DEP, NASA and USGS.
+
+Steep mountains and some rocks: Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30. Whoever passes these files on has to pass this notice on too.

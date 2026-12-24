@@ -7,7 +7,7 @@
 //   finish()  the finer rungs, then the forms that need sharp edges: towers, domes, dunes, beds of rock, craters, crevasses
 //   coast()   beach, cliff or drowned valley at the water's edge
 // Everything is computed in 3D Earth-fixed metres, so there are no seams between chunks, cube faces or map tiles.
-import { A, RAD, clamp, smooth, lerp, hash } from './math.js';
+import { A, RAD, clamp, smooth, lerp, hash, normal } from './math.js';
 import { noise, value, N } from './noise.js';
 export const L0 = 4200, LAC = 2.03, OCT = 14, LAM = [...Array(OCT)].map((_, i) => L0 / LAC ** i); 
 export const L1 = 920; // where the map holds heights every 460 m, noise starts below the shortest wave they can show: the first rung is 502 m
@@ -51,13 +51,14 @@ const NUM = ['amplitude', 'floor', 'hurst', 'ridged', 'hetero', 'limit', 'carve'
 export const P = { amp: 0, floor: 1, hurst: 2, ridged: 3, hetero: 4, limit: 5, carve: 6, spacing: 7, soil: 8, soilm: 9, trough: 10, flat: 11, sand: 12, wiggle: 13, cliff: 14, beach: 15, csand: 16, relief: 17, rough: 18, tr: 19, tg: 20, tb: 21, ice: 22, gx: 23, gy: 24, gz: 25, W: 26 };
 const mergeInto = (a, b) => { const o = { ...a }; for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && o[k] ? mergeInto(o[k], b[k]) : b[k]; return o; };
 
-const TOP = 700; // metres around a summit that rise with it
+const TOP = 700, APRON = 450; // metres around a summit that rise with it
 
 export class Landforms {
   constructor(tree, base) {
     const g = tree.spheres.geosphere, LF = g.landforms; this.base = base; this.ice = tree.spheres.cryosphere.ice; this.rocks = Object.entries(g.rocks).map(([id, r], i) => ({ id, i, ...r }));
     const rid = Object.fromEntries(this.rocks.map(r => [r.id, r.i])); this.reef = LF.reef; this.sea = LF.sea_floor; this.volc = ['stratovolcano', 'shield_volcano', 'caldera', 'cinder_cone'].map(k => LF[k]);
     const kind = { stratovolcano: 0, shield_volcano: 1, caldera: 2, cinder_cone: 3 };
+    this.known = Object.values(g.named_rocks || {}).map(r => ({ ...r, n: normal(r.at[0], r.at[1]), lat: r.at[0], lon: r.at[1], east: 111320 * Math.cos(r.at[0] * RAD), reach: Math.max(...r.rings[0].slice(1)) + APRON }));
     this.F = []; this.coasts = []; this.zoneForm = [];
     const add = (id, f, zone = -1) => { const w = f.when, o = { id, f, zone, seed: hash(this.F.length, 77) & 0xffff, weight: zone >= 0 ? 7 : f.weight, rock: w.rock ? this.rocks.map(r => w.rock.includes(r.id) ? 1 : 0) : null, w, volcano: w.volcano ? kind[id] : -1, v: NUM.map(k => k === 'spacing_m' || k === 'soil_m' ? Math.log(f[k] || 100) : f[k] || 0) };
       if (f.strata) o.beds = table(f.strata.beds); o.sharp = !!(f.bumps || f.pits || f.strata || f.cirques || f.lava || f.cones || f.polygons || f.ridges || f.barchan || f.stars || f.drumlin || f.lakes || f.terraces || f.paint); return o; };
@@ -69,14 +70,14 @@ export class Landforms {
   // ---- the real map, sharpened by things whose exact place is known: volcanoes and reefs
   /** known objects within reach of a point (unit direction c, radius rad in metres) */
   near(c, rad, src) {
-    const b = this.base, V = [], R = []; if (!b.volcanoes) return null;
+    const b = this.base, V = [], R = []; if (!b.volcanoes) return null; const K = this.known.filter(r => Math.hypot(r.n[0] - c[0], r.n[1] - c[1], r.n[2] - c[2]) * A < rad + r.reach);
     for (const v of b.volcanoes) { const reach = this.volc[v.kind].edifice.reach_m, d = Math.hypot(v.n[0] - c[0], v.n[1] - c[1], v.n[2] - c[2]) * A; if (d < rad + reach) { let o = v; if (v.foot === undefined) { let s = 0; const k = .7 * reach / 111320; for (let i = 0; i < 6; i++) s += b.height(v.lat + k * Math.sin(i * 1.0472), v.lon + k * Math.cos(i * 1.0472) / Math.cos(v.lat * RAD)); v.foot = s / 6; } if (v.h - o.foot > 40) V.push(o); } }
     const reach = this.reef.crest_m + 900; for (const r of b.reefs) if (Math.hypot(r.c[0] - c[0], r.c[1] - c[1], r.c[2] - c[2]) * A < rad + r.r + reach) R.push(r);
-    return V.length || R.length ? { V, R, S: [] } : null;
+    return V.length || R.length || K.length ? { V, R, S: [], K } : null;
   }
   /** adds the surveyed summits of a tile that lie within reach. Each is raised by what the map lacks right there. */
   tops(near, t, c, rad) {
-    if (!t.fine || t.far) return near; for (const s of t.summits) if (Math.hypot(s.n[0] - c[0], s.n[1] - c[1], s.n[2] - c[2]) * A < rad + TOP + s.crater) { near ||= { V: [], R: [], S: [] }; s.t = t; s.k = s.h - t.height(s.lat, s.lon); near.S.push(s); } return near;
+    if (!t.fine || t.far) return near; for (const s of t.summits) if (Math.hypot(s.n[0] - c[0], s.n[1] - c[1], s.n[2] - c[2]) * A < rad + TOP + s.crater) { near ||= { V: [], R: [], S: [], K: [] }; s.t = t; s.k = s.h - t.height(s.lat, s.lon); near.S.push(s); } return near;
   }
   /** map height with summits, cones, craters and reefs put in. Sets this.vol (0..1) and this.vk (kind) for node(), this.peak (1 on a surveyed summit). t: the map tile, if any */
   sharpen(h, n, near, t) {
@@ -88,6 +89,7 @@ export class Landforms {
       const H = v.h - v.foot, w = 1 - smooth(.35, 1, q), rc = Math.min(e.crater * H * .9, e.reach_m * .3), c = v.foot + (H + rc * e.steep * H / e.reach_m * .9) * Math.pow(1 - q, e.steep); let y = Math.min(c, v.h + 20);
       if (d < rc * 1.25) { const rim = v.h + 12 * value(n[0] * A / 260, n[1] * A / 260, n[2] * A / 260) * Math.min(1, rc / 200); y = Math.min(rim, c); if (d < rc) y = rim - e.bowl * rc * Math.min(1, 1.35 * (1 - (d / rc) ** 2)); }
       h = lerp(h, y, w); if (w > this.vol) { this.vol = w; this.vk = v.kind; } }
+    for (const r of near.K) h = this.monolith(r, h, n);
     if (h < 0 && near.R.length) { const f = this.reef, px = n[0] * A, py = n[1] * A, pz = n[2] * A, wob = value(px / 1500, py / 1500, pz / 1500) * 420 + value(px / 330, py / 330, pz / 330) * 90; let best = 1e9, ins = false;
       for (const r of near.R) { if (Math.hypot(r.c[0] - n[0], r.c[1] - n[1], r.c[2] - n[2]) * A > r.r + 2600) continue; const k = r.n[0] * n[0] + r.n[1] * n[1] + r.n[2] * n[2], x = (r.e[0] * n[0] + r.e[1] * n[1]) / k * A, y = (r.u[0] * n[0] + r.u[1] * n[1] + r.u[2] * n[2]) / k * A, p = r.p; let odd = false;
         for (let i = 2; i < p.length + (r.closed ? 2 : 0); i += 2) { const j = i % p.length, ax = p[i - 2], ay = p[i - 1], bx = p[j], by = p[j + 1], ex = bx - ax, ey = by - ay, s = clamp(((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1), 0, 1), d = Math.hypot(x - ax - ex * s, y - ay - ey * s); if (d < best) best = d; if (r.closed && (ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) odd = !odd; }
@@ -96,6 +98,13 @@ export class Landforms {
         if (d <= 0) { const is = value(px / f.islet.length_m + 9, py / f.islet.length_m, pz / f.islet.length_m) + .25 * value(px / 240, py / 240, pz / 240) - .30 + f.islet.share * .6, rim = smooth(half * 1.05, half * .25, best + wob * .45); y += (f.islet.height_m + f.flat_depth_m) * smooth(0, .14, is) * rim; }
         if (y > h) { this.onReef = y > -2.5 ? 1 : .5; h = y; } } }
     return h;
+  }
+  /** a famous rock drawn as rings around its middle (data/geosphere/named_rocks.yaml); around its foot the map goes down to the ground the rock stands on */
+  monolith(r, h, n) {
+    const y = (Math.asin(n[2]) / RAD - r.lat) * 111320, x = (Math.atan2(n[1], n[0]) / RAD - r.lon) * r.east, d = Math.hypot(x, y); if (d >= r.reach) return h;
+    const a = ((Math.atan2(x, y) / 6.283185307179586 + 1) % 1) * 24, i = a | 0, j = (i + 1) % 24, f = a - i, at = q => q[i + 1] + (q[j + 1] - q[i + 1]) * f, ground = r.ground[i] + (r.ground[j] - r.ground[i]) * f, Q = r.rings, R0 = at(Q[0]);
+    this.peak = Math.max(this.peak, .85 * smooth(APRON, 0, d - R0)); if (d > R0) return d < R0 + 30 ? lerp(Q[0][0], ground, (d - R0) / 30) : lerp(ground, h, smooth(30, APRON, d - R0));
+    let o = R0, z = Q[0][0]; for (let k = 1; k < Q.length; k++) { const e = at(Q[k]); if (d > e) return lerp(Q[k][0], z, (d - e) / (o - e)); o = e; z = Q[k][0]; } return r.h < 0 ? z : r.top - (r.top - z) * (d / o) ** 2;
   }
   // ---- 1. which forms apply
   /** o: Float64Array(size) to fill. k: {lat, lon, n, h, gx, gy, gz (map slope, 3D), relief0, relief, dry, warm, glacier, level, vol, vk} */

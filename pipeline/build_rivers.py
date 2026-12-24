@@ -15,7 +15,7 @@ from concurrent.futures import ProcessPoolExecutor
 from scipy.spatial import cKDTree
 import land
 from land import DRY, TX, TY
-FH, FW = 43200, 86400; WMIN, QMIN, QNE = 85, 70, 12                                      # which rivers are kept: this wide, or this much flow; less flow if the old map had the river
+FH, FW = 43200, 86400; WMIN, QMIN, QFLOW, QNE = 150, 60, 100, 25                                      # which rivers are kept: this wide, or this much flow (more where the width is not measured); less flow if the old map had the river
 KM = 111.32; UNIT = 1 << 17                                                              # one step of a stored point is 1 / 2^17 tile: 6 m
 def log(*a): print(*a, flush=True)
 def xyz(lon, lat): a, b = np.radians(lat), np.radians(lon); return np.stack([np.cos(a) * np.cos(b), np.cos(a) * np.sin(b), np.sin(a)], -1) * 6371.0
@@ -35,20 +35,20 @@ def downhill(v, w=None):
         while len(m) > 1 and m[-2] < m[-1]: a = m.pop(); b = c.pop(); m[-1] = (m[-1] * c[-1] + a * b) / (c[-1] + b); c[-1] += b
     return np.repeat(m, c)
 def thin(x, y, w, z):
-    """fewest points that keep the line within a third of the width, the width within 15 % and the height within 3 m"""
-    tol = np.clip(.33 * w, 45, 300); keep = np.zeros(len(x), bool); keep[[0, -1]] = True; s = np.r_[0, np.cumsum(np.hypot(np.diff(x), np.diff(y)))]; lw = np.log(np.maximum(w, 1)); st = [(0, len(x) - 1)]
+    """fewest points that keep the line within 0.4 of the width (70 m at least), the width within an eighth and the height within 5 m"""
+    tol = np.clip(.4 * w, 70, 500); keep = np.zeros(len(x), bool); keep[[0, -1]] = True; s = np.r_[0, np.cumsum(np.hypot(np.diff(x), np.diff(y)))]; lw = np.log(np.maximum(w, 1)); st = [(0, len(x) - 1)]
     while st:
         a, b = st.pop()
         if b - a < 2: continue
         i = np.arange(a + 1, b); dx, dy = x[b] - x[a], y[b] - y[a]; L = dx * dx + dy * dy or 1e-9; t = np.clip(((x[i] - x[a]) * dx + (y[i] - y[a]) * dy) / L, 0, 1); u = (s[i] - s[a]) / (s[b] - s[a] or 1)
-        e = np.maximum(np.hypot(x[i] - x[a] - t * dx, y[i] - y[a] - t * dy) / tol[i], np.maximum(np.abs(lw[i] - lw[a] - u * (lw[b] - lw[a])) / .15, np.abs(z[i] - z[a] - u * (z[b] - z[a])) / (3 + .02 * abs(z[a] - z[b])))); k = e.argmax()
+        e = np.maximum(np.hypot(x[i] - x[a] - t * dx, y[i] - y[a] - t * dy) / tol[i], np.maximum(np.abs(lw[i] - lw[a] - u * (lw[b] - lw[a])) / .12, np.abs(z[i] - z[a] - u * (z[b] - z[a])) / (5 + .05 * abs(z[a] - z[b])))); k = e.argmax()
         if e[k] > 1: k += a + 1; keep[k] = True; st += [(a, k), (k, b)]
     return np.nonzero(keep)[0]
 def _thin(a): return [thin(*q) for q in a]
 
 def main(grwl, atlas, work, table, assets):
     seen = np.load(work + '/seen.npy', mmap_mode='r'); LV = np.load(work + '/L.npy', mmap_mode='r'); T = land.read_packs(assets); fine = {k for k in T if T[k]['fine']}
-    g = np.load(grwl); G = {k: g[k] for k in ('lon', 'lat', 'w', 'seg', 'lake')}; A = np.load(atlas); A = {k: A[k] for k in A.files}; A['cnt'] = A['cnt'].astype(int); ro, alon, alat, adn = dense(A); aq = A['q'][ro]; log('atlas points', len(ro))
+    g = np.load(grwl); G = {k: g[k] for k in ('lon', 'lat', 'w', 'seg', 'lake')}; A = np.load(atlas); A = {k: A[k] for k in A.files}; A['cnt'] = A['cnt'].astype(int); m = A['q'] >= 12; A['pts'] = A['pts'][np.repeat(m, A['cnt'])]; A = {k: v if k == 'pts' else v[m] for k, v in A.items()}; ro, alon, alat, adn = dense(A); aq = A['q'][ro]; log('atlas points', len(ro))
     # ---- which GRWL segments, which way they run
     a, b = runs(G['seg']); gx = xyz(G['lon'], G['lat']); tree = cKDTree(xyz(alon, alat)); d, i = tree.query(gx, k=12, distance_upper_bound=1.3, workers=-1); ok = i < len(ro); i[~ok] = 0; q = np.where(ok, aq[i], -1); best = q.argmax(1); row = np.arange(len(best))
     gq = q[row, best]; gdn = np.where(gq > 0, adn[i[row, best]], np.nan)
@@ -64,7 +64,7 @@ def main(grwl, atlas, work, table, assets):
     sel = np.array(sel); pick = np.repeat(sel, b - a); log('GRWL segments', sel.sum(), 'of', len(sel))
     # ---- RiverATLAS reaches GRWL does not show
     gt = cKDTree(gx[pick]); gi = np.nonzero(pick)[0]; dist, _ = gt.query(xyz(alon, alat), distance_upper_bound=4, workers=-1); hit = dist < np.where(np.isfinite(dist), 1.1, 0); s, e = runs(ro); share = np.add.reduceat(hit, s) / (e - s)
-    near = np.add.reduceat(old.query(xyz(alon, alat), distance_upper_bound=2.5, workers=-1)[0] < 2.5, s) / (e - s); use = (share < .55) & ((A['q'] >= QMIN) | ((A['q'] >= QNE) & (near > .6))); log('RiverATLAS reaches', use.sum())
+    near = np.add.reduceat(old.query(xyz(alon, alat), distance_upper_bound=2.5, workers=-1)[0] < 2.5, s) / (e - s); use = (share < .55) & ((A['q'] >= QFLOW) | ((A['q'] >= QNE) & (near > .6))); log('RiverATLAS reaches', use.sum())
     idx = {int(v): k for k, v in enumerate(A['id'])}; nx = np.array([idx.get(int(v), -1) for v in A['nx']]); feed = {}
     for k in np.nonzero(use)[0]:
         if nx[k] >= 0 and use[nx[k]] and (nx[k] not in feed or A['q'][feed[nx[k]]] < A['q'][k]): feed[nx[k]] = k   # the larger arm goes on, the others end there
@@ -78,6 +78,7 @@ def main(grwl, atlas, work, table, assets):
         x = xyz(lo[[0, -1]], la[[0, -1]]); dd, ii = gt.query(x, distance_upper_bound=2.5)
         if dd[1] < 2.5: j = gi[ii[1]]; lo, la, w = np.r_[lo, G['lon'][j]], np.r_[la, G['lat'][j]], np.r_[w, w[-1]]
         if dd[0] < 2.5 and A['q'][k] > 30: j = gi[ii[0]]; lo, la, w = np.r_[G['lon'][j], lo], np.r_[G['lat'][j], la], np.r_[w[0], w]
+        if steps(lo, la).sum() < 3: continue
         L.append([lo, la, w, A['dn'][r[-1]], A['q'][r[-1]], False])
     flow = len(L)
     for v in np.nonzero(sel)[0]:
@@ -93,14 +94,14 @@ def main(grwl, atlas, work, table, assets):
             if up > 0: l[0], l[1], l[2], l[6], l[7] = [q[::-1] for q in (lo, la, l[2], h, wet)]; dn = dn[::-1]
             l[3] = np.nanmin(dn) if m.any() else 1e9
     order = sorted(range(len(L)), key=lambda k: L[k][3]); ends = np.array([xyz(l[0][-1], l[1][-1]) for l in L]); P = np.concatenate([xyz(l[0], l[1]) for l in L]); own = np.repeat(np.arange(len(L)), [len(l[0]) for l in L]); first = np.r_[0, np.cumsum([len(l[0]) for l in L])]; pt = cKDTree(P)
-    Z = np.full(len(P), np.nan); links = pt.query_ball_point(ends, .4, workers=-1); up_ = 0
+    Z = np.full(len(P), np.nan); links = pt.query_ball_point(ends, .4, workers=-1); up_ = []
     for k in order:                                                                       # from the sea upwards
         z = downhill(L[k][6].tolist()); w = L[k][7]; f = -1e9
         for j in links[k]:
             if own[j] != k and Z[j] == Z[j]: f = max(f, Z[j])
-        if f > z[-1]: up_ += 1; z = np.maximum(z, f)
+        if f > z[-1]: up_.append(f - z[-1]); z = np.maximum(z, f)
         z = np.maximum(z, np.maximum.accumulate(np.where(w, L[k][6], -1e9)[::-1])[::-1]); Z[first[k]:first[k + 1]] = np.minimum.accumulate(z)
-    log('lines', len(L), 'of them from flow', flow, 'raised to meet the river below', up_)
+    log('lines', len(L), 'of them from flow', flow, 'raised to meet the river below', len(up_), 'by', np.percentile(up_, [50, 90, 99]).round(1)); G_ = np.concatenate([l[6] for l in L]); D_ = Z - G_; log('surface above the lowest ground, m: 5, 50, 95, 99 %', np.percentile(D_, [5, 50, 95, 99]).round(1))
     # ---- widths: no jump faster than a tenth of the way; the towns of the table come last, and only where the measured width is out of range
     for k, l in enumerate(L):
         d = steps(l[0], l[1]) * 100; w = np.clip(l[2], 15, 20000)
@@ -111,11 +112,11 @@ def main(grwl, atlas, work, table, assets):
     for name, c in yaml.safe_load(open(table))['tables']['city_river'].items():
         q = xyz(c['at'][1], c['at'][0]); r = pt.query_ball_point(q, 4)
         if not r: report.append((name, None, c['width_m'], 'no river within 4 km')); continue
-        r = np.array(r); r = r[own[r] == own[r[np.argmax(W[r])]]] if name not in () else r; j = r[np.argmin(np.linalg.norm(P[r] - q, axis=1))]; m = float(np.median(W[r])); lo, hi = c['width_m']; ok = lo * .8 <= m <= hi * 1.25; report.append((name, round(m), c['width_m'], 'measured' if L[own[j]][5] else 'from flow', 'ok' if ok else 'OUT'))
-        if not ok and 'known' in c:
-            f = np.clip(1.4 - np.linalg.norm(P - q, axis=1) / 10, 0, 1) if 0 else None; near_ = np.array([i for i in pt.query_ball_point(q, 12) if own[i] == own[j]]); f = np.clip(1.5 - np.linalg.norm(P[near_] - q, axis=1) / 8, 0, 1); W[near_] = W[near_] * (1 - f) + c['typical_m'] * f; report[-1] += ('set to the table',)
+        r = np.array(r); r = r[own[r] == own[r[np.argmax(W[r])]]]; j = r[np.argmin(np.linalg.norm(P[r] - q, axis=1))]; m = float(np.median(W[r])); lo, hi = c['width_m']; ok = lo * .8 <= m <= hi * 1.25; report.append((name, round(m), c['width_m'], 'measured' if L[own[j]][5] else 'from flow', 'ok' if ok else 'OUT'))
+        if not ok and not L[own[j]][5]: # only an estimate from the flow gives way
+            near_ = np.array([i for i in pt.query_ball_point(q, 12) if own[i] == own[j]]); f = np.clip(1.5 - np.linalg.norm(P[near_] - q, axis=1) / 8, 0, 1); W[near_] = W[near_] * (1 - f) + c['typical_m'] * f; report[-1] += ('set to the table',)
     for r in report: log('  ', *r)
-    # ---- only the dry stretches, thinned out, cut into tiles
+    # ---- only the dry stretches, thinned out, cut into tiles. Rounded so that they pack well: widths to 2 %, heights to half a metre, wide rivers to 24 m sideways (narrow ones to 6)
     J = []
     for k, l in enumerate(L):
         c = slice(first[k], first[k + 1]); dry = ~l[7]; dry = dry | np.r_[dry[1:], False] | np.r_[False, dry[:-1]]; i, j = runs(dry); lon = np.unwrap(l[0], period=360); x = (lon - lon[0]) * np.cos(np.radians(l[1].mean())) * KM * 1000; y = l[1] * KM * 1000
@@ -126,7 +127,7 @@ def main(grwl, atlas, work, table, assets):
     out = {k: [] for k in fine}; pts = 0
     for p, ks in zip(part, keep):
         for (lon, lat, w, z, _, _), i in zip(p, ks):
-            x = (lon[i] + 180) / 7.5; y = (90 - lat[i]) / 7.5; w = np.minimum(np.rint(w[i]), 65535).astype(int); z = np.rint(z[i] * 4).astype(int); pts += len(i); m = (w * 1.8 + 900) / (KM * 7500); mx = m / np.maximum(.1, np.cos(np.radians(lat[i])))
+            x = (lon[i] + 180) / 7.5; y = (90 - lat[i]) / 7.5; w = np.minimum(np.rint(np.exp(np.rint(np.log(w[i]) / .04) * .04)), 65535).astype(int); z = np.rint(z[i] * 2).astype(int) * 2; g_ = np.where(w >= 120, 4, 1); pts += len(i); m = (w * 1.8 + 900) / (KM * 7500); mx = m / np.maximum(.1, np.cos(np.radians(lat[i])))
             for ty in range(int((y - m).min()), int((y + m).max()) + 1):
                 for tx in range(int(np.floor((x - mx).min())), int(np.floor((x + mx).max())) + 1):
                     if (tx % TX, ty) not in out: continue
@@ -134,7 +135,7 @@ def main(grwl, atlas, work, table, assets):
                     if not in_.any(): continue
                     s_, e_ = runs(in_)
                     for s1, e1 in zip(s_, e_):
-                        if in_[s1]: c = slice(s1, e1 + 1); out[tx % TX, ty].append(land.river(np.rint(u[c] * UNIT).astype(int), np.rint(v[c] * UNIT).astype(int), w[c], z[c]))
-    for k, r in out.items(): kg, lv, urban, _ = land.parts(T[k]['rest']); T[k]['rest'] = land.join(kg, lv, urban, b''.join(r) + land.raw(T[k]['rest'], roads=True))
-    land.write_packs(assets, T); log('points', pts, 'stored', sum(len(x) for r in out.values() for x in r) / 1e6, 'MB before gzip')
+                        if in_[s1]: c = slice(s1, e1 + 1); out[tx % TX, ty].append((np.rint(u[c] * UNIT / g_[c]).astype(int) * g_[c], np.rint(v[c] * UNIT / g_[c]).astype(int) * g_[c], w[c], z[c]))
+    for k, r in out.items(): kg, lv, urban, _ = land.parts(T[k]['rest']); T[k]['rest'] = land.join(kg, lv, urban, land.rivers(r) + land.raw(T[k]['rest'], roads=True))
+    land.write_packs(assets, T); log('points', pts, 'stored', sum(len(land.rivers(r)) for r in out.values()) / 1e6, 'MB before gzip')
 if __name__ == '__main__': main(*sys.argv[1:])

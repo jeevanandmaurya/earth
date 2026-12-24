@@ -64,9 +64,9 @@ Nothing here is drawn by hand for one place, so India's half million villages ne
 | Job | Source, download | Result | Done when |
 |---|---|---|---|
 | D1 places | GeoNames `allCountries.zip` 422.6 MB, `alternateNamesV2.zip` 205.2 MB | `places.bin`, reader in `web/src/places.js` | all countries present; a coverage map per country with the holes listed; every name and position reads back the same; one area opens in under 50 ms; real size reported |
-| D2 land shape (heights and summits done, mending of steep mountains open; see docs/DATA.md) | GMTED2010 15 arc seconds, 862.1 MB (confirm the licence first) | finer height level in the packs | error in metres reported for 30 test places; size against error for three settings before choosing one |
-| D3 rivers (script written, not in the packs) | GRWL widths 43.2 MB (CC BY 4.0), HydroRIVERS 544.4 MB | true widths per river point | Paris 30 to 200 m, Seoul over 1,000 m; no river runs uphill |
-| D4 famous rocks (script written, never run) | `named_shapes` in `land.yaml` | outlines added to the heights | Uluru, Sugarloaf, Sigiriya and Devils Tower within 10 % of their true height |
+| D2 land shape (done; see docs/DATA.md) | GMTED2010 15 arc seconds, 862.1 MB (confirm the licence first) | finer height level in the packs | error in metres reported for 30 test places; size against error for three settings before choosing one |
+| D3 rivers (done; Seoul is 1,012 m only at its widest, 835 m in the middle) | GRWL widths 43.2 MB (CC BY 4.0), RiverATLAS (CC BY 4.0) instead of HydroRIVERS | true widths per river point | Paris 30 to 200 m, Seoul over 1,000 m; no river runs uphill |
+| D4 famous rocks (done for 23 rocks) | `named_shapes` in `land.yaml` | outlines added to the heights | Uluru, Sugarloaf, Sigiriya and Devils Tower within 10 % of their true height |
 | D5 built-up | GHSL built-up surface and height (size and address to be confirmed) | share and height class | the 223 capitals and 1,000 random villages have the right size class; settlements added in the holes of D1, so that no inhabited map square in India is empty |
 | D6 roads | GRIP4, about 2.3 GB; catalogues disagree on its licence, so settle that first | more roads per area | licence proven; connected network |
 | D7 colour | the app's own maps | same picture, half the size | no visible difference in 20 test views |

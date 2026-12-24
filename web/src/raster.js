@@ -86,13 +86,20 @@ export class Tile {
     this.kg = undelta(b.slice(o, o + m), TH); o += m; this.level = undelta(planes(b, o, m), TH); o += 2 * m; this.urban = undelta(b.slice(o, o + m), TH); o += m;
     const dv = new DataView(b.buffer, b.byteOffset), end = o + 4 + dv.getUint32(o, true); o += 4; this.rivers = []; this.roads = [];
     while (o < end) {
-      const w = dv.getUint16(o, true), k = dv.getUint16(o + 2, true), p = new Float32Array(k * 2); o += 4;
-      if ((w & 0xE000) === 0x2000) { // a river with a width and a water surface at every point, running downstream
-        const U = 1 / 131072; let x = dv.getInt32(o, true), y = dv.getInt32(o + 4, true); o += 8; const [dx, dy, W, z] = [0, 1, 2, 3].map(i => planes(b, o + i * 2 * k, k)); o += 8 * k; const Z = new Float32Array(k), W2 = new Uint16Array(k); let m = 0;
-        for (let i = 0, a = 0, c = 0; i < k; i++) { p[i * 2] = (x += dx[i]) * U; p[i * 2 + 1] = (y += dy[i]) * U; W2[i] = a += W[i]; m = Math.max(m, W2[i]); Z[i] = (c += z[i]) / 4; } this.rivers.push({ w: m, p, W: W2, Z, ...extent(p, tx, ty) }); continue; }
-      for (let i = 0; i < k * 2; i++) p[i] = dv.getUint16(o + i * 2, true) / 21845 - 1; o += k * 4; w & 0xC000 ? this.roads.push({ w: w & 0x3FFF, rail: (w & 0x4000) !== 0, p }) : this.rivers.push({ w, p });
+      const w = dv.getUint16(o, true), k = dv.getUint16(o + 2, true); o += 4;
+      if ((w & 0xE000) === 0x2000) { this.readRivers(b, o + 4, k); o += 4 + dv.getUint32(o, true); continue; }
+      const p = new Float32Array(k * 2); for (let i = 0; i < k * 2; i++) p[i] = dv.getUint16(o + i * 2, true) / 21845 - 1; o += k * 4; w & 0xC000 ? this.roads.push({ w: w & 0x3FFF, rail: (w & 0x4000) !== 0, p }) : this.rivers.push({ w, p });
     }
     this.color = null;
+  }
+  /** all rivers of the tile, running downstream, with a width and a water surface at every point (layout: rivers() in pipeline/land.py) */
+  readRivers(b, o, count) {
+    const U = 1 / 131072, u16 = (o, n, i) => b[o + i] | b[o + n + i] << 8, i32 = (o, n, i) => b[o + i] | b[o + n + i] << 8 | b[o + 2 * n + i] << 16 | b[o + 3 * n + i] << 24; let N = 0, s = 0; for (let r = 0; r < count; r++) N += u16(o, count, r);
+    const q = o + 10 * count, step = (k, i) => { const v = u16(q + 2 * N * k, N, i); return v >>> 1 ^ -(v & 1); };
+    for (let r = 0; r < count; r++) {
+      const k = u16(o, count, r), p = new Float32Array(k * 2), Z = new Float32Array(k), W = new Uint16Array(k); let x = i32(o + 2 * count, count, r), y = i32(o + 6 * count, count, r), a = 0, c = 0, m = 0;
+      for (let i = 0; i < k; i++, s++) { p[i * 2] = (x += step(0, s)) * U; p[i * 2 + 1] = (y += step(1, s)) * U; W[i] = a += step(2, s); m = Math.max(m, a); Z[i] = (c += step(3, s)) / 4; } this.rivers.push({ w: m, p, W, Z, ...extent(p, this.tx, this.ty) });
+    }
   }
   height(lat, lon) {
     const u = (lon + 180) / 7.5 - this.tx, v = (90 - lat) / 7.5 - this.ty; if (!this.fine || this.far) return this.patch(this.h, u * T + 1.5, v * T + 1.5, 0, 0, TB, this.minute);

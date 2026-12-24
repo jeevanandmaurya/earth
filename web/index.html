@@ -53,7 +53,7 @@
   </div>
 </footer>
 <p id="info"></p>
-<p id="credit">NASA Blue Marble, GEBCO, NOAA, Natural Earth</p>
+<p id="credit">NASA Blue Marble, GEBCO, NOAA, USGS, Natural Earth, GeoNames, GRWL, RiverATLAS, Copernicus WorldDEM-30 © DLR, Airbus (credits.txt)</p>
 <script type="module">
 // Modules are cached for ten minutes by the host. After an update, refresh them all first so old and new files never mix.
 try { const v = await (await fetch('version.json', { cache: 'no-store' })).json(); if (localStorage.earthVersion !== v.id) { await Promise.all(v.files.map(f => fetch(f, { cache: 'reload' }))); localStorage.earthVersion = v.id; } } catch { /* offline or private mode */ }

@@ -3,7 +3,7 @@
 name: Earth
 figure: { a: 6378137.0, b: 6356752.314245, rotation_h: 23.9344696 }   # WGS84, metres
 spheres:
-  geosphere: { title: Rock and landforms, branches: [landforms, materials, soils, rocks, zones] }
+  geosphere: { title: Rock and landforms, branches: [landforms, materials, soils, rocks, zones, named_rocks] }
   hydrosphere: { title: Water, branches: [water, seas] }
   cryosphere: { title: Snow and ice, branches: [ice] }
   atmosphere: { title: Air and weather, branches: [air, weather, haze, clouds, night_sky] }
