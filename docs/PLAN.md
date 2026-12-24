@@ -73,6 +73,17 @@ Nothing here is drawn by hand for one place, so India's half million villages ne
 
 Rules: raw files never enter the repository. Every job is a script in `pipeline/` that can be run again. Terms and credits go into `docs/DATA.md`. Decoding must match on every machine (whole numbers only, no floating point in the coder).
 
+### State of D1 and D5 (24 December 2026, work in progress, branch `data-places`)
+
+Measured: 5,173,487 named places (61,949 abandoned, destroyed or historical ones left out) and 349,167 settlements without a known name in 14,495 hole squares. `places.bin` is 25,892,525 bytes: names 15.61 MB, positions 6.67, kinds and sizes 1.62, grid of built-up land 1.96 (2.4 km cells, 8 share and 4 height classes), head 0.04; 1,024 areas.
+
+- A hole is a map square of a quarter degree where under a quarter of the building patches have a named place near them. India: about 170,000 patches lie in such squares.
+- 464,400 places stand on whole arc minutes, 2,520 more on 0.01 degree; 229,461 were moved to buildings (state 1), 237,459 are marked imprecise (state 2). Moving is an estimate: of 100,000 exact places rounded on purpose, those moved came from 11 % to 47 % within 300 m of the truth, but from 93 % to 84 % within 1 km.
+- Size class from buildings against 490,477 known populations: same class 52 %, within one 89 %.
+- **Missed so far: the time.** An area with its key area opens in about 58 to 65 ms (median, 2.3 GHz server core), an area whose key is loaded in about 30 to 40 ms; target 50.
+- All 1,024 areas read back in JavaScript exactly as written (checksums). The grid of built-up land has not been checked that way.
+- **Not done:** coverage map and hole list per country; report of local-script names (code there, never run); `tests/places.test.mjs`; check of the 223 capitals and of known villages; the grid in the reader.
+
 ## 5. Drawing work (needs the graphics card: on the PC)
 
 1. **Ground on the graphics card.** Detail finer than the 1.2 m mesh is computed per pixel, not built and stored per tile. This is what should cut memory and loading, and it carries the detail to a sand grain.

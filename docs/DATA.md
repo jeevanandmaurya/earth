@@ -15,6 +15,8 @@
 | Coast, lakes, rivers, towns, roads, railways, peaks, places | Natural Earth 1:10m | public domain |
 | Rock regions, playas, reefs, glaciers | Natural Earth 1:10m | public domain |
 | Volcanoes (place, height, type) | NOAA / Smithsonian GVP list, via plotly/datasets | credit NOAA and Smithsonian |
+| Places: names and positions (not yet used by the drawing code) | GeoNames `allCountries.zip` of 24 December 2026, 422.6 MB, download.geonames.org | CC BY 4.0, credit GeoNames |
+| Built-up land, hole filling, size of places | GHSL R2023A, European Commission JRC: GHS_BUILT_S E2020 (2,057 MB) and GHS_BUILT_H ANBH E2018 (1,621 MB), 100 m Mollweide, from JRC's own bucket `jrc-ghsl.s3.eu-central-1.amazonaws.com` (`ghs-built-s/r2023a/54009/100m/2020/`, `ghs-built-h-anbh/r2023a/54009/100m/2018/`) | CC BY 4.0, credit the European Commission, JRC |
 | Stars | d3-celestial star catalogue (HIP) | BSD-3 |
 
 WorldClim was left out on purpose: it does not allow redistribution.
@@ -39,6 +41,8 @@ Then the finer heights, patched into packs that exist because the raw files abov
 `packs/X_Y.bin`: 3x3 tiles of 7.5 degrees. `u32 count`, then per tile `u8 tx, u8 ty, u16 0, u32 offset, u32 length, u32 webpOffset, u32 webpLength`. A tile is `u32 waveletLength`, the wavelet stream (454x454 residual), then gzip of: climate 227x227 (delta), water level 227x227 (delta int16), urban share 227x227 (delta), `u32` size and polylines `u16 width|flags, u16 n, n x (u16, u16)`; bit 15 marks a road, bit 14 a railway.
 
 Fine heights: flag bit 0 in the pack's u16 says that `u32 length` and a fine stream follow the wavelet stream. Stream: `u8 step / 4` of the one-minute level, `u8 0`, `u16 n`, n summits (`i16 x * 8, i16 y * 8, i16 height, u16 crater radius`), 16 x `u32 length | (step / 4) << 24`, then 16 blocks of 454x454 in whole half metres: a difference to the cubic prediction from the one-minute level.
+
+`places.bin` (work in progress): `PLC1`, u32 length of the JSON, u32 length of the whole head, JSON (letters, code depths, starting weights, countries), then per area 4 x u32 (offset; places + key area << 16; home country; crc32), the cuts of the world depth first (0xffffffff = an area, else axis << 31 | coordinate), 2,049 offsets of the built-up tiles; then the areas and the tiles. One unit is 360 / 2^18 degrees (153 m). Built by `pipeline/build_built.py RAW` then `pipeline/build_places.py RAW web/assets` (needs numpy, scipy, rasterio, gcc); coder `pipeline/places.c`, reader `web/src/places.js`. **Changing one of these two means changing both.**
 
 ## Known limits
 
