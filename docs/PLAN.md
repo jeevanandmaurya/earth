@@ -122,7 +122,11 @@ A hole is a quarter-degree square where under a quarter of the building patches 
 Proposal, nothing downloaded yet; each step needs the owner's yes:
 
 1. The 1.6 million names already in `alternateNamesV2.zip`: no new download. First measure their size as a file of its own.
-2. India: the Local Government Directory (lgdirectory.gov.in, also on data.gov.in) lists every village with a `villageNameLocal`. It has no positions, so names must be matched by state, district and spelling; only certain matches count. To settle first: the licence (a third party calls it the Government Open Data License India; the official page was not read), and how many of the local names are filled in.
+2. India: the Local Government Directory (Ministry of Panchayati Raj), looked at on 24 December 2026; no data downloaded.
+   - Licence: usable. data.gov.in publishes it under the Government Open Data License India: use, adaptation and commercial use are allowed, with credit to the provider, the source and the licence; no share-alike. Read in a copy on Wikipedia, not in the gazette. The directory's own site names no licence on its download page, so credit the data.gov.in entry.
+   - Local names: **not proven.** data.gov.in lists a field `villageNameLocal`, but a project that uses the feed reports that it has no such column. That project had 11,226 official names for Telangana from the directory itself, and far fewer for Andhra Pradesh, Karnataka and Tamil Nadu (372, 60 and 1,516), so they may be patchy.
+   - Getting it: the directory's download form asks for a captcha, and data.gov.in asks automated tools to stay out, so a person has to fetch the files. Wanted first: "All Villages of a State", as XLS, for Gujarat and West Bengal.
+   - It has no positions. Names must be matched by state, district and spelling; only certain matches count.
 3. Wikidata labels through the links GeoNames already has: small gain, 873 more in India, 1,592 in Bosnia, 1,170 in Sri Lanka.
 4. OpenStreetMap has more, but its licence asks for share-alike on databases: decide that before use.
 5. What is left stays in Latin letters, or gets a transliteration that is marked as made up.
