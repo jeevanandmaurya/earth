@@ -1,0 +1,17 @@
+// Fine ground, shared by the land and the roads.
+export const GROUND = `// ---- finer than any tile: worked out for each pixel from whole-number hashes of its place on the ground. Nothing is stored, and nothing swims
+vec2 rnd(ivec2 c,int k){uint h=uint(c.x)*73856093u^uint(c.y)*19349663u^uint(k)*83492791u;h=(h^(h>>15))*0x2c1b3c6du;h=(h^(h>>12))*0x297a2d39u;h^=h>>15;return vec2(h&65535u,h>>16)/65535.;}
+vec3 lump(vec2 q,float c,int k){vec2 u=q/c,i=floor(u),f=u-i,w=f*f*(3.-2.*f),d=6.*f*(1.-f)/c;ivec2 n=ivec2(i);float a=rnd(n,k).x,b=rnd(n+ivec2(1,0),k).x-a,e=rnd(n+ivec2(0,1),k).x-a,g=rnd(n+ivec2(1),k).x-a-b-e;return vec3(a+b*w.x+e*w.y+g*w.x*w.y-.5,d*vec2(b+g*w.y,e+g*w.x))*2.;} // smooth noise -1..1 with cells of c metres, and its slope
+// grains: cells about 1.5 pixels wide and twice that, cross-faded, so there is always something at the size of a pixel. Many small grains in one cell average out (not fully: grains gather in clumps), which makes it fade with distance by itself
+void grain(vec2 q,float p,float d,float k,inout vec3 col,inout vec2 dn){float l=log2(max(p*1.5,2.5e-4)),e=ceil(l),t=e-l,c=exp2(e);vec3 a=lump(q,c,1),b=lump(q+.37,c*2.,2);float A=min(1.,pow(d/c,.62))*t,B=min(1.,pow(d*.5/c,.62))*(1.-.3*t),g=k*1.7*(a.x*A+b.x*B);col*=exp(g-g*g*.5);dn-=(a.yz*c*A+b.yz*c*2.*B)*.22;}
+// humps and hollows of a hand to a room. One tile of the pattern always covers more than half the picture, so its repeat is never seen: it doubles in size as you go up. x: height -.5..5, yz: slope
+vec3 hump(sampler2D s,vec2 q,float L,float p){vec2 b=q/L+L*.37;float l=max(0.,log2(p*512./L)),e=max(p,L*.0025)/L,h=textureLod(s,b,l).r;return vec3(h-.5,(textureLod(s,b+vec2(e,0),l).r-h),(textureLod(s,b+vec2(0,e),l).r-h))*vec3(1,vec2(pow(L/2.7,-.35)/(e*2.7)));}
+vec3 humps(sampler2D s,vec2 q,float p){float k=log2(max(p*620./2.7,1.)),i=floor(k),f=smoothstep(.0,1.,k-i),L=2.7*exp2(i);vec3 a=hump(s,q,L,p);return f>.01?mix(a,hump(s,q,L*2.,p),f):a;}
+// loose stones: at most one in a cell of c metres, half sunk, with the shade it throws. s: ground direction towards the sun, times the length of a shadow
+void stones(vec2 q,float c,float share,float p,vec2 s,vec3 tone,inout vec3 col,inout vec2 dn,inout float h,inout float shd){float w=smoothstep(.09,.04,p/c);if(w<.01||share<.003)return;vec2 u=q/c;ivec2 n0=ivec2(floor(u-.5));s*=min(1.,.9/max(length(s),.01));float best=0.,sh=0.;vec2 bn=vec2(0);float id=0.;
+ for(int j=0;j<2;j++)for(int i=0;i<2;i++){ivec2 n=n0+ivec2(i,j);vec2 a=rnd(n,5);if(a.x>share)continue;vec2 b=rnd(n,6),e=rnd(n,7);float R=.10+.26*e.x*e.x,an=a.y*6.283,sa=sin(an),ca=cos(an);mat2 M=mat2(ca,sa,-sa,ca);vec2 o=u-vec2(n)-.2-.6*b,x=M*o/vec2(1.,.62+.3*e.y),ax=abs(x),y=M*(o+s*R)/vec2(1.,.62+.3*e.y);
+  float d=mix(length(x),max(max(ax.x,ax.y),dot(ax,vec2(.74))),.45)/R;if(d<1.){float z=sqrt(1.-d*d)*R;if(z>best){best=z;bn=(x*M)/R;id=fract(a.x*917.+b.y);}}sh=max(sh,smoothstep(1.15,.75,length(y)/R));}
+ float on=smoothstep(0.,.05,best)*w;shd=max(shd,sh*w*(1.-on));col=mix(col,tone*(.7+.8*id),on);dn=mix(dn,bn*.9,on);h=mix(h,.85,on);}
+// rough ground lit from one side (Fujii / EON shape), scaled so that the light sent back is exactly the colour, plus the bright spot around your own shadow
+float facing(float nl,float nv,float lv,float r){float s=lv-nl*nv,t=s>0.?s/max(max(nl,nv),1e-3):s,m=1.-nl;return max(0.,(1.+r*t)/(1.+r*m*(.0571+m*(.4919+m*(-.3322+m*.0714)))))*(1.+.55*r/(1.+sqrt(max(1.-lv,0.)/(1.+lv+1e-4))*16.7))/(1.+.05*r);}
+`;

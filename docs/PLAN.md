@@ -75,7 +75,7 @@ Rules: raw files never enter the repository. Every job is a script in `pipeline/
 
 ## 5. Drawing work (needs the graphics card: on the PC)
 
-1. **Ground on the graphics card.** Detail finer than the 1.2 m mesh is computed per pixel, not built and stored per tile. This is what should cut memory and loading, and it carries the detail to a sand grain.
+1. **Ground on the graphics card.** Detail finer than the 1.2 m mesh is computed per pixel, not built and stored per tile. This is what should cut memory and loading, and it carries the detail to a sand grain. *First version built on 24 December 2026: humps, stones, grain, rough light, wet ground and true soil colour; mesh cells 2.4 m instead of 1.2 m and the tile pool a third smaller. What is left is under `now` in `docs/features/ground.yaml`.*
 2. **Writing.** Fonts, word lists, sign boards, place names, number plates. The random strokes go.
 3. **Villages and towns** from the place table, with house types, city centres, landmarks and places of worship.
 4. **Plants.** Real branching, 6 to 10 shapes per kind, roadside rows, verge plants, the missing kinds (tamarind first).

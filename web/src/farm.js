@@ -7,12 +7,10 @@ export const MAPW = 720, MAPH = 360, ROW0 = 316, SLOT0 = 16, SLOTS = 16, SLOTN =
 export const M = 111320, TRACT = 38624, TOWN = 9656; // metres per degree; a survey tract is 24 miles, a township 6
 const U = (h, k) => (hash(h, k) & 0xffff) / 65536, b8 = v => clamp(Math.round(v), 0, 255), lg = (v, k) => v > 0 ? b8(Math.log2(v) * k) : 0, q2 = v => b8(Math.sqrt(clamp(v, 0, 1)) * 255);
 const EDGE = ['none', 'path', 'bund', 'hedge', 'ditch', 'wall', 'belt'];
-/** Munsell-style colour of dry soil -> [luminance, redness 0..1]. ASTM D1535 value curve; hue and chroma folded into one axis. */
+/** Munsell [hue, value, chroma] of dry soil -> linear rgb. ASTM D1535 value curve; red and blue against brightness fitted to the renotation colours of the 35 soil classes in docs/features/ground.yaml (worst error 7 %). */
 export function munsell([hue, V, C]) {
-  const Y = (1.1914 * V - .22533 * V ** 2 + .23352 * V ** 3 - .020484 * V ** 4 + .00081939 * V ** 5) / 100, kr = lerp(.86, lerp(.5, .40, clamp((hue - 10) / 2.5, 0, 1)), clamp((hue - 4) / 6, 0, 1)), r = kr * C / V; return [Y, r < .5 ? r : Math.min(1, .5 + (r - .5) / 2.2)];
+  const Y = (1.1914 * V - .22533 * V ** 2 + .23352 * V ** 3 - .020484 * V ** 4 + .00081939 * V ** 5) / 100, x = C / V ** .85, t = hue / 10, f = [x, x * t, x * t * t, x * x, x * x * t, C * V / 50], e = k => Y * Math.exp(f.reduce((s, v, i) => s + v * k[i], 0)), r = e([.6581, -.0125, -.0999, -.0989, -.0304, -.0544]), b = e([-.2471, -.3246, -.0156, -.0934, -.1244, -.2209]); return [r, (Y - .2126 * r - .0722 * b) / .7152, b];
 }
-/** [luminance, redness] -> linear rgb. Mirrored in GLSL (soilRGB). */
-export function soilRGB(Y, s) { const a = Math.min(1, s * 2), b = Math.max(0, s * 2 - 1), c = [lerp(lerp(1, 1.5, a), 2.15, b), lerp(lerp(1, .918, a), .71, b), lerp(lerp(1, .34, a), .22, b)]; return c.map(v => v * Y); }
 /** state of one field: colour of its plants, cover, standing water, height share, loose soil. m: month 0..12 */
 export function cropState(crops, seq, m) {
   const mod = v => ((v % 12) + 12) % 12, out = (c, cover, water, grow, till) => ({ c, cover, water, grow, till });
@@ -24,13 +22,13 @@ export class Farm {
   /** base: the bundled climate map (needs kg, h, relief) */
   constructor(tree, base) {
     const A = tree.spheres.anthroposphere, G = tree.spheres.geosphere; this.crops = A.crops; this.plants = tree.spheres.biosphere.plants; this.codes = tree.climate_index.codes; this.sys = Object.entries(A.farmland).map(([id, s]) => this.encode(id, s)); this.towns = new Map();
-    const n = MAPW * MAPH, map = this.map = new Uint8Array(n), sY = this.soilY = new Uint8Array(n), sR = this.soilR = new Uint8Array(n), soils = Object.values(G.soils).map(s => ({ ...s, y: munsell(s.munsell) }));
+    const n = MAPW * MAPH, map = this.map = new Uint8Array(n), sc = this.soil = new Uint8Array(n * 4), land = new Uint8Array(n), soils = Object.values(G.soils).map(s => ({ ...s, c: munsell(s.munsell).map(q2) })), bare = tree.climate_index.biome.map(id => { const g = tree.spheres.biosphere.biomes[id].ground; return 255 * clamp((g.sand || 0) + (g.soil || 0) + (g.gravel || 0), 0, 1); }); // soil: root of rgb of dry ground, share of it without plants
     const fits = (s, lon, lat, code, rel) => (!s.where || s.where.some(b => lon >= b[0] && lon <= b[2] && lat >= b[1] && lat <= b[3])) && (!s.climate || s.climate.includes(code)) && (!s.relief_m || (rel >= s.relief_m[0] && rel <= s.relief_m[1]));
     const S = Object.values(A.farmland); for (let y = 0, i = 0; y < MAPH; y++) for (let x = 0; x < MAPW; x++, i++) {
       const lat = 89.75 - y / 2, lon = x / 2 - 179.75, N = {}; let best = -1, bn = 0, rel = 0, rn = 0; for (const [a, b] of [[2, 2], [1, 1], [3, 1], [1, 3], [3, 3]]) { const k = (y * 5 + b) * BW + x * 5 + a; if (base.h[k] <= 0 && base.level[k] === 0) continue; const c = base.kg[k]; N[c] = (N[c] || 0) + 1; if (N[c] > bn) { bn = N[c]; best = c; } rel += (base.relief[k] / 6) ** 2; rn++; }
-      if (!rn) { sY[i] = 90; sR[i] = 110; continue; } const code = this.codes[best - 1]; let k = 0; if (y < ROW0) for (let j = 0; j < S.length; j++) if (fits(S[j], lon, lat, code, rel / rn)) { k = j + 1; break; } map[i] = k; const so = soils.find(s => fits(s, lon, lat, code, 0)) || soils[soils.length - 1]; sY[i] = q2(so.y[0]); sR[i] = so.y[1] * 255; }
+      if (!rn) { sc.set([120, 100, 74, 60], i * 4); continue; } const code = this.codes[best - 1]; let k = 0; if (y < ROW0) for (let j = 0; j < S.length; j++) if (fits(S[j], lon, lat, code, rel / rn)) { k = j + 1; break; } map[i] = k; const so = soils.find(s => fits(s, lon, lat, code, 0)) || soils[soils.length - 1]; land[i] = 1; sc.set(so.c, i * 4); sc[i * 4 + 3] = bare[best - 1]; }
     { const src = map.slice(); for (let y = 1; y < ROW0; y++) for (let x = 0; x < MAPW; x++) { const i = y * MAPW + x; if (!src[i]) map[i] = src[i - 1] || src[i + 1] || src[i - MAPW] || src[i + MAPW] || 0; } } // one cell out to sea, so coasts keep their fields
-    for (const a of [sY, sR]) for (let p = 0; p < 2; p++) { const s = a.slice(); for (let y = 1; y < MAPH - 1; y++) for (let x = 0; x < MAPW; x++) { const i = y * MAPW + x, l = y * MAPW + (x + MAPW - 1) % MAPW, r = y * MAPW + (x + 1) % MAPW; a[i] = (s[i] * 4 + (s[l] + s[r] + s[i - MAPW] + s[i + MAPW]) * 2) / 12; } }
+    for (let p = 0; p < 2; p++) { const s = sc.slice(), G = land.slice(); for (let y = 1; y < MAPH - 1; y++) for (let x = 0; x < MAPW; x++) { const r = y * MAPW, i = r + x, l = r + (x + MAPW - 1) % MAPW, e = r + (x + 1) % MAPW, u = i - MAPW, d = i + MAPW, w = G[i] * 2, t = w + G[l] + G[e] + G[u] + G[d]; if (!t) continue; land[i] = 1; for (let k = 0; k < 4; k++) sc[i * 4 + k] = (s[i * 4 + k] * w + s[l * 4 + k] * G[l] + s[e * 4 + k] * G[e] + s[u * 4 + k] * G[u] + s[d * 4 + k] * G[d]) / t + .5; } } // soft borders; the sea has no soil and takes its coast's
   }
   encode(id, s) { // one system -> bytes, and the numbers those bytes really stand for
     const b = new Uint8Array(48), e = s.edge, t = s.track, h = s.homes, set = (i, v) => b[i] = v, x2 = v => 2 ** (v / 16);
@@ -39,10 +37,10 @@ export class Farm {
     if (!P.parish) { P.bx = TRACT / Math.round(TRACT / P.bx); P.by = TRACT / Math.round(TRACT / P.by); }
     const L = s.crops.map(c => { const q = []; for (let i = 1; i < c.length; i += 3) q.push([c[i], c[i + 1] - 1, c[i + 2] === undefined ? undefined : c[i + 2] - 1]); return { w: c[0], q }; }), tot = L.reduce((a, c) => a + c.w, 0); P.slots = []; for (let i = 0; i < SLOTS; i++) { let r = (i + .5) / SLOTS * tot, k = 0; while (k < L.length - 1 && r > L[k].w) r -= L[k++].w; P.slots.push({ q: L[k].q, jit: (((i * 7) % 16) / 15 - .5) * .55, crop: this.crops[L[k].q[0][0]], id: L[k].q[0][0] }); } P.steep = Math.max(1, s.slope_deg / 6) ** 1.6; P.dry = !!s.remote && P.pivot > .5; return P;
   }
-  /** Fill the half-degree map: r temperature (already in d), g system, b and a soil; parameters and today's field colours below. */
+  /** Fill the half-degree map: r temperature (already in d), g system; parameters and today's field colours below. */
   write(d, month) {
     this.stamp = (this.stamp || 0) + 1;
-    for (let i = 0; i < MAPW * MAPH; i++) { d[i * 4 + 1] = this.map[i]; d[i * 4 + 2] = this.soilY[i]; d[i * 4 + 3] = this.soilR[i]; }
+    for (let i = 0; i < MAPW * MAPH; i++) { d[i * 4 + 1] = this.map[i]; }
     this.sys.forEach((P, k) => { const o = (ROW0 + k) * MAPW * 4, px = (i, v) => { for (let j = 0; j < 3; j++) d[o + i * 4 + 1 + j] = v[j]; }; for (let i = 0; i < 10; i++) px(i, [P.b[i * 3], P.b[i * 3 + 1], P.b[i * 3 + 2]]);
       const mean = [0, 0, 0]; let mc = 0; P.now = P.slots.map((s, i) => { const S = cropState(this.crops, s.q, month - s.jit); { const l = S.c[0] * .3 + S.c[1] * .6 + S.c[2] * .1; S.c = S.c.map(v => lerp(v, l, .13)); } const c = s.crop, seq = s.q.find(([id, sow, cut]) => cut !== undefined && ((month - s.jit - sow) % 12 + 12) % 12 < (((cut - sow) % 12 + 12) % 12 || 12)), g = seq ? this.crops[seq[0]] : c, t = c.tree, at = SLOT0 + i * SLOTN, leaf = t ? this.plants[Object.entries(t.species).sort((a, b) => b[1] - a[1])[0][0]].leaf.color : [0, 0, 0], cc = t ? Math.min(.95, .785 * t.crown_m ** 2 / (t.gap_m * t.row_m)) : 0;
         px(at, S.c.map(q2)); px(at + 1, [b8(S.cover * 255), b8(S.water * 255), q2(g.row_m / 12)]); px(at + 2, [q2(g.height_m * S.grow / 6), b8(S.till * 255), t ? b8(t.crown_m * 16) : 0]); px(at + 3, t ? [b8(t.gap_m * 16), b8(t.row_m * 16), t.wild ? 255 : 0] : [0, 0, 0]); px(at + 4, leaf.map(q2));

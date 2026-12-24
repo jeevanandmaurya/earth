@@ -1,16 +1,18 @@
 # Ground materials. Each becomes one layer of a texture array painted at start-up from this recipe.
 # albedo is linear reflectance (r, g, b). Broadband targets checked against published albedo tables
 # (fresh snow .8-.9, desert sand ~.4, green grass ~.25 incl. near infrared, soil ~.17, asphalt ~.04).
-#   pattern  which generator paints it     scale  features per tile      bump  normal strength
-grass:       { albedo: [0.065, 0.105, 0.028], pattern: blades,  scale: 26, bump: 0.9, contrast: 0.75, rough: 0.9 }
-dry_grass:   { albedo: [0.235, 0.190, 0.090], pattern: blades,  scale: 20, bump: 0.9, contrast: 0.70, rough: 0.95 }
-leaf_litter: { albedo: [0.085, 0.062, 0.036], pattern: litter,  scale: 18, bump: 1.0, contrast: 0.85, rough: 0.95 }
-soil:        { albedo: [0.170, 0.115, 0.070], pattern: clods,   scale: 10, bump: 0.8, contrast: 0.55, rough: 1.0 }
-sand:        { albedo: [0.460, 0.330, 0.190], pattern: ripples, scale: 14, bump: 0.5, contrast: 0.18, rough: 0.9 }
-rock:        { albedo: [0.210, 0.195, 0.175], pattern: strata,  scale: 7,  bump: 1.6, contrast: 0.70, rough: 0.8 }
-gravel:      { albedo: [0.230, 0.215, 0.195], pattern: stones,  scale: 16, bump: 1.4, contrast: 0.65, rough: 0.9 }
-snow:        { albedo: [0.820, 0.850, 0.900], pattern: drift,   scale: 4,  bump: 0.4, contrast: 0.06, rough: 0.5 }
+#   pattern  which generator paints it     scale  features per 2 m tile  bump  normal strength
+#   sigma    roughness of the surface in degrees: how much brighter it looks with the sun behind you (docs/features/ground.yaml ground_light_response)
+#   grain    [size in mm, contrast between grains]: drawn per pixel, finer than any texture (ground_grain_noise)      stones  share of loose pebbles on top
+grass:       { albedo: [0.065, 0.105, 0.028], pattern: blades,  scale: 26, bump: 0.9, contrast: 0.75, sigma: 35, grain: [3, 0.3], stones: 0.01 }
+dry_grass:   { albedo: [0.235, 0.190, 0.090], pattern: blades,  scale: 20, bump: 0.9, contrast: 0.70, sigma: 33, grain: [3, 0.32], stones: 0.05 }
+leaf_litter: { albedo: [0.085, 0.062, 0.036], pattern: litter,  scale: 18, bump: 1.0, contrast: 0.85, sigma: 35, grain: [6, 0.35], stones: 0.03 }
+soil:        { albedo: [0.170, 0.115, 0.070], pattern: clods,   scale: 34, bump: 0.8, contrast: 0.55, sigma: 24, grain: [2.5, 0.36], stones: 0.1 }
+sand:        { albedo: [0.460, 0.330, 0.190], pattern: ripples, scale: 20, bump: 0.9, contrast: 0.26, sigma: 18, grain: [0.5, 0.55], stones: 0.004 }
+rock:        { albedo: [0.210, 0.195, 0.175], pattern: strata,  scale: 7,  bump: 1.6, contrast: 0.70, sigma: 28, grain: [1.5, 0.3], stones: 0 }
+gravel:      { albedo: [0.230, 0.215, 0.195], pattern: stones,  scale: 34, bump: 1.4, contrast: 0.65, sigma: 32, grain: [4, 0.42], stones: 0.45 }
+snow:        { albedo: [0.820, 0.850, 0.900], pattern: drift,   scale: 4,  bump: 0.4, contrast: 0.06, sigma: 12, grain: [1, 0.1], stones: 0 }
 # scree: broken rock below cliffs. clay: dried mud, basin floors and drained paddies. tilth: ploughed clods.
-scree:       { albedo: [0.205, 0.190, 0.170], pattern: scree,   scale: 9,  bump: 1.7, contrast: 0.75, rough: 0.9 }
-clay:        { albedo: [0.330, 0.270, 0.195], pattern: cracks,  scale: 9,  bump: 1.1, contrast: 0.40, rough: 0.8 }
-tilth:       { albedo: [0.160, 0.110, 0.068], pattern: tilth,   scale: 14, bump: 1.6, contrast: 0.70, rough: 1.0 }
+scree:       { albedo: [0.205, 0.190, 0.170], pattern: scree,   scale: 9,  bump: 1.7, contrast: 0.75, sigma: 34, grain: [3, 0.35], stones: 0.2 }
+clay:        { albedo: [0.330, 0.270, 0.195], pattern: cracks,  scale: 9,  bump: 1.1, contrast: 0.40, sigma: 20, grain: [0.6, 0.22], stones: 0.015 }
+tilth:       { albedo: [0.160, 0.110, 0.068], pattern: tilth,   scale: 22, bump: 1.6, contrast: 0.70, sigma: 38, grain: [3.5, 0.38], stones: 0.06 }

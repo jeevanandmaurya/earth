@@ -38,7 +38,8 @@ features:
       noise texture in ground coordinates, 4 mm to 0.5 m from the tile, below that from the hashed grain.
     clue: 0
     status: partly
-    now: web/src/shaders/terrain.js mat() fades one 2 m tile and one 16 m copy by distance and pixel size; there is no band below 4 mm, and slope that fades out is lost instead of going into roughness.
+    now: >-
+      Drawn per pixel in web/src/shaders/ground.js and terrain.js; the pixel footprint alone decides. Humps, loose stones, tile and grain. Measured on Sahara gravel plain, looking down from 1.7 to 512 m: brightness changes under 1 percent per doubling; neighbour contrast 0.022 at 1.7 m but 0.016 to 0.019 from 8 to 32 m, still under the 0.02 wanted. Hidden slope adds to roughness by a fixed amount, not by the sum of the bands.
     check: Render a flat patch at 1, 2, 4 .. 512 m. Mean brightness changes by less than 2 percent per step; standard deviation of brightness between neighbouring pixels is at least 0.02 at every step under 30 m (now it falls to near 0 inside 3 m).
     sure: estimated
     sources: [34, 35]
@@ -63,8 +64,9 @@ features:
       grains with their own height, colour drawn from the mineral list, and a dark gap between (occlusion 0.5 at the gap). Cells are fixed to the ground, so nothing swims; the cross-fade between c and 2c hides the change
       of octave; the contrast law makes it fade as 1 / distance without any threshold.
     clue: 0
-    status: missing
-    now: No grain. The finest texel is 3.9 mm at medium and high quality and 7.8 mm at low (web/src/engine.js mat 512 and 256, tile 2 m in web/src/shaders/terrain.js).
+    status: partly
+    now: >-
+      grain() in web/src/shaders/ground.js, for land, tracks, verges and asphalt; size and contrast per material in data/geosphere/materials.yaml. Contrast falls with (d/c)^0.62, not d/c, because grains clump. Single round grains when a grain is larger than a pixel, and the share of dark minerals, are not drawn.
     check: At eye height 1.7 m looking straight down, the power of brightness at wavelengths 4 to 12 mm is at least 10 percent of that at 4 to 12 cm for every soil, sand and gravel; a camera moved by 1 cm gives the same pattern shifted, correlation above 0.95.
     sure: estimated
     sources: []
@@ -88,8 +90,9 @@ features:
       Convert each soil once at build time from the renotation table and store three bytes (square root of r, g, b) in the half-degree map; it has room because the second soil byte can be split, or use a palette index byte into 35 classes.
       Vary value and chroma, not only brightness, with 30 to 400 m noise. Keep the ratio blue / red of a red soil between 0.15 and 0.25. Use the table soil_classes below; use soil_by_country where no region box exists.
     clue: 3
-    status: wrong
-    now: web/src/farm.js munsell() folds hue and chroma into one redness value and soilRGB() turns it back; every hue redder than 7.5YR loses 20 to 47 percent of its blue and turns orange.
+    status: done
+    now: >-
+      munsell() in web/src/farm.js gives true red, green and blue (worst error 7 percent over the 35 classes), kept in a half-degree map; the 53 regions of soil_fixes are in data/geosphere/soils.yaml; brightness and strength of colour vary over 30 to 400 m. Tested in tests/farm.test.mjs. Fresh cuts are not redder yet.
     check: For every entry of soils.yaml the drawn linear colour is within 8 percent per channel of the renotation colour; for hues 10R to 5YR, blue / red is at least 0.14.
     sure: measured
     sources: [6]
@@ -130,8 +133,9 @@ features:
       Replace max(nl, 0) by a rough diffuse term (EON or the older qualitative Oren-Nayar) with sigma from the material plus the hidden slope of ground_detail_bands. Multiply by the hotspot factor of the phase angle between view and sun.
       Add one GGX lobe with roughness 0.85 or more. Shade bumps by height and sun angle (the app has this), but keep the average over a tile equal to 1.
     clue: 0
-    status: wrong
-    now: web/src/shaders/terrain.js is Lambert plus sky; `rough` in data/geosphere/materials.yaml is not read anywhere in web/src, and there is no highlight or back-lit difference on dry ground.
+    status: partly
+    now: >-
+      facing() in web/src/shaders/ground.js: rough diffuse light by sigma of the material, energy kept, bright spot round the viewer's shadow. The sun-behind to sun-ahead ratios are not measured yet, and dry ground has no highlight of its own.
     check: On a flat ploughed field at sun height 40 degrees the pixel mean looking away from the sun is 1.8 to 2.8 times the mean looking toward it; a white sphere test keeps the hemispherical reflectance within 3 percent of the albedo.
     sure: estimated
     sources: [35, 59, 63]
@@ -156,8 +160,9 @@ features:
       Keep one wetness value per place from the weather model (rain in the last 48 hours, drying time of the material, distance to water, hollow map). Local wetness = place + 0.5 * (0.5 - height in tile) + 0.2 * noise at 0.5 m.
       Colour goes to wet by smoothstep(0, 0.3); roughness falls between 0.3 and 0.9; from 0.9 the normal turns to the flat water normal and reflects the sky; from 1.0 it is a puddle whose edge is the height contour of the ground.
     clue: 1
-    status: missing
-    now: '`wet` in data/geosphere/soils.yaml is never read; the terrain shader has only a 1.5 m dark edge at water and flooded fields; rain (weather.js) does not darken or shine any ground.'
+    status: partly
+    now: >-
+      Land and roads darken, deepen in colour, shine and hold puddles where the weather map rains now, and at the edge of water. No memory of earlier rain, no drying time, and the per-soil `wet` numbers are still not read (0.56 is used for all soil).
     check: With rain above 1 mm per hour every outdoor bare soil has mean albedo 0.45 to 0.75 of its dry value and roughness under 0.6; in BWh with no rain for 30 days no ground pixel is wetter than 0.1 except within 30 m of water.
     sure: measured
     sources: [18, 19]
@@ -177,7 +182,8 @@ features:
       Do not average two covers over metres, that gives the smeared look; keep one winner per centimetre with a thin mixed border.
     clue: 1
     status: partly
-    now: terrain.js blends all materials by weight times exp2(height * 6); weights come from three climate bytes (tree, dry, sand) with 512 m noise, so patches are large and soft and biomes.yaml `ground` shares are used only as one dryness number (web/src/engine.js line 22).
+    now: >-
+      terrain.js gives each cover its own patch noise and a sharper height blend, and bare deserts get stones and soil instead of dry grass. The shares of table ground_mix are not used and the 90 percent rule is not measured.
     check: In a 10 x 10 m patch at 5 mm per pixel at least 90 percent of pixels are ruled (weight over 0.8) by one cover, and cover shares match table ground_mix within 0.1.
     sure: estimated
     sources: [7]
