@@ -21,6 +21,7 @@
   <button id="minus" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
   <button id="tilt" aria-label="Tilt view" title="Tilt view"><svg viewBox="0 0 24 24"><path d="M3 18h18M5 15l7-9 7 9"/></svg></button>
   <button id="walk" aria-label="Stand on the ground" title="Stand on the ground" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="1.8"/><path d="M9 21l3-6-1-6 4 3 3 1M11 9L8 12M12 15l4 6"/></svg></button>
+  <button id="movie" aria-label="Play the movie" title="Movie: a tour of the world (M)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg></button>
   <button id="more" aria-label="Layers and data tree" title="Layers and data tree" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 4l9 5-9 5-9-5zM3 14l9 5 9-5"/></svg></button>
   <button id="help" aria-label="Controls" title="Controls (?)" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.2 2.8c-.8.4-1.2 1-1.2 1.9v.6M12 18h.01"/></svg></button>
 </nav>
@@ -34,7 +35,13 @@
   <h3>On the ground</h3>
   <dl><dt>W A S D</dt><dd>Walk, Shift to run</dd><dt>Click</dt><dd>Look with the mouse, Esc to stop</dd><dt>Drag</dt><dd>Look around</dd><dt>Scroll</dt><dd>Look closer</dd><dt>Esc</dt><dd>Back into the air</dd></dl>
   <h3>Screen</h3>
-  <dl><dt>T</dt><dd>Date and time</dd><dt>H</dt><dd>Hide all buttons</dd><dt>N</dt><dd>Face north</dd><dt>/</dt><dd>Search</dd><dt>?</dt><dd>This list</dd></dl>
+  <dl><dt>M</dt><dd>Movie: Space pauses, arrows change place, Esc stops</dd><dt>T</dt><dd>Date and time</dd><dt>H</dt><dd>Hide all buttons</dd><dt>N</dt><dd>Face north</dd><dt>/</dt><dd>Search</dd><dt>?</dt><dd>This list</dd></dl>
+</section>
+<section hidden id="film" aria-label="Movie">
+  <canvas id="still" class="gone" aria-hidden="true"></canvas>
+  <div id="film-cap" aria-live="polite"><h2 id="film-title"></h2><p id="film-text"></p></div>
+  <p hidden id="film-wait" role="status"></p>
+  <div id="film-bar"><span id="film-n"></span><button id="film-back">Back</button><button id="film-pause">Pause</button><button id="film-next">Next</button><button id="film-stop">Stop</button></div>
 </section>
 <p hidden id="hint" role="status"></p>
 <footer hidden id="bottom">

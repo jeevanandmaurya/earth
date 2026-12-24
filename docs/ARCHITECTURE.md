@@ -14,6 +14,8 @@ open geodata --pipeline/--> base.bin, packs/*.bin -+--> worker.js x2-4 --chunks-
 - **plants.js**: grows meshes, bakes 8-sided pictures for distance, instanced drawing.
 - **settle.js**: street plans as a function of latitude and longitude, shared by the ground painter and the house builder.
 - **controls.js**: mouse, touch and keyboard. Runs once per frame on `earth.on('move')`, before the picture is drawn; the ground point that was grabbed is kept under the cursor.
+- **movie.js**: the tour. The camera keeps circling a place until the next one, and the path the camera takes through it, has loaded (`planet.stats.due`: chunks each view in `earth.ahead` still lacks). A still picture covers only the cut itself, or the loading if the graphics card has no room for two places. `view.base` fixes the height the camera turns about, so that it does not bob over ridges. `earth.ahead` lists views that will be needed soon; `planet.update()` loads those after the present view and only into free room.
+- **ground.js**: finished chunks, kept in private files on the device (up to 10 GB, 2 GB on Low, and at most nine tenths of what the browser grants; when the disk is full the older half is given back; one pair of files per worker, named after the app version). `planet.home()` sends a chunk to the worker that has it, else to its neighbours' worker unless that one is busier.
 - **store.js**: keeps the app's own map files on the device. **mapdata.js**: road and water painter and building meshes for vector map data. The app supplies none; `terrain.chunk()` still accepts measured height, pictures and outlines as reference input.
 - **sun.js**: sun, moon and sidereal time for any date.
 

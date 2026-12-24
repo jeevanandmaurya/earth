@@ -28,11 +28,11 @@ void main(){ivec2 ip=ivec2(gl_FragCoord.xy);vec4 v=uInv*vec4(vUV*2.-1.,-1.,1.);v
  float dk=cl.a<.55&&tc<tg?tc:tg;o=vec4(max(c*uExpo,0.),min(dk,6e4));}`;
 // Temporal anti-aliasing. The camera moves in doubles; only its movement since the last frame reaches this shader.
 export const TAA_FS = COMMON + `
-in vec2 vUV;out vec4 o;uniform sampler2D uColor;uniform sampler2D uHist;uniform mat4 uInv;uniform mat4 uPrev;uniform vec3 uMove;uniform float uKeep;uniform vec2 uRes;
+in vec2 vUV;out vec4 o;uniform sampler2D uColor;uniform sampler2D uHist;uniform mat4 uInv;uniform mat4 uPrev;uniform vec3 uMove;uniform float uKeep;uniform vec2 uRes;uniform vec2 uJit; // this frame's sub-pixel shift: without taking it back out of the look-up the whole picture trembles
 vec3 en(vec3 c){c=c/(1.+max(c.r,max(c.g,c.b)));return vec3(dot(c,vec3(.25,.5,.25)),c.r-c.b,dot(c,vec3(-.5,1.,-.5)));}
 vec3 de(vec3 y){float t=y.x-y.z*.5;vec3 c=vec3(t+y.y*.5,y.x+y.z*.5,t-y.y*.5);c=max(c,0.);return c/max(1.-max(c.r,max(c.g,c.b)),.004);}
 void main(){ivec2 p=ivec2(gl_FragCoord.xy),n=ivec2(uRes)-1;vec4 c0=texelFetch(uColor,p,0);vec3 c=en(c0.rgb),m=vec3(0),m2=m;float t=c0.a;for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec4 x=texelFetch(uColor,clamp(p+ivec2(i,j),ivec2(0),n),0);vec3 y=en(x.rgb);m+=y;m2+=y*y;t=min(t,x.a);}m/=9.;m2=sqrt(max(m2/9.-m*m,0.));
- vec4 v=uInv*vec4(vUV*2.-1.,-1.,1.);vec3 d=normalize(v.xyz);vec4 h=uPrev*vec4(d*(t<5.9e4?t*1000.:1e9)+uMove,1.);vec2 u=h.xy/h.w*.5+.5;float N=1.;vec3 r=c;
+ vec4 v=uInv*vec4(vUV*2.-1.,-1.,1.);vec3 d=normalize(v.xyz);vec4 h=uPrev*vec4(d*(t<5.9e4?t*1000.:1e9)+uMove,1.);vec2 u=(h.xy/h.w+uJit)*.5+.5;float N=1.;vec3 r=c;
  if(uKeep>.5&&h.w>0.&&all(greaterThan(u,vec2(0)))&&all(lessThan(u,vec2(1)))){vec2 x=u*uRes,f0=floor(x-.5)+.5,f=x-f0,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2,a=(f0-1.)/uRes,b=(f0+w2/w12)/uRes,e=(f0+2.)/uRes; // sharp history: Catmull-Rom without the corners
   vec4 H=texture(uHist,b)*w12.x*w12.y;float W=w12.x*w12.y;H+=texture(uHist,vec2(a.x,b.y))*w0.x*w12.y;W+=w0.x*w12.y;H+=texture(uHist,vec2(e.x,b.y))*w3.x*w12.y;W+=w3.x*w12.y;H+=texture(uHist,vec2(b.x,a.y))*w12.x*w0.y;W+=w12.x*w0.y;H+=texture(uHist,vec2(b.x,e.y))*w12.x*w3.y;W+=w12.x*w3.y;H/=W;
   vec3 y=en(max(H.rgb,0.));float cnt=texture(uHist,u).a,still=smoothstep(1.5,.05,length((u-vUV)*uRes));vec3 lim=m2*mix(1.0,1.6,still)+.002,q=(y-m)/lim;float k=max(abs(q.x),max(abs(q.y),abs(q.z)));if(k>1.){y=m+(y-m)/k;cnt*=mix(.45,.85,still);}

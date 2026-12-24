@@ -2,8 +2,8 @@
 import { Base, Tile, unpack, gunzip } from './raster.js';
 import { Terrain } from './terrain.js';
 import { faceDir, DEG, clamp } from './math.js';
-import { Store } from './store.js';
-let terrain, root, have, store, build = ''; const tiles = new Map(), packs = new Map(), queue = []; let busy = 0;
+import { Store } from './store.js'; import { Ground } from './ground.js';
+let terrain, root, have, store, ground, build = ''; const tiles = new Map(), packs = new Map(), queue = []; let busy = 0;
 async function loadPack(k) { const r = await store.get(`${root}packs/${k}.bin?v=${build}`, 60000); const out = new Map(); for (const e of unpack(new Uint8Array(await r.arrayBuffer()))) out.set(e.tx + '_' + e.ty, e); return out; }
 async function tile(tx, ty) {
   if (have[ty * 48 + tx] !== '1') return null; const k = tx + '_' + ty; let t = tiles.get(k); if (t) { tiles.delete(k); tiles.set(k, t); return t; }
@@ -19,16 +19,18 @@ async function need(f, l, x, y) { // tiles under a chunk
   for (let j = 0; j <= 8; j++) for (let i = 0; i <= 8; i++) for (const e of [-.07, .07]) { const n = faceDir(f, -1 + (x + i / 8 + e) * S, -1 + (y + j / 8 + e) * S), tx = clamp((Math.atan2(n[1], n[0]) * DEG + 180) / 7.5 | 0, 0, 47), ty = clamp((90 - Math.asin(n[2]) * DEG) / 7.5 | 0, 0, 23), k = tx + '_' + ty; if (!m.has(k)) { m.set(k, null); jobs.push(tile(tx, ty).then(t => m.set(k, t))); } }
   await Promise.all(jobs); return m;
 }
+// A page that goes away while a worker is writing hangs the browser's tab. So the page says goodbye first, and before each write we look whether it has.
+let bye = false; const line = new MessageChannel(), turns = []; line.port1.onmessage = () => turns.shift()(); const turn = () => new Promise(r => { turns.push(r); line.port2.postMessage(0); });
 async function run(q) {
   try {
     if (q.query) { const { lat, lon } = q.query, tx = clamp((lon + 180) / 7.5 | 0, 0, 47), ty = clamp((90 - lat) / 7.5 | 0, 0, 23); const T = await tile(tx, ty); if (q.query.road) { postMessage({ id: q.id, point: terrain.road(T, lat, lon) }); return; } postMessage({ id: q.id, point: terrain.point(lat, lon, T, q.query.cell) }); return; }
-    const m = await need(q.f, q.l, q.x, q.y), t = performance.now(), r = terrain.chunk(q.f, q.l, q.x, q.y, (a, b) => m.get(a + '_' + b) || null);
-    r.ms = performance.now() - t; postMessage({ id: q.id, chunk: r }, [...(r.bare ? [r.bare.buffer] : []), r.pos.buffer, r.t0.buffer, r.t1.buffer, r.t2.buffer, ...(r.build ? [r.build.v, r.build.i.buffer] : []), ...Object.values(r.props || {}).map(a => a.buffer), ...(r.street ? [r.street.v, r.street.i.buffer, r.street.wire.buffer, r.street.mids.buffer, ...Object.values(r.street.props).map(a => a.buffer)] : []), ...(r.scatter ? Object.values(r.scatter.list).map(a => a.buffer) : [])]);
+    let t = performance.now(); const id = [q.f, q.l, q.x, q.y].join('/'); let r = ground.get(id); const old = !!r; if (!r) { const m = await need(q.f, q.l, q.x, q.y); t = performance.now(); r = terrain.chunk(q.f, q.l, q.x, q.y, (a, b) => m.get(a + '_' + b) || null); await turn(); if (!bye) ground.put(id, r); }
+    r.ms = performance.now() - t; r.old = old; r.saved = ground.at.has(id); postMessage({ id: q.id, chunk: r }, [...(r.bare ? [r.bare.buffer] : []), r.pos.buffer, r.t0.buffer, r.t1.buffer, r.t2.buffer, ...(r.build ? [r.build.v, r.build.i.buffer] : []), ...Object.values(r.props || {}).map(a => a.buffer), ...(r.street ? [r.street.v, r.street.i.buffer, r.street.wire.buffer, r.street.mids.buffer, ...Object.values(r.street.props).map(a => a.buffer)] : []), ...(r.scatter ? Object.values(r.scatter.list).map(a => a.buffer) : [])]);
   } catch (e) { postMessage({ id: q.id, error: String(e.message || e) }); }
 }
 async function pump() { while (busy < 8 && queue.length) { const q = queue.shift(); busy++; run(q).finally(() => { busy--; pump(); }); } }
 onmessage = async e => {
   const d = e.data;
-  if (d.init) { root = d.root; have = d.tiles; terrain = new Terrain(d.tree, new Base(d.base), d.places, d.countries); terrain.people = d.people; Object.assign(terrain.epoch, d.epoch); build = d.build; store = new Store(); postMessage({ ready: 1 }); return; }
-  queue.push(d); pump();
+  if (d.init) { root = d.root; have = d.tiles; terrain = new Terrain(d.tree, new Base(d.base), d.places, d.countries); terrain.people = d.people; Object.assign(terrain.epoch, d.epoch); build = d.build; store = new Store(); ground = new Ground(); Ground.when(g => { if (bye) return g.close(); ground = g; postMessage({ keys: [...g.at.keys()] }); }, d.version && `${d.version}-${d.epochId}`, d.i, d.n); postMessage({ ready: 1 }); return; }
+  if (d.bye) { bye = true; queue.length = 0; ground.close(); return; } queue.push(d); pump();
 };

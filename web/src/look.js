@@ -12,7 +12,7 @@ export class Look {
   /** refresh the month's grids; month as 0..12 */
   month(mo) { this.local.fill(mo); this.bytes = this.local.bytes(this.bytes || {}); const gl = this.gl; for (const [t, k] of [[this.la, 'a'], [this.lb, 'b'], [this.ls, 'sea']]) { gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, LW, LH, gl.RGBA, gl.UNSIGNED_BYTE, this.bytes[k]); } this.e.weatherDay = undefined; }
   /** sub-pixel shift of this frame, so edges are sampled at many places over time */
-  jitter(cam) { const i = this.i = this.i % 16 + 1, jx = (halton(i, 2) - .5) * 2 / this.e.hdr.w, jy = (halton(i, 3) - .5) * 2 / this.e.hdr.h; cam.vp0 = cam.vp; cam.vp = cam.vp.map((v, k) => k % 4 === 0 ? v + jx * cam.vp0[k + 3] : k % 4 === 1 ? v + jy * cam.vp0[k + 2] : v); const I = cam.inv; cam.inv = I.map((v, k) => k > 11 && k < 15 ? v - jx * I[k - 12] - jy * I[k - 8] : v); }
+  jitter(cam) { const i = this.i = this.i % 16 + 1, jx = (halton(i, 2) - .5) * 2 / this.e.hdr.w, jy = (halton(i, 3) - .5) * 2 / this.e.hdr.h; cam.jit = [jx, jy]; cam.vp0 = cam.vp; cam.vp = cam.vp.map((v, k) => k % 4 === 0 ? v + jx * cam.vp0[k + 3] : k % 4 === 1 ? v + jy * cam.vp0[k + 2] : v); const I = cam.inv; cam.inv = I.map((v, k) => k > 11 && k < 15 ? v - jx * I[k - 12] - jy * I[k - 8] : v); }
   /** uniforms that make the light local */
   uniforms(cam, sun, moon, lit, day, tm, cyc) {
     const L = this.local, w = this.e.tree.spheres.atmosphere, hk = cam.alt / 1000, gk = (cam.alt - cam.height) / 1000, f = smooth(20, 220, hk), p = this.here = L.at(cam.lat, cam.lon), m = {}; for (const k in FAR) m[k] = lerp(p[k], FAR[k], f);
@@ -36,7 +36,7 @@ export class Look {
   /** clouds, shade, composition, history, tone */
   passes(U, cam, tm, sid) {
     const E = this.e, P = E.P, q = E.q, hdr = E.hdr, on = E.show.clouds, pv = this.prev, mv = pv ? M.sub(cam.pos, pv.pos) : [0, 0, 0], jump = pv ? Math.abs(tm - pv.tm) : 1e12, cut = !pv || M.len(mv) > Math.max(60, cam.height * 2) || dot(cam.fwd, pv.fwd) < .5 || jump > 6e5 && E.rate < 600;
-    const F = { ...U, uColor: hdr.colors[0], uDepth: hdr.depth, uRes: [hdr.w, hdr.h], uPrev: (pv || cam).vp0, uMove: mv }; this.ci ^= 1; const c = this.ci ? this.c1 : this.c0, cp = this.ci ? this.c0 : this.c1, h = this.ci ? this.h1 : this.h0, hp = this.ci ? this.h0 : this.h1;
+    const F = { ...U, uColor: hdr.colors[0], uDepth: hdr.depth, uRes: [hdr.w, hdr.h], uPrev: (pv || cam).vp0, uMove: mv, uJit: cam.jit }; this.ci ^= 1; const c = this.ci ? this.c1 : this.c0, cp = this.ci ? this.c0 : this.c1, h = this.ci ? this.h1 : this.h0, hp = this.ci ? this.h0 : this.h1;
     if (on) { E.full(P.cloud, this.cl, { ...F, uSteps: U.uFar >= 1 ? 1 : q.steps }); E.full(P.cloudacc, c, { ...F, uColor: this.cl.colors[0], uCloudT: this.cl.colors[1], uHist: cp.colors[0], uHistT: cp.colors[1], uKeep: cut || jump > 3e5 ? 0 : jump > 3e4 ? 4 : 20 }); }
     E.full(P.shade, this.shade, { ...F, uRes: [this.shade.w, this.shade.h] });
     E.full(P.compose, E.out, { ...F, uCloud: c.colors[0], uCloudT: c.colors[1], uShade: this.shade.colors[0], uSid: sid });

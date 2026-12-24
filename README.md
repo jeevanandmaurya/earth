@@ -25,6 +25,8 @@ Any static host works: serve the `web/` folder. A GitHub Pages workflow is inclu
 
 T shows or hides date and time, H hides all buttons, N faces north, / searches, ? lists the controls, Esc goes back. The code is `web/src/controls.js`.
 
+**Movie:** press M, or open the page with `?movie`, for a two minute tour of the world. A place is shown only once it has fully loaded; until then the camera keeps circling the one before. Space pauses, the arrows change place, Esc stops and leaves you there. The places are the list at the top of `web/src/movie.js`.
+
 ## Use it as a game map
 
 ```js

@@ -77,9 +77,9 @@ void main(){vec4 v=uInv*vec4(vUV*2.-1.,-1.,1.);vec3 d=normalize(v.xyz);float z=u
  o=vec4(C,T);o2=vec4(tc>.0005?ts/tc:65000.);}`;
 // keep last frames' clouds: each frame marches at a different offset, the average is smooth
 export const CLOUDACC_FS = COMMON + `
-in vec2 vUV;layout(location=0)out vec4 o;layout(location=1)out vec4 o2;uniform sampler2D uColor;uniform sampler2D uCloudT;uniform sampler2D uHist;uniform sampler2D uHistT;uniform mat4 uInv;uniform mat4 uPrev;uniform vec3 uMove;uniform float uKeep;
+in vec2 vUV;layout(location=0)out vec4 o;layout(location=1)out vec4 o2;uniform sampler2D uColor;uniform sampler2D uCloudT;uniform sampler2D uHist;uniform sampler2D uHistT;uniform mat4 uInv;uniform mat4 uPrev;uniform vec3 uMove;uniform float uKeep;uniform vec2 uJit;
 void main(){ivec2 p=ivec2(gl_FragCoord.xy),n=textureSize(uColor,0)-1;vec4 c=texelFetch(uColor,p,0),m=vec4(0),m2=m;float t=texelFetch(uCloudT,p,0).r;float ta=0.,tw=0.;for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){ivec2 q=clamp(p+ivec2(i,j),ivec2(0),n);vec4 x=texelFetch(uColor,q,0);x.rgb=x.rgb/(1.+x.rgb);m+=x;m2+=x*x;float tt=texelFetch(uCloudT,q,0).r;if(tt<6e4){ta+=tt*(1.001-x.a);tw+=1.001-x.a;}}m/=9.;m2=sqrt(max(m2/9.-m*m,0.));t=tw>0.?ta/tw:65000.;
- vec4 v=uInv*vec4(vUV*2.-1.,-1.,1.);vec3 d=normalize(v.xyz);vec4 h=uPrev*vec4(d*(t<6e4?t*1000.:1e8)+uMove,1.);vec2 u=h.xy/h.w*.5+.5;float k=1.;c.rgb=c.rgb/(1.+c.rgb);vec4 r=c;
+ vec4 v=uInv*vec4(vUV*2.-1.,-1.,1.);vec3 d=normalize(v.xyz);vec4 h=uPrev*vec4(d*(t<6e4?t*1000.:1e8)+uMove,1.);vec2 u=(h.xy/h.w+uJit)*.5+.5;float k=1.;c.rgb=c.rgb/(1.+c.rgb);vec4 r=c;
  if(uKeep>.5&&h.w>0.&&all(greaterThan(u,vec2(0)))&&all(lessThan(u,vec2(1)))){vec4 H=texture(uHist,u);H.rgb=H.rgb/(1.+H.rgb);float N=texture(uHistT,u).g;vec4 lo=m-m2*1.5-.012,hi=m+m2*1.5+.012,K=clamp(H,lo,hi);float off=sat(length(K-H)*4.);N=min(N*(1.-off*.7)+1.,uKeep);k=1./N;r=mix(K,c,k);o2.g=N;}else o2.g=1.;
  r.rgb=r.rgb/max(1.-r.rgb,.004);o=max(r,0.);o2.r=t;o2.ba=vec2(0);}`;
 // half resolution: how much sky each point sees (x) and the shadow of single clouds on the ground (y)

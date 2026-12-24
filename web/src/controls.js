@@ -15,12 +15,14 @@ export class Controls {
     listen(cv, 'pointerdown', e => this.down(e)); listen(cv, 'pointermove', e => this.drag(e)); listen(cv, 'pointerup', e => this.up(e)); listen(cv, 'pointercancel', e => this.up(e));
     listen(cv, 'wheel', e => { e.preventDefault(); this.wheel(Math.exp(clamp(e.deltaY * (e.deltaMode ? 20 : 1) * (e.ctrlKey ? 5 : 1), -160, 160) * .0022), e.clientX, e.clientY); }, { passive: false });
     listen(cv, 'dblclick', e => { if (this.V.walk) return; const g = earth.pick(e.clientX, e.clientY); if (g) { this.rest(); earth.flyTo({ lat: g.lat, lon: g.lon, range: this.V.range / 4 }, 1100); } });
-    listen(window, 'keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || typing(document.activeElement) || !MOVE.has(e.code)) return; e.preventDefault(); if (!e.code.startsWith('Shift')) earth.fly = null; this.keys.add(e.code); });
+    listen(window, 'keydown', e => { if (this.off || e.ctrlKey || e.metaKey || e.altKey || typing(document.activeElement) || !MOVE.has(e.code)) return; e.preventDefault(); if (!e.code.startsWith('Shift')) earth.fly = null; this.keys.add(e.code); });
     listen(window, 'keyup', e => { this.keys.delete(e.code); if (e.key === 'Meta' || e.key === 'Control' || e.key === 'Alt') this.keys.clear(); });
     listen(window, 'blur', () => this.keys.clear()); listen(document, 'visibilitychange', () => this.keys.clear());
     listen(document, 'pointerlockchange', () => on.lock?.(this.locked)); listen(document, 'mousemove', e => { if (this.locked) this.look(-e.movementX, -e.movementY); });
     earth.on('move', dt => this.step(dt));
   }
+  /** let something else drive the camera (the movie), or take it back */
+  yield(off) { this.off = off; this.rest(); this.turn = this.tip = 0; this.hold = null; this.keys.clear(); this.pts.clear(); this.earth.fov = this.fov; if (off && this.locked) document.exitPointerLock(); }
   get locked() { return document.pointerLockElement === this.cv; }
   /** stop everything that is still moving by itself */
   rest() { this.glide = this.aim = null; this.goal = 0; this.speed = [0, 0]; }
@@ -41,7 +43,7 @@ export class Controls {
   orbit(dx, dy) { if (this.V.walk) return this.look(dx, dy); this.V.heading += dx * .25; this.V.tilt = clamp(this.V.tilt - dy * .25, 0, 89); }
 
   down(e) {
-    if (this.locked) return; try { this.cv.setPointerCapture(e.pointerId); } catch { /* already released */ } this.cv.focus({ preventScroll: true }); this.earth.fly = null; this.rest(); this.pts.set(e.pointerId, [e.clientX, e.clientY]); this.drift = [0, 0];
+    if (this.locked || this.off) return; try { this.cv.setPointerCapture(e.pointerId); } catch { /* already released */ } this.cv.focus({ preventScroll: true }); this.earth.fly = null; this.rest(); this.pts.set(e.pointerId, [e.clientX, e.clientY]); this.drift = [0, 0];
     if (this.pts.size === 1) { this.moved = 0; this.mode = this.V.walk ? 'look' : e.button || e.ctrlKey || e.shiftKey ? 'orbit' : 'pan'; this.hold = null; if (this.mode === 'pan') { this.hold = this.grab(e.clientX, e.clientY); if (!this.hold && !this.under(e.clientX, e.clientY, 0)) this.mode = 'orbit'; } }
     else if (this.pts.size === 2) { this.moved = 99; this.mode = 'pinch'; this.two = this.pair(); this.hold = this.V.walk ? null : this.grab(this.two.x, this.two.y); }
   }
@@ -62,7 +64,7 @@ export class Controls {
   wheel(f, x, y) { const e = this.earth; if (this.V.walk) { e.fov = clamp(e.fov * f, this.fov * .3, this.fov * 1.35); return; } e.fly = null; this.glide = null; this.goal = clamp((this.goal || this.V.range) * f, 4, 4e7); if (!this.aim || Math.hypot(this.aim.sx - x, this.aim.sy - y) > 3) this.aim = { ...(this.grab(x, y) || { none: 1 }), sx: x, sy: y }; }
 
   step(dt) {
-    const e = this.earth, V = this.V, K = c => this.keys.has(c) ? 1 : 0; if (!e.cam || dt <= 0) return; dt = Math.min(dt, .1); const ease = 1 - Math.exp(-dt * 11), fast = K('ShiftLeft') || K('ShiftRight');
+    const e = this.earth, V = this.V, K = c => this.keys.has(c) ? 1 : 0; if (!e.cam || dt <= 0 || this.off) return; dt = Math.min(dt, .1); const ease = 1 - Math.exp(-dt * 11), fast = K('ShiftLeft') || K('ShiftRight');
     let x = K('KeyD') - K('KeyA') + this.stick[0], y = K('KeyW') + K('ArrowUp') - K('KeyS') - K('ArrowDown') + this.stick[1], turn = K('KeyE') - K('KeyQ'); const side = K('ArrowRight') - K('ArrowLeft'); if (V.walk) turn += side; else x += side; const l = Math.max(1, Math.hypot(x, y)), top = V.walk ? (fast ? RUN : WALK) : this.reach * (fast ? 2.4 : .8);
     if (x || y) { this.glide = null; this.aim = null; } // speed is kept in units of the top speed, so it stays even while zooming
     this.speed[0] += (x / l * top - this.speed[0]) * ease; this.speed[1] += (y / l * top - this.speed[1]) * ease; if (!x && !y && Math.hypot(...this.speed) < top * .002) this.speed = [0, 0]; if (this.speed[0] || this.speed[1]) this.go(this.speed[0] * dt, this.speed[1] * dt);
