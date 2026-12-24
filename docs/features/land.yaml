@@ -1715,41 +1715,46 @@ tables:
     serpentinite: { dry: ['#6b7466', '#7f7a62', '#55605a'], fresh: '#5d7668', bed: null, joint: 0.2, cliff: 45, block: [1.8, 1, 0.4], stain: rust brown, texture: 'polished green sheets' }
   # Landmark shapes the 1.85 km map loses. h: height above foot, m; w: width at foot, m; d < 0 means a pit. Places and heights from public pages for Uluru,
   # Kata Tjuta, Devils Tower, El Capitan, Half Dome, Trango, Thor, Troll Wall, Sugarloaf (project data); the rest are from memory, plus or minus 10 %.
+  # Rows with top_m (summit above the sea, m) were checked in December 2026 and get an outline in the app: pipeline/build_rocks.py. Places: the top in the
+  # 30 m models. Heights: Wikidata (CC0), GeoNames, Parks Australia (Uluru), US National Park Service (Devils Tower), NASA Earth Observatory (Sigiriya, 180 m above
+  # the land around). dem: the model the outline is drawn from, cop = Copernicus GLO-30, usgs = SRTM and 3DEP: the one that keeps more of the top.
   named_shapes:
-    uluru: { at: [-25.345, 131.036], h: 348, w: 2400, kind: block, rock: sandstone_red, iso: AUS }
+    uluru: { at: [-25.3450, 131.0325], h: 348, top_m: 863, dem: usgs, w: 2400, kind: block, rock: sandstone_red, iso: AUS }
     kata_tjuta: { at: [-25.30, 130.74], h: 546, w: 6500, kind: domes, count: 36, rock: conglomerate, iso: AUS }
-    sugarloaf: { at: [-22.949, -43.157], h: 396, w: 700, kind: dome, rock: gneiss, iso: BRA }
-    corcovado: { at: [-22.952, -43.210], h: 700, w: 1500, kind: dome, rock: gneiss, iso: BRA }
-    devils_tower: { at: [44.590, -104.715], h: 264, w: 300, kind: columns, rock: andesite, iso: USA }
+    sugarloaf: { at: [-22.9496, -43.1554], h: 396, top_m: 396, dem: cop, w: 700, kind: dome, rock: gneiss, iso: BRA }
+    corcovado: { at: [-22.9511, -43.2108], h: 700, w: 1500, kind: dome, rock: gneiss, iso: BRA }
+    devils_tower: { at: [44.5906, -104.7152], h: 264, top_m: 1558, dem: usgs, w: 300, kind: columns, rock: andesite, iso: USA }
     half_dome: { at: [37.746, -119.533], h: 1444, w: 1200, kind: cut_dome, rock: granite, iso: USA }
     el_capitan: { at: [37.734, -119.637], h: 900, w: 1500, kind: wall, rock: granite, iso: USA }
-    monument_valley: { at: [36.98, -110.10], h: 240, w: 300, kind: buttes, count: 12, rock: sandstone_red, iso: USA }
-    shiprock: { at: [36.688, -108.836], h: 480, w: 600, kind: spire, rock: andesite, iso: USA }
-    meteor_crater: { at: [35.027, -111.022], h: -170, w: 1200, kind: bowl, rock: limestone, iso: USA }
-    stone_mountain: { at: [33.806, -84.145], h: 250, w: 2000, kind: dome, rock: granite, iso: USA }
+    west_mitten: { at: [36.9903, -110.0953], h: 317, top_m: 1892, dem: usgs, w: 350, kind: buttes, rock: sandstone_red, iso: USA }
+    east_mitten: { at: [36.9886, -110.0689], h: 360, top_m: 1908, dem: usgs, w: 350, kind: buttes, rock: sandstone_red, iso: USA }
+    merrick_butte: { at: [36.9798, -110.0858], h: 333, top_m: 1895, dem: usgs, w: 350, kind: buttes, rock: sandstone_red, iso: USA }
+    shiprock: { at: [36.6878, -108.8364], h: 482, top_m: 2188, dem: usgs, w: 600, kind: spire, rock: andesite, iso: USA }
+    meteor_crater: { at: [35.0275, -111.0227], h: -170, top_m: 1738, dem: usgs, w: 1200, kind: bowl, rock: limestone, iso: USA }
+    stone_mountain: { at: [33.8061, -84.1461], h: 251, top_m: 514, dem: usgs, w: 2000, kind: dome, rock: granite, iso: USA }
     great_trango: { at: [35.757, 76.193], h: 1340, w: 1200, kind: wall, rock: granite, iso: PAK }
     mount_thor: { at: [66.533, -65.317], h: 1250, w: 1500, kind: wall, rock: granite, iso: CAN }
-    troll_wall: { at: [62.500, 7.717], h: 1100, w: 1500, kind: wall, rock: gneiss, iso: NOR }
+    troll_wall: { at: [62.4822, 7.7286], h: 1100, w: 1500, kind: wall, rock: gneiss, iso: NOR }
     preikestolen: { at: [58.986, 6.190], h: 604, w: 25, kind: ledge, rock: granite, iso: NOR }
-    gibraltar: { at: [36.144, -5.342], h: 426, w: 1200, kind: fin, rock: limestone, iso: GIB }
-    penon_de_ifach: { at: [38.633, 0.077], h: 332, w: 800, kind: block, rock: limestone, iso: ESP }
+    gibraltar: { at: [36.1436, -5.3422], h: 426, top_m: 426, dem: usgs, w: 1200, kind: fin, rock: limestone, iso: GIB }
+    penon_de_ifach: { at: [38.6347, 0.0753], h: 332, top_m: 332, dem: usgs, w: 800, kind: block, rock: limestone, iso: ESP }
     meteora: { at: [39.722, 21.631], h: 300, w: 200, kind: pillars, count: 40, rock: conglomerate, iso: GRC }
-    old_man_of_hoy: { at: [58.886, -3.432], h: 137, w: 40, kind: spire, rock: sandstone_red, iso: GBR }
-    bass_rock: { at: [56.078, -2.641], h: 107, w: 400, kind: plug, rock: andesite, iso: GBR }
-    kirkjufell: { at: [64.942, -23.306], h: 463, w: 1300, kind: cone_steps, rock: basalt, iso: ISL }
+    old_man_of_hoy: { at: [58.8862, -3.4321], h: 137, top_m: 137, plain: true, w: 40, kind: spire, rock: sandstone_red, iso: GBR }
+    bass_rock: { at: [56.0780, -2.6402], h: 107, top_m: 107, dem: cop, w: 400, kind: plug, rock: andesite, iso: GBR }
+    kirkjufell: { at: [64.9405, -23.3070], h: 463, top_m: 463, dem: cop, w: 1300, kind: cone_steps, rock: basalt, iso: ISL }
     uchisar: { at: [38.630, 34.805], h: 60, w: 150, kind: spires, rock: tuff_ignimbrite, iso: TUR }
-    sigiriya: { at: [7.957, 80.760], h: 180, w: 200, kind: block, rock: gneiss, iso: LKA }
-    savandurga: { at: [12.919, 77.293], h: 400, w: 1500, kind: dome, rock: granite, iso: IND }
+    sigiriya: { at: [7.9579, 80.7604], h: 180, top_m: 370, dem: cop, w: 300, kind: block, rock: gneiss, iso: LKA }
+    savandurga: { at: [12.9200, 77.2925], h: 371, top_m: 1226, dem: usgs, w: 1500, kind: dome, rock: granite, iso: IND }
     rockfort_trichy: { at: [10.828, 78.697], h: 80, w: 250, kind: dome, rock: gneiss, iso: IND }
     aso: { at: [32.884, 131.104], h: -400, w: 24000, kind: caldera, rock: andesite, iso: JPN }
-    phang_nga_tapu: { at: [8.274, 98.501], h: 20, w: 8, kind: spire, rock: limestone, iso: THA }
+    phang_nga_tapu: { at: [8.274, 98.501], h: 20, top_m: 20, plain: true, w: 8, kind: spire, rock: limestone, iso: THA }
     mayon: { at: [13.257, 123.685], h: 2463, w: 20000, kind: cone, rock: andesite, iso: PHL }
     fuji: { at: [35.361, 138.728], h: 3000, w: 38000, kind: cone, rock: basalt, iso: JPN }
     seongsan: { at: [33.458, 126.942], h: 180, w: 600, kind: tuff_ring, rock: tuff_ignimbrite, iso: KOR }
     ulsanbawi: { at: [38.196, 128.474], h: 200, w: 1500, kind: fin, rock: granite, iso: KOR }
     huangshan_lotus: { at: [30.127, 118.168], h: 800, w: 2500, kind: spires, rock: granite, iso: CHN }
     zhangjiajie_core: { at: [29.350, 110.445], h: 250, w: 40, kind: pillars, count: 3100, rock: quartzite, iso: CHN }
-    spitzkoppe: { at: [-21.825, 15.200], h: 700, w: 1800, kind: dome, rock: granite, iso: NAM }
+    spitzkoppe: { at: [-21.8259, 15.1950], h: 670, top_m: 1728, dem: usgs, w: 1800, kind: dome, rock: granite, iso: NAM }
     fish_river_canyon: { at: [-27.590, 17.615], h: -500, w: 5000, kind: canyon, rock: limestone, iso: NAM }
     brandberg: { at: [-21.150, 14.580], h: 2000, w: 25000, kind: ring_massif, rock: granite, iso: NAM }
     table_mountain: { at: [-33.960, 18.410], h: 1000, w: 3000, kind: wall_block, rock: quartzite, iso: ZAF }
@@ -1757,22 +1762,23 @@ tables:
     sibebe: { at: [-26.288, 31.180], h: 300, w: 2500, kind: dome, rock: granite, iso: SWZ }
     kilimanjaro: { at: [-3.076, 37.353], h: 4900, w: 70000, kind: cone_dome, rock: basalt, iso: TZA }
     ngorongoro: { at: [-3.170, 35.580], h: -600, w: 19000, kind: caldera, rock: basalt, iso: TZA }
-    aso_rock_abuja: { at: [9.083, 7.536], h: 400, w: 1500, kind: dome, rock: granite, iso: NGA }
-    zuma_rock: { at: [9.130, 7.234], h: 300, w: 800, kind: dome, rock: gneiss, iso: NGA }
-    pic_cana: { at: [14.92, -24.35], h: 2800, w: 25000, kind: cone, rock: basalt, iso: CPV }
+    aso_rock_abuja: { at: [9.0830, 7.5363], h: 400, top_m: 936, dem: usgs, w: 1500, kind: dome, rock: granite, iso: NGA }
+    zuma_rock: { at: [9.1296, 7.2343], h: 325, top_m: 725, dem: cop, w: 800, kind: dome, rock: gneiss, iso: NGA }
+    pic_cana: { at: [14.950, -24.343], h: 2800, w: 25000, kind: cone, rock: basalt, iso: CPV }
     richat: { at: [21.124, -11.400], h: 80, w: 40000, kind: rings, rock: quartzite, iso: MRT }
-    ben_amera: { at: [21.23, -13.67], h: 400, w: 1500, kind: dome, rock: gneiss, iso: MRT }
+    ben_amera: { at: [21.2320, -13.6636], h: 388, top_m: 562, dem: usgs, w: 1500, kind: dome, rock: gneiss, iso: MRT }
     wadi_rum_um_ishrin: { at: [29.580, 35.460], h: 750, w: 3000, kind: wall_block, rock: sandstone_red, iso: JOR }
     masada: { at: [31.315, 35.353], h: 400, w: 600, kind: mesa, rock: dolomite, iso: ISR }
     jebel_fihrayn_edge: { at: [24.950, 46.000], h: 250, w: 3000, kind: wall, rock: limestone, iso: SAU }
     teide: { at: [28.272, -16.642], h: 1700, w: 8000, kind: cone, rock: basalt, iso: ESP }
     roraima: { at: [5.143, -60.762], h: 400, w: 9000, kind: tepui, rock: quartzite, iso: VEN }
     auyan_tepui: { at: [5.900, -62.550], h: 900, w: 35000, kind: tepui, rock: quartzite, iso: VEN }
-    el_penol: { at: [6.221, -75.179], h: 200, w: 500, kind: dome, rock: granite, iso: COL }
+    el_penol: { at: [6.2204, -75.1789], h: 200, top_m: 2135, dem: usgs, w: 500, kind: dome, rock: granite, iso: COL }
     torres_del_paine: { at: [-50.950, -72.980], h: 1200, w: 2500, kind: spires, count: 3, rock: granite, iso: CHL }
     fitz_roy: { at: [-49.271, -73.043], h: 1500, w: 2000, kind: spire, rock: granite, iso: ARG }
     huayna_picchu: { at: [-13.156, -72.546], h: 600, w: 800, kind: dome, rock: granite, iso: PER }
     pitons: { at: [13.810, -61.067], h: 770, w: 1500, kind: plug, count: 2, rock: andesite, iso: LCA }
+    petit_piton: { at: [13.8337, -61.0638], h: 743, top_m: 743, dem: usgs, w: 1000, kind: plug, rock: andesite, iso: LCA }
     adams_peak: { at: [6.809, 80.499], h: 1000, w: 4000, kind: horn, rock: gneiss, iso: LKA }
     ama_dablam: { at: [27.861, 86.861], h: 1800, w: 3500, kind: horn, rock: granite, iso: NPL }
     matterhorn: { at: [45.976, 7.658], h: 1300, w: 2500, kind: horn, rock: gneiss, iso: CHE }
@@ -2132,7 +2138,7 @@ gaps:
   - Rock colours are estimates by eye. No open table of field colour by rock class was found; ask the ground subject for reflectance spectra.
   - 'Table land_by_country covers every country, but from general knowledge: no geological map was opened. The bare rock share is a rough guess, good to a factor of 2. CYN, KOS, PSX, SOL and SAH follow the project list.'
   - GLiM would replace the hand-drawn rock boxes in data/geosphere/rocks.yaml; its host and the PANGAEA page could not be reached and its licence is not confirmed.
-  - Places and heights in named_shapes come partly from memory; check every entry against a gazetteer before use.
+  - Places and heights in named_shapes without top_m come partly from memory; check them against a gazetteer before use. Sources give Ben Amera 633 m, both 30 m models measure 388 m.
   - Joint spacing by rock class outside California, sheet thickness on domes, sizes of tors, rock glaciers, terracettes, lavaka, moraines and shape of tower karst were not found as published statistics.
   - Several papers could be read only as abstracts or search extracts (marked in sources). The 128 and 321 m valley spacings in docs/research/landforms.md could not be checked again.
   - App numbers come from the height functions in node, not from pictures; no app window was opened, so the effect of each fault on screen is inferred from shader code.

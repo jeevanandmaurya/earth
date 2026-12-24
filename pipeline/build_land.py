@@ -4,7 +4,8 @@
     python3 pipeline/build_land.py OLD_ASSETS GMTED.npy WORK web/assets
 
 OLD_ASSETS  the assets as they were before this step (from git: they hold the coast, lakes and sea floor that build_rasters.py made)
-GMTED.npy   GMTED2010 mean, 15 arc seconds, int16 33600 x 86400, north up from 84 N 180 W (rasterio reads the Esri grid mn15_grd)
+GMTED.npy   GMTED2010 mean, 15 arc seconds, int16 33600 x 86400, north up from 84 N 180 W (rasterio reads the Esri grid mn15_grd),
+            with its bad mountains mended by mend_gmted.py
 WORK        a folder for big intermediate files (about 9 GB)
 
 This patches packs that exist, because the raw files of build_rasters.py are not kept. Land comes from GMTED, the sea floor and the
