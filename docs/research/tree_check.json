@@ -1,0 +1,34 @@
+{
+"named_places": 5173487,
+"units": 44057,
+"wrong": 0,
+"invented": 0,
+"filled_from_outlines": 215049,
+"filled_against_the_rule": 0,
+"questions": 25000,
+"answered_exactly": 24999,
+"rampur_uttar_pradesh": [
+480,
+480,
+true
+],
+"examples": [],
+"questions_missed": [
+[
+"Boultham",
+"England",
+[
+[
+53.21571350097656,
+-0.5568695068359375
+]
+],
+[
+[
+53.21667,
+-0.56667
+]
+]
+]
+]
+}
