@@ -1,0 +1,53 @@
+# Speed work
+
+Branch `speed`. The goal is an app that feels instant, with the same picture. Nobody gains speed by making the world uglier.
+
+## Measured on 2026-12-25 (Ryzen 5 5600H, 7.5 GB, RTX 3050 Laptop, High, 1280x720, commit e55d212)
+
+| | today | aim |
+|---|---|---|
+| first start, nothing kept | 17.6 s | 4 s |
+| start again | 5.1 s | 1 s |
+| new place, nearly sharp (mean of 5) | 14.3 s | 1.5 s |
+| back to a place seen before | 8.4 s | 0.3 s |
+| frame, mean of 5 views | 65.5 ms | 8 ms |
+| frame, Tokyo street | 134.8 ms | 14 ms |
+| one ground piece, one thread in Node | 70 ms | 10 ms on the processor, under 1 ms if the graphics card builds it |
+
+Where a frame goes, ms:
+
+| view | total | shadow: ground | shadow: plants+town | ground | plants+town | water | sky, clouds, post |
+|---|---|---|---|---|---|---|---|
+| orbit | 11.9 | | | 4.9 | | 1.8 | 5.5 |
+| Tokyo street, 14.3 M triangles | 134.8 | 5.6 | 82.6 | 31.8 | 64.8 | 3.2 | 5.4 |
+| Alps | 61.0 | 10.3 | 1.8 | 42.8 | 0.7 | 1.5 | 6.1 |
+| Amazon, low | 58.5 | 4.6 | 6.8 | 27.6 | 12.7 | 5.7 | 5.4 |
+| Havana, night | 61.2 | | | 36.2 | 12.2 | 6.0 | 7.4 |
+
+A place needs 440 to 770 pieces. In the app a piece takes about three times as long as alone in Node, and going back to a kept place still takes 8 s although nothing is built: reading, handing over and uploading are slow, not only building. Building is spread thin: `Terrain.chunk` 17 %, noise 13 %, `landform.octaves` 8 %, nothing else above 5 %.
+
+## Tools
+
+- `node tools/perf-cpu.mjs [profile]`: building time and a **fingerprint** of all that was built. Needs no graphics card. Base fingerprint on Windows, Node 22 or later: `f7e201392821fa15`. Another system may round `Math.pow` and the like differently: take its own base first, from commit e55d212's `web/src`.
+- `node tools/perf-app.mjs [start,load,frame]`: the real app on a real graphics card. One at a time on a computer; it waits for its turn.
+
+## Rules
+
+1. Measure before and after, same tool, same machine. A change that does not show in the numbers is taken out again.
+2. "Only faster" changes keep the fingerprint. If a result must change (single precision, another order of sums), say so and prove with pictures and tests that nobody can see it.
+3. All tests stay green. No feature, detail level or distance is taken away to win time, unless it is invisible on the screen (smaller than a pixel, hidden, out of view).
+4. No framework, no build step for the page, offline only, app under 100 MB. A `.wasm` file may be committed together with its source and the command that made it, and needs a JavaScript fallback.
+5. Keep to your own files (below). Wishes for other files go into the report.
+6. Small commits, each with its number: `ground shader 42.8 -> 19.1 ms (Alps)`.
+
+## Who does what
+
+| part | files | where |
+|---|---|---|
+| draw: town, plants and all shadows | `stand.js plants.js props.js shaders/plants.js shaders/buildings.js shaders/street.js`, `shadows()` and the shadow pass in `engine.js` | local, needs the graphics card |
+| ground: ground, water, sky and post passes | `shaders/terrain.js shaders/water.js shaders/farm.js shaders/air.js shaders/weather.js shaders/post.js look.js`, the rest of `render()` in `engine.js` | local, needs the graphics card |
+| load: start-up, choosing, reading, handing over, uploading | `planet.js worker.js ground.js store.js app.js gl.js textures.js`, the constructor and `boot` parts of `engine.js` | local |
+| build-land: the terrain function | `terrain.js landform.js noise.js raster.js farm.js routes.js math.js` | cloud |
+| build-town: streets, houses, plants, settlements | `house.js street.js settle.js towns.js grow.js places.js local.js flora.js` | cloud |
+| wasm: noise and landform kernels | new files in `web/src/fast/` | cloud |
+| gpu-ground: pieces built by the graphics card | new file `web/src/gpuground.js` and its shaders | Duet, see SPEED-DUET.md |
