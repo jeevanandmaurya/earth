@@ -107,10 +107,10 @@ export class Builder {
   }
   /** flat strips of this lot's share of the streets, just above the ground; the walking-distance surfaces lie over them where they exist */
   streetside(sm, fm, X, earth, seed) {
-    if (!LOT.roads) return; const k = this.k, U = this.U, o = X(sm, fm), srgb = c => c.map(v => Math.pow(v, 1 / 2.2) * 255);
+    const roads = LOT.roads?.(); if (!roads) return; const k = this.k, U = this.U, o = X(sm, fm), srgb = c => c.map(v => Math.pow(v, 1 / 2.2) * 255);
     const tar = srgb(rgb(k.road.tone).map(v => v * .95)), dirt = srgb(earth.map(v => v * .7)), edge = srgb(rgb(k.pavement.tone).map((v, i) => k.pavement.width_m ? v * .62 : v * .25 + earth[i] * .5));
     const V = (e, n, z, col, u, w, earthy) => { const g = this.at(o[0] + e, o[1] + n); return this.vert([g[0] + U[0] * z, g[1] + U[1] * z, g[2] + U[2] * z], 0, 0, 1, col, 255, u, w, 10, seed, earthy ? 1 : 0, 0); };
-    for (const r of LOT.roads) { const mid = p => [p[0] + (p[2] - p[0]) * r.half, p[1] + (p[3] - p[1]) * r.half]; for (const [from, to, col] of [[p => p, mid, r.dirt ? dirt : tar], [mid, p => [p[2], p[3]], r.dirt ? dirt : edge]]) { let prev = null; for (const p of r.P) { const a = from(p), b = to(p), q = [V(a[0], a[1], .07, col, a === p ? 0 : 3, p[4], r.dirt), V(b[0], b[1], .07, col, a === p ? 3 : 6, p[4], r.dirt)]; if (prev) this.quad(prev[0], q[0], q[1], prev[1]); prev = q; } } }
+    for (const r of roads) { const mid = p => [p[0] + (p[2] - p[0]) * r.half, p[1] + (p[3] - p[1]) * r.half]; for (const [from, to, col] of [[p => p, mid, r.dirt ? dirt : tar], [mid, p => [p[2], p[3]], r.dirt ? dirt : edge]]) { let prev = null; for (const p of r.P) { const a = from(p), b = to(p), q = [V(a[0], a[1], .07, col, a === p ? 0 : 3, p[4], r.dirt), V(b[0], b[1], .07, col, a === p ? 3 : 6, p[4], r.dirt)]; if (prev) this.quad(prev[0], q[0], q[1], prev[1]); prev = q; } } }
   }
   /** a lumpy crown: an icosahedron with ragged, leafy edges drawn by the shader */
   clump(p, pos, z, r, rz, col, seed) {
