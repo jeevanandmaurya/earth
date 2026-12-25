@@ -130,13 +130,14 @@ export class Tile {
       for (let i = 0; i < k; i++, s++) { p[i * 2] = (x += step(0, s)) * U; p[i * 2 + 1] = (y += step(1, s)) * U; W[i] = a += step(2, s); m = Math.max(m, a); Z[i] = (c += step(3, s)) / 4; } this.rivers.push({ w: m, p, W, Z, ...extent(p, this.tx, this.ty) });
     }
   }
+  /** map height. The samples around a cell are kept (CK), so look has to be a new function whenever other tiles have been loaded; the worker makes one for every piece */
   height(lat, lon) {
-    if (this.look !== this.saw || !this.key) { this.saw = this.look; this.key = ++serial * 2; } const u = (lon + 180) / 7.5 - this.tx, v = (90 - lat) / 7.5 - this.ty, fine = this.fine !== null && !this.far, x = fine ? u * TF - .5 : u * T + 1.5, y = fine ? v * TF - .5 : v * T + 1.5, i = Math.floor(x), j = Math.floor(y);
+    if (this.look !== this.saw || !this.key) { this.saw = this.look; this.key = ++serial * 2; } const u = (lon + 180) / 7.5 - this.tx, v = (90 - lat) / 7.5 - this.ty, fine = !!this.fine && !this.far, x = fine ? u * TF - .5 : u * T + 1.5, y = fine ? v * TF - .5 : v * T + 1.5, i = Math.floor(x), j = Math.floor(y);
     const s = i & 7 | (j & 7) << 3, id = this.key + (fine ? 1 : 0); if (CK[s * 3] !== i || CK[s * 3 + 1] !== j || CK[s * 3 + 2] !== id) { this.cell(s, i, j, fine); CK[s * 3] = i; CK[s * 3 + 1] = j; CK[s * 3 + 2] = id; }
     const h = surface(s * 16, x - i, y - j); return fine ? h / 2 : h;
   }
   heights(LA, LO, i0, i1, out) {
-    if (i0 >= i1) return; this.height(LA[i0], LO[i0]); const fine = this.fine !== null && !this.far, tx = this.tx, ty = this.ty, per = fine ? TF : T, off = fine ? -.5 : 1.5, id = this.key + (fine ? 1 : 0), half = fine ? .5 : 1; // height() has renewed the key
+    if (i0 >= i1) return; this.height(LA[i0], LO[i0]); const fine = !!this.fine && !this.far, tx = this.tx, ty = this.ty, per = fine ? TF : T, off = fine ? -.5 : 1.5, id = this.key + (fine ? 1 : 0), half = fine ? .5 : 1; // height() has renewed the key
     for (let i = i0; i < i1; i++) { const x = ((LO[i] + 180) / 7.5 - tx) * per + off, y = ((90 - LA[i]) / 7.5 - ty) * per + off, a = Math.floor(x), b = Math.floor(y), s = a & 7 | (b & 7) << 3; if (CK[s * 3] !== a || CK[s * 3 + 1] !== b || CK[s * 3 + 2] !== id) { this.cell(s, a, b, fine); CK[s * 3] = a; CK[s * 3 + 1] = b; CK[s * 3 + 2] = id; } out[i] = surface(s * 16, x - a, y - b) * half; }
   }
   /** the samples around a cell, from one block; near its edge they come one by one from whoever owns them, so blocks and tiles meet without a step */

@@ -12,7 +12,7 @@ const G1 = 129, GB = 131, N1 = 257, GG = GB * GB; // samples per chunk edge; wit
 // ---- working memory, used again for every piece of ground: a piece is built in one go, nothing here outlives chunk()
 const P = new Float64Array(GG * 3), LA = new Float64Array(GG), LO = new Float64Array(GG), BS = new Float32Array(GG), PK = new Float32Array(GG), CAP = new Float32Array(GG), H = new Float32Array(GG), W = new Float32Array(GG), H0 = new Float32Array(GG); // direction, latitude, longitude, map height, summits and their caps, height, height above water
 const WHO = new Uint8Array(GG), URB = new Uint8Array(GG), STEEP = new Uint8Array(GG), VEG = new Float32Array(GG * 4), TINT = new Float32Array(GG * 3), URBF = new Float64Array(GG), INK = new Float64Array(GG), PCOL = new Float64Array(GG * 3), PMIX = new Float64Array(GG), PSET = new Uint8Array(GG), T1S = new Uint8Array(G1 * G1 * 4), T1W = new Uint32Array(T1S.buffer); // number of the tile, town, farmland that is too steep, cover, tint, then what is painted on: towns, water, colour and how much of it
-const [COV, SND, DRYC, SAND, PN, PN2, NS, NC, REL, WRM, WOOD, WRK, WAT, PAVE, WOODS, TA, WOODY, CROP, MIX, LEV, LAKE] = Array.from({ length: 21 }, () => new Float64Array(ROW)), COL = new Float64Array(ROW * 3), SYS = new Int16Array(ROW), U3 = [0, 0, 0];
+const KEPT = new Float64Array(GG * 4); const [COV, SND, DRYC, SAND, PN, PN2, NS, NC, REL, WRM, WOOD, WRK, WAT, PAVE, WOODS, TA, WOODY, CROP, MIX, LEV, LAKE] = Array.from({ length: 21 }, () => new Float64Array(ROW)), COL = new Float64Array(ROW * 3), SYS = new Int16Array(ROW), U3 = [0, 0, 0];
 /** a buffer that grows as needed */
 const pool = {}; const scratch = (name, n, Type = Float64Array) => { const a = pool[name]; return a && a.length >= n ? a : pool[name] = new Type(n); };
 /** distance maps of rivers [0] and roads [1], see carve() */
@@ -87,22 +87,23 @@ export class Terrain {
     if (o) { if (o.S) { const q = dirFace(normal(o.lat, o.lon)), g = faceDir(q[0], ...bent(...q)); o.lat = Math.asin(g[2]) * DEG; o.lon = Math.atan2(g[1], g[0]) * DEG; } delete o.S; return o; } } return null; }
   /** Landform numbers and the longest wavelengths on a coarse grid (every 4th sample or so), read back by interpolation. Nodes sit on
    *  the same lattice in every chunk of a level, so neighbours agree. first: leave all rungs to the fine grid (streamed height). */
-  forms(f, u0, v0, st, cell, tileAt, useTiles, near, live, room = 20) {
-    const L = this.land, step = cell < 320 ? 4 : cell < 700 ? 2 : 1, ns = 128 / step + 5, nf = L.F.length, one = scratch('node', L.size), cs = NUM.W + room, G = scratch('nodes', ns * ns * cs), S = scratch('states', ns * ns * 7), n = [0, 0, 0]; let split = 0; if (!live) while (split < OCT && LAM[split] >= 10 * step * cell && step > 1) split++;
+  forms(f, u0, v0, st, cell, tileAt, useTiles, near, live, X = null, room = 20) {
+    if (X) X.nodes(this.land.size); const L = this.land, step = cell < 320 ? 4 : cell < 700 ? 2 : 1, ns = 128 / step + 5, nf = L.F.length, one = scratch('node', L.size), cs = NUM.W + room, G = scratch('nodes', ns * ns * cs), S = X ? X.S : scratch('states', ns * ns * 7), n = [0, 0, 0]; let split = 0; if (!live) while (split < OCT && LAM[split] >= 10 * step * cell && step > 1) split++;
     const col = new Int16Array(nf).fill(-1), seen = []; let ltx = -1, lty = -1, t = null; for (let k = 0; k < ns; k++) TA[k] = tanQ(u0 + (k - 2) * step * st); // only forms that occur here get a column
     for (let j = 0, i = 0; j < ns; j++) {
       faceRow(f, TA, tanQ(v0 + (j - 2) * step * st), ns, RU, 0); let from = 0, was = -1; valueRow(RU, 0, ns, 230, 0, 0, 0, PN); valueRow(RU, 0, ns, 900, 0, 0, 0, PN2); valueRow(RU, 0, ns, 230, 7, 0, 0, NS); valueRow(RU, 0, ns, 900, 0, 7, 0, NC);
       for (let k = 0; k < ns; k++, i++) {
         n[0] = RU[k * 3]; n[1] = RU[k * 3 + 1]; n[2] = RU[k * 3 + 2]; const lat = Math.asin(clamp(n[2], -1, 1)) * DEG, lon = Math.atan2(n[1], n[0]) * DEG; if (useTiles) { const tx = clamp((lon + 180) / 7.5 | 0, 0, 47), ty = clamp((90 - lat) / 7.5 | 0, 0, 23); if (tx !== ltx || ty !== lty) { ltx = tx; lty = ty; t = tileAt(tx, ty); } }
         const s = this.sampleAt(lat, lon, t), level = s.level === DRY ? null : s.level === 0 ? this.epoch.sea_level_m : s.level, K = this.place(one, 0, lat, lon, n, t || this.base, near, this.biomes[s.code - 1], level, PN[k] * 5.5 + PN2[k] * 1.6, NS[k] * 5.5 + NC[k] * 1.6), o = i * cs; for (let m = 0; m < NUM.W; m++) G[o + m] = one[m]; for (let c = 0; c < seen.length; c++) G[o + NUM.W + c] = one[NUM.W + seen[c]];
-        for (let q = 0; q < nf; q++) if (one[NUM.W + q] > 0 && col[q] < 0) { const c = seen.length; if (c === room) return this.forms(f, u0, v0, st, cell, tileAt, useTiles, near, live, nf); col[q] = c; seen.push(q); for (let p = 0; p < i; p++) G[p * cs + NUM.W + c] = 0; G[o + NUM.W + c] = one[NUM.W + q]; }
-        const r = k * SS; RS[r] = RS[r + 5] = RS[r + 6] = 0; RS[r + 1] = K.gx; RS[r + 2] = K.gy; RS[r + 3] = K.gz; RS[r + 4] = 1; if (!split) continue;
+        for (let q = 0; q < nf; q++) if (one[NUM.W + q] > 0 && col[q] < 0) { const c = seen.length; if (c === room) return this.forms(f, u0, v0, st, cell, tileAt, useTiles, near, live, X, nf); col[q] = c; seen.push(q); for (let p = 0; p < i; p++) G[p * cs + NUM.W + c] = 0; G[o + NUM.W + c] = one[NUM.W + q]; }
+        const r = k * SS; RS[r] = RS[r + 5] = RS[r + 6] = 0; RS[r + 1] = K.gx; RS[r + 2] = K.gy; RS[r + 3] = K.gz; RS[r + 4] = 1; if (!split) continue; if (X) { const p = i * 3; X.np[p] = n[0]; X.np[p + 1] = n[1]; X.np[p + 2] = n[2]; X.ndamp[i] = this.damp(this.above(K.h, level)); X.nfine[i] = t && t.fine ? 1 : 0; continue; }
         RS[r + 7] = this.damp(this.above(K.h, level)); for (let m = 0; m < 3; m++) RM[k * 3 + m] = n[m] * A; const fine = t && t.fine ? 1 : 0; if (fine !== was) { if (k) L.octaves(G, j * ns * cs, cs, from, k, 0, split, cell, was ? L1 : L0, step * cell); from = k; was = fine; }
       }
-      if (split) L.octaves(G, j * ns * cs, cs, from, ns, 0, split, cell, was ? L1 : L0, step * cell); for (let k = 0; k < ns; k++) for (let m = 0; m < 7; m++) S[(j * ns + k) * 7 + m] = RS[k * SS + m];
+      if (split && !X) L.octaves(G, j * ns * cs, cs, from, ns, 0, split, cell, was ? L1 : L0, step * cell); for (let k = 0; k < ns; k++) for (let m = 0; m < 7; m++) S[(j * ns + k) * 7 + m] = RS[k * SS + m];
     }
     // what is the same all over the piece is written once, the rest is interpolated: nodes to rows, then along the row
     const O = scratch('row', ROW * cs), vary = []; const used = seen.map((q, c) => { for (let p = 0; p < ns * ns; p++) if (G[p * cs + NUM.W + c] > .02) return true; return false; }), at = []; for (let m = 0; m < NUM.W; m++) at.push(m); seen.forEach((q, c) => { if (used[c]) at.push(NUM.W + c); }); L.look(seen.map((q, c) => [q, NUM.W + c]).filter((_, c) => used[c]).sort((a, b) => a[0] - b[0]));
+    if (X) { const N = X.O, z = L.size, W = NUM.W, all = L.all, m = all.length; for (let p = 0, g = 0, o = 0; p < ns * ns; p++, g += cs, o += z) { for (let k = 0; k < W; k++) N[o + k] = G[g + k]; for (let k = 0; k < m; k++) N[o + W + all[k][0]] = G[g + all[k][1]]; } if (split) X.octaves(ns * ns, 0, split, cell, step * cell); return { split, O, cs, ns, step, all: all.map(a => a[0]) }; } // the kernels do the rest
     for (const m of at) { const v = G[m]; let same = !(live && m === NUM.relief); for (let p = 1; p < ns * ns && same; p++) if (G[p * cs + m] !== v) same = false; if (same) for (let k = 0; k < GB; k++) O[k * cs + m] = v; else vary.push(m); }
     const rare = m => m >= NUM.wiggle && m <= NUM.csand || m >= NUM.gx && m <= NUM.gz || m === NUM.rough; let icy = false; for (let p = 0; p < ns * ns && !icy; p++) if (G[p * cs + NUM.ice] > -.6) icy = true; vary.sort((a, b) => rare(a) - rare(b)); // numbers only the shore, ice and lakes ask for come last
     const nv = vary.length, few = icy || L.lakes(cell) ? nv : vary.filter(m => !rare(m)).length, cols = Int32Array.from(vary), R = scratch('across', ns * nv), Q = scratch('state', ns * 7), W4 = Array.from({ length: step }, (_, i) => cr(i / step));
@@ -113,11 +114,12 @@ export class Terrain {
   chunk(f, l, x, y, tileAt, live = null, lived = null) {
     const S = 2 / (1 << l), u0 = -1 + x * S, v0 = -1 + y * S, st = S / 128, cell = A * Math.PI / 2 / (1 << l) / 128, b = this.base, land = this.land, LI = live?.image || null, LH = live?.height || null, LV = live?.vec;
     const pos = new Float32Array(65 * 65 * 4), t0 = new Uint8Array(G1 * G1 * 4), t1 = new Uint8Array(N1 * N1 * 4), t2 = new Uint8Array(G1 * G1 * 4), cd = faceDir(f, u0 + S / 2, v0 + S / 2);
-    const c = { f, l, u0, v0, S, st, cell, cd, tileAt, list: [null], near: l >= 5 ? land.near(cd, cell * 100, b) : null, quiet: !!(LI || live?.wait), wait: !!live?.wait, LI, LH, map: null, MX: null, MY: null, SL: null, lam0: L0, grid: 0, form: null, reef: 0, riv: null, way: null, BU: null, minH: 0, maxH: 0, minD: 0 }; // quiet: real pictures are here or on their way: invent no towns, roads or fields
+    const c = { f, l, u0, v0, S, st, cell, cd, tileAt, list: [null], near: l >= 5 ? land.near(cd, cell * 100, b) : null, quiet: !!(LI || live?.wait), wait: !!live?.wait, LI, LH, map: null, MX: null, MY: null, SL: null, lam0: L0, grid: 0, form: null, fast: !live && this.fast || null, reef: 0, riv: null, way: null, BU: null, minH: 0, maxH: 0, minD: 0 }; // quiet: real pictures are here or on their way: invent no towns, roads or fields
     this.lay(c); if (live) this.stream(c, live); const list = c.list, tiles = list.slice(1), seen = { keys: () => tiles }, quiet = c.quiet, near = c.near;
-    if (cell < L0 / 2) c.form = this.forms(f, u0, v0, st, cell, tileAt, l >= 4, near, LH ? OCT : 0); c.reef = land.onReef;
+    if (cell < L0 / 2) c.form = this.forms(f, u0, v0, st, cell, tileAt, l >= 4, near, LH ? OCT : 0, c.fast); c.reef = land.onReef;
     if (tiles.length && !quiet) { if (cell < 900) c.riv = this.carve(f, u0, v0, st, cell, tiles, 0); if (cell < 45) c.way = this.carve(f, u0, v0, st, cell, tiles, 1); } const way = c.way, map = c.map; c.BU = lived && lived.paint(LA, LO, GB, cell, finder(f, l, x, y)); this.lived = lived;
-    WAT.fill(0); PAVE.fill(0); WOODS.fill(0); for (let j = 0; j < GB; j++) { this.climate(c, j); if (LH || map) this.streamRow(c, j); if (c.form) this.landRow(c, j); this.waterRow(c, j); this.coverRow(c, j); if (LI) this.pictureRow(c, j); if (cell < 30 && !quiet) this.townRow(c, j); this.keepRow(c, j); }
+    WAT.fill(0); PAVE.fill(0); WOODS.fill(0); const fast = c.form && c.fast; if (fast) { for (let j = 0; j < GB; j++) { this.climate(c, j); this.siteRow(c, j); } fast.P.set(P); fast.base.set(BS); fast.grid(cell, c.form.split, c.form.step, c.form.ns, c.form.all); }
+    for (let j = 0; j < GB; j++) { if (fast) this.fastRow(c, j); else this.climate(c, j); if (LH || map) this.streamRow(c, j); if (c.form && !fast) this.landRow(c, j); this.waterRow(c, j); this.coverRow(c, j); if (LI) this.pictureRow(c, j); if (cell < 30 && !quiet) this.townRow(c, j); this.keepRow(c, j); }
     if (way && !LH) this.beds(way);
     // positions (relative to the chunk centre) for a 65x65 mesh; .w is height above local water
     let mid = 0; for (let j = 0; j < 9; j++) for (let k = 0; k < 9; k++) mid += H[(j * 16 + 1) * GB + k * 16 + 1] / 81; const ctr = place(cd, mid); // centre on the ground, so size and distance are right in high country
@@ -155,6 +157,17 @@ export class Terrain {
     for (let k = 0, i = j * GB; k < GB; k++, i++) { const lake = LAKE[k]; let level = lake; if (LH && level !== 0) level = DRY; if (level === 0) level = this.epoch.sea_level_m;
       if (map) { const g = mk(i, 1) / 255, bl = mk(i, 2) / 255, oc = g > .5 && bl > .5; PAVE[k] = mk(i, 0) / 255; WOODS[k] = g < .5 && bl > .5 ? bl : 0; WAT[k] = 0; if (!oc) { WAT[k] = g; if (level !== DRY && g < .5 && BS[i] < .8) BS[i] = .8; if (g >= .5) { level = DRY; if (lake > DRY && lake !== 0) BS[i] = Math.max(BS[i], lake); } } if (oc) BS[i] = Math.min(BS[i], -1.4); }
       LEV[k] = level; }
+  }
+  /** what the kernels (fast/) need to know about a row; the climate is kept for later */
+  siteRow(c, j) {
+    const { way, list, fast } = c, i0 = j * GB, damping = this.lf.sea_floor.damping;
+    for (let k = 0, i = i0; k < GB; k++, i++) { const level = LEV[k], base = BS[i], t = list[WHO[i]]; let own = 1 - .8 * URBF[i]; if (way && way.d[i] < 170) own *= 1 - .92 * smooth(170, 14, way.d[i]);
+      const up = level === DRY ? base < 0 ? -base : base : 0, rel = level === DRY ? up < 45 ? up : 1e4 : base - level; KEPT[i] = COV[k]; KEPT[i + GG] = SND[k]; KEPT[i + GG * 2] = DRYC[k]; KEPT[i + GG * 3] = level; fast.level[i] = level === DRY ? NaN : level; fast.own[i] = own; fast.fine[i] = t && t.fine ? 1 : 0; fast.damp[i] = (rel < 0 ? damping * clamp(-rel / 60, .06, 1) : clamp(rel / 45, .08, 1)) * own; }
+  }
+  /** a row of what they made -> RQ, and the climate of siteRow() */
+  fastRow(c, j) {
+    const { form, fast } = c, i0 = j * GB, { O, cs } = form, R = fast.outs, get = id => fast[id + '_'] + i0, h = get('h'), rel = get('relief'), sand = get('sand'), lake = get('lake'), paint = get('paint'), r = get('r'), g = get('g'), b = get('b'), tr = get('tr'), tg = get('tg'), tb = get('tb');
+    for (let k = 0, i = i0, z = 0, o = NUM.relief; k < GB; k++, i++, z += QS, o += cs) { COV[k] = KEPT[i]; SND[k] = KEPT[i + GG]; DRYC[k] = KEPT[i + GG * 2]; LEV[k] = KEPT[i + GG * 3]; O[o] = R[rel + k]; RQ[z] = R[h + k]; RQ[z + 1] = R[sand + k]; RQ[z + 2] = R[lake + k]; RQ[z + 3] = R[paint + k]; RQ[z + 4] = R[r + k]; RQ[z + 5] = R[g + k]; RQ[z + 6] = R[b + k]; RQ[z + 7] = R[tr + k]; RQ[z + 8] = R[tg + k]; RQ[z + 9] = R[tb + k]; }
   }
   /** the landform: shapes finer than the map -> RQ */
   landRow(c, j) {
@@ -322,8 +335,8 @@ export class Terrain {
         const px = p[0], py = p[1], x = q[0], y = q[1], x0 = Math.max(0, Math.ceil(Math.min(x, px) - R)), x1 = Math.min(GB - 1, Math.floor(Math.max(x, px) + R)), y0 = Math.max(0, Math.ceil(Math.min(y, py) - R)), y1 = Math.min(GB - 1, Math.floor(Math.max(y, py) + R)); if (x0 > x1 || y0 > y1) return;
         if (!hit) { hit = true; d.fill(1e9); w.fill(0); WARPED.fill(0); if (roads) { rail.fill(0); at.fill(0); bed.fill(0); sure.fill(0); } else z.fill(0); }
         const ex = x - px, ey = y - py, il = 1 / (ex * ex + ey * ey || 1e-9), p2 = p[2], w2 = q[2] - p2, p3 = p[3], w3 = q[3] - p3, p4 = p[4], w4 = q[4] - p4, p5 = p[5], w5 = q[5] - p5, sways = p4 > 0 || q[4] > 0, c2 = cell * cell, isRail = r.rail ? 1 : 0;
-        const wideM = ((matters + Math.max(p2, q[2]) / 2) / cell + (sways ? 420 / cell * 1.1 * Math.max(p4, q[4]) * 1.5 : 0)) * Math.sqrt(ex * ex + ey * ey), slant = Math.abs(ey) > 1e-6;
-        for (let j = y0; j <= y1; j++) { const Y0 = j - py; let a = x0, b = x1; if (slant) { const c = px + Y0 * ex / ey, e = wideM / Math.abs(ey); if (c - e > a) a = Math.ceil(c - e); if (c + e < b) b = Math.floor(c + e); } if (a > b) continue; if (sways && !WARPED[j]) bends(j); // only the stretch near the line
+        const E = (matters + Math.max(p2, q[2]) / 2) / cell + (sways ? 420 / cell * 1.1 * Math.max(p4, q[4]) * 1.5 : 0), wideM = E * Math.sqrt(ex * ex + ey * ey), xa = Math.max(x0, Math.ceil(Math.min(x, px) - E)), xb = Math.min(x1, Math.floor(Math.max(x, px) + E)), ya = Math.max(y0, Math.ceil(Math.min(y, py) - E)), yb = Math.min(y1, Math.floor(Math.max(y, py) + E)), slant = Math.abs(ey) > 1e-6;
+        for (let j = ya; j <= yb; j++) { const Y0 = j - py; let a = xa, b = xb; if (slant) { const c = px + Y0 * ex / ey, e = wideM / Math.abs(ey); if (c - e > a) a = Math.ceil(c - e); if (c + e < b) b = Math.floor(c + e); } if (a > b) continue; if (sways && !WARPED[j]) bends(j); // only the stretch near the line
           for (let k = a, o = j * GB + a; k <= b; k++, o++) { let X = k - px, Y = Y0, s = clamp((X * ex + Y * ey) * il, 0, 1); if (sways) { const wa = p4 + w4 * s; if (wa > 0) { X += WARP[o * 2] * wa; Y += WARP[o * 2 + 1] * wa; s = clamp((X * ex + Y * ey) * il, 0, 1); } }
             const dx = X - ex * s, dy = Y - ey * s, WW = p2 + w2 * s, best = d[o] - w[o] / 2, lim = best + WW / 2, D2 = (dx * dx + dy * dy) * c2; if (lim <= 0 || D2 > lim * lim * 1.000001) continue; const D = Math.sqrt(D2);
             if (D - WW / 2 < best) { d[o] = D; w[o] = WW; if (roads) { rail[o] = isRail; at[o * 2] = k - dx; at[o * 2 + 1] = j - dy; bed[o] = p3 + w3 * s; sure[o] = p5 + w5 * s; } else z[o] = p3 + w3 * s; } } } };

@@ -1,0 +1,32 @@
+diff --git a/tools/build-tree.mjs b/tools/build-tree.mjs
+index bca172b..16d3099 100644
+--- a/tools/build-tree.mjs
++++ b/tools/build-tree.mjs
+@@ -76,5 +76,5 @@ writeFileSync(OUT, JSON.stringify(tree));
+ let n = 0; for (const s of Object.values(tree.spheres)) for (const b of Object.values(s)) if (typeof b === 'object') n += Object.keys(b).length;
+ console.log(`earth.json: ${Object.keys(tree.spheres).length} spheres, ${n} nodes, ${(JSON.stringify(tree).length / 1024).toFixed(1)} KB`);
+ // one id for the whole program, so a browser can tell that an update has arrived (index.html)
+-const W = fileURLToPath(new URL('../web/', import.meta.url)), files = ['src/app.css', 'assets/earth.json', ...['src', 'src/shaders'].flatMap(d => readdirSync(W + d).filter(f => f.endsWith('.js')).sort().map(f => `${d}/${f}`))], hash = createHash('sha1'); for (const f of files) hash.update(readFileSync(W + f, 'utf8').replaceAll('\r\n', '\n')); // the same id on Windows and Linux
++const W = fileURLToPath(new URL('../web/', import.meta.url)), files = ['src/app.css', 'assets/earth.json', ...['src', 'src/shaders'].flatMap(d => readdirSync(W + d).filter(f => f.endsWith('.js')).sort().map(f => `${d}/${f}`)), 'src/fast/fast.js', 'src/fast/kernels.wasm'], hash = createHash('sha1'); for (const f of files) hash.update(f.endsWith('.wasm') ? readFileSync(W + f) : readFileSync(W + f, 'utf8').replaceAll('\r\n', '\n')); // the same id on Windows and Linux
+ writeFileSync(W + 'version.json', JSON.stringify({ id: hash.digest('hex').slice(0, 12), files }));
+diff --git a/web/src/worker.js b/web/src/worker.js
+index fe49142..75ee0a1 100644
+--- a/web/src/worker.js
++++ b/web/src/worker.js
+@@ -2,7 +2,7 @@
+ import { Base, Tile, unpack, gunzip } from './raster.js';
+ import { Terrain } from './terrain.js';
+ import { faceDir, DEG, clamp } from './math.js';
+-import { Link, under } from './towns.js'; import { Store } from './store.js'; import { Ground } from './ground.js';
++import { Link, under } from './towns.js'; import { Store } from './store.js'; import { Ground } from './ground.js'; import { open } from './fast/fast.js';
+ let towns, terrain, root, have, store, ground, build = ''; const tiles = new Map(), packs = new Map(), queue = []; let busy = 0;
+ async function loadPack(k) { const r = await store.get(`${root}packs/${k}.bin?v=${build}`, 60000); const out = new Map(); for (const e of unpack(new Uint8Array(await r.arrayBuffer()))) out.set(e.tx + '_' + e.ty, e); return out; }
+ async function tile(tx, ty) {
+@@ -33,6 +33,6 @@ async function run(q) {
+ async function pump() { while (busy < 8 && queue.length) { const q = queue.shift(); busy++; run(q).finally(() => { busy--; pump(); }); } }
+ onmessage = async e => {
+   const d = e.data;
+-  if (d.init) { if (d.towns) towns = new Link(d.towns, 10); root = d.root; have = d.tiles; terrain = new Terrain(d.tree, new Base(d.base), d.places, d.countries); terrain.people = d.people; Object.assign(terrain.epoch, d.epoch); build = d.build; store = new Store(); ground = new Ground(); Ground.when(g => { if (bye) return g.close(); ground = g; postMessage({ keys: [...g.at.keys()] }); }, d.version && `${d.version}-${d.epochId}`, d.i, d.n); postMessage({ ready: 1 }); return; }
++  if (d.init) { if (d.towns) towns = new Link(d.towns, 10); root = d.root; have = d.tiles; terrain = new Terrain(d.tree, new Base(d.base), d.places, d.countries); terrain.people = d.people; Object.assign(terrain.epoch, d.epoch); build = d.build; store = new Store(); ground = new Ground(); Ground.when(g => { if (bye) return g.close(); ground = g; postMessage({ keys: [...g.at.keys()] }); }, d.version && `${d.version}-${d.epochId}`, d.i, d.n); const k = await fetch(new URL('./fast/kernels.wasm', import.meta.url)).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null); terrain.fast = k && open(k, true); /* true: single precision */ terrain.fast?.forms(terrain.land); postMessage({ ready: 1 }); return; }
+   if (d.bye) { bye = true; queue.length = 0; ground.close(); return; } queue.push(d); pump();
+ };
