@@ -106,12 +106,17 @@ uniform sampler2DArray uAtlas;uniform sampler2DArray uFacing;uniform float uLaye
 void main(){vec3 u=vec3((vS+clamp(vQ,.006,.994))/vec2(6.,3.),uLayer);vec4 t=texture(uAtlas,u);
  float lod=max(0.,log2(max(length(dFdx(vQ)),length(dFdy(vQ)))*uCell));float cut=mix(.45,.24,sat(lod/3.))+(1.-vK)*.5;
  if(lod<.6)t.a+=(hash1(floor(vQ*uCell*2.)+vR.z*91.)-.5)*.42*(1.-lod/.6)*step(.22,t.a);if(t.a<cut)discard;
- if(uDepthOnly>.5){if(hash1(floor(vQ*uCell)+vR.z*57.)<.18)discard;o=vec4(1);return;}
+ 
+#ifdef DEPTH
+ if(hash1(floor(vQ*uCell)+vR.z*57.)<.18)discard;o=vec4(1);}
+#else
  t=texture(uAtlas,u);vec4 f=min(texture(uFacing,u)/max(t.a,.1),vec4(1.));vec3 c=lin(min(t.rgb/max(t.a,.1),vec3(.95)));float lf=sat(f.b),ao=sat(f.a);vec2 s=clamp(f.xy*2.-1.,-1.,1.);vec3 n=normalize(vRt*s.x+vUt*s.y+vTo*sqrt(max(.04,1.-dot(s,s))));
  c*=mix(vec3(.84+.32*vR.y),treeTint(vR),lf);
  c=mix(c,turned(c,uLeafC,uTurnC,uTurn,vR.z,fract(vR.y*3.7+floor(vQ.x*5.)*.31+floor(vQ.y*7.)*.17))*mix(vec3(1),vec3(1.35,1.18,.9),uFresh),lf);
  float sn=uSnowT*smoothstep(.1,.6,dot(n,uUp))*(.35+.5*ao);c=mix(c,vec3(.80,.84,.90),sn);
- o=vec4(lightPlant(c,lf*(1.-sn),n,ao,shadow(vP+n*uSpan*.35+uSun*uSpan*.35,uUp),normalize(-vP),uUp,uGloss),1.);}`;
+ o=vec4(lightPlant(c,lf*(1.-sn),n,ao,shadow(vP+n*uSpan*.35+uSun*uSpan*.35,uUp),normalize(-vP),uUp,uGloss),1.);}
+#endif
+`;
 // ---- grass: every blade starts in the colour of the ground it stands on, worked out just as the ground shader does
 export const GRASS_VS = COMMON + INST + `
 layout(location=0)in vec3 aPos;layout(location=1)in vec3 aNor;layout(location=2)in vec2 aUV;layout(location=5)in vec4 aOff;layout(location=6)in vec4 aMisc;

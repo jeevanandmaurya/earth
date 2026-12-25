@@ -1,0 +1,12 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import { arrange, visible, runs, CELL } from '../web/src/cells.js'; import { Kits } from '../web/src/kit.js'; import { Builder, Props } from '../web/src/house.js'; import { Mesh } from '../web/src/props.js';
+const tree = JSON.parse(readFileSync(new URL('../web/assets/earth.json', import.meta.url))), kits = new Kits(tree.spheres.anthroposphere), up = [0, 0, 1];
+const town = () => { const kit = kits.get('united_kingdom'), b = new Builder([[1, 0, 0], [0, 1, 0], up], (e, n) => [e, n, 0, 5], kit, new Props()); b.bays = kit.bays; for (let i = 0; i < 20; i++) for (let j = 0; j < 20; j++) { const x = i * 30 - 300, y = j * 30 - 300; b.add({ R: [[x, y], [x + 9, y], [x + 9, y + 8], [x, y + 8]], sd: i * 977 + j * 13 }); if (i & j & 1) b.clump([x + 15, y + 15], (e, n, z) => [e, n, z], 3, 2, 1.5, [60, 90, 40], i); } return b.done(); };
+const sum = R => { let t = 0; for (let i = 0; i < R.n; i++) t += R.c[i] / 3; return t; }, list = () => ({ c: [], o: [], n: 0, add(a, b) { this.c[this.n] = b - a; this.o[this.n++] = a; } });
+test('cells keep every triangle of a town, inside the bounds of its cell', () => {
+  const m = town(), T = m.i.length / 3, name = (V, I, t) => { const F = new Float32Array(V); return [0, 1, 2].map(k => [0, 1, 2].map(j => F[I[t * 3 + k] * 8 + j]).join()).join(';'); }, want = new Map(); for (let t = 0; t < T; t++) { const k = name(m.v, m.i, t); want.set(k, (want.get(k) || 0) + 1); }
+  const r = { ...arrange(m.v, m.i, up), up }, F = new Float32Array(r.v), K = r.cells; assert.ok(K.length / r.step > 30); let n = 0;
+  for (let k = 0; k < K.length; k += r.step) { assert.ok(K[k + 3] < CELL && K[k + 4] < CELL); for (let i = K[k + 8]; i < K[k + 8 + 5]; i += 3) { const q = name(r.v, r.i, i / 3); assert.ok(want.get(q) > 0); want.set(q, want.get(q) - 1); n++; } for (let i = K[k + 8]; i < K[k + 8 + 6]; i++) { const d = [0, 1, 2].map(j => F[r.i[i] * 8 + j] - K[k + j]); assert.ok(Math.abs(d[0] * r.E[0] + d[1] * r.E[1]) <= K[k + 3] + 1 && Math.abs(d[2]) <= K[k + 5] + 1.5); } } assert.equal(n, T);
+  const all = list(), none = list(), half = list(); visible(r, [0, 0, 0], [[1, 0, 0, 1e4]], () => 0, 0, all); assert.equal(sum(all), T); visible(r, [0, 0, 0], [[1, 0, 0, -1e4]], () => 0, 0, none); assert.equal(none.n, 0); visible(r, [0, 0, 0], [[1, 0, 0, 0]], () => 0, 0, half); assert.ok(sum(half) > T * .4 && sum(half) < T * .7);
+  assert.deepEqual(runs(0, 'cast').concat(runs(0, 'crown')).flat().sort(), [0, 1, 1, 4]);
+});

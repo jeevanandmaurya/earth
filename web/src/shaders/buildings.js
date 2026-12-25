@@ -5,6 +5,9 @@ import { LIGHT } from './air.js';
 export const BLD_VS = COMMON + `
 layout(location=0)in vec3 aPos;layout(location=1)in vec3 aNor;layout(location=2)in vec4 aCol;layout(location=3)in vec2 aUV;layout(location=4)in vec4 aSty;uniform mat4 uVP;uniform float uLog;uniform vec3 uBase;uniform float uDepthOnly;out vec3 vP;out vec3 vN;out vec4 vC;out vec2 vUV;flat out vec4 vS;
 void main(){vP=uBase+aPos;vN=aNor;vC=aCol;vUV=aUV;vS=aSty;gl_Position=uVP*vec4(vP,1.);if(uLog>.5)gl_Position=logz(gl_Position);int m=int(aSty.x+.5);if(uDepthOnly>.5&&aCol.a>.5&&(m==7||m==10))gl_Position=vec4(9.,9.,9.,1.);/* flat ground throws no shadow */}`;
+/** what throws shadows: solid parts need no picture at all, crowns only their ragged edge */
+export const CAST_VS = `layout(location=0)in vec3 aPos;uniform mat4 uVP;uniform vec3 uBase;void main(){gl_Position=uVP*vec4(uBase+aPos,1.);}`, CAST_FS = `void main(){}`;
+export const CROWN_VS = `layout(location=0)in vec3 aPos;layout(location=1)in vec3 aNor;layout(location=3)in vec2 aUV;layout(location=4)in vec4 aSty;uniform mat4 uVP;uniform vec3 uBase;out vec3 vP;out vec3 vN;out vec2 vUV;flat out float vS;void main(){vP=uBase+aPos;vN=aNor;vUV=aUV;vS=aSty.y;gl_Position=uVP*vec4(vP,1.);}`, CROWN_FS = `in vec3 vP;in vec3 vN;in vec2 vUV;flat in float vS;uniform sampler2D uNoise;void main(){if(dot(texture(uNoise,vUV*.83+vS*.113).rg,vec2(.6,.4))<.42+.24*(1.-abs(dot(normalize(vN),normalize(vP)))))discard;}`;
 export const BLD_FS = COMMON + LIGHT + `
 in vec3 vP;in vec3 vN;in vec4 vC;in vec2 vUV;flat in vec4 vS;out vec4 o;uniform float uDepthOnly;uniform vec3 uUp;uniform float uSnowT;uniform sampler2D uNoise;uniform vec4 uFac[96];uniform vec3 uDoor[4];
 float box(vec2 p,vec2 h,float a){vec2 d=h-abs(p);return smoothstep(-a,a,d.x)*smoothstep(-a,a,d.y);}
