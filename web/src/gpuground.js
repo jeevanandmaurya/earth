@@ -25,7 +25,7 @@ export class GpuGround {
   /** shaders are compiled in the background where the browser can; until then pieces wait */
   ready() { if (this.linked) return true; if (this.par) for (const k in this.P) if (!this.gl.getProgramParameter(this.P[k].p, this.par.COMPLETION_STATUS_KHR)) return false; for (const k in this.P) this.P[k].done(); return this.linked = true; }
   /** a kit from a worker. Its worker counts as busy until the piece is done, so that no more is asked for than the card can take */
-  add(w, n, m) { if (m.chunk.tables) this.tables ||= m.chunk.tables; w.load++; this.planet.jobs.set(m.id, n); this.queue.push({ w, n, id: m.id, k: m.chunk }); }
+  add(w, n, m) { if (this.dead) { n.state = 0; return; } if (m.chunk.tables) this.tables ||= m.chunk.tables; w.load++; this.planet.jobs.set(m.id, n); this.queue.push({ w, n, id: m.id, k: m.chunk }); }
   done(e) { e.w.load--; this.planet.jobs.delete(e.id); }
   /** once a frame: fetch what the card has finished, give it the next batch */
   step() {
@@ -33,7 +33,7 @@ export class GpuGround {
     if (!this.queue.length) return; const was = this.save(); try { if (!this.P) this.open(this.tables); const r = this.ready() && this.rings.find(r => r.state === 0); if (r) { const F = pl.frame - 2, late = e => (e.n.used >= F ? 0 : 1e6) + e.n.l; this.queue.sort((a, b) => late(a) - late(b)); this.build(r, this.queue.splice(0, this.size)); } } catch (e) { pl.errors++; pl.lastError = String(e.message || e); this.fail(); } finally { this.restore(was); }
   }
   /** something this card cannot do after all: the workers go on alone */
-  fail() { for (const e of this.queue.splice(0)) { this.done(e); e.n.state = 0; } this.P = null; for (const w of this.planet.workers) w.postMessage({ gpu: 0 }); }
+  fail() { this.dead = true; for (const e of this.queue.splice(0)) { this.done(e); e.n.state = 0; } this.P = null; for (const w of this.planet.workers) w.postMessage({ gpu: 0 }); }
   save() { const gl = this.gl; return [gl.BLEND, gl.DEPTH_TEST, gl.CULL_FACE, gl.SCISSOR_TEST].map(k => { const on = gl.isEnabled(k); gl.disable(k); return on && k; }); }
   restore(on) { const gl = this.gl; for (const k of on) if (k) gl.enable(k); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindVertexArray(null); }
   /** all passes for a few pieces */

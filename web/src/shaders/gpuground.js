@@ -28,7 +28,9 @@ vec4 mid,mp,shp,trn;float cell;
 void start(){mid=T(T_MID);mp=T(T_MAP);shp=T(T_SHAPE);trn=T(T_TURN);flags=int(T(T_FLAGS).x);cell=shp.y;}
 float tanS(float x){float q=x*x;return x*(1.+q*(1./3.+q*(2./15.+q*(17./315.+q*62./2835.))));}
 float asinS(float x){float q=x*x;return x*(1.+q*(1./6.+q*(3./40.+q*(15./336.+q*105./3456.))));}
-float atanS(float t){float q=t*t;return abs(t)<.12?t*(1.-q*(1./3.-q*(.2-q*(1./7.-q/9.)))):atan(t);}
+// the card's own sin, cos and atan may be off by a thousandth, so angles that matter are worked out with series
+float atanS(float t){float k=1.;for(int i=0;i<3;i++)if(abs(t)>.12){t/=1.+sqrt(1.+t*t);k*=2.;}float q=t*t;return k*t*(1.-q*(1./3.-q*(.2-q*(1./7.-q/9.))));}
+vec2 sinCos(float x){x-=6.2831853*floor(x/6.2831853+.5);x*=.25;float q=x*x,s=x*(1.-q/6.*(1.-q/20.*(1.-q/42.*(1.-q/72.)))),c=1.-q*.5*(1.-q/12.*(1.-q/30.*(1.-q/56.)));for(int i=0;i<2;i++){float t=2.*s*c;c=1.-2.*s*s;s=t;}return vec2(s,c);}
 const mat3 FACE[6]=mat3[6](mat3(1,0,0,0,1,0,0,0,1),mat3(0,1,0,-1,0,0,0,0,1),mat3(-1,0,0,0,-1,0,0,0,1),mat3(0,-1,0,1,0,0,0,0,1),mat3(0,0,1,0,1,0,-1,0,0),mat3(0,0,-1,0,1,0,1,0,0));
 void turned(inout Pt p){vec3 e=p.d/EARTH;float rc=trn.x,r=length(p.n.xy),dc=dot(e.xy,p.n.xy+mid.xy)/(r+rc);p.dlat=degrees(asinS(e.z*rc-dc*trn.y));p.dlon=degrees(atanS((mid.x*e.y-mid.y*e.x)/dot(mid.xy,p.n.xy)));p.lat=trn.z+p.dlat;p.lon=trn.w+p.dlon;}
 vec3 off(vec2 c){vec2 t=vec2(tanS(c.x*mp.w),tanS(c.y*mp.w)),dt=(1.+mp.xy*mp.xy)*t/(1.-mp.xy*t),ab=mp.xy+dt;float q=1.+dot(ab,ab),q0=1.+dot(mp.xy,mp.xy),l=1./sqrt(q),dl=-(dot(dt,mp.xy+ab)/(q*q0))/(l+mp.z);return FACE[int(shp.x)]*vec3(dl,dt*l+mp.xy*dl);}
@@ -93,7 +95,7 @@ float sinT(float t){t-=floor(t+.5);float y=t*(8.-16.*abs(t));return y*(.775+.225
 float sC,sS;
 float stripesAt(int s,vec3 d,vec3 c,float q,uint seed){ivec3 i;vec3 f;lattice(s,d,i,f);vec3 u=f*f*(3.-2.*f);float C=0.,S=0.;for(int o=0;o<8;o++){ivec3 k=ivec3(o&1,o>>1&1,o>>2);vec3 e=mix(1.-u,u,vec3(k));float wt=e.x*e.y*e.z;if(wt<.004)continue;uint h=hash4(i+k,seed);float t=dot(f-vec3(k)-vec3(h&255u,h>>8u&255u,h>>16u&255u)/320.+.4,c)*q+float(h>>24u&1u)*.5;S+=wt*sinT(t);C+=wt*sinT(t+.25);}float m=sqrt(C*C+S*S),g=m>1e-6?1./m:0.;sC=C*g;sS=S*g;return m;}
 void octaves(inout St S,Num o,vec3 d,vec3 n,int i0,int i1,float lam0,float dmp,float grid){float limit=o.limit*1.6,U=max(0.,o.trough),V=max(0.,-o.trough),amp0=(o.amp*o.relief+o.floor_)*dmp;if(amp0<=0.)return;float typ=min(.5,o.relief/1500.),LN=log(2.03);
-for(int i=i0;i<i1;i++){float lam=LAM[i];if(lam<=cell*2.)break;bool rib=lam0==L1&&i==2;if(lam>lam0&&!rib)continue;float ll=log(lam),k=1./lam,fade=min(1.,lam/(cell*2.)-1.),s2=dot(S.s,S.s),sl=sqrt(s2),a=amp0*exp(-o.hurst*float(i)*LN)*fade;
+for(int i=i0;i<i1;i++){float lam=LAM[i];if(lam<=cell*2.)break;bool rib=lam0==L1&&i==2;if(lam>lam0&&!rib)continue;float ll=LLAM[i],k=1./lam,fade=min(1.,lam/(cell*2.)-1.),s2=dot(S.s,S.s),sl=sqrt(s2),a=amp0*exp(-o.hurst*float(i)*LN)*fade;
 if(rib)a*=.75*sm(.38,.8,sl);if(ll<o.soilm)a*=exp((ll-o.soilm)*o.soil*(1.-.8*sm(.6,.95,sl)));if(a<.004)continue;
 float e=1./(1.+limit*s2),r=max(typ,i>0&&LAM[max(i-1,0)]<lam0?min(.8,amp0*exp(-o.hurst*float(i-1)*LN)*4.5/LAM[max(i-1,0)]):0.),c=o.carve>0.?o.carve*sm(.35,-.35,ll-o.spacing)*sm(.01+.06*r,.06+.4*r,sl):0.;
 if(c>.02){vec3 cc=cross(n,S.s)/sl;float m=stripesAt(S_RIB0+i,d,cc,1.05,uint(i*31+5)),C=sC,co=sm(.03,.4,m),E=1.01+14.*(grid*k)*(grid*k),p1=sqrt((E-C)*.5),p2=sqrt((E+C)*.5),y=C*(1.-U-V)+U*(1.3-2.*p1)+V*(2.*p2-1.3),b=a*c*co*1.7*min(1.,exp((ll-o.spacing)*.28))*e*(1.-.55*abs(S.v)*(i>i0||i0>0?1.:0.));S.h+=b*y;S.s+=-b*sS*6.2832*k*.55*cc;S.v=mix(S.v,y,.6*c*co);}
@@ -164,7 +166,7 @@ if((fb&F_BUMPS)!=0){vec4 k=F(r,9);if(cell<k.x*k.y){vec4 e=F(r,10),g=F(r,11);int 
 if((fb&F_PITS)!=0){vec4 k=F(r,12);if(cell<k.x/6.&&sl0<.35){Feat q=feature(s0+int(a1.z),d,n,k.x,seed+1u,k.y,k.z,.45);if(q.d<1.){float u=1.-q.d*q.d;h-=w*k.w*(.4+.6*R1(q.id,4u))*u*u*sm(.35,.15,sl0);}}}
 if((fb&F_LAVA)!=0&&cell<60.){vec4 k=F(r,13);float m=w*sm(-.25,.05,value(S_M7000,d)+k.x-.5);if(m>.01){float v=value(S_M1400,d)*5.+value(S_M240,d)*.55,l=floor(v);h+=m*k.y*(l*.25+sm(0.,.05,v-l));if(cell<12.)h+=m*k.z*(.6-1.7*abs(value(S_M31,d)));float z=1.-.62*m;t3*=vec3(z,z,z*1.02);}}
 if((fb&F_CONES)!=0){vec4 k=F(r,14);if(cell<k.y/4.){Feat q=feature(s0+int(a1.w),d,n,k.x,seed+2u,k.y/k.x*.5,k.z,.45);if(q.d<1.){float H=.36*q.r,z=q.d/.42;h+=w*bigL(2.*q.r)*(q.d>.42?H*(1.-q.d)/.58:H*(.62+.38*z*z));t3=mt(t3,F(r,15).xyz,w*sm(1.,.85,q.d));}}}
-if((fb&F_DRUMLIN)!=0){vec4 k=F(r,16);if(cell<k.w/4.){Feat q=feature(s0+int(a2.x),d,n,k.x,seed+3u,.54,k.y,0.);if(q.d<1.){float az=3.4+value(S_N14,d)*2.6;vec2 v=wind(q,n,vec2(sin(az),cos(az)));float a=v.x/k.z*2.,b=v.y/k.w*2.,z=1.-(a>0.?a*a:a*a*1.3)-b*b*(1.+.4*a);if(z>0.)h+=w*F(r,17).x*(.5+.5*R1(q.id,5u))*z*z;}}}
+if((fb&F_DRUMLIN)!=0){vec4 k=F(r,16);if(cell<k.w/4.){Feat q=feature(s0+int(a2.x),d,n,k.x,seed+3u,.54,k.y,0.);if(q.d<1.){float az=3.4+value(S_N14,d)*2.6;vec2 v=wind(q,n,sinCos(az));float a=v.x/k.z*2.,b=v.y/k.w*2.,z=1.-(a>0.?a*a:a*a*1.3)-b*b*(1.+.4*a);if(z>0.)h+=w*F(r,17).x*(.5+.5*R1(q.id,5u))*z*z;}}}
 if((fb&F_RIDGES)!=0&&cell<F(r,18).x/5.)h+=w*dune(r,s0+int(a2.y),d,n,seed);
 if((fb&F_BARCHAN)!=0){vec4 k=F(r,21);if(cell<k.x/8.){Feat q=feature(s0+int(a2.z),d,n,k.x,seed+4u,.55,k.z*sm(-.4,.15,value(S_M9000,d)+.1),.45);if(q.d<1.){vec2 v=wind(q,n,F(r,22).xy);float s=q.r*.62,x=v.x/s,y=v.y/s,H=k.y*q.r/(.55*k.x)*max(0.,1.-y*y*1.25),xc=k.w<.5?.02+.85*y*y:.55-1.25*y*y,u=(xc-x)/1.05,z=x<xc?H*(1.-u*u):H-(x-xc)*s*.62;if(z>0.)h+=w*z;}}}
 if((fb&F_STARS)!=0){vec4 k=F(r,23);if(cell<k.x/8.){Feat q=feature(s0+int(a2.w),d,n,k.x,seed+5u,.55,k.z,.4);if(q.d<1.){vec2 v=wind(q,n,vec2(0,1));float arms=3.+floor(R1(q.id,6u)*3.),th=atan(v.y,v.x)/6.28318*arms+R1(q.id,7u)+.22*q.d+.12*value(S_M300,d),rr=1.-2.*abs(th-floor(th+.5)),e=1.-q.d;h+=w*k.y*(.5+.5*R1(q.id,8u))*max(0.,min(e*(1.+.4*e)*(.12+.88*pow(max(rr,0.),1.+1.4*q.d)),1.));}if(cell<25.)h+=w*.06*k.y*(1.-2.*abs(value(S_M170,d)));}}
@@ -205,7 +207,7 @@ Num o=nums(nn,fa.y,fb.xyz);relief=o.relief;float own=(1.-.8*urb)*(HASWAY?1.-.92*
 finish(S,o,d,n,base,level,own,W,int(fg.y));h=ot.h;if(pk>0.)h=mix(h,base,pk);if(cp<1e8)h=under(h,cp);s=max(s,ot.sand);if(ot.lake!=NONE)level=ot.lake;}
 if(rel0<0.&&rel0>-40.&&!NEAR)h=min(h,level+3.);
 if(HASRIV&&g0.y>0.){float w=g0.y,e=g0.x,hf=w/2.;paint=sat((max(hf,cell*.45)+cell*.5-e)/cell)*clamp(w/cell*1.8,.3,1.);if(cell<w*.45&&rel0>1.){float surf=g0.z>-1e8?g0.z:base-1.2,q=e/hf,bed=surf-(1.5+w*RIVER)*(1.-q*q),t2=sm(hf*1.02,hf*1.02+w*1.2+60.+min(260.,relief),e);if(e<hf*1.25)level=surf;h=e<hf?bed:mix(min(surf+.5+(e-hf)*.02,max(h,surf+.5)),h,t2);}}
-float pn=cell<2500.?value(S_N9000,d)+.5*value(S_N41000,d):0.,crop=0.,steep=6.;vec4 pp=bil(T_PEOPLE,4.,p);
+float pn=cell<2500.?value(S_N9000,d)+.5*value(S_N41000,d):0.,crop=0.,steep=STEEP;vec4 pp=bil(T_PEOPLE,4.,p);
 if(cell<6000.){int k=farmAt(p);if(k>0){k--;vec4 q=F(R_FARMS+k/16,k%16*2),e=F(R_FARMS+k/16,k%16*2+1);float w=sat((pp.x/25.5-q.y)/q.z);w=w*w*(3.-2.*w)*(q.w>.5?1.:pp.y/255.);steep=e.z;crop=q.x*w*sm(70.*e.x,12.*e.x,relief)*sm(-.62,-.10,pn*.8+value(S_N700,d)+(q.x-.6)*2.2)*(1.-urb)*(e.y>.5||sand<.5?1.:.2)*people;}}
 cov*=sm(8.5,11.5,warmest(p,h)+T(T_FARM).w)*pp.z/255.;float cc=cov*(1.-urb*.8);if(form)cc*=1.-ot.paint;cc=sat(cc+(cell<2500.?pn*1.6*sqrt(max(cov*(1.-cov),0.)):0.));cc*=1.-sm(.20,.34,crop);
 vec3 pc=vec3(0);float pm=0.;if(form&&ot.paint>.05){pc=ot.c;pm=ot.paint*.92;cc*=1.-ot.paint;}
@@ -231,7 +233,7 @@ void main(){start();ivec2 at=ivec2(gl_FragCoord.xy)-ivec2(left,0);Pt p=point(vec
 #define H(i,j) texelFetch(uH,q+ivec2(i,j),0).x
 float h=H(0,0),hr=H(1,0),hl=H(-1,0),hu=H(0,1),hd=H(0,-1);vec2 c=vec2(at-64);vec3 du=(off(c+vec2(1,0))-off(c-vec2(1,0)))*EARTH,dv=(off(c+vec2(0,1))-off(c-vec2(0,1)))*EARTH;float a=hr-hl,e=hu-hd,uu=dot(du,du),vv=dot(dv,dv),uv=dot(du,dv),det=uu*vv-uv*uv;
 vec3 n=normalize(p.n-du*((a*vv-e*uv)/det)-dv*((e*uu-a*uv)/det));float s=1./(abs(n.x)+abs(n.y)+abs(n.z));vec2 o=n.xy*s;if(n.z<0.)o=(1.-abs(o.yx))*vec2(o.x<0.?-1.:1.,o.y<0.?-1.:1.);
-float lap=((hr-h)+(hl-h)+(hu-h)+(hd-h))/cell,slope=dot(n-p.n,n-p.n)*.5;vec4 a0=texelFetch(uP,ivec3(q,0),0),a1=texelFetch(uP,ivec3(q,1),0),a2=texelFetch(uP,ivec3(q,2),0),a3=texelFetch(uP,ivec3(q,3),0);float g=1.-cos(radians(a2.w));
+float lap=((hr-h)+(hl-h)+(hu-h)+(hd-h))/cell,slope=dot(n-p.n,n-p.n)*.5;vec4 a0=texelFetch(uP,ivec3(q,0),0),a1=texelFetch(uP,ivec3(q,1),0),a2=texelFetch(uP,ivec3(q,2),0),a3=texelFetch(uP,ivec3(q,3),0);float g=a2.w;
 o0=cut(vec4(o*127.5+128.,128.+lap*110.,a1.w*sm(g*1.25,g*.6,slope)*255.));o1=cut(vec4(a1.x*sm(.42,.24,slope),a1.yz,a3.w)*255.);
 vec4 t=vec4(0);vec4 ci=T(T_COLOR);if(ci.z>.5){ivec2 r;vec2 f;tileOf(p,r,f);vec2 v=clamp(f*450.+.5,0.,450.99),i=floor(v);f=v-i;ivec2 k=ivec2(ci.xy)+r*452+ivec2(i);t.xyz=mix(mix(by(k),by(k+ivec2(1,0)),f.x),mix(by(k+ivec2(0,1)),by(k+1),f.x),f.y).xyz*a2.xyz;t.w=max(85.+85.*a0.w,85.+170.*a0.z);}
 if(any(greaterThan(a3.xyz,vec3(0))))t.xyz=pow(a3.xyz,vec3(1./2.2))*255.;o2=cut(t);}`;
