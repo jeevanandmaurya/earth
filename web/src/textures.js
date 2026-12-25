@@ -3,19 +3,22 @@ import { rng, clamp, smooth, lerp } from './math.js';
 const TAU = Math.PI * 2;
 function tileNoise(n, cells, seed) { // periodic gradient noise, n x n, `cells` periods
   const g = new Float32Array(cells * cells * 2), r = rng(seed), o = new Float32Array(n * n); for (let i = 0; i < cells * cells; i++) { const a = r() * TAU; g[i * 2] = Math.cos(a); g[i * 2 + 1] = Math.sin(a); }
-  const k = cells / n; for (let y = 0; y < n; y++) { const v = y * k, j = v | 0, fv = v - j, w = fv * fv * fv * (fv * (fv * 6 - 15) + 10), j1 = (j + 1) % cells; for (let x = 0; x < n; x++) { const u = x * k, i = u | 0, fu = u - i, s = fu * fu * fu * (fu * (fu * 6 - 15) + 10), i1 = (i + 1) % cells, G = (a, b, p, q) => { const m = (b * cells + a) * 2; return g[m] * p + g[m + 1] * q; }; const a = G(i, j, fu, fv), b = G(i1, j, fu - 1, fv), c = G(i, j1, fu, fv - 1), d = G(i1, j1, fu - 1, fv - 1); o[y * n + x] = (a + (b - a) * s) * (1 - w) + (c + (d - c) * s) * w; } } return o;
+  const k = cells / n, I = new Int32Array(n), J = new Int32Array(n), U = new Float64Array(n), S = new Float64Array(n); for (let x = 0; x < n; x++) { const u = x * k, f = u - (u | 0); I[x] = (u | 0) * 2; J[x] = ((u | 0) + 1) % cells * 2; U[x] = f; S[x] = f * f * f * (f * (f * 6 - 15) + 10); }
+  for (let y = 0, q = 0; y < n; y++) { const fv = U[y], w = S[y], r0 = I[y] * cells, r1 = J[y] * cells; for (let x = 0; x < n; x++) { const fu = U[x], s = S[x], A = r0 + I[x], B = r0 + J[x], C = r1 + I[x], D = r1 + J[x], a = g[A] * fu + g[A + 1] * fv, b = g[B] * (fu - 1) + g[B + 1] * fv, c = g[C] * fu + g[C + 1] * (fv - 1), d = g[D] * (fu - 1) + g[D + 1] * (fv - 1); o[q++] = (a + (b - a) * s) * (1 - w) + (c + (d - c) * s) * w; } } return o;
 }
 function fbm(n, cells, oct, seed, gain = .5) { const o = new Float32Array(n * n); let a = 1, t = 0; for (let i = 0; i < oct && cells <= n / 2; i++) { const q = tileNoise(n, cells, seed + i * 77); for (let k = 0; k < o.length; k++) o[k] += q[k] * a; t += a; a *= gain; cells *= 2; } for (let k = 0; k < o.length; k++) o[k] = o[k] / t * 1.6; return o; }
 function cellNoise(n, cells, seed) { // F1, F2, id : periodic Worley
   const r = rng(seed), px = new Float32Array(cells * cells), py = px.slice(), id = px.slice(); for (let i = 0; i < px.length; i++) { px[i] = r(); py[i] = r(); id[i] = r(); } const F = new Float32Array(n * n * 3), k = cells / n;
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x * k, v = y * k, i = u | 0, j = v | 0; let a = 9, b = 9, w = 0; for (let q = -1; q < 2; q++) for (let p = -1; p < 2; p++) { const m = ((j + q + cells) % cells) * cells + (i + p + cells) % cells, dx = i + p + px[m] - u, dy = j + q + py[m] - v, d = dx * dx + dy * dy; if (d < a) { b = a; a = d; w = id[m]; } else if (d < b) b = d; } const o = (y * n + x) * 3; F[o] = Math.sqrt(a); F[o + 1] = Math.sqrt(b); F[o + 2] = w; } return F;
 }
-const enc = x => Math.round(255 * Math.pow(clamp(x, 0, 1), 1 / 2.2));
+const STEP = Float64Array.from({ length: 257 }, (_, i) => i ? Math.pow((i - .5) / 255, 2.2) : -1), NEAR = Uint8Array.from({ length: 4097 }, (_, i) => Math.round(255 * Math.pow(i / 4096, 1 / 2.2)));
+/** round(255 x^(1/2.2)), looked up */
+const enc = x => { if (!(x > 0)) return 0; if (x >= 1) return 255; let k = NEAR[x * 4096 | 0]; while (x >= STEP[k + 1]) k++; return k; };
 /** colour + height, and normal arrays for every ground material */
-export function materials(mats, n) {
-  const names = Object.keys(mats), C = new Uint8Array(n * n * 4 * names.length), Nn = new Uint8Array(C.length);
+export function materials(mats, n, only) { // only: number of the one to paint
+  const all = Object.keys(mats), names = only === undefined ? all : [all[only]], C = new Uint8Array(n * n * 4 * names.length), Nn = new Uint8Array(C.length);
   names.forEach((k, L) => {
-    const m = mats[k], h = new Float32Array(n * n), hue = new Float32Array(n * n), S = m.scale, seed = 1000 + L * 131, wrap = v => (v % n + n) % n, A = fbm(n, Math.max(2, S >> 2), 5, seed), D = fbm(n, 16, 4, seed + 5);
+    const m = mats[k], h = new Float32Array(n * n), hue = new Float32Array(n * n), S = m.scale, seed = 1000 + (only ?? L) * 131, wrap = v => (v % n + n) % n, A = fbm(n, Math.max(2, S >> 2), 5, seed), D = fbm(n, 16, 4, seed + 5);
     if (m.pattern === 'blades' || m.pattern === 'litter') { const r = rng(seed), lit = m.pattern === 'litter', cnt = S * S * (lit ? 9 : 22); for (let i = 0; i < h.length; i++) h[i] = .16 + A[i] * .18;
       for (let i = 0; i < cnt; i++) { const x = r() * n, y = r() * n, a = r() * TAU, l = n / S * (lit ? .45 + r() * .5 : .9 + r() * 1.3), w = lit ? l * .33 : Math.max(.7, n / 420), z = .35 + r() * .6, t = r(), cu = (r() - .5) * 1.1; for (let s = 0; s < l; s += .7) { const q = s / l, b = a + cu * q, X = x + Math.cos(b) * s, Y = y + Math.sin(b) * s, ww = w * (lit ? Math.sin(q * 3.1) : 1 - q * .7); for (let e = -ww; e <= ww; e += .7) { const o = wrap(Math.round(Y + Math.cos(b) * e)) * n + wrap(Math.round(X - Math.sin(b) * e)), v = z * (lit ? .8 + .2 * (1 - Math.abs(e) / (ww + .1)) : .45 + .55 * q); if (v > h[o]) { h[o] = v; hue[o] = t - .5; } } } } }
     else if (m.pattern === 'stones' || m.pattern === 'clods') { const a = cellNoise(n, S, seed), b = cellNoise(n, S * 3, seed + 9), st = m.pattern === 'stones'; for (let i = 0; i < h.length; i++) { const e = a[i * 3 + 1] - a[i * 3], f = b[i * 3 + 1] - b[i * 3]; h[i] = st ? Math.max(a[i * 3 + 2] > .5 ? smooth(.06, .4, e) * (.2 + .8 * a[i * 3 + 2]) : 0, b[i * 3 + 2] > .4 ? smooth(.05, .35, f) * (.2 + .32 * b[i * 3 + 2]) : 0, .18) + A[i] * .12 : .5 + (.55 - a[i * 3]) * .55 + (.5 - b[i * 3]) * .3 + D[i] * .25; hue[i] = (a[i * 3 + 2] - .5) * (st ? .9 : .5); } }
@@ -36,7 +39,8 @@ export function noiseTile(n = 512) { const a = [fbm(n, 4, 7, 11), fbm(n, 6, 6, 2
 /** periodic sea surface: slopes in rg, height in b; wave directions spread around the wind */
 export function waveTile(n = 256) {
   const r = rng(5), h = new Float32Array(n * n), dx = h.slice(), dy = h.slice(), W = []; for (let i = 0; i < 46; i++) { const k = 2 + Math.pow(r(), 1.7) * 34, a = .6 + (r() + r() - 1) * 1.35; let x = Math.round(Math.cos(a) * k), y = Math.round(Math.sin(a) * k); if (!x && !y) x = 2; const l = Math.hypot(x, y); W.push([x, y, 1 / Math.pow(l, 1.25), r() * TAU]); }
-  for (const [kx, ky, a, p] of W) for (let y = 0, i = 0; y < n; y++) for (let x = 0; x < n; x++, i++) { const t = (kx * x + ky * y) / n * TAU + p, s = Math.sin(t), c = Math.cos(t), e = Math.exp(s * .8 - .8); h[i] += a * e; dx[i] += a * e * c * kx; dy[i] += a * e * c * ky; }
+  const E = new Float64Array(n), C = new Float64Array(n); for (const [kx, ky, a, p] of W) { for (let i = 0; i < n; i++) { const t = i / n * TAU + p; E[i] = a * Math.exp(Math.sin(t) * .8 - .8); C[i] = Math.cos(t); } // waves of whole numbers: n phases are all there are
+    for (let y = 0, i = 0; y < n; y++) for (let x = 0; x < n; x++, i++) { const k = (((kx * x + ky * y) % n) + n) % n, e = E[k]; h[i] += e; dx[i] += e * C[k] * kx; dy[i] += e * C[k] * ky; } }
   let lo = 1e9, hi = -1e9, m = 0; for (let i = 0; i < n * n; i++) { lo = Math.min(lo, h[i]); hi = Math.max(hi, h[i]); m = Math.max(m, Math.abs(dx[i]), Math.abs(dy[i])); } const o = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { o[i * 4] = 127.5 - dx[i] / m * 127; o[i * 4 + 1] = 127.5 - dy[i] / m * 127; o[i * 4 + 2] = (h[i] - lo) / (hi - lo) * 255; o[i * 4 + 3] = 255; } return o;
 }
 /** tiling 3D cloud noise: r billowy, g wispy */
