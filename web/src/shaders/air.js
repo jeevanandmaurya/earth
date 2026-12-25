@@ -13,12 +13,15 @@ vec3 skyAmbient(float mu){float d=smoothstep(-.14,.35,mu);return (mix(vec3(.0009
 `;
 export const TRANS_FS = COMMON + AIR + `in vec2 vUV;out vec4 o;void main(){float r=RE+vUV.y*vUV.y*(RT-RE),hor=-sqrt(max(0.,1.-(RE*RE)/(r*r))),mu=mix(hor,1.,vUV.x);vec3 p=vec3(0,0,r),d=vec3(sqrt(max(0.,1.-mu*mu)),0,mu);float t=ray2(p,d,RT).y/40.;vec3 s=vec3(0);for(int i=0;i<40;i++)s+=extinct(airDensity(max(0.,length(p+d*(float(i)+.5)*t)-RE)))*t;o=vec4(exp(-s),1);}`;
 export const SKYFN = `
-uniform vec4 uFog;uniform vec3 uMoonC; // morning fog: loss per km, top and softness in km, radius of the ground below the camera
-float gHaze=1.;vec3 gDust=vec3(1); // haze here compared with the camera's, set per pixel for far views
-vec3 scatter(vec3 o,vec3 d,float t0,float t1,int N,float tc,float ct,out vec3 T){float cs=dot(d,uSun),pr=phaseR(cs),pm=mix(phaseM(cs,uMieG),phaseM(cs,uMieG*.35),.32),pl=phaseR(dot(d,uMoon))+.08;vec3 S=vec3(0);T=vec3(1);float ln=t1-t0;float prev=t0;
- for(int i=0;i<N;i++){float x=(float(i)+1.)/float(N);float t=t0+ln*x*x;float dt=t-prev,m=prev+dt*.5;prev=t;vec3 p=o+d*m;float r=length(p);vec3 k=airDensity(max(0.,r-RE));k.y*=gHaze;vec3 e=extinct(k);float mu=dot(p,uSun)/r;vec3 sl=sunLight(r,mu);
-  float f=uFog.x>0.?uFog.x*smoothstep(uFog.y+uFog.z,uFog.y-uFog.z,r-uFog.w):0.;vec3 sm=uMieS*gDust*k.y;
-  vec3 ms=skyAmbient(mu)*.62,mh=mix(ms,dot(ms,vec3(.3,.5,.2))*vec3(1.18,1.03,.82),.8);vec3 s=(uRay*k.x*pr+sm*pm+f*(pm*.35+.05))*sl+(uRay*k.x*.9*ms+(sm*1.8+f*2.4)*mh)*.4;s+=.28*uMoonC*max(dot(p,uMoon)/r+.1,0.)*smoothstep(.02,-.12,mu)*(uRay*k.x+sm+f)*pl;
+uniform vec4 uFog;uniform float uFogB;uniform vec3 uMoonC; // morning fog: loss per km, top and softness in km, radius of the low ground around the camera; height of its base
+#ifndef FOGN
+#define FOGN(p) 0.
+#endif
+float gFogD=0.;float gHaze=1.;vec3 gDust=vec3(1); // haze here compared with the camera's, set per pixel for far views
+vec3 scatter(vec3 o,vec3 d,float t0,float t1,int N,float tc,float ct,out vec3 T){float cs=dot(d,uSun),pr=phaseR(cs),pm=mix(phaseM(cs,uMieG),phaseM(cs,uMieG*.35),.32),pl=phaseR(dot(d,uMoon))+.08;vec3 S=vec3(0);T=vec3(1);float prev=t0,tb=t0;float aloft=mix(1.,.2,smoothstep(0.,.32,dot(d,o)/length(o))); /* dust and haze lie low: blue overhead, pale and warm toward the horizon */int nb=0;gFogD=0.; /* half the steps go to the fog: a layer 100 m deep is easily stepped over */ if(uFog.x>0.){float R=uFog.w+uFog.y+uFog.z*3.;vec2 b=ray2(o,d,R);tb=length(o)<R?b.y:b.x>0.&&b.x<1e8?b.x:t0;tb=clamp(tb,t0,t1);if(tb>t0+1e-5)nb=N/2;}
+ for(int i=0;i<N;i++){float x=i<nb?float(i+1)/float(nb):float(i+1-nb)/float(N-nb);float t=i<nb?mix(t0,tb,x*x):mix(tb,t1,x*x);float dt=t-prev,m=prev+dt*.5;prev=t;vec3 p=o+d*m;float r=length(p);vec3 k=airDensity(max(0.,r-RE));k.y*=gHaze*aloft;vec3 e=extinct(k);float mu=dot(p,uSun)/r;vec3 sl=sunLight(r,mu);
+  float f=0.,fl=1.;if(uFog.x>0.){float fn=FOGN(p);float y=r-uFog.w;f=uFog.x*max(.2,1.+fn*.9)*smoothstep(uFog.y+uFog.z,uFog.y-uFog.z,y-fn*uFog.y*.45);if(f>0.)fl=clamp(1.+(fn-FOGN(p+uSun*.22))*2.2,.45,1.5)*mix(.62,1.,smoothstep(-.7,.1,(y-uFog.y)/uFog.y-fn*.45)); /* rolls lit from the sun's side, hollows and depths darker */if(uFogB>0.)f*=smoothstep(uFogB-.03,uFogB+.05,y);gFogD+=f*dt*sat((tc-prev+dt)/max(dt,1e-5));} /* its top rolls, and it lies in banks *//* a haze that eats blue is mineral dust: it glows pale and warm */ vec3 sm=uMieS*gDust*k.y*mix(vec3(1),vec3(1.20,1.02,.76),sat((1.-uMieS.z*uMieE.x/max(uMieE.z*uMieS.x,1e-12))*14.));
+  vec3 ms=skyAmbient(mu)*.62,mh=mix(ms,dot(ms,vec3(.3,.5,.2))*vec3(1.12,1.02,.88)*mix(vec3(1),uAmbT/uAmbT.g,.7),.6);vec3 s=(uRay*k.x*pr+sm*pm+f*fl*(pm*.35+.10))*sl+(uRay*k.x*.9*ms+(sm*1.25+f*2.4*mix(1.,fl,.5))*mh)*.4;s+=.28*uMoonC*max(dot(p,uMoon)/r+.1,0.)*smoothstep(.02,-.12,mu)*(uRay*k.x+sm+f)*pl;
   e+=f;vec3 a=exp(-e*dt);S+=mix(1.,ct,sat((t-tc)/max(dt,1e-4)))*T*s*(1.-a)/max(e,vec3(1e-7));T*=a;}return S*10.;}`;
 export const SKYLUT_FS = COMMON + AIR + SKYFN + `in vec2 vUV;out vec4 o;uniform vec3 uCK;uniform vec3 uCU;uniform vec3 uCS;uniform vec3 uCR;void main(){float el=vUV.y*vUV.y,az=vUV.x*PI,c=sqrt(1.-el*el);vec3 d=uCU*el+(uCS*cos(az)+uCR*sin(az))*c,T;o=vec4(scatter(uCK,d,0.,ray2(uCK,d,RT).y,16,1e9,1.,T),1.);}`;
 export const LIGHT = AIR + `
@@ -31,6 +34,6 @@ float shadow(vec3 P,vec3 n){if(uShOn<.5)return 1.;float rn=ign(gl_FragCoord.xy+m
   if(uSoft>.5&&s<.999&&i<2){float zu=.5*length(vec3(uShM[i][0][2],uShM[i][1][2],uShM[i][2][2])),d=sc*.02;for(int k=0;k<3;k++){float far=d*3.2;if(shTap(i,vec3(q.xy,q.z-far*zu))<.5||shTap(i,vec3(q.xy+R*vec2(ws,0),q.z-far*zu))<.5)d=far;else break;}
    float w=max(.0047*d/(2.*sc)*1.6,tx*.7);s=0.;for(int k=0;k<6;k++){float a=float(k)*2.39996,l=sqrt((float(k)+.5)/6.);s+=shTap(i,q+vec3(R*vec2(cos(a),sin(a))*l*w,0));}s/=6.;}
   return i==2?mix(s,1.,smoothstep(.36,.45,ed)):s;}}return 1.;}
-uniform float uCloudDim;float cloudShadeOf(float c){return mix(1.,uCloudDim,smoothstep(.15,.95,c));}
-float cloudShade(vec3 up,float mu){if(uCloudOn<.5)return 1.;vec3 d=normalize(up+uSun*(.0003/max(mu,.12)));return cloudShadeOf(textureLod(uWeather,geoUV(d),0.).r);}
+uniform float uFogSun;uniform float uCloudDim;float cloudShadeOf(float c){return mix(1.,uCloudDim,smoothstep(.15,.95,c));}
+float cloudShade(vec3 up,float mu){if(uCloudOn<.5)return 1.-uFogSun;vec3 d=normalize(up+uSun*(.0003/max(mu,.12)));return cloudShadeOf(textureLod(uWeather,geoUV(d),0.).r)*(1.-uFogSun);}
 `;

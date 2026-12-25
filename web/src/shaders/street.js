@@ -14,12 +14,13 @@ float dash(float v,float on,float off,float a){if(off<.01)return 1.;float P=on+o
 void main(){float dist=length(vP),fade=smoothstep(860.,560.,dist);if(fade<=0.)discard;float px=dist*uPix;vec3 V=-vP/dist;float gr=max(dot(V,uUp),.02);float a=max(fwidth(vUV.x),1e-4)*.7,al=max(fwidth(vUV.y),1e-4)*.7;
  float hw=vA.x/8.,code=vA.w,ty=mod(code,4.),rank=mod(floor(code/4.),8.),one=mod(floor(code/32.),2.),lit=mod(floor(code/64.),2.),town=step(128.,code),u=vUV.x,v=vUV.y,mu=dot(uUp,uSun);vec2 q=vec2(u,v);vec4 n1=texture(uNoise,q/7.+vSeed*.37),n2=texture(uNoise,q.yx/2.1),n3=texture(uNoise,q/vec2(31.,83.)+vSeed*.11),nf=texture(uNoise,mat2(.8,.6,-.6,.8)*q*.61);float near=sat(.03/px);
  vec3 c;float A=1.,gloss=0.;vec3 Px=dFdx(vP),Py=dFdy(vP);vec2 gx=dFdx(q),gy=dFdy(q),dn=vec2(0);float det=gx.x*gy.y-gy.x*gx.y,fp=max(sqrt(length(gx)*length(gy)),1e-4),hg=.5,shd=0.,ro=.5;vec3 Eu=normalize((Px*gy.y-Py*gx.y)*sign(det)),Ev=normalize((Py*gx.x-Px*gy.x)*sign(det)); // directions across and along the road
- vec3 dirt=mix(uDirt,vS*1.12,.8)*(.85+.3*n3.r);vec2 st=vec2(dot(uSun,Eu),dot(uSun,Ev))/max(mu,.22); // the earth of this place, dusted pale
+ vec3 dirt=mix(uDirt,vS*1.12,.8)*(.85+.3*n3.r);dirt=mix(dirt,vec3(dot(dirt,vec3(.3,.55,.15))),.35); /* trodden and littered, never as pure as the soil */vec2 st=vec2(dot(uSun,Eu),dot(uSun,Ev))/max(mu,.22); // the earth of this place, dusted pale
  if(ty<.5){float conc=step(fract(vSeed*.6180),uRoad.y);c=mix(uTone,uTone*1.45+.03,conc);c*=(.88+.24*n1.r);grain(q,fp,.007,.30,c,dn);dn*=.6;
   float lanes=max(1.,floor(hw*2./3.3+.35)),lw=hw*2./lanes,lx=abs(fract((u+hw)/lw)-.5)*lw;c*=1.-.13*smoothstep(.5,.1,abs(lx-.78))*uRoad.x*1.6;c*=1.-.10*smoothstep(.35,.0,lx)*uRoad.x;
   float pt=step(1.-uRoad.x*.30,hash1(floor(vec2(u/1.7+vSeed,v/5.3))+vSeed));c*=mix(1.,.80,pt*(1.-conc)); // patches
   float cr=smoothstep(.028,.0,abs(n1.g-.5))*smoothstep(.45,.65,n3.b)*uRoad.x;c*=1.-.55*cr*sat(.05/px);if(conc>.5)c*=1.-.45*max(band(mod(v+2.25,4.5)-2.25,.012,al),band(u,.012,a));
-  c=mix(c,dirt*.8,smoothstep(hw-.9,hw,abs(u))*uRoad.x*(1.-town*.6)*smoothstep(.35,.7,n1.b));
+  c=mix(c,dirt*.8,smoothstep(hw-1.4,hw+.1,abs(u)+(n1.b-.5)*1.6+(n2.g-.5)*.5)*sat(uRoad.x*1.3)*(1.-town*.2)); /* dust creeps in from the edges */
+  {vec4 ph=texture(uNoise,q/vec2(3.1,4.3)+vSeed*.53);float broke=smoothstep(.55,.85,uRoad.x);c=mix(c,dirt*.55,smoothstep(.66,.70,ph.r*.7+n2.g*.3)*broke*sat(.3/a));c*=1.-.22*smoothstep(.55,.8,n3.g)*uRoad.x;}
   // paint
   float jS=vJ.x,jA=vJ.y,open=smoothstep(.0,.25,jA),W=uLine.w*.5,wr=1.-uLine2.w*smoothstep(.30,.62,n1.b*.6+n2.r*.4)*(.6+.4*near);wr*=1.-.35*uLine2.w;float mine=rank>1.5||fract(vSeed*.7548)<uLine2.z?1.:0.;vec3 paint=vec3(0);float m=0.;
   bool wide=one<.5&&hw>5.9&&rank>2.5;float zeb=town*step(1.5,rank)*step(.35,fract(vSeed*.31+floor(v/90.)*.37)),cz=step(.8,jA)*step(jA,3.8)*zeb;
@@ -37,7 +38,7 @@ void main(){float dist=length(vP),fade=smoothstep(860.,560.,dist);if(fade<=0.)di
   else if(k==2){vec2 b=vec2(v/.2,x/.1);b.x+=mod(floor(b.y),2.)*.5;c*=mix(1.,.76+.48*hash1(floor(b)+vSeed),sat(.08/ga-.3))*(1.-.3*max(band(mod(x+.05,.1)-.05,.005,a),0.));}
   else if(k==4){float r=sin(v*2.1)*.35;vec2 b=floor(vec2(x+r,v)/.09);c*=mix(1.,.8+.4*hash1(b),sat(.06/ga-.2));c=mix(c,vec3(.045),smoothstep(.06,.02,abs(abs(x-.9+r)-.28))*.7*sat(.1/ga));}
   else if(k>=5){c=mix(c,c*vec3(.7,.95,.5),smoothstep(.4,.7,n1.b));}
-  c*=1.-.25*smoothstep(.62,.8,n1.b)*uRoad.x*2.;float kb=smoothstep(.17+a,.17-a,x),alt=step(.5,fract(v*.5));vec3 kc=mix(uKerb[0],uKerb[1],mix(alt,.5,smoothstep(.3,1.2,al)))*(.8+.3*n1.g);c=mix(c,kc,kb);c*=1.-.55*smoothstep(.05+a,.0,x)*sat(.1/a);float cz=step(.8,vJ.y)*step(vJ.y,3.8);c*=1.-.1*cz*step(x,.5);
+  c*=1.-.25*smoothstep(.62,.8,n1.b)*uRoad.x*2.;float kb=smoothstep(.17+a,.17-a,x),alt=step(.5,fract(v*.5));vec3 kc=mix(uKerb[0],uKerb[1],mix(alt,.5,smoothstep(.3,1.2,al)))*(.8+.3*n1.g);kc=mix(kc,uPave*.75,.3+.45*smoothstep(.35,.65,n3.r*.5+n1.b*.5)); /* paint fades and wears off */c=mix(c,kc,kb);c*=1.-.55*smoothstep(.05+a,.0,x)*sat(.1/a);float cz=step(.8,vJ.y)*step(vJ.y,3.8);c*=1.-.1*cz*step(x,.5);
  }else{float x=abs(u)-hw,sh=uRoad.z;int k=int(uRoad.w+.5);c=(k==0?mix(dirt,vec3(.30,.29,.27),.6):dirt)*(.76+.48*n1.r)*(1.+(n2.r-.5)*.35*near);ro=.5;{float g=k==0?.8:.25;vec3 tn=mix(vec3(.26),vS,.5);stones(q,.075,g*.6,fp,st,tn,c,dn,hg,shd);stones(q+3.1,.026,g*1.4,fp,st,tn,c,dn,hg,shd);grain(q,fp,.003,.42,c,dn);}A=smoothstep(sh,sh*.25,x+(n1.b-.5)*sh*1.1)*(k==2?.45*smoothstep(.45,.6,n2.b):.92);}
  vec3 L=sunLight(RE+.05,mu)*cloudShade(uUp,mu);float s=shadow(vP,uUp),nt=smoothstep(.04,-.06,mu);c=mix(c,vec3(.80,.84,.9),uSnowT*(ty<.5?.30*smoothstep(.3,.7,n1.g):.85));float rain=textureLod(uWeather,geoUV(normalize(uCam+vP)),0.).b*uCloudOn*(1.-uSnowT),damp=smoothstep(.02,.25,rain);c*=mix(1.,.55,damp);vec3 N=normalize(uUp+Eu*dn.x+Ev*dn.y);float nl=max(dot(N,uSun),0.)*step(-.02,mu);
  vec3 res=c*(L*nl*s*3.1*(1.-.85*shd)*facing(nl,max(dot(N,V),.04),dot(V,uSun),ro)+skyAmbient(mu)*3.1);{float F=.02+.98*pow(1.-max(dot(uUp,V),0.),5.);res+=skyAmbient(mu)*1.3*F*damp*(.35+.65*smoothstep(.45,.6,n1.r))*A;}
@@ -54,7 +55,7 @@ void main(){int m=int(vC.a*255./10.+.5);vec4 tx=vec4(1);if(m==9){tx=texture(uAtl
  vec3 n=normalize(vN),V=-normalize(vP);float mu=dot(uUp,uSun),dist=length(vP),px=dist*uPix;if(dot(n,V)<0.)n=-n;vec3 c=lin(vC.rgb),glow=vec3(0);float gloss=0.,spec=60.,nt=smoothstep(.04,-.06,mu),thin=0.;vec4 nz=texture(uNoise,(abs(dot(n,uUp))>.6?vL.xy:vL.xz+vL.yy)/3.+vR);
  if(m==0)c*=.88+.24*nz.r;                                    // plain
  else if(m==1)c*=vT*(.85+.3*nz.r);                           // takes the instance colour
- else if(m==2){c*=vT;gloss=.55;spec=500.;}                   // car paint
+ else if(m==2){c*=mix(vT,vec3(dot(vT,vec3(.3,.55,.15))),.3);gloss=.55;spec=500.;}                   // car paint
  else if(m==3){c=vec3(.018,.022,.026);gloss=1.;spec=900.;}   // glass
  else if(m==4){gloss=.5;spec=120.;}                          // metal
  else if(m==5){glow=c*6.;}                                   // lamp head, head light

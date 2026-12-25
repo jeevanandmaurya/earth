@@ -97,7 +97,7 @@ export class Landforms {
       if (rc) { const rim = s.h + 12 * value(n[0] * A / 260, n[1] * A / 260, n[2] * A / 260) * Math.min(1, rc / 200) - 12; h = e > 0 ? lerp(rim, h, smooth(0, TOP, e)) : rim - .6 * rc * Math.min(1, 1.35 * (1 - (d / rc) ** 2)); this.peak = Math.max(this.peak, smooth(360, 60, Math.abs(e))); continue; }
       const c = Math.sqrt(1 - s.n[2] * s.n[2]), x = (n[0] * s.e[0] + n[1] * s.e[1]) * A, y = (n[2] * c - (n[0] * s.n[0] + n[1] * s.n[1]) * s.n[2] / c) * A, a = (Math.atan2(x, y) / 6.283185307179586 + 1) * DIRS, i = Math.floor(a), f = a - i, r = lerp(s.R[i % DIRS], s.R[(i + 1) % DIRS], f), q = d / r;
       if (q < 1) h += s.k * (1 - q) ** 1.5; this.peak = Math.max(this.peak, 1 - d / 200); cap = Math.max(cap, s.h - .3 * d - 600 * smooth(TOP, TOP * SPUR, d)); dn = Math.min(dn, d); }
-    if (dn < 1e9) { this.cap = cap += 500 * smooth(400, TOP * SPUR, dn); h = under(h, cap); }
+    if (dn < 1e9) { this.cap = cap += 900 * smooth(400, TOP * SPUR, dn); h = under(h, cap); }
     for (const v of near.V) { const e = this.volc[v.kind].edifice, d = Math.hypot(v.n[0] - n[0], v.n[1] - n[1], v.n[2] - n[2]) * A, q = d / e.reach_m; if (q >= 1) continue; if (fine) { const w = smooth(1, .35, q); if (w > this.vol) { this.vol = w; this.vk = v.kind; } continue; } // measured cones need no help
       const H = v.h - v.foot, w = 1 - smooth(.35, 1, q), rc = Math.min(e.crater * H * .9, e.reach_m * .3), c = v.foot + (H + rc * e.steep * H / e.reach_m * .9) * Math.pow(1 - q, e.steep); let y = Math.min(c, v.h + 20);
       if (d < rc * 1.25) { const rim = v.h + 12 * value(n[0] * A / 260, n[1] * A / 260, n[2] * A / 260) * Math.min(1, rc / 200); y = Math.min(rim, c); if (d < rc) y = rim - e.bowl * rc * Math.min(1, 1.35 * (1 - (d / rc) ** 2)); }
@@ -116,7 +116,7 @@ export class Landforms {
   monolith(r, h, n) {
     const y = (Math.asin(n[2]) / RAD - r.lat) * 111320, x = (Math.atan2(n[1], n[0]) / RAD - r.lon) * r.east, d = Math.hypot(x, y); if (d >= r.reach) return h;
     const a = ((Math.atan2(x, y) / 6.283185307179586 + 1) % 1) * 24, i = a | 0, j = (i + 1) % 24, f = a - i, at = q => q[i + 1] + (q[j + 1] - q[i + 1]) * f, ground = r.ground[i] + (r.ground[j] - r.ground[i]) * f, Q = r.rings, R0 = at(Q[0]);
-    this.peak = Math.max(this.peak, .85 * smooth(APRON, 0, d - R0)); if (d > R0) return d < R0 + 30 ? lerp(Q[0][0], ground, (d - R0) / 30) : lerp(ground, h, smooth(30, APRON, d - R0));
+    this.cap = 1e9; this.peak = Math.max(this.peak, smooth(APRON, 60, d - R0)); /* a measured rock keeps its shape */ if (d > R0) return d < R0 + 30 ? lerp(Q[0][0], ground, (d - R0) / 30) : lerp(ground, h, smooth(30, APRON, d - R0));
     let o = R0, z = Q[0][0]; for (let k = 1; k < Q.length; k++) { const e = at(Q[k]); if (d > e) return lerp(Q[k][0], z, (d - e) / (o - e)); o = e; z = Q[k][0]; } return r.h < 0 ? z : r.top - (r.top - z) * (d / o) ** 2;
   }
   // ---- 1. which forms apply
@@ -171,7 +171,7 @@ export class Landforms {
    *  real: spacing in metres of the streamed height (0 = bundled map). seen(L): how much of a feature of size L that data cannot show. */
   finish(S, o, at, px, py, pz, n, lat, lon, base, level, cell, real, own = 1, map = 0) {
     const big = L => map ? smooth(4 * map, 2 * map, L) : 1, seen = L => real ? smooth(8 * real, 3 * real, L) : 1, out = this.out, F = this.F, W = at + P.W, sl0 = Math.sqrt(S[1] * S[1] + S[2] * S[2] + S[3] * S[3]); let h = base + S[0]; out.paint = 0; out.sand = o[at + P.sand]; out.lake = null; out.ice = 0; let tr = lerp(1, o[at + P.tr], smooth(.15, .5, sl0)), tg = lerp(1, o[at + P.tg], smooth(.15, .5, sl0)), tb = lerp(1, o[at + P.tb], smooth(.15, .5, sl0));
-    const rel0 = level === null ? 1e4 : base - level, wet = rel0 < -1, flat = o[at + P.flat]; if (flat > 0) h = lerp(h, base, smooth(.2, .8, flat));
+    const rel0 = level === null ? 1e4 : base - level, wet = rel0 < -1, flat = o[at + P.flat]; own *= smooth(-1, 7, rel0); /* hills do not end in a wall at the waterline */ if (flat > 0) h = lerp(h, base, smooth(.2, .8, flat));
     if (!wet && own > 0) for (const i of this.all) { const w = o[W + i] * own; if (w < .02) continue; const g = F[i], f = g.f, seed = g.seed; let t;
       if ((t = f.cirques) && cell < t.spacing_m / 5 && !real) { const d = feature(px, py, pz, n, t.spacing_m, seed, t.radius, t.share); if (d < 1) { const up = sl0 > .01 ? (q.x * S[1] + q.y * S[2] + q.z * S[3]) / (sl0 * q.r * Math.max(d, .15)) : 0; h -= w * big(t.spacing_m) * t.depth_m * smooth(.12, .4, sl0) * lerp(smooth(1, 0, d), smooth(1, .62, d), clamp(up * .7 + .4, 0, 1)); } }
       if ((t = f.bumps) && cell < t.spacing_m * t.radius && !real) { const clump = t.clump_m ? smooth(-.22, .10, value(px / t.clump_m, py / t.clump_m, pz / t.clump_m)) : 1; if (clump > 0) { let d = feature(px, py, pz, n, t.spacing_m, seed, t.radius, t.share); if (d < 1.2) { if (t.rough) d += (value(px * 3 / t.spacing_m, py * 3 / t.spacing_m, pz * 3 / t.spacing_m) * .32 + value(px * 10 / t.spacing_m, py * 10 / t.spacing_m, pz * 10 / t.spacing_m) * .10) * t.rough;
@@ -215,9 +215,9 @@ export class Landforms {
   // ---- 4. the water's edge. The map only ramps gently through sea level; the profile is ours.
   coast(o, at, px, py, pz, base, level, cell, sway) { // sway: how freely the shore may wander, less where the map draws it well
     const out = this.out, near = smooth(26, 6, Math.abs(base - level)); if (near <= 0) return; const wg = o[at + P.wiggle]; let f = value(px / 3100, py / 3100, pz / 3100) * 1.6; if (cell < 400) f += value(px / 900, py / 900, pz / 900) * .8; if (cell < 120) f += value(px / 260, py / 260, pz / 260) * .32; if (cell < 30) f += value(px / 70, py / 70, pz / 70) * .11;
-    let x = out.h - level + f * 2.4 * wg * near * sway; const bm = o[at + P.beach], cap = smooth(6, 45, o[at + P.relief]); if (x > 0) {
-      const cl = o[at + P.cliff] * cap * (.55 + 1.3 * Math.max(0, .35 + value(px / 1700, py / 1700, pz / 1700))), rise = .06 + .5 * Math.max(0, value(px / 420, py / 420, pz / 420)), top = cl * smooth(0, rise, x), y = bm * smooth(0, .5, x) + .25 * x, b = Math.min(1, x / 2.5), z = lerp(y, x + bm * .5, b); const h2 = Math.max(z, top > x ? lerp(top, z, smooth(cl * .5, cl * 1.3, x)) : z); out.sand = Math.max(out.sand, o[at + P.csand] * smooth(1.0, .45, x) * near * (top > 6 ? 0 : 1)); if (top > 4) out.tr = out.tg = out.tb = 1; x = h2; }
-    out.h = level + x;
+    const x0 = out.h - level, g0 = Math.hypot(o[at + P.gx], o[at + P.gy], o[at + P.gz]); let x = x0 + f * 2.4 * wg * near * sway; const bm = o[at + P.beach], cap = smooth(6, 45, o[at + P.relief]); if (x > 0) {
+      const cl = Math.min(8 + 450 * g0, o[at + P.cliff] * cap * (.55 + 1.3 * Math.max(0, .35 + value(px / 1700, py / 1700, pz / 1700)))), rise = .06 + .5 * Math.max(0, value(px / 420, py / 420, pz / 420)), top = cl * smooth(0, rise, x), y = bm * smooth(0, .5, x) + .25 * x, b = Math.min(1, x / 2.5), z = lerp(y, x + bm * .5, b); const h2 = Math.max(z, top > x ? lerp(top, z, smooth(cl * .5, cl * 1.3, x)) : z); out.sand = Math.max(out.sand, o[at + P.csand] * smooth(1.0, .45, x) * near * (top > 6 ? 0 : 1)); if (top > 4) out.tr = out.tg = out.tb = 1; x = h2; }
+    out.h = level + lerp(x0, x, near);
   }
 }
 const M3 = (G, j) => G.moraine.albedo[j];

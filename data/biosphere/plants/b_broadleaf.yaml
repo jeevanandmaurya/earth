@@ -59,7 +59,8 @@ gum_tree:     # Eucalyptus: open crown, foliage hung in separate tufts, pale mot
   irregular: 2.2
   tropism: 0.18
   lean: 0.08
-  bark: { color: [0.50, 0.455, 0.385], pattern: mottled, tile_m: 1.6 }
+  crook: 2.6
+  bark: { color: [0.40, 0.365, 0.305], pattern: mottled, tile_m: 1.6 }
   leaf: { shape: lance, size_m: 0.15, color: [0.090, 0.116, 0.070], lai: 2.0, cards: 520, hang: 0.72, gloss: 0.5 }
   phenology: evergreen
 mountain_ash: { extends: gum_tree, height_m: [45, 78], crown: [0.60, 0.13], trunk: 0.013, leader: 0.7, lean: 0.02, bark: { color: [0.44, 0.41, 0.36], pattern: mottled, tile_m: 3.0 }, leaf: { color: [0.070, 0.098, 0.050], lai: 3 } }

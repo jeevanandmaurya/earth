@@ -1,8 +1,11 @@
 // Composition, temporal anti-aliasing, bloom, exposure, tone. Units: metres relative to the camera; air and clouds in km from Earth's centre.
 import { COMMON } from './common.js';
 import { AIR, SKYFN } from './air.js';
-export const COMPOSE_FS = COMMON + AIR + SKYFN + `
-in vec2 vUV;out vec4 o;uniform sampler2D uColor;uniform sampler2D uDepth;uniform sampler2D uCloud;uniform sampler2D uCloudT;uniform sampler2D uShade;uniform sampler2D uLocS;uniform sampler3D uN3;uniform mat4 uInv;uniform vec3 uCK;uniform vec3 uViewZ;uniform int uSkyN;uniform sampler2D uStars;uniform float uExpo;uniform float uCloudOn;uniform vec2 uRes;uniform mat4 uSid;uniform float uFrame;uniform float uDay;uniform float uClear;uniform float uAod0;uniform float uFarK;
+export const COMPOSE_FS = COMMON + AIR + `
+uniform sampler3D uN3;uniform float uDay;
+#define FOGN(p) (textureLod(uN3,((p)+vec3(uDay*90.,uDay*40.,0.))/vec3(3.1),0.).r*.6+textureLod(uN3,((p)+vec3(uDay*90.,uDay*40.,0.)).yzx/.71,0.).r*.4-.5)*2.
+` + SKYFN + `
+in vec2 vUV;out vec4 o;uniform sampler2D uColor;uniform sampler2D uDepth;uniform sampler2D uCloud;uniform sampler2D uCloudT;uniform sampler2D uShade;uniform sampler2D uLocS;uniform mat4 uInv;uniform vec3 uCK;uniform vec3 uViewZ;uniform int uSkyN;uniform sampler2D uStars;uniform float uExpo;uniform float uCloudOn;uniform vec2 uRes;uniform mat4 uSid;uniform float uFrame;uniform float uClear;uniform float uAod0;uniform float uFarK;uniform float uDim;
 uniform vec4 uGlowS;uniform vec3 uGlowC;uniform float uAur;uniform vec3 uPole;uniform vec4 uOval;uniform vec3 uAurL;uniform vec3 uAurH; // airglow shell, aurora
 vec3 aurora(vec3 d,float tg,float sky){vec3 S=vec3(0);float r0=length(uCK);vec2 hi=ray2(uCK,d,RE+uOval.w),lo=ray2(uCK,d,RE+uOval.z);if(hi.y<0.||hi.x>1e8)return S;
  float jn=ign(gl_FragCoord.xy+mod(uFrame,32.)*5.588);for(int s=0;s<2;s++){float t0,t1;if(lo.x>1e8){if(s==1)break;t0=max(hi.x,0.);t1=hi.y;}else if(s==0){t0=max(hi.x,0.);t1=lo.x;}else{t0=max(lo.y,0.);t1=hi.y;}if(t1<=t0||t0>tg)continue;float dt=(t1-t0)/10.;
@@ -13,19 +16,20 @@ vec3 aurora(vec3 d,float tg,float sky){vec3 S=vec3(0);float r0=length(uCK);vec2 
 void main(){ivec2 ip=ivec2(gl_FragCoord.xy);vec4 v=uInv*vec4(vUV*2.-1.,-1.,1.);vec3 d=normalize(v.xyz);float z=unlogz(texelFetch(uDepth,ip,0).r);bool sky=z>5e8;float vz=max(.05,dot(d,uViewZ)),tg=sky?1e9:z*.001/vz;
  vec3 c=sky?vec3(0):texelFetch(uColor,ip,0).rgb;vec4 cl=vec4(0,0,0,1);float tc=1e9;
  if(uCloudOn>.5){cl=texture(uCloud,vUV);tc=textureLod(uCloudT,vUV,0.).r;if(tc>6e4)tc=1e9;if(cl.a>.998)tc=1e9;}
- if(!sky){vec2 n=vec2(textureSize(uShade,0)),f=vUV*n-.5,b=floor(f);f-=b;vec3 s=vec3(0);for(int i=0;i<4;i++){vec2 e=vec2(i&1,i>>1);vec4 x=texelFetch(uShade,ivec2(clamp(b+e,vec2(0),n-1.)),0);float w=(e.x>.5?f.x:1.-f.x)*(e.y>.5?f.y:1.-f.y)+.001;w*=exp(-abs(x.z-min(z,6e4))/(z*.02+.02))+1e-4;s+=vec3(x.xy,1.)*w;}s/=s.z;c*=mix(s.x,1.,.12)*s.y;}
+ if(!sky){vec2 n=vec2(textureSize(uShade,0)),f=vUV*n-.5,b=floor(f);f-=b;vec3 s=vec3(0);for(int i=0;i<4;i++){vec2 e=vec2(i&1,i>>1);vec4 x=texelFetch(uShade,ivec2(clamp(b+e,vec2(0),n-1.)),0);float w=(e.x>.5?f.x:1.-f.x)*(e.y>.5?f.y:1.-f.y)+.001;w*=exp(-abs(x.z-min(z,6e4))/(z*.02+.02))+1e-4;s+=vec3(x.xy,1.)*w;}s/=s.z;vec3 q=uCK+d*tg;float r=length(q),sea=smoothstep(.004,.0015,abs(r-RE));c*=mix(s.x,1.,.12)*mix(s.y,1.,sea*pow(1.-abs(dot(d,q)/r),3.));} // a sea seen at a slant shows the sky, which no shadow can darken
  vec2 g=ray2(uCK,d,RE-.2);bool hitG=g.x>0.&&g.x<1e8;if(hitG&&!sky&&length(uCK)>RE+90.)tg=g.x;
  if(sky&&!hitG){float cs=dot(d,uSun);float disc=smoothstep(.999982,.9999895,cs);vec3 s3=(uSid*vec4(d,0.)).xyz;vec3 st=textureLod(uStars,geoUV(s3),0.).rgb;c+=st*sqrt(st)*.30;c+=disc*vec3(120.);
   float cm=dot(d,uMoon);if(cm>.99998){float x=acos(min(cm,1.))/.00452;if(x<1.){vec3 n=normalize(-uMoon*sqrt(1.-x*x)+(d-uMoon*cm)/.00452);float l=max(dot(n,uSun),0.);c=vec3(.55,.54,.51)*(l*1.1+.004)*(.75+.25*hash1(floor(n.xy*9.)));}}}
  // haze is regional: near, the camera's own air; far, what lies over the ground being looked at
  {float tm=hitG?min(g.x,tg):min(tg,60.);vec3 q=normalize(uCK+d*tm);vec4 l=textureLod(uLocS,geoUV(q),0.);float a=l.b*l.b*2.*uClear/uAod0;gHaze=mix(1.,clamp(a,.1,6.),max(uFarK,smoothstep(15.,250.,tm)*.8));gDust=mix(vec3(1),mix(vec3(1),vec3(1.08,1.03,.74),smoothstep(.45,.9,l.a)),uFarK);}
- vec2 a=ray2(uCK,d,RT);vec3 T=vec3(1),S=vec3(0);if(a.y>0.){float t0=max(a.x,0.),t1=min(a.y,tg);if(hitG&&sky)t1=min(t1,g.x);if(t1>t0)S=scatter(uCK,d,t0,t1,uSkyN,tc,cl.a,T);if(!sky)S*=mix(mix(.55,.85,smoothstep(8.,300.,length(uCK)-RE)),1.,smoothstep(12.,90.,tg)*(1.-uFarK));}
- vec3 Tc=vec3(1);if(tc<1e8&&cl.a<.999){float t0=max(a.x,0.);vec3 od=vec3(0);for(int i=0;i<3;i++){vec3 k=airDensity(max(0.,length(uCK+d*mix(t0,tc,(float(i)+.5)/3.))-RE));k.y*=gHaze;od+=extinct(k);}Tc=exp(-od/3.*(tc-t0));}
+ vec2 a=ray2(uCK,d,RT);vec3 T=vec3(1),S=vec3(0);if(a.y>0.){float t0=max(a.x,0.),t1=min(a.y,tg);if(hitG&&sky)t1=min(t1,g.x);if(t1>t0)S=scatter(uCK,d,t0,t1,uSkyN,tc,cl.a,T);if(!sky)S*=mix(mix(mix(.55,.85,smoothstep(8.,300.,length(uCK)-RE)),.48,smoothstep(300.,2500.,length(uCK)-RE)),1.,max(smoothstep(.12,.75,1.-T.g),smoothstep(12.,90.,tg))*(1.-uFarK));} if(!sky)S*=mix(vec3(1),vec3(1.12,1.0,.86),smoothstep(300.,2500.,length(uCK)-RE)); // thin air is kept thinner than it is; air one cannot see through ends in the colour of the sky, or the land would stop at a line
+ vec3 Tc=vec3(1);if(tc<1e8&&cl.a<.999){float t0=max(a.x,0.);vec3 od=vec3(0);for(int i=0;i<3;i++){vec3 k=airDensity(max(0.,length(uCK+d*mix(t0,tc,(float(i)+.5)/3.))-RE));k.y*=gHaze;od+=extinct(k);}Tc=exp(-od/3.*(tc-t0)-gFogD);}
  c=c*T*cl.a+cl.rgb*Tc+S;
  {vec2 o1=ray2(uCK,d,RE+uGlowS.x+uGlowS.y*.5),i1=ray2(uCK,d,RE+uGlowS.x-uGlowS.y*.5);if(o1.y>0.&&o1.x<1e8){float len=o1.y-max(o1.x,0.)-(i1.x<1e8?max(i1.y,0.)-max(i1.x,0.):0.);if(hitG||!sky)len*=.5;vec3 q=normalize(uCK+d*(max(o1.x,0.)+o1.y)*.5);if(length(uCK)>RE+uGlowS.x||(!hitG&&sky))c+=uGlowC*uGlowS.z*min(len/uGlowS.y,40.)*smoothstep(-.02,-.25,dot(q,uSun))*(sky?1.:cl.a);}
   if(uAur>0.)c+=aurora(d,hitG?g.x:tg,1.)*(length(uCK)<RE+60.?cl.a:1.);}
  float cg=max(dot(d,uSun),0.);if(sky&&!hitG)c+=T*cl.a*(pow(cg,2600.)*2.+pow(cg,320.)*.10);
- float dk=cl.a<.55&&tc<tg?tc:tg;o=vec4(max(c*uExpo,0.),min(dk,6e4));}`;
+ float dk=cl.a<.55&&tc<tg?tc:tg;if(uDim<1.&&(!sky||hitG)){float day=smoothstep(-.08,.25,dot(normalize(uCK+d*max(g.x,0.)),uSun));c*=mix(1.,uDim,day);}
+ o=vec4(max(c*uExpo,0.),min(dk,6e4));}`;
 // Temporal anti-aliasing. The camera moves in doubles; only its movement since the last frame reaches this shader.
 export const TAA_FS = COMMON + `
 in vec2 vUV;out vec4 o;uniform sampler2D uColor;uniform sampler2D uHist;uniform mat4 uInv;uniform mat4 uPrev;uniform vec3 uMove;uniform float uKeep;uniform vec2 uRes;uniform vec2 uJit; // this frame's sub-pixel shift: without taking it back out of the look-up the whole picture trembles
@@ -41,13 +45,13 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),n=ivec2(uRes)-1;vec4 c0=texelFetch(uC
 export const FINAL_VS = `out vec2 vUV;flat out float vE;uniform sampler2D uBloom;uniform float uMeter;
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);vUV=p;gl_Position=vec4(p*2.-1.,0.,1.);
  float s=0.,w=0.;for(int j=0;j<7;j++)for(int i=0;i<7;i++){vec2 u=(vec2(i,j)+.5)/7.;vec3 c=textureLod(uBloom,u,0.).rgb;float k=exp(-3.*dot(u-.5,u-.5));s+=k*log2(clamp(dot(c,vec3(.25,.6,.15)),.004,8.));w+=k;}
- vE=exp2(clamp((log2(.17)-s/w)*.42,-.4,.8)*uMeter);}`; // the camera corrects under half of what its meter asks, so noon stays bright and dusk stays dim
+ vE=exp2(clamp((log2(.17)-s/w)*.42,-.68,.8)*uMeter);}`; // the camera corrects under half of what its meter asks, so noon stays bright and dusk stays dim
 export const FINAL_FS = COMMON + `in vec2 vUV;flat in float vE;out vec4 o;uniform sampler2D uColor;uniform sampler2D uBloom;uniform vec2 uRes;
 // Film-like response: a straight middle, a soft shoulder over six stops, and colours that pale as they burn out instead of changing hue.
 vec3 mixw(vec3 c,float k){return c*(1.-k)+dot(c,vec3(.27,.56,.17))*k;}
-vec3 tone(vec3 x){x=max(mixw(x*vE,.12),1e-5);vec3 s=(log2(x/.18))*.152;vec3 hi=s/pow(1.+pow(abs(s)/.545,vec3(2.5)),vec3(1./2.5)),lo=s/pow(1.+pow(abs(s)/.47,vec3(2.6)),vec3(1./2.6));vec3 y=.462+mix(lo,hi,step(0.,s));y=pow(clamp(y,0.,1.),vec3(2.2));y=clamp((y-dot(y,vec3(.27,.56,.17))*.20)/.80,0.,1.);return mix(12.92*y,1.055*pow(y,vec3(1./2.4))-.055,step(.0031308,y));}
+vec3 tone(vec3 x){x=max(mixw(x*vE,.08),1e-5);vec3 s=(log2(x/.18))*.205;vec3 hi=s/pow(1.+pow(abs(s)/.545,vec3(2.5)),vec3(1./2.5)),lo=s/pow(1.+pow(abs(s)/.47,vec3(2.6)),vec3(1./2.6));vec3 y=.462+mix(lo,hi,step(0.,s));y=pow(clamp(y,0.,1.),vec3(2.2));y=clamp((y-dot(y,vec3(.27,.56,.17))*.20)/.80,0.,1.);return mix(12.92*y,1.055*pow(y,vec3(1./2.4))-.055,step(.0031308,y));}
 vec3 s(vec2 u){return texture(uColor,u).rgb;}
 void main(){vec2 p=1./vec2(textureSize(uColor,0));vec3 M=s(vUV),a=s(vUV+vec2(p.x,0)),b=s(vUV-vec2(p.x,0)),c=s(vUV+vec2(0,p.y)),d=s(vUV-vec2(0,p.y));vec3 mn=min(M,min(min(a,b),min(c,d))),mx=max(M,max(max(a,b),max(c,d)));
- vec3 k=sqrt(clamp(min(mn,1.-min(mx,1.))/max(mx,1e-4),0.,1.))*-.11;vec3 r=(M+(a+b+c+d)*k)/(1.+4.*k);r=clamp(r,mn*.9,mx*1.1);
+ vec3 k=sqrt(clamp(min(mn,1.-min(mx,1.))/max(mx,1e-4),0.,1.))*-.17;vec3 r=(M+(a+b+c+d)*k)/(1.+4.*k);r=clamp(r,mn*.8,mx*1.2);
  r=tone(r+texture(uBloom,vUV).rgb*.022);r+=(hash1(gl_FragCoord.xy)-.5)/255.;o=vec4(r,1.);}`;
 export const BLOOM_FS = COMMON + `in vec2 vUV;out vec4 o;uniform sampler2D uColor;uniform vec2 uDir;void main(){vec3 s=vec3(0);float w=0.;for(int i=-6;i<=6;i++){float k=exp(-float(i*i)*.07);s+=min(texture(uColor,vUV+uDir*float(i)).rgb,vec3(30.))*k;w+=k;}o=vec4(s/w,1.);}`;

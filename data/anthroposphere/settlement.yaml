@@ -7,14 +7,15 @@ city:
   district_m: 1500
   styles:
     north_america: { block_m: [170, 92], street_m: 15, lot_m: 23, organic: 0.05, north: true, green: 0.8, fill: 0.55, high: 26, towers: 0.45 }
-    latin_america: { block_m: [105, 105], street_m: 11, lot_m: 14, organic: 0.12, north: false, green: 0.25, fill: 0.85, high: 20, towers: 0.2 }
+    latin_america: { block_m: [105, 105], street_m: 11, lot_m: 14, organic: 0.12, north: false, green: 0.25, fill: 0.85, high: 20, towers: 0.14 }
     northern_europe: { block_m: [115, 80], street_m: 12, lot_m: 17, organic: 0.6, north: false, green: 0.7, fill: 0.62, high: 9, towers: 0.05 }
     southern_europe: { block_m: [85, 65], street_m: 9, lot_m: 14, organic: 0.8, north: false, green: 0.4, fill: 0.78, high: 8, towers: 0.02 }
-    south_asia: { block_m: [62, 44], street_m: 6, lot_m: 9.5, organic: 0.9, north: false, green: 0.25, fill: 0.92, high: 14, towers: 0.07 }
+    south_asia: { block_m: [62, 44], street_m: 6, lot_m: 9.5, organic: 0.9, north: false, green: 0.4, fill: 0.92, high: 10, towers: 0.02 }
     east_asia: { block_m: [78, 52], street_m: 7, lot_m: 12, organic: 0.35, north: true, green: 0.3, fill: 0.80, high: 32, towers: 0.16 }
-    southeast_asia: { block_m: [90, 48], street_m: 8, lot_m: 10, organic: 0.6, north: false, green: 0.6, fill: 0.75, high: 24, towers: 0.25 }
-    middle_east: { block_m: [80, 58], street_m: 11, lot_m: 17, organic: 0.45, north: false, green: 0.06, fill: 0.85, high: 22, towers: 0.18 }
-    africa: { block_m: [88, 58], street_m: 9, lot_m: 13, organic: 0.75, north: false, green: 0.4, fill: 0.55, high: 13, towers: 0.12 }
+    southeast_asia: { block_m: [90, 48], street_m: 8, lot_m: 10, organic: 0.6, north: false, green: 0.6, fill: 0.75, high: 24, towers: 0.1 }
+    middle_east: { block_m: [80, 58], street_m: 11, lot_m: 17, organic: 0.45, north: false, green: 0.06, fill: 0.85, high: 18, towers: 0.05 }
+    africa: { block_m: [80, 52], street_m: 7, lot_m: 11, organic: 0.8, north: false, green: 0.35, fill: 0.8, high: 13, towers: 0.05 }
+    sahel: { block_m: [70, 55], street_m: 7, lot_m: 15, organic: 0.95, north: false, green: 0.2, fill: 0.62, high: 5, towers: 0 }
     oceania: { block_m: [165, 82], street_m: 15, lot_m: 21, organic: 0.3, north: false, green: 0.75, fill: 0.58, high: 22, towers: 0.35 }
     russia_grid: { block_m: [180, 70], street_m: 13, lot_m: 20, organic: 0.15, north: false, green: 0.75, fill: 0.45, high: 14, towers: 0.15 }
     elsewhere: { block_m: [100, 70], street_m: 11, lot_m: 17, organic: 0.3, north: false, green: 0.4, fill: 0.6, high: 8, towers: 0.05 }

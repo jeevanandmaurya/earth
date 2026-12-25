@@ -4,14 +4,21 @@ import { LIGHT } from './air.js';
 // ---- one light for every plant, near or far, so that the change from mesh to picture does not show
 const FOLIAGE = `
 uniform vec3 uThrough;uniform float uGloss;uniform float uThroughK;
+/* light under a canopy, scattered leaf to leaf and coming through them (the eye opens to it): greenish, from all sides */
+vec3 deep(vec3 c,vec3 L,vec3 A,float mu){return c*(L*max(mu,0.)*vec3(.24,.29,.15)+A*vec3(.48,.56,.42));}
 vec3 lightPlant(vec3 c,float leaf,vec3 n,float ao,float sh,vec3 V,vec3 up,float gloss){
+ c=mix(c,mix(vec3(dot(c,vec3(.25,.65,.10))),c,.86)*.74,leaf); // a crown is many leaves at all angles, with dust and shine: duller than one leaf
  float mu=dot(up,uSun);vec3 L=sunLight(RE+.05,mu)*cloudShade(up,mu)*3.1,A=skyAmbient(mu)*3.1;float nl=dot(n,uSun),open=smoothstep(0.,.75,ao);
  float front=mix(max(nl,0.),sat(nl*.78+.22),leaf),back=leaf*sat(.30-nl*.70),fwd=pow(sat(dot(-V,uSun)),6.);
  vec3 thr=c*uThrough*uThroughK*back*(.55+1.5*fwd);
  float sky=(.60+.40*dot(n,up))*mix(ao,1.,.06);vec3 bounce=vec3(.055,.060,.035)*L*max(mu,0.)*(.5-.5*dot(n,up))*(.25+.75*ao);
  vec3 H=normalize(V+uSun);float spec=leaf*gloss*pow(sat(dot(n,H)),18.)*.055*sh*open;
- float in_=mix(.60,1.,open); // light that got past the sprays above
- return (c*front*mix(1.,.82,leaf)+thr)*L*sh*in_+c*(A*sky*mix(1.7,2.0,leaf)+bounce)+c*L*max(mu,0.)*vec3(.065,.066,.048)*mix(.5,1.,ao)+spec*L+c*vec3(.006,.0075,.01)*uMoonLit*smoothstep(.02,-.1,mu);}
+ float in_=mix(.30,1.,open); // light that got past the sprays above
+ return (c*front*mix(1.,.82,leaf)*sh+thr*mix(.22,1.,sh))*L*in_+c*(A*sky*mix(1.2,1.0,leaf)*mix(.45,1.,open)+bounce)+c*L*max(mu,0.)*vec3(.10,.104,.072)*mix(.6,1.,ao)+spec*L+mix(vec3(dot(deep(c,L,A,mu),vec3(.3,.6,.1)))*.55,deep(c,L,A,mu),.25+.75*leaf)*(1.-sh*open)+c*vec3(.006,.0075,.01)*uMoonLit*smoothstep(.02,-.1,mu);}
+`;
+// each tree its own green: yellower or bluer, lighter or darker (same in mesh and picture)
+const TINT = `vec3 turned(vec3 c,vec3 leafC,vec3 turnC,float turn,float r,float h){float a=fract(r*17.31),k=sat(turn*1.7-r*.75+(h-.5)*.55)*(a<.22?.25:a<.40?.65:1.);vec3 t=mix(vec3(dot(turnC,vec3(.3,.6,.1))),turnC,.80);t=mix(t,dot(turnC,vec3(.3,.6,.1))*vec3(1.15,.80,.52),smoothstep(.62,.95,fract(r*7.77+h*.6))*.75);return c*mix(vec3(1),t/leafC,k);}
+vec3 treeTint(vec4 r){float a=fract(r.z*5.31+r.y*.37),b=fract(r.z*11.7);return mix(vec3(1.20,1.07,.74),vec3(.82,.96,1.14),a)*(.80+.40*b);}
 `;
 const INST = `layout(location=3)in vec4 iP;layout(location=4)in vec4 iR; // foot and height; yaw, tint, random, rank or dryness
 uniform mat4 uVP;uniform float uLog;uniform vec3 uUp;uniform vec3 uEast;uniform vec3 uNorth;uniform vec3 uBase;
@@ -36,21 +43,30 @@ void main(){vec3 b=uBase+iP.xyz;float H=iP.w,dist=length(b+uUp*H*.4),leaf=step(.
  float gust=sin(uTime*.9+iP.x*.05+iP.y*.07)*.6+.4*sin(uTime*2.3+iP.y*.21+aPos.z*3.),fl=leaf*sin(uTime*5.+aMisc.z*40.+p.x*2.)*.02;
  p.xy+=vec2(1.,.45)*(gust*aPos.z*aPos.z*min(H,14.)*.011+fl)*uWindK;
  vP=b+uEast*p.x+uNorth*p.y+uUp*p.z;vN=uEast*n.x+uNorth*n.y+uUp*n.z;vUV=aUV;vM=vec4(leaf,aMisc.yz,aOff.w);vR=iR;vH=aPos.z;gl_Position=uVP*vec4(vP,1.);if(uLog>.5)gl_Position=logz(gl_Position);}`;
-export const PLANT_FS = COMMON + LIGHT + FOLIAGE + `
+export const PLANT_FS = COMMON + LIGHT + FOLIAGE + TINT + `
 in vec3 vP;in vec3 vN;in vec2 vUV;in vec4 vM;flat in vec4 vR;in float vH;layout(location=0)out vec4 o;
 #ifdef BAKE
 layout(location=1)out vec4 o1;uniform mat4 uTurnM;
 #endif
 uniform sampler2D uLeaf;uniform sampler2D uBark;uniform vec3 uLeafC;uniform vec3 uTurnC;uniform float uTurn;uniform float uFresh;uniform vec3 uBarkC;uniform float uBare;uniform vec3 uBloomC;uniform float uBloomK;uniform vec3 uUp;uniform float uSnowT;uniform float uMoss;
-vec3 autumn(vec3 c,float r,float h){float k=sat(uTurn*1.7-r*.75+(h-.5)*.35);c*=mix(vec3(1),uTurnC/uLeafC,k);return c*mix(vec3(1),vec3(1.35,1.18,.9),uFresh);}
+vec3 autumn(vec3 c,float r,float h){c=turned(c,uLeafC,uTurnC,uTurn,r,h);return c*mix(vec3(1),vec3(1.35,1.18,.9),uFresh);}
+float vnoise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash1(i),hash1(i+vec2(1,0)),f.x),mix(hash1(i+vec2(0,1)),hash1(i+1.),f.x),f.y);}
+/* a shoot, its side twigs running forward and finer ones off those; thinned to their share of cover where too small to draw */
+bool twig(vec2 u,float k){float v=u.y-.5+.05*sin(u.x*9.+k*31.),d=abs(v),reach=.46*(1.-u.x*.55);if(d>reach)return false;float f=max(fwidth(u.x),fwidth(u.y));
+ if(f>.05)return hash1(floor(gl_FragCoord.xy)+k*71.)<.20;
+ float side=step(0.,v),t=u.x-d*(.75+.3*hash1(vec2(k,side))),i=floor(t*5.+side*.5+k*3.),g=fract(t*5.+side*.5+k*3.)-.5+(hash1(vec2(i,k*17.+side))-.5)*.4;
+ if(d<.018*(1.-u.x*.6)+f*.3)return true;if(abs(g)<.055+f*2.&&d<reach*(.55+.45*hash1(vec2(i,k))))return true;
+ float h=fract((u.x+v*1.4*sign(g))*15.+i*.37)-.5;return abs(g)<.30&&abs(h)<.09+f*5.;}
 void main(){vec3 g=normalize(vN),up=uUp;bool leaf=vM.x>.5;vec4 t=leaf?texture(uLeaf,vUV):texture(uBark,vUV);
  bool stalk=false;if(leaf){
-#ifdef BAKE
- if(t.a<mix(.33,.10,sat(uBare)))discard;
-#else
- if(t.a<.5)discard;
+/* the painted outline, except where the leaves are down and only twigs remain */
+ if(t.a<.5&&uBare<=0.)discard;
+ bool cut=t.a<(uBare>0.?.40:.5);
+ stalk=t.r<.31;
+#ifdef DEPTH
+ if(!stalk&&hash1(floor(vUV*48.)+vM.z*97.+vR.z*31.)<.34)discard; /* real crowns let flecks of sun through */
 #endif
- stalk=t.r<.31;if(!stalk&&uBare>0.&&fract(vM.z*13.1+vR.z*3.+floor(vUV.x*5.)*.37+floor(vUV.y*5.)*.61)<uBare*1.02)discard;}
+ if(uBare>0.&&fract(vM.z*13.1+vR.z*3.+floor(vUV.x*5.)*.37+floor(vUV.y*5.)*.61)<uBare*1.02){if(!twig(vUV,vM.z))discard;stalk=true;}else if(cut)discard;}
 #ifdef DEPTH
  o=vec4(1);
 #else
@@ -58,17 +74,19 @@ void main(){vec3 g=normalize(vN),up=uUp;bool leaf=vM.x>.5;vec4 t=leaf?texture(uL
  vec3 dx=dFdx(vP),dy=dFdy(vP);vec2 ux=dFdx(vUV),uy=dFdy(vUV);vec3 T=dx*uy.y-dy*ux.y,B=dy*ux.x-dx*uy.x;float inv=1./sqrt(max(max(dot(T,T),dot(B,B)),1e-20));T*=inv;B*=inv;
  vec2 s=t.gb*2.-1.;vec3 n,c;float ao=vM.y;
  if(leaf){vec3 f=normalize(cross(dx,dy));n=normalize(g*.80+(T*s.x+B*s.y)*.75);
-  if(stalk){c=uBarkC*.9;}else{c=uLeafC*(t.r*1.36)*mix(vec3(.84,.90,1.02),vec3(1.12,1.06,.95),ao)*(.84+.32*vR.y)*(.90+.20*vM.z);
+  if(stalk){c=mix(uBarkC,vec3(.085,.062,.050),.75);}else{c=uLeafC*(t.r*1.36)*mix(vec3(.84,.90,1.02),vec3(1.12,1.06,.95),ao)*treeTint(vR)*(.82+.36*vM.z);
+   c*=mix(vec3(1),vec3(.74,.78,.72),smoothstep(.05,-.35,dot(f,up)));
    #ifndef BAKE
    c=autumn(c,vR.z,vM.z);
    #endif
    c=mix(c,uBloomC*(.7+.4*t.r),step(fract(vM.z*31.7+floor(vUV.x*4.)*.33+floor(vUV.y*4.)*.21),uBloomK));}}
- else{n=normalize(g+(T*s.x+B*s.y)*.9);c=uBarkC*(t.r*1.42)*mix(vec3(.52,.48,.44),vec3(1.),smoothstep(.08,.5,vM.z))*(.86+.28*vR.y);float moss=uMoss*smoothstep(.12,.0,vH)*smoothstep(.45,.75,t.a+.25);c=mix(c,vec3(.050,.066,.026),moss*.7);ao*=smoothstep(-.02,.035,vH)*.4+.6;ao*=.65+.35*t.a;}
+ else{n=normalize(g+(T*s.x+B*s.y)*.9);c=uBarkC*(t.r*1.42)*mix(vec3(.52,.48,.44),vec3(1.),smoothstep(.08,.5,vM.z))*(.86+.28*vR.y)*.84;float blot=vnoise2(vec2(vUV.x*1.7,vUV.y*.45)+vR.z*37.),streak=vnoise2(vec2(vUV.x*11.,vUV.y*.8)+vR.y*19.);c*=(.78+.40*blot)*(.87+.26*streak);float crack=vnoise2(vec2(vUV.x*27.,vUV.y*3.2)+vR.y*5.);c*=mix(.74,1.,smoothstep(.18,.42,crack))*mix(.80,1.,smoothstep(.20,.45,dot(uBarkC,vec3(.3,.6,.1))*-1.+.55));c*=mix(1.,.66,smoothstep(.16,.42,dot(uBarkC,vec3(.3,.6,.1))));c*=mix(vec3(1),vec3(.66,.58,.48),smoothstep(.45,.8,vnoise2(vec2(vUV.x*3.+5.,vUV.y*.9))));c*=.62+.38*smoothstep(0.,.65,abs(dot(g,normalize(vP))));n=normalize(n+(T*(streak-.5)+B*(crack-.5))*.7);c=mix(c,vec3(.10,.115,.075),smoothstep(.62,.85,vnoise2(vUV*vec2(2.3,1.3)+9.))*.45*step(.3,vM.z));float moss=uMoss*smoothstep(.12,.0,vH)*smoothstep(.45,.75,t.a+.25);c=mix(c,vec3(.050,.066,.026),moss*.7);ao*=smoothstep(-.02,.035,vH)*.4+.6;ao*=.65+.35*t.a;}
 #ifdef BAKE
  vec3 v=mat3(uTurnM)*n;if(v.z<0.)v.z*=-1.;v=normalize(v);o=vec4(pow(c,vec3(1./2.2)),1.);o1=vec4(v.xy*.5+.5,leaf&&!stalk?1.:0.,ao);
 #else
- vec3 V=normalize(-vP);float sn=uSnowT*smoothstep(.15,.65,dot(n,up))*(leaf?.55+.35*ao:.6)*smoothstep(.2,.5,ao);c=mix(c,vec3(.80,.84,.90),sn);
- float lf=leaf&&!stalk?1.-sn:0.;o=vec4(lightPlant(c,lf,n,ao,shadow(vP+(leaf?uSun*.25:vec3(0)),g),V,up,uGloss),1.);
+ vec3 V=normalize(-vP);float sn=uSnowT*smoothstep(.15,.65,dot(n,up))*(leaf?(stalk?.22:.55+.35*ao):.6)*smoothstep(.2,.5,ao);c=mix(c,vec3(.80,.84,.90),sn);
+ float lf=leaf&&!stalk?1.-sn:0.;
+ float lit=shadow(vP+(leaf?uSun*.25:vec3(0)),g),fleck=leaf?step(.90,fract(vM.z*57.3+vR.z*11.)):smoothstep(.66,.74,vnoise2(vUV*vec2(3.1,1.7)+vR.z*29.))*step(.25,vnoise2(vUV*vec2(.7,.35)+vR.y*7.));lit=max(lit,fleck*.55); /* flecks of sun that found a way down */o=vec4(lightPlant(c,lf,n,ao,lit,V,up,uGloss),1.);
 #endif
 #endif
 }`;
@@ -82,15 +100,16 @@ void main(){float H=iP.w;vec3 b=uBase+iP.xyz,ctr=b+uUp*H*.5,to=uShadowPass>.5?uS
  float R=meshReach(H);vK=uShadowPass>.5?1.:smoothstep(R*.80,R*.93,dist);float lim=uFar*mix(1.,.42,iR.w),out_=1.-smoothstep(lim*.84,lim,dist);
  float w=girth(H,iR.z),S=uExt*H*out_*(1.+.18*sat(dist/uFar));if(vK<=0.||out_<=0.)S=0.;
  vec3 r=b+uUp*H*.5*out_+rt*aQ.x*S*w+vUt*(aQ.y*2.-1.)*S;vQ=vec2(aQ.x*.5+.5,aQ.y);vP=r;vR=iR;gl_Position=uVP*vec4(r,1.);if(uLog>.5)gl_Position=logz(gl_Position);}`;
-export const IMP_FS = COMMON + LIGHT + FOLIAGE + `
+export const IMP_FS = COMMON + LIGHT + FOLIAGE + TINT + `
 in vec2 vQ;in vec3 vP;flat in vec4 vR;flat in vec2 vS;flat in vec3 vRt;flat in vec3 vUt;flat in vec3 vTo;flat in float vK;out vec4 o;
 uniform sampler2DArray uAtlas;uniform sampler2DArray uFacing;uniform float uLayer;uniform vec3 uUp;uniform float uDepthOnly;uniform float uSnowT;uniform vec3 uLeafC;uniform vec3 uTurnC;uniform float uTurn;uniform float uFresh;uniform float uCell;uniform float uSpan;
 void main(){vec3 u=vec3((vS+clamp(vQ,.006,.994))/vec2(6.,3.),uLayer);vec4 t=texture(uAtlas,u);
  float lod=max(0.,log2(max(length(dFdx(vQ)),length(dFdy(vQ)))*uCell));float cut=mix(.45,.24,sat(lod/3.))+(1.-vK)*.5;
  if(lod<.6)t.a+=(hash1(floor(vQ*uCell*2.)+vR.z*91.)-.5)*.42*(1.-lod/.6)*step(.22,t.a);if(t.a<cut)discard;
- if(uDepthOnly>.5){o=vec4(1);return;}
- t=texture(uAtlas,u);vec4 f=min(texture(uFacing,u)/max(t.a,.1),vec4(1.));vec3 c=lin(min(t.rgb/max(t.a,.1),vec3(.95)))*(.84+.32*vR.y);float lf=sat(f.b),ao=sat(f.a);vec2 s=clamp(f.xy*2.-1.,-1.,1.);vec3 n=normalize(vRt*s.x+vUt*s.y+vTo*sqrt(max(.04,1.-dot(s,s))));
- float k=sat(uTurn*1.7-vR.z*.75);c*=mix(vec3(1),mix(vec3(1),uTurnC/uLeafC,k)*mix(vec3(1),vec3(1.35,1.18,.9),uFresh),lf);
+ if(uDepthOnly>.5){if(hash1(floor(vQ*uCell)+vR.z*57.)<.18)discard;o=vec4(1);return;}
+ t=texture(uAtlas,u);vec4 f=min(texture(uFacing,u)/max(t.a,.1),vec4(1.));vec3 c=lin(min(t.rgb/max(t.a,.1),vec3(.95)));float lf=sat(f.b),ao=sat(f.a);vec2 s=clamp(f.xy*2.-1.,-1.,1.);vec3 n=normalize(vRt*s.x+vUt*s.y+vTo*sqrt(max(.04,1.-dot(s,s))));
+ c*=mix(vec3(.84+.32*vR.y),treeTint(vR),lf);
+ c=mix(c,turned(c,uLeafC,uTurnC,uTurn,vR.z,fract(vR.y*3.7+floor(vQ.x*5.)*.31+floor(vQ.y*7.)*.17))*mix(vec3(1),vec3(1.35,1.18,.9),uFresh),lf);
  float sn=uSnowT*smoothstep(.1,.6,dot(n,uUp))*(.35+.5*ao);c=mix(c,vec3(.80,.84,.90),sn);
  o=vec4(lightPlant(c,lf*(1.-sn),n,ao,shadow(vP+n*uSpan*.35+uSun*uSpan*.35,uUp),normalize(-vP),uUp,uGloss),1.);}`;
 // ---- grass: every blade starts in the colour of the ground it stands on, worked out just as the ground shader does
@@ -114,5 +133,5 @@ void main(){vec3 b=uBase+iP.xyz;float H=iP.w,dist=length(b),far=dist/uReach,keep
 export const GRASS_FS = COMMON + LIGHT + `
 in vec3 vP;in vec3 vN;in vec3 vC;in float vA;in float vT;out vec4 o;uniform vec3 uUp;uniform vec3 uThrough;uniform float uThroughK;
 void main(){vec3 n=normalize(vN);float mu=dot(uUp,uSun),nl=max(dot(n,uSun),0.),sh=shadow(vP,uUp);vec3 V=normalize(-vP),L=sunLight(RE+.05,mu)*cloudShade(uUp,mu);
- float fwd=pow(sat(dot(-V,uSun)),4.);vec3 lit=L*mix(max(mu,0.),nl,.5)*sh*3.1+skyAmbient(mu)*3.1*vA;
+ float fwd=pow(sat(dot(-V,uSun)),4.);vec3 lit=L*mix(max(mu,0.),nl,.5)*sh*3.1+skyAmbient(mu)*3.1*vA+(1.-sh)*3.1*(L*max(mu,0.)*vec3(.30,.38,.20)+skyAmbient(mu)*.8);
  o=vec4(vC*lit*mix(vA,1.,.35)+vC*uThrough*uThroughK*L*3.1*sh*vT*(.10+.55*fwd)+vC*vec3(.006,.0075,.01)*uMoonLit*smoothstep(.02,-.1,mu),1.);}`;

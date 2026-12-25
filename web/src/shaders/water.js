@@ -6,7 +6,7 @@ in vec3 vP;in vec3 vO;in vec3 vB;in vec3 vT;in float vW;flat in vec4 vI;out vec4
 uniform sampler2DArray uT1;uniform sampler2D uWave;uniform sampler2D uTemp;uniform sampler2D uNoise;uniform sampler2D uSky;uniform sampler2D uLocS;uniform vec3 uKd[7];uniform vec3 uGlow[7];uniform vec3 uLakeA;uniform vec3 uLakeS;uniform vec3 uRivA;uniform vec3 uRivS;uniform vec3 uCoral;uniform vec3 uBed;uniform vec2 uBedT;uniform vec3 uCap;uniform vec4 uIce;uniform vec3 uIceC;uniform float uDT;uniform vec3 uCU;uniform vec3 uCS;uniform vec3 uCR;uniform float uAltK;uniform vec3 uMoonC;
 vec2 pl(vec3 p,int a){return a==0?p.yz:a==1?p.xz:p.xy;}
 vec3 un(vec2 d,int a,vec3 n){vec3 t=a==0?vec3(0,d):a==1?vec3(d.x,0,d.y):vec3(d,0);return t-n*dot(t,n);}
-void main(){float dep=-vW;if(dep<=0.)discard;vec3 pe=uCam+vP,up=normalize(pe);float dist=length(vP);vec3 V=-vP/dist;int ax=int(vI.z);vec2 q=pl(vO,ax),Q=pl(vB,ax),g=geoUV(up);float px=dist*uPix;
+void main(){float dep=-vW;if(dep<=0.)discard;{vec3 face=cross(dFdx(vP),dFdy(vP));if(abs(dot(face,normalize(uCam+vP)))<.25*length(face))discard;} /* the skirts that close cracks in the ground are walls, and water has none */ vec3 pe=uCam+vP,up=normalize(pe);float dist=length(vP);vec3 V=-vP/dist;int ax=int(vI.z);vec2 q=pl(vO,ax),Q=pl(vB,ax),g=geoUV(up);float px=dist*uPix;
  float mu=dot(up,uSun);vec4 w=texture(uWeather,g),loc=textureLod(uLocS,g,0.);vec4 t1=texture(uT1,vec3(((vT.xy*129.-.5)*2.+.5)/257.,vT.z));float hi=step(.5,vI.w),rv=hi*smoothstep(.72,.9,t1.a);
  // state of the sea here: mean wave height of the month, raised under storms; the wind that goes with it
  float open=smoothstep(3.,25.,dep)*(1.-rv),Hs=loc.g*8.*mix(.75,1.5,w.r*w.b+w.b*.6)*mix(.25,1.,open),U=sqrt(Hs/.0246),wind=U/9.;
@@ -22,7 +22,7 @@ void main(){float dep=-vW;if(dep<=0.)discard;vec3 pe=uCam+vP,up=normalize(pe);fl
  // what is in the water: optical type of this sea, greener and murkier towards the shore
  float ty=loc.r*6.,near=smoothstep(45.,2.,dep);ty=max(ty,min(4.8,ty+near*smoothstep(1.2,4.5,ty)*1.4));int k0=int(min(ty,5.));float kf=ty-float(k0);vec3 kd=mix(uKd[k0],uKd[k0+1],kf),glow=mix(uGlow[k0],uGlow[k0+1],kf);
  kd=mix(kd,uRivA,rv);glow=mix(glow,uRivS*1.1,rv);
- float T=textureLod(uTemp,g,0.).r*128.-64.+uDT;vec3 sand=mix(uBed,uCoral,smoothstep(uBedT.x,uBedT.y,T));float pat=texture(uNoise,q/90.).r*.6+texture(uNoise,Q/900.).g*.5;sand*=mix(1.,.28,smoothstep(.50,.66,pat)*smoothstep(1.,5.,dep)*.8); // weed, coral heads
+ float T=textureLod(uTemp,g,0.).r*128.-64.+uDT;vec3 sand=mix(uBed,uCoral,smoothstep(uBedT.x,uBedT.y,T));float pat=texture(uNoise,q/90.).r*.6+texture(uNoise,Q/900.).g*.5;float inl=max(rv,smoothstep(2.,9.,length(pe)-6378137.*(1.-.00335281*up.z*up.z)));sand=mix(sand,uRivS*1.6,inl);sand*=mix(1.,.28,smoothstep(.50,.66,pat)*smoothstep(1.,5.,dep)*.8); // weed, coral heads
  vec3 bot=hi>.5?lin(t1.rgb):sand;bot=mix(sand,bot*1.1,.35)*(.8+.4*texture(uNoise,q/23.).r);
  float path=dep*(1.+.85/max(.4,nv));vec3 tr=exp(-kd*path);float cau=1.+(texture(uWave,q/9.+uTime*.05).b-.5)*1.1*smoothstep(8.,1.,dep)*f3;
  vec3 irr=L*max(mu,0.)*3.1+skyAmbient(mu)*3.1;vec3 body=glow*(1.-exp(-kd*path))+bot*tr*cau;

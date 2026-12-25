@@ -3,4 +3,4 @@
 winds:    { trades_ms: -7, westerlies_ms: 14, polar_ms: -4 }        # carry the pattern, eastward positive
 cyclones: { count: 18, radius_km: [700, 1700], life_days: 6, lat: [28, 66], twist: 2.6, top_km: 11 }
 cloud:    { extinction_per_km: 26, ice_height_km: 10.5, rain_extinction_per_km: 0.35 }
-morning_fog: { top_m: 130, extinction_per_km: 5.0, clears_hours_after_sunrise: 3.5 }
+morning_fog: { top_m: 130, extinction_per_km: [14, 34], clears_hours_after_sunrise: 3.5 }

@@ -4,7 +4,7 @@ import { A, RAD, DEG, clamp, smooth, lerp, faceDir, dirFace, place, dot, normal,
 import { value as noise } from './noise.js';
 import { BW, TH, T, TB, DRY, bilin, cubic } from './raster.js';
 import { Settlement } from './settle.js'; import { Flora } from './flora.js';
-import { FACES } from './math.js'; import { Farm } from './farm.js'; import { Kits } from './kit.js'; import { Builder, Props } from './house.js'; import { buildings, outlines } from './mapdata.js';
+import { FACES } from './math.js'; import { Farm, worked } from './farm.js'; import { Kits } from './kit.js'; import { Builder, Props } from './house.js'; import { buildings, outlines } from './mapdata.js';
 import { finder } from './towns.js'; import { street, frame, tileRoads, townRoads, mapRoads, roadWidth, Grid } from './street.js';
 
 import { Landforms, under, P as NUM, L0, L1, OCT, LAM } from './landform.js';
@@ -106,11 +106,11 @@ TI = LI ? null : new Float32Array(GB * GB * 3).fill(1), STEEP = new Uint8Array(G
       if (rel0 < 0 && rel0 > -40 && !near) h = Math.min(h, level + 3);
       if (riv && riv.w[i] > 0) { // flat-bottomed channel cut into the smoothed valley
         const w = riv.w[i], d = riv.d[i], half = w / 2; paint = clamp((Math.max(half, cell * .45) + cell * .5 - d) / cell, 0, 1) * clamp(w / cell * 1.8, .3, 1);
-        if (cell < w * .45 && rel0 > 1) { const surf = riv.z[i] === riv.z[i] ? riv.z[i] : base - 1.2, dep = 1.5 + w * this.river, bed = surf - dep * (1 - (d / half) ** 2), t2_ = smooth(half * 1.02, half * 1.02 + w * 1.2 + 60 + Math.min(260, relief), d); if (d < half * 1.25) level = surf; h = d < half ? bed : lerp(surf + .5 + (d - half) * .02, h, t2_); }
+        if (cell < w * .45 && rel0 > 1) { const surf = riv.z[i] === riv.z[i] ? riv.z[i] : base - 1.2, dep = 1.5 + w * this.river, bed = surf - dep * (1 - (d / half) ** 2), t2_ = smooth(half * 1.02, half * 1.02 + w * 1.2 + 60 + Math.min(260, relief), d); if (d < half * 1.25) level = surf; h = d < half ? bed : lerp(Math.min(surf + .5 + (d - half) * .02, Math.max(h, surf + .5)), h, t2_); }
       }
       H[i] = h; W[i] = level === DRY ? 1000 : h - level;
       const pn = cell < 2500 ? noise(n[0] * 9000, n[1] * 9000, n[2] * 9000) + .5 * noise(n[0] * 41000, n[1] * 41000, n[2] * 41000) : 0;
-      const ppl = this.people ? smooth(.12, .5, bilin(this.people, 720, 360, (lon + 180) * 2 - .5, (90 - lat) * 2 - .5, true) / 255) : 1; const FS = cell < 6000 && !wat ? this.farm.system(lat, lon) : null, crop = FS && !quiet ? FS.s.share * (FS.s.remote ? .75 + .25 * ppl : ppl) * smooth(70 * FS.steep, 12 * FS.steep, relief) * smooth(-.62, -.10, pn * .8 + noise(n[0] * 700, n[1] * 700, n[2] * 700) + (FS.s.share - .6) * 2.2) * (1 - urb) * (FS.dry || sand < .5 ? 1 : .2) * tree : 0;
+      const FS = cell < 6000 && !wat ? this.farm.system(lat, lon) : null, crop = FS && !quiet ? FS.s.share * worked(this.people, lat, lon, FS.s) * smooth(70 * FS.steep, 12 * FS.steep, relief) * smooth(-.62, -.10, pn * .8 + noise(n[0] * 700, n[1] * 700, n[2] * 700) + (FS.s.share - .6) * 2.2) * (1 - urb) * (FS.dry || sand < .5 ? 1 : .2) * tree : 0;
       cov *= smooth(8.5, 11.5, b.warmest(lat, lon, h) + this.epoch.temperature_c); 
 let cc = cov * (1 - urb * .8); if (q) cc *= 1 - q.paint; cc = clamp(cc + (cell < 2500 ? pn * 1.6 * Math.sqrt(Math.max(cov * (1 - cov), 0)) : 0), 0, 1); cc *= 1 - smooth(.20, .34, crop);
       if (LI) { // read the ground cover off the picture: dark green is canopy, tan is dry
@@ -119,7 +119,7 @@ let cc = cov * (1 - urb * .8); if (q) cc *= 1 - q.paint; cc = clamp(cc + (cell <
       URB[i] = (LI && map) || live?.wait ? 0 : urb * 255; let paintC = null, pm = 0; if (q && q.paint > .05 && !LI) { paintC = [q.r, q.g, q.b]; pm = q.paint * .92; cc *= 1 - q.paint; }
       if (painted && pm < .3 && H[i] > level + .5 && (urb > .06 || (way && way.w[i] > 0))) { // streets, plots and highways are painted straight into the ground colour
         const seed = clamp((urb - .1) * 3.2, 0, 1); let R = .13, G = .125, Bc = .12;
-        if (seed > 0) { const q = towns.street(lat, lon), s1 = q.d.s, rnd = (q.h & 255) / 255, built = seed > ((q.h >> 8) & 255) / 255; if (built || seed > .5) { const road = clamp(.5 - q.r / cell, 0, 1) * clamp(s1.street_m / cell, 0, 1), g = s1.green, k = clamp((g - .5 * rnd + (pn * .4)) * 1.6, 0, 1), bare = 1 - g; const yr = lerp(.21 + .07 * bare, .075, k), yg = lerp(.19 + .03 * bare, .112, k), yb = lerp(.165 - .03 * bare, .036, k), walk = clamp(1 - Math.abs(q.r - 1.4) / 1.6, 0, 1) * clamp(2.4 / cell, 0, 1); const rf = l < SCATTER ? s1.fill * .62 * clamp((q.r - 1) / 3, 0, 1) * (built ? 1 : 0) : 0, rc = s1.roofs[(q.h >>> 16) % s1.roofs.length], v = .75 + .5 * (((Math.floor(q.fx / s1.lot_m) * 37 + (q.h & 63)) % 16) / 16); R = lerp(lerp(lerp(yr, .28, walk), rc[0] * v, rf), .085, road); G = lerp(lerp(lerp(yg, .27, walk), rc[1] * v, rf), .085, road); Bc = lerp(lerp(lerp(yb, .255, walk), rc[2] * v, rf), .088, road); pm = 1; cc *= g * .35 * (q.r > 3 && Math.abs(q.fy - q.d.by / 2) < 5 ? 1.6 : .1); } }
+        if (seed > 0) { const q = towns.street(lat, lon), s1 = q.d.s, rnd = (q.h & 255) / 255, built = seed > ((q.h >> 8) & 255) / 255; if (built || seed > .5) { const road = clamp(.5 - q.r / cell, 0, 1) * clamp(s1.street_m / cell, 0, 1), g = s1.green, k = clamp((g - .5 * rnd + (pn * .4)) * 1.6, 0, 1), bare = 1 - g; const yr = lerp(.21 + .07 * bare, .075, k), yg = lerp(.19 + .03 * bare, .112, k), yb = lerp(.165 - .03 * bare, .036, k), walk = clamp(1 - Math.abs(q.r - 1.4) / 1.6, 0, 1) * clamp(2.4 / cell, 0, 1); const rf = l < SCATTER ? s1.fill * .62 * clamp((q.r - 1) / 3, 0, 1) * (built ? 1 : 0) : 0, rc0 = s1.roofs[(q.h >>> 16) % s1.roofs.length], rl = rc0[0] * .3 + rc0[1] * .6 + rc0[2] * .1, rc = rc0.map(c => (c * .55 + rl * .45) * .8) /* from afar a roof comes with its shade, its yard and its dust */, v = .75 + .5 * (((Math.floor(q.fx / s1.lot_m) * 37 + (q.h & 63)) % 16) / 16); R = lerp(lerp(lerp(yr, .28, walk), rc[0] * v, rf), .085, road); G = lerp(lerp(lerp(yg, .27, walk), rc[1] * v, rf), .085, road); Bc = lerp(lerp(lerp(yb, .255, walk), rc[2] * v, rf), .088, road); pm = 1; cc *= g * .35 * (q.r > 3 && Math.abs(q.fy - q.d.by / 2) < 5 ? 1.6 : .1); } }
         if (way && way.w[i] > 0) { const rail = way.rail[i], e = cell < 5 && !rail ? roadWidth(way.w[i]) : way.w[i], d = way.d[i], c = clamp((e / 2 - d) / cell + .5, 0, 1) * clamp(e / cell, .25, 1); if (c > 0) { const v = rail ? .15 : .075; R = lerp(R, v, pm ? c : 1); G = lerp(G, v * (rail ? .85 : 1), pm ? c : 1); Bc = lerp(Bc, v * (rail ? .72 : 1.05), pm ? c : 1); pm = Math.max(pm, c); cc *= 1 - c; } if (d < e / 2 + 9) { cc = 0; URB[i] = 0; } }
         if (pm > 0) paintC = [R, G, Bc]; }
       veg[i * 4] = cc; veg[i * 4 + 1] = clamp(dry + pn * .15, 0, 1); veg[i * 4 + 2] = s; veg[i * 4 + 3] = LI ? 0 : crop; STEEP[i] = FS ? FS.s.slope_deg : 6; tiles[i] = [t, LI ? 0 : urb, paint, paintC, pm]; if (q && !LI) { TI[i * 3] = Math.sqrt(q.tr); TI[i * 3 + 1] = Math.sqrt(q.tg); TI[i * 3 + 2] = Math.sqrt(q.tb); }
@@ -219,7 +219,7 @@ let cc = cov * (1 - urb * .8); if (q) cc *= 1 - q.paint; cc = clamp(cc + (cell <
         for (let j = y0; j <= y1; j++) for (let k = x0, o = j * GB + x0; k <= x1; k++, o++) { let X = k - px, Y = j - py, s = clamp((X * ex + Y * ey) * il, 0, 1); const wa = p[4] + (q[4] - p[4]) * s; if (wa > 0) { X += warp[o * 2] * wa; Y += warp[o * 2 + 1] * wa; s = clamp((X * ex + Y * ey) * il, 0, 1); } const D = Math.hypot(X - ex * s, Y - ey * s) * cell, W = p[2] + (q[2] - p[2]) * s; if (D - W / 2 < d[o] - w[o] / 2) { d[o] = D; w[o] = W; if (rail) rail[o] = r.rail ? 1 : 0; else z[o] = p[3] + (q[3] - p[3]) * s; } } };
       const half = (p, q) => p.map((v, i) => (v + q[i]) / 2), far = p => p[0] < -R * 2 - 200 || p[1] < -R * 2 - 200 || p[0] > GB + R * 2 + 200 || p[1] > GB + R * 2 + 200;
       for (let i = 0, k = 0; i < r.p.length; i += 2, k++) {
-        const lon = (r.p[i] + t.tx) * 7.5 - 180, lat = 90 - (r.p[i + 1] + t.ty) * 7.5, q = dirFaceOn(f, normal(lat, lon)); if (!q) { if (m) seg(m, b); a = b = m = null; continue; }
+        const [rx, ry] = r.W ? unstep(r.p, i) : [r.p[i], r.p[i + 1]], lon = (rx + t.tx) * 7.5 - 180, lat = 90 - (ry + t.ty) * 7.5, q = dirFaceOn(f, normal(lat, lon)); if (!q) { if (m) seg(m, b); a = b = m = null; continue; }
         const W = r.W ? r.W[k] : r.w, c = [(q[0] - u0) / st + 1, (q[1] - v0) / st + 1, W, r.Z ? r.Z[k] : NaN, roads ? .45 : sway(W, r.W ? bilin(t.urban, TH, TH, t.hx(lon), t.hy(lat), false) / 255 : 0)];
         if (roads || !r.W) { if (b) seg(b, c); b = c; continue; } // roads are drawn as they are; rivers round their bends, from the middle of one stretch to the middle of the next
         if (!b) { b = m = c; continue; } const e = half(b, c); if (far(b) || (Math.abs(e[0] - m[0]) + Math.abs(e[1] - m[1]) < 6)) { seg(m, b); seg(b, e); } else { let g = m; for (let h = 1; h <= 4; h++) { const u = h / 4, n = m.map((v, i) => v * (1 - u) * (1 - u) + 2 * b[i] * u * (1 - u) + e[i] * u * u); seg(g, n); g = n; } } m = e; b = c;
@@ -230,6 +230,11 @@ let cc = cov * (1 - urb * .8); if (q) cc *= 1 - q.paint; cc = clamp(cc + (cell <
   }
 }
 /** share of the 400 m wobble a river may take: at most a quarter of its own width sideways, none in towns */
+/** point i of a river line; where corners turn left, right, left like the stairs of a map grid, the line between the stairs */
+export function unstep(p, i) {
+  const x = p[i], y = p[i + 1], turn = k => { if (k < 2 || k + 3 >= p.length) return 0; const a = p[k] - p[k - 2], b = p[k + 1] - p[k - 1], c = p[k + 2] - p[k], d = p[k + 3] - p[k + 1], l = Math.hypot(a, b) * Math.hypot(c, d); return l ? (a * d - b * c) / l : 0; }, t = turn(i);
+  if (Math.abs(t) < .5 || Math.max(-t * turn(i - 2), -t * turn(i + 2)) < .25) return [x, y]; return [x * .5 + (p[i - 2] + p[i + 2]) * .25, y * .5 + (p[i - 1] + p[i + 3]) * .25];
+}
 export const sway = (w, town) => Math.min(1, .25 * w / 566) * (1 - clamp((town - .05) / .2, 0, 1));
 export const SCATTER = 14;
 const sampleKG = (t, lat, lon) => t.kg[(clamp(t.hy(lat) + .5, 0, TH - 1) | 0) * TH + (clamp(t.hx(lon) + .5, 0, TH - 1) | 0)];
