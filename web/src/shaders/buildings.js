@@ -62,9 +62,9 @@ void main(){int rm=vC.a>.5?int(vS.x+.5):-1;if(rm==8&&dot(texture(uNoise,vUV*.83+
     w=glass*(1.-bar);vec3 fr=B.rgb*.85;vec3 wc=mix(fr,room,w);wc=mix(wc,base*.45,smoothstep(-a,a,in0));wc*=mix(.55,1.,smoothstep(0.,.35,h.y-q.y));c=mix(c,wc,op);w*=op;dm=op;gloss=w;
     float out0=box(q,h+vec2(.13,.13),a)-op;if(k==1||k==0||k==2||k==7||k==8)c=mix(c,k==1?c*.8+vec3(.08):mix(c,B.rgb*.8,k==2||k==7||k==8?.95:.45),max(out0,0.)*(k==0?sat(1.-abs(q.x)/h.x*0.):1.));float sill=box(q+vec2(0.,h.y+.05),vec2(h.x+.12,.045),ay);c=mix(c,vec3(.52,.50,.46),sill*.8*(k==11?0.:1.));c*=1.-.28*box(q+vec2(0.,h.y+.22),vec2(h.x+.05,.12),ay+.05)*(k==11?0.:1.);
     if(C.a>.5){float sx=abs(q.x)-h.x*1.5-.03,sg=box(vec2(sx,q.y),vec2(h.x*.48,h.y+.04),a);c=mix(c,C.rgb*mix(1.,.72+.4*step(.4,fract(q.y/.09)),sat(.04/ay-.3)),sg);c*=1.-.3*box(vec2(sx,q.y),vec2(h.x*.48+.04,h.y+.08),a)*(1.-sg);}
-    float share=4.*h.x*h.y/(A.z*st);c=mix(c,mix(base*.93,mix(vec3(.045,.05,.055),B.rgb,.18),share),far*.9);w=mix(w,share*.8,far);gloss=w;float on2=step(.50,id2);glow=w*mix(on2*(.35+.8*id),.42,far)*lit*mix(vec3(1),vec3(1.,.8,.55),max(cur,bl));}}
+    float share=4.*h.x*h.y/(A.z*st);c=mix(c,mix(base*.93,mix(vec3(.045,.05,.055),B.rgb,.18),share),far*.9);w=mix(w,share*.8,far);gloss=w;float on2=step(.50,id2);glow=w*mix(on2*(.35+.8*id),.16,far)*lit*mix(vec3(1),vec3(1.,.8,.55),max(cur,bl));}}
   if(k!=11&&!shop)c*=1.-.10*lines(vUV.y+st*0.,st,.02,ay)*step(.5,fy);
  }
  vec3 L=sunLight(RE+.05,mu)*cloudShade(uUp,mu),R=reflect(-V,n);float sh=shadow(vP,n),au=dot(n,uUp),nt=smoothstep(.04,-.06,mu),F=.04+.9*pow(1.-slant,5.);vec3 sky=skyAmbient(mu)*mix(vec3(1.1,1.02,.95),vec3(2.4,2.6,2.9),smoothstep(-.05,.35,dot(R,uUp)));
  vec3 res=c*(L*sh*max(dot(n,uSun),0.)*3.1+skyAmbient(mu)*3.1*(.62+.38*au)+L*.17*max(mu,0.)*(1.-au));float g=min(gloss,1.);res=mix(res,res*(1.-F*g)+sky*F*g+sky*.045*g,1.);res+=L*sh*pow(max(dot(R,uSun),0.),300.)*g*3.;
- res+=vC.a<.5?c*vec3(1.,.72,.42)*nt*.045*exp(-max(vUV.y,0.)/5.):vec3(0);o=vec4(res+glow*nt*.30,1.);}`;
+ res+=vC.a<.5?c*vec3(1.,.72,.42)*nt*.016*exp(-max(vUV.y,0.)/5.):vec3(0);o=vec4(res+glow*nt*.30,1.);}`;

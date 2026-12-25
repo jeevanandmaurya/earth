@@ -43,7 +43,7 @@ void main(){float dist=length(vP),fade=smoothstep(860.,560.,dist);if(fade<=0.)di
  vec3 L=sunLight(RE+.05,mu)*cloudShade(uUp,mu);float s=shadow(vP,uUp),nt=smoothstep(.04,-.06,mu);c=mix(c,vec3(.80,.84,.9),uSnowT*(ty<.5?.30*smoothstep(.3,.7,n1.g):.85));float rain=textureLod(uWeather,geoUV(normalize(uCam+vP)),0.).b*uCloudOn*(1.-uSnowT),damp=smoothstep(.02,.25,rain);c*=mix(1.,.55,damp);vec3 N=normalize(uUp+Eu*dn.x+Ev*dn.y);float nl=max(dot(N,uSun),0.)*step(-.02,mu);
  vec3 res=c*(L*nl*s*3.1*(1.-.85*shd)*facing(nl,max(dot(N,V),.04),dot(V,uSun),ro)+skyAmbient(mu)*3.1);{float F=.02+.98*pow(1.-max(dot(uUp,V),0.),5.);res+=skyAmbient(mu)*1.3*F*damp*(.35+.65*smoothstep(.45,.6,n1.r))*A;}
  vec3 H=normalize(V+uSun);res+=L*s*pow(max(dot(H,uUp),0.),40.)*gloss*.07*(.5+n1.r);
- if(nt>0.&&lit>.5&&uLamp.x>1.){float ph=mod(v,uLamp.x*(rank<1.5?1.:1.)),d0=min(ph,uLamp.x-ph),i=floor(v/uLamp.x+.5);float uo=abs(u)-hw*.55,h2=uLamp.y*uLamp.y,e=0.;for(int k=0;k<2;k++){float d=k==0?d0:uLamp.x-d0;float r2=d*d+uo*uo*.6+h2;e+=h2*uLamp.y/(r2*sqrt(r2));}res+=c*uLampC*e*1.5*nt;}
+ if(nt>0.&&lit>.5&&uLamp.x>1.){float ph=mod(v,uLamp.x*(rank<1.5?1.:1.)),d0=min(ph,uLamp.x-ph),i=floor(v/uLamp.x+.5);float uo=abs(u)-hw*.55,h2=uLamp.y*uLamp.y,e=0.;for(int k=0;k<2;k++){float d=k==0?d0:uLamp.x-d0;float r2=d*d+uo*uo*.6+h2;e+=h2*uLamp.y/(r2*sqrt(r2));}res+=c*uLampC*e*.13*nt;}
  o=vec4(res,A*fade);}`;
 export const PROP_VS = COMMON + `
 layout(location=0)in vec3 aPos;layout(location=1)in vec3 aNor;layout(location=2)in vec4 aCol;layout(location=3)in vec2 aUV;layout(location=4)in vec4 iP;layout(location=5)in vec4 iS; // position, yaw; scale, packed colour

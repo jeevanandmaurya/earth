@@ -3,7 +3,7 @@
 // hashes and the same quantised parameters, so a hedge oak stands on the painted hedge.
 import { clamp, lerp, hash, RAD, DEG, toGeo } from './math.js';
 import { BW, BH } from './raster.js';
-export const MAPW = 720, MAPH = 360, ROW0 = 316, SLOT0 = 16, SLOTS = 16, SLOTN = 5; // half-degree map; parameters live in its Antarctic rows
+export const MAPW = 720, MAPH = 360, ROW0 = 316, SLOT0 = 16, SLOTS = 16, SLOTN = 5, WIDE = SLOT0 + SLOTS * SLOTN; // half-degree map; parameters live in its Antarctic rows
 export const M = 111320, TRACT = 38624, TOWN = 9656; // metres per degree; a survey tract is 24 miles, a township 6
 const U = (h, k) => (hash(h, k) & 0xffff) / 65536, b8 = v => clamp(Math.round(v), 0, 255), lg = (v, k) => v > 0 ? b8(Math.log2(v) * k) : 0, q2 = v => b8(Math.sqrt(clamp(v, 0, 1)) * 255);
 const EDGE = ['none', 'path', 'bund', 'hedge', 'ditch', 'wall', 'belt'];
@@ -24,6 +24,11 @@ export function worked(people, lat, lon, s) {
   const at = o => (people[o + b * W + x0] * (1 - u) + people[o + b * W + x1] * u) * (1 - v) + (people[o + (b + 1) * W + x0] * (1 - u) + people[o + (b + 1) * W + x1] * u) * v, [lo, hi] = s.settled || [4, 16], q = clamp((at(0) / 25.5 - Math.log2(1 + lo)) / Math.log2((1 + hi) / (1 + lo)), 0, 1);
   return q * q * (3 - 2 * q) * (s.grove ? 1 : at(W * H) / 255);
 }
+/** 0..1: can the climate's forest really stand here? The greenest season of the pictures is as dark as woodland (1) or as bright as steppe and prairie (0). people: people.bin, third grid */
+export function wooded(people, lat, lon) {
+  const W = 1440, H = 720; if (!people || people.length < W * H * 3) return 1; const x = (lon + 180) * 4 - .5, y = clamp((90 - lat) * 4 - .5, 0, H - 1.001), a = Math.floor(x), b = Math.floor(y), u = x - a, v = y - b, x0 = ((a % W) + W) % W, x1 = (x0 + 1) % W, o = W * H * 2 + b * W;
+  return ((people[o + x0] * (1 - u) + people[o + x1] * u) * (1 - v) + (people[o + W + x0] * (1 - u) + people[o + W + x1] * u) * v) / 255;
+}
 export class Farm {
   /** base: the bundled climate map (needs kg, h, relief) */
   constructor(tree, base) {
@@ -41,13 +46,13 @@ export class Farm {
     [EDGE.indexOf(e.kind), lg(s.parish_m, 16), lg(s.block_m[0], 16), lg(s.block_m[1], 16), b8(s.stagger * 255), lg(s.field_ha * 1e4, 11), b8(s.spread * 32), b8(Math.log2(s.aspect) * 24 + 64), b8(s.jitter * 510), b8(s.wobble[0] * 2), lg(s.wobble[1], 16), b8((((s.turn_deg[0] % 180) + 180) % 180) / 180 * 255), b8(s.turn_deg[1] / 180 * 255), b8(s.pivot * 255), b8(s.terrace_m * 32), b8(e.width_m * 16), b8(t.width_m * 8), t.water ? 255 : 0, b8(s.tram_m * 4), h.plan === 'farms' ? 1 : 0 /* villages are real ones: towns.js */, b8(h.radius_m / 4), b8(h.share * 255), b8(e.gap_m / 2), 0].forEach((v, i) => set(i, v)); e.color.forEach((v, k) => set(24 + k, q2(v))); t.color.forEach((v, k) => set(27 + k, q2(v)));
     const P = { id, s, b, edge: b[0], parish: b[1] ? x2(b[1]) : 0, bx: x2(b[2]), by: x2(b[3]), stagger: b[4] / 255, area: 2 ** (b[5] / 11), spread: b[6] / 32, aspect: 2 ** ((b[7] - 64) / 24), jitter: b[8] / 510, wob: b[9] / 2, wl: x2(b[10]), turn: b[11] / 255 * Math.PI, turnS: b[12] / 255 * Math.PI, pivot: b[13] / 255, terrace: b[14] / 32, ew: b[15] / 16, tw: b[16] / 8, tram: b[18] / 4, plan: b[19], hr: b[20] * 4, hs: b[21] / 255, gap: b[22] * 2 };
     if (!P.parish) { P.bx = TRACT / Math.round(TRACT / P.bx); P.by = TRACT / Math.round(TRACT / P.by); }
-    const L = s.crops.map(c => { const q = []; for (let i = 1; i < c.length; i += 3) q.push([c[i], c[i + 1] - 1, c[i + 2] === undefined ? undefined : c[i + 2] - 1]); return { w: c[0], q }; }), tot = L.reduce((a, c) => a + c.w, 0); P.slots = []; for (let i = 0; i < SLOTS; i++) { let r = (i + .5) / SLOTS * tot, k = 0; while (k < L.length - 1 && r > L[k].w) r -= L[k++].w; P.slots.push({ q: L[k].q, jit: (((i * 7) % 16) / 15 - .5) * .55, crop: this.crops[L[k].q[0][0]], id: L[k].q[0][0] }); } P.steep = Math.max(1, s.slope_deg / 6) ** 1.6; P.dry = !!s.irrigated || !!s.remote && P.pivot > .5; /* watered land is farmed on sand too */ return P;
+    const L = s.crops.map(c => { const q = []; for (let i = 1; i < c.length; i += 3) q.push([c[i], c[i + 1] - 1, c[i + 2] === undefined ? undefined : c[i + 2] - 1]); return { w: c[0], q }; }), tot = L.reduce((a, c) => a + c.w, 0); P.slots = []; for (let i = 0; i < SLOTS; i++) { let r = (i + .5) / SLOTS * tot, k = 0; while (k < L.length - 1 && r > L[k].w) r -= L[k++].w; P.slots.push({ q: L[k].q, jit: (((i * 7) % 16) / 15 - .5) * .55, crop: this.crops[L[k].q[0][0]], id: L[k].q[0][0] }); } P.steep = Math.max(1, s.slope_deg / 6) ** 1.6; P.dry = !!s.irrigated; /* watered land is farmed on sand too */ return P;
   }
   /** Fill the half-degree map: r temperature (already in d), g system; parameters and today's field colours below. */
   write(d, month) {
     this.stamp = (this.stamp || 0) + 1;
     for (let i = 0; i < MAPW * MAPH; i++) { d[i * 4 + 1] = this.map[i]; }
-    this.sys.forEach((P, k) => { const o = (ROW0 + k) * MAPW * 4, px = (i, v) => { for (let j = 0; j < 3; j++) d[o + i * 4 + 1 + j] = v[j]; }; for (let i = 0; i < 10; i++) px(i, [P.b[i * 3], P.b[i * 3 + 1], P.b[i * 3 + 2]]);
+    this.sys.forEach((P, k) => { const o = ((ROW0 + k % (MAPH - ROW0)) * MAPW + Math.floor(k / (MAPH - ROW0)) * WIDE) * 4, px = (i, v) => { for (let j = 0; j < 3; j++) d[o + i * 4 + 1 + j] = v[j]; }; for (let i = 0; i < 10; i++) px(i, [P.b[i * 3], P.b[i * 3 + 1], P.b[i * 3 + 2]]);
       const mean = [0, 0, 0]; let mc = 0; P.now = P.slots.map((s, i) => { const S = cropState(this.crops, s.q, month - s.jit); { const l = S.c[0] * .3 + S.c[1] * .6 + S.c[2] * .1; S.c = S.c.map(v => lerp(v, l, .15)); if (S.c[1] > S.c[0] * 1.2) { if (S.c[1] > .095) { const k = (.095 + (S.c[1] - .095) * .4) / S.c[1]; S.c = S.c.map(v => v * k); } S.c[0] = Math.max(S.c[0], S.c[1] * .72); S.c[2] = Math.max(S.c[2], S.c[1] * .46); } /* a field of leaves is greyer than one leaf: shine, dust, soil and shade between */ } const c = s.crop, seq = s.q.find(([id, sow, cut]) => cut !== undefined && ((month - s.jit - sow) % 12 + 12) % 12 < (((cut - sow) % 12 + 12) % 12 || 12)), g = seq ? this.crops[seq[0]] : c, t = c.tree, at = SLOT0 + i * SLOTN, leaf = t ? this.plants[Object.entries(t.species).sort((a, b) => b[1] - a[1])[0][0]].leaf.color : [0, 0, 0], cc = t ? Math.min(.95, .785 * t.crown_m ** 2 / (t.gap_m * t.row_m)) : 0;
         px(at, S.c.map(q2)); px(at + 1, [b8(S.cover * 255), b8(S.water * 255), q2(g.row_m / 12)]); px(at + 2, [q2(g.height_m * S.grow / 6), b8(S.till * 255), t ? b8(t.crown_m * 16) : 0]); px(at + 3, t ? [b8(t.gap_m * 16), b8(t.row_m * 16), t.wild ? 255 : 0] : [0, 0, 0]); px(at + 4, leaf.map(q2));
         for (let j = 0; j < 3; j++) mean[j] += (S.c[j] * S.cover * (1 - cc) + leaf[j] * .8 * cc) / SLOTS; mc += (1 - (1 - S.cover) * (1 - cc)) / SLOTS; return { ...S, crop: g }; });

@@ -23,6 +23,8 @@ uniform sampler2DArray uT0;uniform sampler2DArray uT1;uniform sampler2DArray uT2
 uniform sampler2D uSeaA;uniform sampler2D uSeaB;uniform sampler2D uJuly;uniform float uSeaMix;uniform sampler2D uNight;uniform sampler2D uTemp;uniform sampler2D uNoise;
 uniform vec3 uAlb[11];uniform vec4 uMatP[11];uniform vec4 uSnow;uniform float uLapse;uniform float uDT;uniform float uPeople;uniform float uTreeFar;uniform vec2 uFall;uniform vec3 uRivS;
 ` + FARM + GROUND + `
+float lampAt(vec2 q,float s,float w){vec2 i=floor(q/s),j=mod(i,1024.);float h=hash1(j+3.7),k=hash1(j*1.7+41.);vec2 d=q-(i+.25+.5*vec2(h,k))*s;float v=fract(h*7.3+k*3.1);return exp(-dot(d,d)/(w*w*.6))*(.04+1.6*v*v*v*v);}
+float lamps(vec2 q,float px){float L=log2(max(px*7./38.,1.)),f=fract(L),s=38.*exp2(floor(L));return mix(lampAt(q,s,px),lampAt(q,s*2.,px),smoothstep(.3,1.,f));} // as many as the eye can tell apart
 vec3 oct(vec2 e){vec3 v=vec3(e,1.-abs(e.x)-abs(e.y));if(v.z<0.)v.xy=(1.-abs(v.yx))*vec2(v.x>=0.?1.:-1.,v.y>=0.?1.:-1.);return normalize(v);}
 vec2 pl(vec3 p,int a){return a==0?p.yz:a==1?p.xz:p.xy;}
 vec3 un(vec2 d,int a,vec3 n){vec3 t=a==0?vec3(0,d):a==1?vec3(d.x,0,d.y):vec3(d,0);return t-n*dot(t,n);}
@@ -253,7 +255,10 @@ col=mix(col,vec3(.27,.215,.15)*(.9+.3*n16.x),smoothstep(.46,.60,v1.g+(v0.a-.5)*.
  vec3 res=col*lit;
  if(sn>.3&&near>.01){float gl=step(.9965,hash1(floor(q*90.)+floor(V.xy*40.)));res+=L*gl*sh*sn*near*2.5;} // ice crystals
  if(wet>.01){float still=pond>riv?.22:1.,wf=smoothstep(3.,.1,px);vec2 rp=((textureLod(uNoise,q/19.+uTime*.004,log2(max(px*26.,1.))).rg-.5)+(textureLod(uNoise,q.yx/7.-uTime*.007,log2(max(px*70.,1.))).ba-.5)*.6)*wf*still;vec3 wn=normalize(up+un(rp*.16,ax,up)),H=normalize(V+uSun);float F0=.02+.98*pow(1.-max(dot(V,wn),0.),5.);vec3 sky=skyAmbient(mu)*mix(vec3(1.5,1.75,2.05),vec3(.16,.22,.12),wood);res=mix(res,res*(1.-F0)+sky*F0*mix(1.,.55,cloudShade(up,mu)<.7?1.:0.)+L*pow(max(dot(wn,H),0.),mix(900.,140.,wf))*mix(2.,pond>riv?2.2:6.,1.-wf)*sh,wet);}
- if(damp>.25&&wet<.9){float ro=mix(.85,.16,smoothstep(.25,.95,damp)),a2=ro*ro*ro*ro,nv=max(dot(n,V),.05),nh=max(dot(n,normalize(V+uSun)),0.),dd=nh*nh*(a2-1.)+1.,F=.02+.98*pow(1.-nv,5.)*(1.-ro*.8);res+=(L*max(nl,0.)*sh*(1.-shd)*9.7*a2/(3.14*dd*dd)*.25/(nv*.8+.2)*F+skyAmbient(mu)*vec3(.95,1.,1.)*F*(1.-ro)*(1.-.92*wood))*(1.-wet)*(1.-rock*.3);} // a film of water shines
+ if(damp>.25&&wet<.9){float ro=mix(.85,.16,smoothstep(.25,.95,damp)),a2=ro*ro*ro*ro,nv=max(dot(n,V),.05),nh=max(dot(n,normalize(V+uSun)),0.),dd=nh*nh*(a2-1.)+1.,F=.02+.98*pow(1.-nv,5.)*(1.-ro)*(1.-ro)*.6;res+=(L*max(nl,0.)*sh*(1.-shd)*9.7*a2/(3.14*dd*dd)*.25/(nv*.8+.2)*F+skyAmbient(mu)*vec3(.95,1.,1.)*F*(1.-ro)*(1.-.92*wood)*smoothstep(.02,.2,nv))*(1.-wet)*(1.-rock*.3);} // a film of water shines
  // people at night
- float nt=smoothstep(.03,-.12,mu);if(nt>0.){vec3 nl2=textureLod(uNight,g,max(0.,lod)).rgb;float li=max(nl2.r-.02,0.);float pat=1.;if(dist<200000.){if(vI.x<30.){float as=paved;vec2 lp=mod(Q,34.)-17.;pat=.012+as*(.05+.55*exp(-dot(lp,lp)*.010));}else pat=mix(.35+1.6*nb.g*nc.r*2.,1.,smoothstep(40000.,200000.,dist));}res+=vec3(1.,.62,.28)*pow(li,1.35)*1.5*pat*nt*uPeople*(1.-wet);}
+ float nt=smoothstep(.03,-.12,mu);if(nt>0.){vec3 nl2=textureLod(uNight,g,max(0.,lod)).rgb;float li=pow(max(nl2.r-.02,0.),1.35)*nt*uPeople*(1.-wet),up_=smoothstep(11.,14.6,log(max(dist,1.))); /* the ground itself never shines: lamps light its own colour, and from the air each lamp is a point; only from space do they run together */
+     if(up_<1.){vec2 lp=mod(Q,34.)-17.;float pool=mix(.03,mix(.07+.6*exp(-dot(lp,lp)*.009),.2,smoothstep(3.,12.,px)),vI.x<30.?paved:.4);res+=col*vec3(1.,.68,.36)*min(li*2.,1.)*pool*.06*(1.-up_);
+      float pw=clamp(max(length(dFdx(Q)),length(dFdy(Q))),px,px*5.);res+=mix(vec3(1.,.62,.28),vec3(1.,.82,.6),nb.g)*(lamps(Q,pw)*smoothstep(1.5,5.,px)*min(li*3.,1.)*.5+li*.006)*(1.-up_);}
+     res+=vec3(1.,.62,.28)*li*1.5*up_;}
  o=vec4(res,1.);}`;

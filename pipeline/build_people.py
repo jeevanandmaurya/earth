@@ -1,4 +1,4 @@
-"""Where land is worked: people.bin, two 1440x720 grids (gzip uint8): settlements near a point, and how open (not forest) the land is.
+"""Where land is worked: people.bin, three 1440x720 grids (gzip uint8): settlements near a point, how open (not forest) the land is, and whether trees can close.
 usage: node pipeline/count_places.mjs web/assets/places.bin COUNTS.f32 && python pipeline/build_people.py COUNTS.f32 web/assets
 The first grid is log2(1 + settlements per 1000 km2, blurred over 22 km) * 25.5. The second is 255 where the season pictures are
 too bright for closed forest outside winter, 0 where they are as dark as one."""
@@ -13,4 +13,5 @@ folk = blur(np.fromfile(sys.argv[1], np.float32).reshape(H, W) / (27.8 ** 2 * cl
 L = np.stack([np.asarray(Image.open(f'{out}/season_{i}.webp').convert('RGB').resize((W, H), Image.BOX), np.float32) @ np.array([.3, .6, .1], np.float32) for i in range(4)])
 w = np.ones_like(L); w[0, lat > 23] = 0; w[2, lat < -23] = 0; w *= (L < 120) | (np.abs(lat) < 40)[None, :, None]  # no winter, no snow
 m = (L * w).sum(0) / np.maximum(w.sum(0), 1e-3); x = np.clip((m - 38) / 9, 0, 1); x = x * x * (3 - 2 * x)
-raw = np.stack([np.clip(np.log2(1 + folk) * 25.5, 0, 255), x * 255]).round().astype(np.uint8); open(out + '/people.bin', 'wb').write(gzip.compress(raw.tobytes(), 9, mtime=0))
+g = np.where(w > 0, L, 999).min(0); g = np.where(g > 900, 40, g); g = np.clip((74 - g) / 22, 0, 1); g = g * g * (3 - 2 * g)  # brightness of the greenest season: 52 and darker can be forest, 74 and brighter is steppe
+raw = np.stack([np.clip(np.log2(1 + folk) * 25.5, 0, 255), x * 255, g * 255]).round().astype(np.uint8); open(out + '/people.bin', 'wb').write(gzip.compress(raw.tobytes(), 9, mtime=0))

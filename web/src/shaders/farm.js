@@ -1,10 +1,10 @@
 // The field plan of farm.js, evaluated per pixel. Integer hashes and byte parameters are shared, so paint and plants agree.
-import { ROW0, SLOT0, SLOTN, M, TRACT, TOWN } from '../farm.js';
+import { MAPH, WIDE, ROW0, SLOT0, SLOTN, M, TRACT, TOWN } from '../farm.js';
 const fl = v => Number.isInteger(v) ? v + '.' : '' + v;
 export const FARM = `
 uint hs(int a,int b,int c,int d){uint h=uint(a)*73856093u^uint(b)*19349663u^uint(c)*83492791u^uint(d)*1640531513u;h=(h^(h>>15))*0x2c1b3c6du;h=(h^(h>>12))*0x297a2d39u;return h^(h>>15);}
 float hu(uint h,int k){return float(hs(int(h),k,0,0)&65535u)/65536.;}
-vec3 pf(int s,int i){return texelFetch(uTemp,ivec2(i,${ROW0}+s),0).gba;}
+vec3 pf(int s,int i){return texelFetch(uTemp,ivec2(i+s/${MAPH - ROW0}*${WIDE},${ROW0}+s%${MAPH - ROW0}),0).gba;}
 struct Field{uint id,ph,bh;int sys,slot;vec2 f,sz,h;vec2 ax;float ed,bd,yard,rr,need;bool pv,off;};
 float gEW,gTW,gTram,gTerr,gGap,gTWat,gHr;int gEdge,gPlan;vec3 gEC,gTC; // the system's numbers, unpacked
 bool field(vec2 d,vec4 an,out float cr,out Field F){

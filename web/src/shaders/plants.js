@@ -53,10 +53,10 @@ vec3 autumn(vec3 c,float r,float h){c=turned(c,uLeafC,uTurnC,uTurn,r,h);return c
 float vnoise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash1(i),hash1(i+vec2(1,0)),f.x),mix(hash1(i+vec2(0,1)),hash1(i+1.),f.x),f.y);}
 /* a shoot, its side twigs running forward and finer ones off those; thinned to their share of cover where too small to draw */
 bool twig(vec2 u,float k){float v=u.y-.5+.05*sin(u.x*9.+k*31.),d=abs(v),reach=.46*(1.-u.x*.55);if(d>reach)return false;float f=max(fwidth(u.x),fwidth(u.y));
- if(f>.05)return hash1(floor(gl_FragCoord.xy)+k*71.)<.20;
+ if(f>.05)return hash1(floor(gl_FragCoord.xy)+k*71.)<.075;
  float side=step(0.,v),t=u.x-d*(.75+.3*hash1(vec2(k,side))),i=floor(t*5.+side*.5+k*3.),g=fract(t*5.+side*.5+k*3.)-.5+(hash1(vec2(i,k*17.+side))-.5)*.4;
- if(d<.018*(1.-u.x*.6)+f*.3)return true;if(abs(g)<.055+f*2.&&d<reach*(.55+.45*hash1(vec2(i,k))))return true;
- float h=fract((u.x+v*1.4*sign(g))*15.+i*.37)-.5;return abs(g)<.30&&abs(h)<.09+f*5.;}
+ if(d<.018*(1.-u.x*.6)+f*.3)return true;if(abs(g)<.035+f*1.2&&d<reach*(.55+.45*hash1(vec2(i,k))))return true;
+ float h=fract((u.x+v*1.4*sign(g))*15.+i*.37)-.5;return abs(g)<.22&&abs(h)<.05+f*2.;}
 void main(){vec3 g=normalize(vN),up=uUp;bool leaf=vM.x>.5;vec4 t=leaf?texture(uLeaf,vUV):texture(uBark,vUV);
  bool stalk=false;if(leaf){
 /* the painted outline, except where the leaves are down and only twigs remain */

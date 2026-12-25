@@ -8,6 +8,7 @@
 #   tree       plantation: { species, gap_m (between trees), row_m, crown_m }; planted in real rows near the camera
 # When a crop is sown and cut is said by each farm system, since that is a fact about the place.
 winter_wheat:  { grow: { habit: cereal, per_m2: 11, gap_m: 0.1 }, row_m: 0.15, height_m: 0.85, stages: [[0, [0.07, 0.12, 0.035], 0, 0], [0.10, [0.075, 0.140, 0.035], 0.30, 0], [0.45, [0.070, 0.115, 0.034], 0.45, 0], [0.62, [0.042, 0.095, 0.022], 0.92, 0], [0.80, [0.060, 0.105, 0.030], 0.97, 0], [0.92, [0.270, 0.225, 0.090], 0.97, 0], [1, [0.400, 0.300, 0.135], 0.95, 0]], after: [[0.290, 0.235, 0.135], 0.75, 1.6] }
+warm_wheat:    { extends: winter_wheat, stages: [[0, [0.07, 0.12, 0.035], 0, 0], [0.10, [0.070, 0.150, 0.033], 0.35, 0], [0.30, [0.050, 0.125, 0.026], 0.90, 0], [0.65, [0.045, 0.105, 0.024], 0.97, 0], [0.80, [0.080, 0.120, 0.036], 0.97, 0], [0.92, [0.280, 0.230, 0.092], 0.97, 0], [1, [0.400, 0.300, 0.135], 0.95, 0]] }   # sown in autumn where winters are mild: no rest, green all winter
 spring_wheat:  { extends: winter_wheat, stages: [[0, [0.07, 0.12, 0.035], 0, 0], [0.18, [0.070, 0.135, 0.033], 0.35, 0], [0.45, [0.045, 0.100, 0.024], 0.95, 0], [0.70, [0.085, 0.120, 0.038], 0.97, 0], [0.86, [0.320, 0.250, 0.095], 0.97, 0], [1, [0.420, 0.315, 0.145], 0.95, 0]] }
 barley:        { extends: spring_wheat, height_m: 0.75 }
 teff:          { extends: spring_wheat, row_m: 0, height_m: 0.6 }

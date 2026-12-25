@@ -72,6 +72,8 @@ hot_desert_scrub:
   dead: { logs_per_ha: 0, snags_per_ha: 0.03 }
   clump: 0.8
   shore: { max_m: 3, mix: { date_palm: 4, thorn_acacia: 1 } }
+sahara_scrub: { extends: hot_desert_scrub, shrubs: { per_ha: 7, mix: { thorn_shrub: 1 } }, field: { dry_tuft: 0.025 }, shore: { max_m: 3, mix: { date_palm: 5, thorn_acacia: 1 } } }   # nearly bare away from the wadis
+arabian_scrub: { extends: hot_desert_scrub, canopy: { spacing_m: 13, mix: { thorn_acacia: 2, umbrella_acacia: 2, saxaul: 2 } }, lower: { per_ha: 2, mix: { saxaul: 3, thorn_acacia: 1 } }, shrubs: { per_ha: 170, mix: { saltbush: 6, broom_gorse: 0.6, thorn_shrub: 1 } }, field: { dry_tuft: 0.13 } }   # rimth saltbush plains, ghada saxaul on the sand
 sonoran_desert: { extends: hot_desert_scrub, canopy: { spacing_m: 12, mix: { saguaro: 6, prosopis: 4 } }, lower: { per_ha: 26, mix: { saguaro: 5, prosopis: 4 } }, shrubs: { per_ha: 330, mix: { creosote: 5, prickly_pear: 2, thorn_shrub: 3, agave: 0.4 } }, shore: { max_m: 3, mix: { prosopis: 3, fan_palm: 1 } } }
 mojave_desert: { extends: hot_desert_scrub, canopy: { spacing_m: 12, mix: { joshua_tree: 1 } }, lower: { per_ha: 22, mix: { joshua_tree: 1 } }, shrubs: { per_ha: 420, mix: { creosote: 6, sagebrush: 3, prickly_pear: 0.5 } }, shore: { max_m: 3, mix: { fan_palm: 1, prosopis: 2 } } }
 chihuahuan_desert: { extends: mojave_desert, canopy: { mix: { prosopis: 2, joshua_tree: 1 } }, lower: { per_ha: 8, mix: { joshua_tree: 2, prosopis: 1 } }, shrubs: { per_ha: 440, mix: { creosote: 6, agave: 1.5, prickly_pear: 1.5 } }, field: { dry_tuft: 0.25 } }
