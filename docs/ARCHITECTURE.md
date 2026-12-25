@@ -10,6 +10,7 @@ open geodata --pipeline/--> base.bin, packs/*.bin -+--> worker.js x2-4 --chunks-
 - **math.js**: WGS84, cube sphere, hashing. Double precision; only camera-relative floats reach the GPU.
 - **terrain.js**: the terrain function. Pure: `(position, tree, map, epoch) -> height, colour, plants`. Same code in workers, `earth.query()` and tests.
 - **planet.js**: 6 quadtrees, 65x65 vertices and three 129x129 textures per chunk, a fixed GPU pool, one instanced draw call for all terrain. Finest vertex spacing is 1.2 m at high quality. If the pool fills, detail relaxes instead of thrashing.
+- **gpuground.js, gpukit.js**: the same terrain function on the graphics card for levels 5 to 13, only with `?gpu=1`. See research/gpu-ground.md; a changed formula must be changed there too.
 - **shaders.js**: logarithmic depth (centimetres to space in one pass), three nested shadow maps, Rayleigh, Mie and ozone scattering, half-resolution volumetric clouds.
 - **plants.js**: grows meshes, bakes 8-sided pictures for distance, instanced drawing.
 - **places.js, towns.js**: the 5.17 million settlements of `places.bin`. One worker (places.js) reads the file for the page and all chunk workers. `towns.js` gives each settlement its true position and a size that follows the built-up share seen by satellites (GHSL), so the ground drawn as town matches the ground measured. If the file cannot be read, the coarse town map of the packs is used and such chunks are not kept on disk. The farm plan invents lone farms only, no villages.
