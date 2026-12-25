@@ -56,7 +56,7 @@ A place needs 440 to 770 pieces. In the app a piece takes about three times as l
 
 | | before | after |
 |---|---|---|
-| first start | 17.6 s | 8.6 s, then up to about 30 s with simpler ground until the full shader is prepared |
+| first start | 17.6 s | 8.6 s, then simpler ground until the full shaders are prepared: 11 to 16 s after opening (30 to 42 s while the ground was one shader) |
 | later starts | 5.1 s | 1.4 s |
 | new place, nearly sharp / complete | 14.3 / 17.6 s | 4.1 / 6.7 s |
 | back to a seen place (Tokyo) | 8.4 s | 2.2 s |
@@ -69,4 +69,8 @@ What was learned on the way:
 - Six workers build less than four on a computer with one memory module: they wait for memory, not for the processor. Less memory traffic (8 MB of garbage a piece) is the next step for building.
 - Ground on the graphics card (`?gpu=1`) works, but its shaders take 88 s to prepare the first time, so it stays off.
 
-Open: the ground shader (10 s alone, 25 to 35 s while the app runs, once per browser); the compact town form (`form.js`) is not drawn yet.
+- The time a compiler needs grows faster than the shader. The ground is therefore five programs prepared side by side (`CRAG_FS`, `FARM_FS`, `SOIL_FS`, `TERRAIN_FS`, `KEEP_FS`): 5.0 s in total alone, the longest 2.5 s, instead of 12.7 s. Each hands its result to the next as whole numbers. Cost: about 1 ms a frame from space, nothing measurable near the ground.
+- Browsers forget prepared shaders when memory runs low (seen with a simulated signal, in the old and the new version). The next visit then prepares them again.
+- Shadow edges can differ between two loads of the same view: the size of the shadow maps (`shB`) keeps the first value within 25 %.
+
+Open: the weather shader (4 s alone, about 20 s while the app runs, once per browser); the compact town form (`form.js`) is not drawn yet.

@@ -24,4 +24,10 @@ Columns come from different runs. With the lean SHAPE_VS, parts alone (each incl
 | Tokyo | 2.7 | 4.2 | 5.9 | 1.7 | 0.7 |
 | Iowa | 1.4 | 4.5 | 5.7 | 3.3 | 1.3 |
 
+## Time to prepare (compile), 2026-12-25
+
+One shader: 9 to 12 s alone. With one part left out at a time (about 9 s for the whole, runs differ by 2 s): without farmland 4.5 to 6, without rock shapes 8, without the material tiles 8, without any other part no clear difference; without all of them 0.7. Farmland alone 3.8. So the parts cost far more together than apart. Loops the compiler cannot unroll, and texture reads without gradients, changed nothing clear.
+
+## Reuse
+
 Fetching from the last picture saves little: "none fresh" should be near 1, so many pixels probably fail the check. Not explained yet. Costs per block of the new shader were not measured; the per-block run of the old one drifted too much to use.
