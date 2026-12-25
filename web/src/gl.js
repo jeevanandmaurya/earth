@@ -4,16 +4,19 @@ export function context(canvas) {
   if (!gl) throw Error('This browser has no WebGL2.'); gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear'); return gl;
 }
 const HEAD = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;precision highp sampler3D;precision highp sampler2DArray;precision highp sampler2DShadow;\n';
-export function program(gl, vs, fs, defs = '') {
+/** first: a simpler program that draws in place of this one until the driver has finished it (and as long as `hold` is set), so that nothing has to wait */
+export function program(gl, vs, fs, defs = '', first = null) {
   const p = gl.createProgram(), sh = [];
   for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const o = gl.createShader(t); gl.shaderSource(o, HEAD + defs + s); gl.compileShader(o); gl.attachShader(p, o); sh.push(o); }
-  gl.linkProgram(p); let u = null;
+  gl.linkProgram(p); let u = null, o; const X = gl.getExtension('KHR_parallel_shader_compile'), ready = () => !o.hold && (!!u || !X || gl.isContextLost() || gl.getProgramParameter(p, X.COMPLETION_STATUS_KHR));
   const done = () => { if (u) return u; if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { const e = sh.map(o => gl.getShaderInfoLog(o)).join('\n') + gl.getProgramInfoLog(p); throw Error('shader: ' + e); }
     u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i), k = a.name.replace('[0]', ''); u[k] = { l: gl.getUniformLocation(p, a.name), t: a.type, n: a.size }; } return u; };
-  return { p, done, use(v) { const U = done(); gl.useProgram(p); let unit = 0; for (const k in U) { const { l, t } = U[k], x = v[k]; if (x === undefined || x === null) { if (SAMP.has(t)) { gl.activeTexture(gl.TEXTURE0 + unit); const d = dummy(gl, t); gl.bindTexture(d.target, d.tex); gl.uniform1i(l, unit++); } continue; }
+  return o = { p, done, ready, use(v) { if (first) { if (!ready()) return first.use(v); first = null; } const U = done(); gl.useProgram(p); let unit = 0; for (const k in U) { const { l, t } = U[k], x = v[k]; if (x === undefined || x === null) { if (SAMP.has(t)) { gl.activeTexture(gl.TEXTURE0 + unit); const d = dummy(gl, t); gl.bindTexture(d.target, d.tex); gl.uniform1i(l, unit++); } continue; }
     switch (t) { case gl.FLOAT: x.length ? gl.uniform1fv(l, x) : gl.uniform1f(l, x); break; case gl.FLOAT_VEC2: gl.uniform2fv(l, x); break; case gl.FLOAT_VEC3: gl.uniform3fv(l, x); break; case gl.FLOAT_VEC4: gl.uniform4fv(l, x); break; case gl.INT: gl.uniform1i(l, x); break; case gl.FLOAT_MAT4: gl.uniformMatrix4fv(l, false, x); break;
       default: gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(x.target, x.tex); gl.uniform1i(l, unit++); } } } };
 }
+/** waits, without holding up the page, until the driver has finished these programs */
+export const linked = async P => { while (!P.every(p => p.ready())) await new Promise(r => setTimeout(r, 8)); for (const p of P) p.done(); };
 const SAMP = new Set([0x8B5E, 0x8B5F, 0x8DC1, 0x8B62]), dummies = new WeakMap(); // sampler2D, 3D, 2DArray, 2DShadow: a sampler left unset still needs a texture of its own kind
 function dummy(gl, t) { let d = dummies.get(gl); if (!d) dummies.set(gl, d = {}); return d[t] ||= t === 0x8B62 ? texture(gl, { w: 1, h: 1, fmt: 'depth24', compare: true }) : texture(gl, { w: 1, h: 1, data: new Uint8Array(4), ...(t === 0x8B5F ? { depth3: 1 } : t === 0x8DC1 ? { layers: 1 } : {}) }); }
 const FMT = gl => ({ rgba8: [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE], srgb8: [gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE], rgba16f: [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT], rgba32f: [gl.RGBA32F, gl.RGBA, gl.FLOAT], r8: [gl.R8, gl.RED, gl.UNSIGNED_BYTE], rg8: [gl.RG8, gl.RG, gl.UNSIGNED_BYTE], depth: [gl.DEPTH_COMPONENT32F, gl.DEPTH_COMPONENT, gl.FLOAT], depth24: [gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT] });
