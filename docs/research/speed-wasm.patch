@@ -1,0 +1,105 @@
+--- a/web/src/terrain.js
++++ b/web/src/terrain.js
+@@ -10,3 +10,3 @@
+ import { Landforms, under, P as NUM, L0, L1, OCT, LAM } from './landform.js';
+-const G1 = 129, GB = 131, N1 = 257; // samples per chunk edge; with border
++const QX = { h: 0, sand: 0, paint: 0, r: 0, g: 0, b: 0, tr: 1, tg: 1, tb: 1, lake: null }; const G1 = 129, GB = 131, N1 = 257; // samples per chunk edge; with border
+ 
+@@ -20,9 +20,9 @@
+   /** Slope of the map and relief felt right here (how far the map moves within ~1.3 km: plateaus stay flat next to a canyon). Fills k.gx..gz, k.relief. */
+-  slopes(src, k, relief0, near) {
+-    const { lat, lon, n } = k, c = Math.max(.15, Math.cos(lat * RAD)), H = (a, b) => { const h = src.height(a, b); return near ? this.land.sharpen(h, normal(a, b), near, src) : h; }, d = src.fine && !src.far ? .003 : .006, e = d / c, m = 2 * d * RAD * A, gn = (H(lat + d, lon) - H(lat - d, lon)) / m, ge = (H(lat, lon + e) - H(lat, lon - e)) / m, so = n[1] / c, co = n[0] / c;
+-    k.gx = -so * ge - n[2] * co * gn; k.gy = co * ge - n[2] * so * gn; k.gz = c * gn; const D = .0117, E = D / c, h = k.h, mx = Math.max(Math.abs(src.height(lat + D, lon) - h), Math.abs(src.height(lat - D, lon) - h), Math.abs(src.height(lat, lon + E) - h), Math.abs(src.height(lat, lon - E) - h)); k.relief = Math.min(relief0 * 1.15, mx * 1.6 + relief0 * .10);
++  slopes(src, k, relief0, near, pre) {
++    const { lat, lon, n } = k, c = Math.max(.15, Math.cos(lat * RAD)), H = (a, b, m) => { const h = pre ? pre.out[pre.k + pre.ns * m] : src.height(a, b); return near ? this.land.sharpen(h, normal(a, b), near, src) : h; }, d = src.fine && !src.far ? .003 : .006, e = d / c, m = 2 * d * RAD * A, gn = (H(lat + d, lon, 1) - H(lat - d, lon, 2)) / m, ge = (H(lat, lon + e, 3) - H(lat, lon - e, 4)) / m, so = n[1] / c, co = n[0] / c;
++    k.gx = -so * ge - n[2] * co * gn; k.gy = co * ge - n[2] * so * gn; k.gz = c * gn; const D = .0117, E = D / c, h = k.h, R = (a, b, m) => pre ? pre.out[pre.k + pre.ns * m] : src.height(a, b), mx = Math.max(Math.abs(R(lat + D, lon, 5) - h), Math.abs(R(lat - D, lon, 6) - h), Math.abs(R(lat, lon + E, 7) - h), Math.abs(R(lat, lon - E, 8) - h)); k.relief = Math.min(relief0 * 1.15, mx * 1.6 + relief0 * .10);
+   }
+   /** one node of the landform grid: map facts at a point -> blended numbers. near: volcanoes and reefs around here */
+-  place(o, at, lat, lon, n, src, near, B, level) {
+-    const b = this.base, k = this._k || (this._k = {}); k.lat = lat; k.lon = lon; k.n = n; const h0 = src.height(lat, lon); k.h = near ? this.land.sharpen(h0, n, near, src) : h0; this.slopes(src, k, k.relief0 = b.reliefAt(lat, lon), near); if (near) this.land.sharpen(h0, n, near, src); k.vol = near ? this.land.vol : 0; k.vk = this.land.vk; k.dry = B.dry * (B.sand > .3 ? 1.2 : 1); k.warm = b.warmest(lat, lon, k.h) + this.epoch.temperature_c; k.h0 = b.height(lat, lon); k.glacier = Math.max(B.ice, b.iceAt(lat, lon)); k.level = level;
++  place(o, at, lat, lon, n, src, near, B, level, pre = null) {
++    const b = this.base, k = this._k || (this._k = {}); k.lat = lat; k.lon = lon; k.n = n; const h0 = pre ? pre.out[pre.k] : src.height(lat, lon); k.h = near ? this.land.sharpen(h0, n, near, src) : h0; this.slopes(src, k, k.relief0 = b.reliefAt(lat, lon), near, pre); if (near) this.land.sharpen(h0, n, near, src); k.vol = near ? this.land.vol : 0; k.vk = this.land.vk; k.dry = B.dry * (B.sand > .3 ? 1.2 : 1); k.warm = b.warmest(lat, lon, k.h) + this.epoch.temperature_c; k.h0 = pre ? pre.earth[pre.k] : b.height(lat, lon); k.glacier = Math.max(B.ice, b.iceAt(lat, lon)); k.level = level;
+     this.land.node(o, at, k); return k;
+@@ -55,10 +55,15 @@
+   forms(f, u0, v0, st, cell, tileAt, useTiles, near, live, BS) {
+-    const L = this.land, step = cell < 320 ? 4 : cell < 700 ? 2 : 1, ns = 128 / step + 5, sz = L.size, O = new Float64Array(ns * ns * sz), S = new Float64Array(ns * ns * 7), b = this.base; let split = 0; if (!live) while (split < OCT && LAM[split] >= 10 * step * cell && step > 1) split++;
++    const L = this.land, step = cell < 320 ? 4 : cell < 700 ? 2 : 1, ns = 128 / step + 5, sz = L.size, X = this.fast && !live ? this.fast.nodes(sz) : null, O = X ? X.O : new Float64Array(ns * ns * sz), S = X ? X.S : new Float64Array(ns * ns * 7), b = this.base; let split = 0; if (!live) while (split < OCT && LAM[split] >= 10 * step * cell && step > 1) split++;
+     const used = new Uint8Array(L.F.length); let ltx = -1, lty = -1, t = null; const T1 = [0, 0, 0, 0, 0, 0, 0];
+-    for (let j = 0, i = 0; j < ns; j++) for (let k = 0; k < ns; k++, i++) {
+-      const n = faceDir(f, u0 + (k - 2) * step * st, v0 + (j - 2) * step * st), lat = Math.asin(clamp(n[2], -1, 1)) * DEG, lon = Math.atan2(n[1], n[0]) * DEG; if (useTiles) { const tx = clamp((lon + 180) / 7.5 | 0, 0, 47), ty = clamp((90 - lat) / 7.5 | 0, 0, 23); if (tx !== ltx || ty !== lty) { ltx = tx; lty = ty; t = tileAt(tx, ty); } }
+-      const s = this.sampleAt(lat, lon, t), level = s.level === DRY ? null : s.level === 0 ? this.epoch.sea_level_m : s.level, K = this.place(O, i * sz, lat, lon, n, t || b, near, this.biomes[s.code - 1], level); for (let q = 0; q < used.length; q++) if (O[i * sz + NUM.W + q] > .02) used[q] = 1;
+-      T1[0] = T1[5] = T1[6] = 0; T1[1] = K.gx; T1[2] = K.gy; T1[3] = K.gz; T1[4] = 1; if (split) L.octaves(T1, O, i * sz, n[0] * A, n[1] * A, n[2] * A, n, 0, split, cell, t && t.fine ? L1 : L0, this.damp(this.above(K.h, level)), step * cell); S.set(T1, i * 7);
+-    }
++    const pre = X ? X.pre ||= Object.assign(X.places(133 * 9), { earth: X.take(Float64Array, 133), N: [], T: [] }) : null, seen = [];
++    for (let j = 0, i = 0; j < ns; j++) { if (X) { pre.ns = ns; for (let k = 0; k < ns; k++) { const n = pre.N[k] = faceDir(f, u0 + (k - 2) * step * st, v0 + (j - 2) * step * st), lat = Math.asin(clamp(n[2], -1, 1)) * DEG, lon = Math.atan2(n[1], n[0]) * DEG; if (useTiles) { const tx = clamp((lon + 180) / 7.5 | 0, 0, 47), ty = clamp((90 - lat) / 7.5 | 0, 0, 23); if (tx !== ltx || ty !== lty) { ltx = tx; lty = ty; t = tileAt(tx, ty); } }
++        let w = 0; if (t) { w = seen.indexOf(t) + 1; if (!w) w = seen.push(t); } pre.T[k] = t; const c = Math.max(.15, Math.cos(lat * RAD)), d = t && t.fine && !t.far ? .003 : .006, e = d / c, D = .0117, E = D / c, put = (m, a, b) => { const o = m * ns + k; pre.lat[o] = a; pre.lon[o] = b; pre.who[o] = w; }; put(0, lat, lon); put(1, lat + d, lon); put(2, lat - d, lon); put(3, lat, lon + e); put(4, lat, lon - e); put(5, lat + D, lon); put(6, lat - D, lon); put(7, lat, lon + E); put(8, lat, lon - E); }
++      X.heights(pre, ns * 9, seen, b); X.earth(pre, ns, b, pre.earth); }
++      for (let k = 0; k < ns; k++, i++) {
++      const n = X ? pre.N[k] : faceDir(f, u0 + (k - 2) * step * st, v0 + (j - 2) * step * st), lat = X ? pre.lat[k] : Math.asin(clamp(n[2], -1, 1)) * DEG, lon = X ? pre.lon[k] : Math.atan2(n[1], n[0]) * DEG; if (X) { t = pre.T[k]; pre.k = k; } else if (useTiles) { const tx = clamp((lon + 180) / 7.5 | 0, 0, 47), ty = clamp((90 - lat) / 7.5 | 0, 0, 23); if (tx !== ltx || ty !== lty) { ltx = tx; lty = ty; t = tileAt(tx, ty); } }
++      const s = this.sampleAt(lat, lon, t), level = s.level === DRY ? null : s.level === 0 ? this.epoch.sea_level_m : s.level, K = this.place(O, i * sz, lat, lon, n, t || b, near, this.biomes[s.code - 1], level, pre); for (let q = 0; q < used.length; q++) if (O[i * sz + NUM.W + q] > .02) used[q] = 1;
++      T1[0] = T1[5] = T1[6] = 0; T1[1] = K.gx; T1[2] = K.gy; T1[3] = K.gz; T1[4] = 1; if (X) { X.np[i * 3] = n[0]; X.np[i * 3 + 1] = n[1]; X.np[i * 3 + 2] = n[2]; X.nfine[i] = t && t.fine ? 1 : 0; X.ndamp[i] = this.damp(this.above(K.h, level)); } else if (split) L.octaves(T1, O, i * sz, n[0] * A, n[1] * A, n[2] * A, n, 0, split, cell, t && t.fine ? L1 : L0, this.damp(this.above(K.h, level)), step * cell); S.set(T1, i * 7);
++    } } if (X && split) X.octaves(ns * ns, 0, split, cell, step * cell);
+     const cols = [...Array(NUM.W).keys()]; L.all = []; used.forEach((v, i) => { if (v) { cols.push(NUM.W + i); L.all.push(i); } }); const row = new Float64Array(sz), R = new Float64Array(ns * sz), Q = new Float64Array(ns * 7), cr = t => [t * (-.5 + t * (1 - .5 * t)), 1 + t * t * (1.5 * t - 2.5), t * (.5 + t * (2 - 1.5 * t)), t * t * (.5 * t - .5)], W4 = [...Array(step)].map((_, i) => cr(i / step)), nc = cols.length;
++    if (X) return { split, row, step, ns, all: L.all };
+     return { split, row,
+@@ -71,9 +76,11 @@
+     const H = new Float32Array(GB * GB), W = new Float32Array(GB * GB), pos = new Float32Array(65 * 65 * 4), t0 = new Uint8Array(G1 * G1 * 4), t1 = new Uint8Array(N1 * N1 * 4), t1s = live?.image ? null : new Uint8Array(G1 * G1 * 4), t2 = new Uint8Array(G1 * G1 * 4);
+-    const cd = faceDir(f, u0 + S / 2, v0 + S / 2), land = this.land; let near = l >= 5 ? land.near(cd, cell * 100, this.base) : null, PK = new Float32Array(GB * GB), CAP = new Float32Array(GB * GB).fill(1e9); const P = new Float64Array(GB * GB * 3), LA = new Float64Array(GB * GB), LO = new Float64Array(GB * GB), BS = new Float32Array(GB * GB), tiles = new Array(GB * GB);
+-    const b = this.base; let last = null, ltx = -1, lty = -1, anyTile = false; const seen = new Map();
++    const cd = faceDir(f, u0 + S / 2, v0 + S / 2), land = this.land; let near = l >= 5 ? land.near(cd, cell * 100, this.base) : null, PK = new Float32Array(GB * GB), CAP = new Float32Array(GB * GB).fill(1e9); const fast = this.fast && !live ? this.fast : null, P = fast ? fast.P : new Float64Array(GB * GB * 3), LA = new Float64Array(GB * GB), LO = new Float64Array(GB * GB), BS = new Float32Array(GB * GB), tiles = new Array(GB * GB);
++    const b = this.base; let last = null, ltx = -1, lty = -1, anyTile = false; const seen = new Map(), WH = fast ? fast.grid_ ||= fast.places(GB * GB) : null;
+     for (let j = 0, i = 0; j < GB; j++) for (let k = 0; k < GB; k++, i++) {
+       const n = faceDir(f, u0 + (k - 1) * st, v0 + (j - 1) * st), lat = Math.asin(clamp(n[2], -1, 1)) * DEG, lon = Math.atan2(n[1], n[0]) * DEG; P[i * 3] = n[0]; P[i * 3 + 1] = n[1]; P[i * 3 + 2] = n[2]; LA[i] = lat; LO[i] = lon;
+-      if (useTiles) { const tx = clamp((lon + 180) / 7.5 | 0, 0, 47), ty = clamp((90 - lat) / 7.5 | 0, 0, 23); if (tx !== ltx || ty !== lty) { ltx = tx; lty = ty; last = tileAt(tx, ty); if (last && !seen.has(last)) { anyTile = true; seen.set(last, 1); last.look = tileAt; last.far = cell > 700; near = land.tops(near, last, cd, cell * 100); } } tiles[i] = last; }
++      if (useTiles) { const tx = clamp((lon + 180) / 7.5 | 0, 0, 47), ty = clamp((90 - lat) / 7.5 | 0, 0, 23); if (tx !== ltx || ty !== lty) { ltx = tx; lty = ty; last = tileAt(tx, ty); if (last && !seen.has(last)) { anyTile = true; seen.set(last, seen.size + 1); last.look = tileAt; last.far = cell > 700; near = land.tops(near, last, cd, cell * 100); } } tiles[i] = last; }
++      if (fast) { WH.lat[i] = lat; WH.lon[i] = lon; WH.who[i] = last ? seen.get(last) : 0; continue; }
+       BS[i] = last ? last.height(lat, lon) : b.height(lat, lon); if (near) { BS[i] = land.sharpen(BS[i], n, near, last); PK[i] = land.peak; CAP[i] = land.cap; }
+     }
++    if (fast) { const v = fast.heights(WH, GB * GB, [...seen.keys()], b); for (let i = 0; i < GB * GB; i++) { BS[i] = v[i]; if (near) { BS[i] = land.sharpen(BS[i], [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], near, tiles[i]); PK[i] = land.peak; CAP[i] = land.cap; } } }
+     // ---- live tiles: real height and imagery on this grid
+@@ -87,2 +94,7 @@
+     const riv = anyTile && cell < 900 && !quiet ? this.carve(f, u0, v0, st, cell, P, seen.keys(), 0) : null, way = anyTile && cell < 45 && !quiet ? this.carve(f, u0, v0, st, cell, P, seen.keys(), 1) : null, URB = new Uint8Array(GB * GB), painted = cell < 30 && !quiet, towns = this.towns, BU = lived && lived.paint(LA, LO, GB, cell, finder(f, l, x, y)); this.lived = lived;
++    let MIX = null, U90, PN; if (fast) {
++      if (form) { const F = fast; for (let i = 0; i < GB * GB; i++) { const t = tiles[i]; let level, urb = 0; if (t) { const hx = t.hx(LO[i]), hy = t.hy(LA[i]); level = t.level[(clamp(hy + .5, 0, TH - 1) | 0) * TH + (clamp(hx + .5, 0, TH - 1) | 0)]; urb = (BU ? BU[i] : bilin(t.urban, TH, TH, hx, hy, false) / 255) * tree; } else level = b.level[b.idx(LA[i], LO[i])]; if (level === 0) level = this.epoch.sea_level_m;
++        F.base[i] = BS[i]; F.level[i] = level === DRY ? NaN : level; F.fine[i] = t && t.fine ? 1 : 0; const own = (1 - .8 * urb) * (way ? 1 - .92 * smooth(170, 14, way.d[i]) : 1); F.own[i] = own; F.damp[i] = this.damp(this.above(BS[i], level)) * own; }
++        F.grid(cell, form.split, form.step, form.ns, form.all); MIX = Object.fromEntries(F.names.map(k => [k, F.out(k)])); }
++      U90 = fast.values(90, 1, 0, 0, 0, 0); if (cell < 2500) { PN = fast.values(9000, 1, 0, 0, 0, 1); const q = fast.values(41000, 1, 0, 0, 0, 2); for (let i = 0; i < GB * GB; i++) PN[i] += .5 * q[i]; } }
+     let minD = 1e9, minH = 1e9, maxH = -1e9; const veg = new Float32Array(GB * GB * 4), 
+@@ -99,4 +111,6 @@
+       let wat = 0, pave = 0, woods = 0; if (map) { const g = mk(i, 1) / 255, bl = mk(i, 2) / 255, oc = g > .5 && bl > .5; pave = mk(i, 0) / 255; woods = g < .5 && bl > .5 ? bl : 0; if (oc) { sea = true; } else { wat = g; if (level !== DRY && g < .5 && BS[i] < .8) BS[i] = .8; if (g >= .5) { level = DRY; if (lake > DRY && lake !== 0) BS[i] = Math.max(BS[i], lake); } } if (oc) BS[i] = Math.min(BS[i], -1.4); }
+-      const base = BS[i], rel0 = level === DRY ? 1e4 : base - level; let h = base, paint = wat, relief = b.reliefAt(lat, lon), s = this.sand(n, sand) * .55, q = null;
+-      if (form) { // the landform: shapes finer than the map
++      const base = BS[i], rel0 = level === DRY ? 1e4 : base - level; let h = base, paint = wat, relief = b.reliefAt(lat, lon), s = (U90 ? sand <= 0 ? 0 : clamp(sand + U90[i] * .9 - .12, 0, 1) : this.sand(n, sand)) * .55, q = null;
++      if (MIX) { q = QX; q.h = MIX.h[i]; q.sand = MIX.sand[i]; q.paint = MIX.paint[i]; q.r = MIX.r[i]; q.g = MIX.g[i]; q.b = MIX.b[i]; q.tr = MIX.tr[i]; q.tg = MIX.tg[i]; q.tb = MIX.tb[i]; q.lake = MIX.lake[i]; if (q.lake !== q.lake) q.lake = null; relief = MIX.relief[i];
++        if (PK[i]) q.h = lerp(q.h, base, PK[i]); if (CAP[i] < 1e8) q.h = under(q.h, CAP[i]); h = q.h; s = Math.max(s, q.sand); if (q.lake !== null) level = q.lake; if (rel0 < 0) s = Math.max(s, land.onReef);
++      } else if (form) { // the landform: shapes finer than the map
+         const jj = i / GB | 0, kk = i - jj * GB; if (!kk) form.seek(jj); form.at(kk, ST); if (SL) { ST[0] = ST[6] = ST[5] = 0; ST[4] = 1; const sl = Math.hypot(ST[1] = SL[i * 3], ST[2] = SL[i * 3 + 1], ST[3] = SL[i * 3 + 2]); O[NUM.relief] = Math.min(relief * 1.2 + 8, sl * 900 + relief * .08); }
+@@ -111,3 +125,3 @@
+       H[i] = h; W[i] = level === DRY ? 1000 : h - level;
+-      const pn = cell < 2500 ? noise(n[0] * 9000, n[1] * 9000, n[2] * 9000) + .5 * noise(n[0] * 41000, n[1] * 41000, n[2] * 41000) : 0;
++      const pn = PN ? PN[i] : cell < 2500 ? noise(n[0] * 9000, n[1] * 9000, n[2] * 9000) + .5 * noise(n[0] * 41000, n[1] * 41000, n[2] * 41000) : 0;
+       const FS = cell < 6000 && !wat ? this.farm.system(lat, lon) : null, crop = FS && !quiet ? FS.s.share * worked(this.people, lat, lon, FS.s) * smooth(70 * FS.steep, 12 * FS.steep, relief) * smooth(-.62, -.10, pn * .8 + noise(n[0] * 700, n[1] * 700, n[2] * 700) + (FS.s.share - .6) * 2.2) * (1 - urb) * (FS.dry || sand < .5 ? 1 : .2) * tree : 0;
+@@ -133,4 +147,6 @@
+     for (let j = 0, o = 0; j < 65; j++) for (let k = 0; k < 65; k++, o += 4) { const i = (j * 2 + 1) * GB + k * 2 + 1, p = place([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], H[i]); pos[o] = p[0] - c[0]; pos[o + 1] = p[1] - c[1]; pos[o + 2] = p[2] - c[2]; pos[o + 3] = W[i]; }
++    let SLO = null; if (fast) { fast.H.set(H); SLO = fast.normals(cell); t0.set(fast.t0.subarray(0, t0.length)); }
+     for (let j = 0, o = 0; j < G1; j++) for (let k = 0; k < G1; k++, o += 4) {
+       const i = (j + 1) * GB + k + 1, q = o / 4, h = H[i]; if (h < minH) minH = h; if (h > maxH) maxH = h; if (W[i] < minD) minD = W[i];
++      let slope; const V = i * 4, [t, urb, paint, pc, pm] = tiles[i]; if (SLO) slope = SLO[q]; else {
+       const n = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], d = (a, s) => [(P[a * 3] - P[s * 3]) * A, (P[a * 3 + 1] - P[s * 3 + 1]) * A, (P[a * 3 + 2] - P[s * 3 + 2]) * A];
+@@ -139,4 +155,5 @@
+       const s = 1 / (Math.abs(nx) + Math.abs(ny) + Math.abs(nz)); let ox = nx * s, oy = ny * s; if (nz < 0) { const tx = (1 - Math.abs(oy)) * (ox < 0 ? -1 : 1); oy = (1 - Math.abs(ox)) * (oy < 0 ? -1 : 1); ox = tx; }
+-      const lap = (H[i + 1] + H[i - 1] + H[i + GB] + H[i - GB] - 4 * h) / cell, slope = 1 - (nx * n[0] + ny * n[1] + nz * n[2]), V = i * 4, [t, urb, paint, pc, pm] = tiles[i];
+-      t0[o] = ox * 127.5 + 127.5 + .5; t0[o + 1] = oy * 127.5 + 127.5 + .5; t0[o + 2] = clamp(128 + lap * 110, 0, 255); { const g = 1 - Math.cos(STEEP[i] * RAD); t0[o + 3] = veg[V + 3] * smooth(g * 1.25, g * .6, slope) * 255; }
++      const lap = (H[i + 1] + H[i - 1] + H[i + GB] + H[i - GB] - 4 * h) / cell; slope = 1 - (nx * n[0] + ny * n[1] + nz * n[2]);
++      t0[o] = ox * 127.5 + 127.5 + .5; t0[o + 1] = oy * 127.5 + 127.5 + .5; t0[o + 2] = clamp(128 + lap * 110, 0, 255); }
++      { const g = 1 - Math.cos(STEEP[i] * RAD); t0[o + 3] = veg[V + 3] * smooth(g * 1.25, g * .6, slope) * 255; }
+       if (!LI) { if (t && t.color) { const cx = ((LO[i] + 180) / 7.5 - t.tx) * T + .5, cy = ((90 - LA[i]) / 7.5 - t.ty) * T + .5, X = clamp(cx, 0, 450.99), Y = clamp(cy, 0, 450.99), xi = X | 0, yi = Y | 0, fx = X - xi, fy = Y - yi, q0 = (yi * 452 + xi) * 4, C = t.color; for (let m = 0; m < 3; m++) t1s[o + m] = Math.min(255, ((C[q0 + m] * (1 - fx) + C[q0 + 4 + m] * fx) * (1 - fy) + (C[q0 + 1808 + m] * (1 - fx) + C[q0 + 1812 + m] * fx) * fy) * TI[i * 3 + m]); t1s[o + 3] = Math.max(85 + 85 * pm, 85 + 170 * paint); }
+@@ -150,2 +167,3 @@
+       const g = map ? map.mask[o + 1] : 0, oc = map && map.mask[o + 2] > 127; t1[o + 3] = map && !oc && g > 20 ? 85 + g * 2 / 3 : map && map.mask[o] > 127 ? 170 : 85; }
++    else if (fast) { fast.t1s.set(t1s); t1.set(fast.twice().subarray(0, t1.length)); }
+     else for (let j = 0, o = 0; j < N1; j++) for (let k = 0; k < N1; k++, o++) { const a = (j >> 1) * G1 + (k >> 1), r = k & 1, d = (j & 1) * G1; for (let m = 0; m < 4; m++) t1[o * 4 + m] = (t1s[a * 4 + m] + t1s[(a + r) * 4 + m] + t1s[(a + d) * 4 + m] + t1s[(a + r + d) * 4 + m]) >> 2; }
+@@ -221,3 +239,3 @@
+         const [px, py] = p, [x, y] = q, x0 = Math.max(0, Math.ceil(Math.min(x, px) - R)), x1 = Math.min(GB - 1, Math.floor(Math.max(x, px) + R)), y0 = Math.max(0, Math.ceil(Math.min(y, py) - R)), y1 = Math.min(GB - 1, Math.floor(Math.max(y, py) + R)); if (x0 > x1 || y0 > y1) return;
+-        hit = true; if (!warp) { warp = new Float32Array(GB * GB * 2); for (let k = 0; k < GB * GB; k++) { const a = P[k * 3] * A, b = P[k * 3 + 1] * A, c = P[k * 3 + 2] * A; warp[k * 2] = (noise(a / 2600, b / 2600, c / 2600) * 330 + noise(a / 600, b / 600, c / 600) * 70) / cell; warp[k * 2 + 1] = (noise(a / 2600 + 9, b / 2600, c / 2600) * 330 + noise(a / 600, b / 600 + 9, c / 600) * 70) / cell; } }
++        hit = true; if (!warp) { warp = new Float32Array(GB * GB * 2); if (this.fast && P === this.fast.P) { const X = this.fast, a = X.noises(A, 2600, 0, 0, 0, 0), b = X.noises(A, 600, 0, 0, 0, 1), c = X.noises(A, 2600, 9, 0, 0, 2), d = X.noises(A, 600, 0, 9, 0, 3); for (let k = 0; k < GB * GB; k++) { warp[k * 2] = (a[k] * 330 + b[k] * 70) / cell; warp[k * 2 + 1] = (c[k] * 330 + d[k] * 70) / cell; } } else for (let k = 0; k < GB * GB; k++) { const a = P[k * 3] * A, b = P[k * 3 + 1] * A, c = P[k * 3 + 2] * A; warp[k * 2] = (noise(a / 2600, b / 2600, c / 2600) * 330 + noise(a / 600, b / 600, c / 600) * 70) / cell; warp[k * 2 + 1] = (noise(a / 2600 + 9, b / 2600, c / 2600) * 330 + noise(a / 600, b / 600 + 9, c / 600) * 70) / cell; } }
+         const ex = x - px, ey = y - py, il = 1 / (ex * ex + ey * ey || 1e-9);

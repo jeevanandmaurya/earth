@@ -24,11 +24,22 @@ export function worked(people, lat, lon, s) {
   const at = o => (people[o + b * W + x0] * (1 - u) + people[o + b * W + x1] * u) * (1 - v) + (people[o + (b + 1) * W + x0] * (1 - u) + people[o + (b + 1) * W + x1] * u) * v, [lo, hi] = s.settled || [4, 16], q = clamp((at(0) / 25.5 - Math.log2(1 + lo)) / Math.log2((1 + hi) / (1 + lo)), 0, 1);
   return q * q * (3 - 2 * q) * (s.grove ? 1 : at(W * H) / 255);
 }
+/** worked() and wooded() for points i0..i1 of a grid at LA, LO; S: number of each point's farm system + 1 or 0, sys: the systems */
+export function peopleRow(people, sys, S, LA, LO, i0, i1, work, wood) {
+  const W = 1440, H = 720, n = i1 - i0, trees = people && people.length >= W * H * 3; if (!people) { for (let k = 0; k < n; k++) { work[k] = S[k] ? 1 : 0; wood[k] = 1; } return; }
+  const g = W * H, t = trees ? g * 2 : 0; let cx = 1e9, cy = 1e9, a0 = 0, a1 = 0, a2 = 0, a3 = 0, b0 = 0, b1 = 0, b2 = 0, b3 = 0, c0 = 0, c1 = 0, c2 = 0, c3 = 0;
+  for (let k = 0, i = i0; k < n; k++, i++) {
+    const x = (LO[i] + 180) * 4 - .5, y = clamp((90 - LA[i]) * 4 - .5, 0, H - 1.001), a = Math.floor(x), b = Math.floor(y), u = x - a, v = y - b, u1 = 1 - u, v1 = 1 - v;
+    if (a !== cx || b !== cy) { cx = a; cy = b; const l = ((a % W) + W) % W, m = b * W + l, r = b * W + (l + 1) % W; a0 = people[m]; a1 = people[r]; a2 = people[m + W]; a3 = people[r + W]; b0 = people[g + m]; b1 = people[g + r]; b2 = people[g + m + W]; b3 = people[g + r + W]; c0 = people[t + m]; c1 = people[t + r]; c2 = people[t + m + W]; c3 = people[t + r + W]; }
+    wood[k] = trees ? ((c0 * u1 + c1 * u) * v1 + (c2 * u1 + c3 * u) * v) / 255 : 1; if (S[k] === 0) { work[k] = 0; continue; }
+    const P = sys[S[k] - 1], q = clamp((((a0 * u1 + a1 * u) * v1 + (a2 * u1 + a3 * u) * v) / 25.5 - P.few) / P.many, 0, 1); work[k] = q * q * (3 - 2 * q) * (P.grove ? 1 : ((b0 * u1 + b1 * u) * v1 + (b2 * u1 + b3 * u) * v) / 255); }
+}
 /** 0..1: can the climate's forest really stand here? The greenest season of the pictures is as dark as woodland (1) or as bright as steppe and prairie (0). people: people.bin, third grid */
 export function wooded(people, lat, lon) {
   const W = 1440, H = 720; if (!people || people.length < W * H * 3) return 1; const x = (lon + 180) * 4 - .5, y = clamp((90 - lat) * 4 - .5, 0, H - 1.001), a = Math.floor(x), b = Math.floor(y), u = x - a, v = y - b, x0 = ((a % W) + W) % W, x1 = (x0 + 1) % W, o = W * H * 2 + b * W;
   return ((people[o + x0] * (1 - u) + people[o + x1] * u) * (1 - v) + (people[o + W + x0] * (1 - u) + people[o + W + x1] * u) * v) / 255;
 }
+const PC = new Float64Array(27), PK = new Float64Array(4).fill(NaN); // Farm.at: the nine parishes around the last point (x, y, id), and which they were
 export class Farm {
   /** base: the bundled climate map (needs kg, h, relief) */
   constructor(tree, base) {
@@ -46,7 +57,7 @@ export class Farm {
     [EDGE.indexOf(e.kind), lg(s.parish_m, 16), lg(s.block_m[0], 16), lg(s.block_m[1], 16), b8(s.stagger * 255), lg(s.field_ha * 1e4, 11), b8(s.spread * 32), b8(Math.log2(s.aspect) * 24 + 64), b8(s.jitter * 510), b8(s.wobble[0] * 2), lg(s.wobble[1], 16), b8((((s.turn_deg[0] % 180) + 180) % 180) / 180 * 255), b8(s.turn_deg[1] / 180 * 255), b8(s.pivot * 255), b8(s.terrace_m * 32), b8(e.width_m * 16), b8(t.width_m * 8), t.water ? 255 : 0, b8(s.tram_m * 4), h.plan === 'farms' ? 1 : 0 /* villages are real ones: towns.js */, b8(h.radius_m / 4), b8(h.share * 255), b8(e.gap_m / 2), 0].forEach((v, i) => set(i, v)); e.color.forEach((v, k) => set(24 + k, q2(v))); t.color.forEach((v, k) => set(27 + k, q2(v)));
     const P = { id, s, b, edge: b[0], parish: b[1] ? x2(b[1]) : 0, bx: x2(b[2]), by: x2(b[3]), stagger: b[4] / 255, area: 2 ** (b[5] / 11), spread: b[6] / 32, aspect: 2 ** ((b[7] - 64) / 24), jitter: b[8] / 510, wob: b[9] / 2, wl: x2(b[10]), turn: b[11] / 255 * Math.PI, turnS: b[12] / 255 * Math.PI, pivot: b[13] / 255, terrace: b[14] / 32, ew: b[15] / 16, tw: b[16] / 8, tram: b[18] / 4, plan: b[19], hr: b[20] * 4, hs: b[21] / 255, gap: b[22] * 2 };
     if (!P.parish) { P.bx = TRACT / Math.round(TRACT / P.bx); P.by = TRACT / Math.round(TRACT / P.by); }
-    const L = s.crops.map(c => { const q = []; for (let i = 1; i < c.length; i += 3) q.push([c[i], c[i + 1] - 1, c[i + 2] === undefined ? undefined : c[i + 2] - 1]); return { w: c[0], q }; }), tot = L.reduce((a, c) => a + c.w, 0); P.slots = []; for (let i = 0; i < SLOTS; i++) { let r = (i + .5) / SLOTS * tot, k = 0; while (k < L.length - 1 && r > L[k].w) r -= L[k++].w; P.slots.push({ q: L[k].q, jit: (((i * 7) % 16) / 15 - .5) * .55, crop: this.crops[L[k].q[0][0]], id: L[k].q[0][0] }); } P.steep = Math.max(1, s.slope_deg / 6) ** 1.6; P.dry = !!s.irrigated; /* watered land is farmed on sand too */ return P;
+    const L = s.crops.map(c => { const q = []; for (let i = 1; i < c.length; i += 3) q.push([c[i], c[i + 1] - 1, c[i + 2] === undefined ? undefined : c[i + 2] - 1]); return { w: c[0], q }; }), tot = L.reduce((a, c) => a + c.w, 0); P.slots = []; for (let i = 0; i < SLOTS; i++) { let r = (i + .5) / SLOTS * tot, k = 0; while (k < L.length - 1 && r > L[k].w) r -= L[k++].w; P.slots.push({ q: L[k].q, jit: (((i * 7) % 16) / 15 - .5) * .55, crop: this.crops[L[k].q[0][0]], id: L[k].q[0][0] }); } P.steep = Math.max(1, s.slope_deg / 6) ** 1.6; { const [lo, hi] = s.settled || [4, 16]; P.few = Math.log2(1 + lo); P.many = Math.log2((1 + hi) / (1 + lo)); } P.dry = !!s.irrigated; P.share = s.share; P.slope = s.slope_deg; P.grove = !!s.grove; /* watered land is farmed on sand too */ return P;
   }
   /** Fill the half-degree map: r temperature (already in d), g system; parameters and today's field colours below. */
   write(d, month) {
@@ -61,12 +72,19 @@ export class Farm {
   /** farm system index + 1 of a township */
   town(a, b, tx, ty, W, cr) { const key = ((a + 600) * 1200 + b + 600) * 16 + tx * 4 + ty; let k = this.towns.get(key); if (k !== undefined) return k; const h = hash(a, b, tx * 4 + ty, 501), lo = (a * W + (tx + .5) * TOWN / cr) / M + (U(h, 1) - .5) * .5, la = (b * TRACT + (ty + .5) * TOWN) / M + (U(h, 2) - .5) * .5; k = this.map[clamp(Math.floor((90 - la) * 2), 0, ROW0 - 1) * MAPW + ((Math.floor((lo + 180) * 2) % MAPW) + MAPW) % MAPW]; if (this.towns.size > 20000) this.towns.clear(); this.towns.set(key, k); return k; }
   tract(lat, lon) { const N = lat * M, L = lon * M, b = Math.floor(N / TRACT), cr = Math.cos((b + .5) * TRACT / (M * DEG)), W = Math.round(TRACT / cr / 64) * 64, a = Math.floor(L / W), x = (L - a * W) * cr, y = N - b * TRACT; return { a, b, cr, W, x, y, k: this.town(a, b, Math.min(3, Math.floor(x / TOWN)), Math.min(3, Math.floor(y / TOWN)), W, cr) }; }
+  /** number of the farm system + 1 (0: none) of points i0..i1 of a grid */
+  systems(LA, LO, i0, i1, out) {
+    let n0 = 1, n1 = 0, l0 = 1, l1 = 0, k = 0; for (let i = i0; i < i1; i++) { const N = LA[i] * M, L = LO[i] * M; if (N > n0 && N < n1 && L > l0 && L < l1) { out[i - i0] = k; continue; } // well inside the same township
+      const b = Math.floor(N / TRACT), cr = Math.cos((b + .5) * TRACT / (M * DEG)), W = Math.round(TRACT / cr / 64) * 64, a = Math.floor(L / W), tx = Math.min(3, Math.floor((L - a * W) * cr / TOWN)), ty = Math.min(3, Math.floor((N - b * TRACT) / TOWN));
+      out[i - i0] = k = this.town(a, b, tx, ty, W, cr); n0 = b * TRACT + ty * TOWN + .01; n1 = b * TRACT + (ty + 1) * TOWN - .01; l0 = a * W + tx * TOWN / cr + .01; l1 = Math.min(a * W + (tx + 1) * TOWN / cr, (a + 1) * W) - .01; }
+  }
   system(lat, lon) { const k = this.tract(lat, lon).k; return k ? this.sys[k - 1] : null; }
   /** The field at a place. Local axes: ux (across the field plan) and uy, as [east, north]. */
   at(lat, lon) {
     const T = this.tract(lat, lon); if (!T.k) return null; const P = this.sys[T.k - 1], tk = hash(T.a, T.b, 77); let px = T.x, py = T.y, ph = tk, th = 0, pd = 1e9;
-    if (P.parish) { const S = P.parish, i0 = Math.floor(px / S), j0 = Math.floor(py / S); let d1 = 1e18, d2 = 1e18, c1 = null, c2 = null; for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) { const h = hash(tk, i, j, 9), cx = (i + .15 + .7 * U(h, 1)) * S, cy = (j + .15 + .7 * U(h, 2)) * S, d = (px - cx) ** 2 + (py - cy) ** 2; if (d < d1) { d2 = d1; c2 = c1; d1 = d; c1 = [cx, cy, h]; } else if (d < d2) { d2 = d; c2 = [cx, cy, h]; } }
-      const ex = c2[0] - c1[0], ey = c2[1] - c1[1]; pd = Math.abs(((c1[0] + c2[0]) / 2 - px) * ex + ((c1[1] + c2[1]) / 2 - py) * ey) / Math.hypot(ex, ey); ph = c1[2]; th = P.turn + P.turnS * (U(ph, 3) - .5); px -= c1[0]; py -= c1[1]; }
+    if (P.parish) { const S = P.parish, i0 = Math.floor(px / S), j0 = Math.floor(py / S); if (PK[0] !== tk || PK[1] !== i0 || PK[2] !== j0 || PK[3] !== S) { PK[0] = tk; PK[1] = i0; PK[2] = j0; PK[3] = S; for (let j = j0 - 1, o = 0; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++, o += 3) { const h = hash(tk, i, j, 9); PC[o] = (i + .15 + .7 * U(h, 1)) * S; PC[o + 1] = (j + .15 + .7 * U(h, 2)) * S; PC[o + 2] = h; } }
+      let d1 = 1e18, d2 = 1e18, a = -1, b = -1; for (let o = 0; o < 27; o += 3) { const u = px - PC[o], v = py - PC[o + 1], d = u * u + v * v; if (d < d1) { d2 = d1; b = a; d1 = d; a = o; } else if (d < d2) { d2 = d; b = o; } }
+      const ax = PC[a], ay = PC[a + 1], ex = PC[b] - ax, ey = PC[b + 1] - ay; pd = Math.abs(((ax + PC[b]) / 2 - px) * ex + ((ay + PC[b + 1]) / 2 - py) * ey) / Math.sqrt(ex * ex + ey * ey); ph = PC[a + 2]; th = P.turn + P.turnS * (U(ph, 3) - .5); px -= ax; py -= ay; }
     const c = Math.cos(th), s = Math.sin(th), lx = px * c - py * s, ly = px * s + py * c, k = 2 * Math.PI / P.wl, s0 = U(ph, 4) * 6.2832, s1 = U(ph, 5) * 6.2832; // long side points th clockwise from north
     let qx = lx + P.wob * Math.sin(k * ly + .7 * Math.sin(k * .6 * lx + s1) + s0), qy = ly + P.wob * Math.sin(k * lx + .7 * Math.sin(k * .6 * ly + s0) + s1);
     const J = Math.floor(qy / P.by), xo = P.stagger * P.bx * U(hash(ph, J, 0, 3), 1), I = Math.floor((qx + xo) / P.bx), bh = hash(ph, I, J, 4), bqx = qx - (I * P.bx - xo), bqy = qy - J * P.by; let x0 = I * P.bx - xo, y0 = J * P.by, w = P.bx, l = P.by, h = bh; const bdx = Math.min(qx - x0, x0 + w - qx), bdy = Math.min(qy - y0, y0 + l - qy);
