@@ -19,19 +19,21 @@ const sinT = t => { t -= Math.floor(t + .5); const y = t * (8 - 16 * Math.abs(t)
 /** Stripes of wavelength lam across the unit vector c. Each lattice cell carries its own stripe set; where neighbours
  *  disagree the stripes fork and merge, as gullies and dune crests do. Phases are 0 or 1/2, so c and -c give the same stripes:
  *  nothing tears along a ridge, where the slope turns round. Fills sC, sS (cosine, sine) and returns coherence 0..1. */
-let sC = 0, sS = 0;
-const SK = new Int32Array(256 * 4).fill(0x7fffffff), SV = new Float64Array(256 * 32); // the stripe sets of the cells used last: offset x, y, z and phase as a sign, for each of 8 corners
+/** What stripes() reads and writes. An array, because numbers handed to a function or kept in a variable of the module each cost a little object on the heap: 1 / size, size / lam, sine, cosine */
+const ST = new Float64Array(4), SK = new Int32Array(256 * 4).fill(0x7fffffff), SV = new Float64Array(256 * 32); // the stripe sets of the cells used last: offset x, y, z and phase as a sign, for each of 8 corners
 function stripeCell(s, ix, iy, iz, seed) { SK[s * 4] = ix; SK[s * 4 + 1] = iy; SK[s * 4 + 2] = iz; SK[s * 4 + 3] = seed; for (let o = 0, p = s * 32; o < 8; o++, p += 4) { const a = o & 1, b = o >> 1 & 1, c = o >> 2, h = hash(ix + a, iy + b, iz + c, seed); SV[p] = a + (h & 255) / 320 - .4; SV[p + 1] = b + (h >>> 8 & 255) / 320 - .4; SV[p + 2] = c + (h >>> 16 & 255) / 320 - .4; SV[p + 3] = h >>> 24 & 1 ? -1 : 1; } }
-function stripes(px, py, pz, cx, cy, cz, lam, size, seed) {
-  const k = 1 / size, X = px * k, Y = py * k, Z = pz * k, ix = Math.floor(X), iy = Math.floor(Y), iz = Math.floor(Z), fx = X - ix, fy = Y - iy, fz = Z - iz, q = size / lam, s = (ix & 7 | (iy & 7) << 3 | (iz & 3) << 6) ^ (seed & 255);
+/** X: the point in cells of the pattern, C: the direction across the stripes, both at i * 3; q: cells a wave */
+function comb(X, C, i, seed) {
+  const x = X[i], y = X[i + 1], z = X[i + 2], cx = C[i], cy = C[i + 1], cz = C[i + 2], q = ST[1], ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z), fx = x - ix, fy = y - iy, fz = z - iz, s = (ix & 7 | (iy & 7) << 3 | (iz & 3) << 6) ^ (seed & 255);
   if (SK[s * 4] !== ix || SK[s * 4 + 1] !== iy || SK[s * 4 + 2] !== iz || SK[s * 4 + 3] !== seed) stripeCell(s, ix, iy, iz, seed);
-  const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), w = fz * fz * (3 - 2 * fz), at = fx * cx + fy * cy + fz * cz, u1 = 1 - u, w1 = 1 - w, a0 = (1 - v) * w1, a1 = v * w1, a2 = (1 - v) * w, a3 = v * w; let C = 0, S = 0;
-  for (let o = 0, p = s * 32; o < 8; o++, p += 4) {
-    const wt = (o & 1 ? u : u1) * (o < 4 ? o < 2 ? a0 : a1 : o < 6 ? a2 : a3); if (wt < .004) continue;
-    let t = (at - SV[p] * cx - SV[p + 1] * cy - SV[p + 2] * cz) * q; t -= Math.floor(t + .5); let y = t * (8 - 16 * Math.abs(t)); const W = wt * SV[p + 3]; S += W * (y * (.775 + .225 * Math.abs(y))); t += .25; t -= Math.floor(t + .5); y = t * (8 - 16 * Math.abs(t)); C += W * (y * (.775 + .225 * Math.abs(y)));
-  }
-  const m = Math.sqrt(C * C + S * S), g = m > 1e-6 ? 1 / m : 0; sC = C * g; sS = S * g; return m;
+  const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), w = fz * fz * (3 - 2 * fz), at = fx * cx + fy * cy + fz * cz; let n = 0, si = 0, p = s * 32;
+  for (let o = 0; o < 4; o++, p += 8) { const e = (o & 1 ? v : 1 - v) * (o > 1 ? w : 1 - w); if (e < .004) continue; // the cosine is the sine a quarter turn on
+    let wt = (1 - u) * e; if (wt >= .004) { let t = (at - SV[p] * cx - SV[p + 1] * cy - SV[p + 2] * cz) * q; t -= Math.floor(t + .5); const a = Math.abs(t), g = a - .25, y = t * (8 - 16 * a), c = g * (16 * Math.abs(g) - 8); wt *= SV[p + 3]; si += wt * (y * (.775 + .225 * Math.abs(y))); n += wt * (c * (.775 + .225 * Math.abs(c))); }
+    wt = u * e; if (wt >= .004) { let t = (at - SV[p + 4] * cx - SV[p + 5] * cy - SV[p + 6] * cz) * q; t -= Math.floor(t + .5); const a = Math.abs(t), g = a - .25, y = t * (8 - 16 * a), c = g * (16 * Math.abs(g) - 8); wt *= SV[p + 7]; si += wt * (y * (.775 + .225 * Math.abs(y))); n += wt * (c * (.775 + .225 * Math.abs(c))); } }
+  ST[2] = si; ST[3] = n;
 }
+const SX = new Float64Array(3), SD = new Float64Array(3); let sC = 0, sS = 0;
+function stripes(px, py, pz, cx, cy, cz, lam, size, seed) { const k = 1 / size; SX[0] = px * k; SX[1] = py * k; SX[2] = pz * k; SD[0] = cx; SD[1] = cy; SD[2] = cz; ST[1] = size / lam; comb(SX, SD, 0, seed); const S = ST[2], C = ST[3], m = Math.sqrt(C * C + S * S), g = m > 1e-6 ? 1 / m : 0; sC = C * g; sS = S * g; return m; }
 /** One feature per lattice cell, at most .55 of a cell in radius. Finds the one this point is deepest inside:
  *  q.d distance / radius, q.r radius (m), q.x/y/z offset from its centre along the ground (m), q.id its random number. */
 const q = { d: 9, d2: 9, r: 1, x: 0, y: 0, z: 0, id: 0 };
@@ -61,9 +63,9 @@ export const P = { amp: 0, floor: 1, hurst: 2, ridged: 3, hetero: 4, limit: 5, c
 const mergeInto = (a, b) => { const o = { ...a }; for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && o[k] ? mergeInto(o[k], b[k]) : b[k]; return o; };
 
 // ---- the row of points being worked on. All kernels share these arrays, so building a piece of ground makes no garbage
-export const ROW = 136, SS = 12, QS = 10;
+export const ROW = 136, SS = 14, QS = 10;
 export const RU = new Float64Array(ROW * 3), RM = new Float64Array(ROW * 3); // unit vectors; the same in metres
-/** state, SS numbers a point: height, slope x, y, z, roughness weight, valley depth -1..1, big shapes only, damping (in); then octaves()' own: amplitude, its share from rung to rung, the share left, least relief */
+/** state, SS numbers a point: height, slope x, y, z, roughness weight, valley depth -1..1, big shapes only, damping (in); then octaves()' own: amplitude, its share from rung to rung, the share left, least relief, what loose soil leaves of a rung, the same from rung to rung */
 export const RS = new Float64Array(ROW * SS);
 export const RB = new Float64Array(ROW), RW = new Float64Array(ROW), RO = new Float64Array(ROW); // in for finish()
 /** out of finish(), QS numbers a point: height, sand, level of a lake (NaN: none), paint 0..1 and its r, g, b, tint r, g, b */
@@ -73,6 +75,43 @@ const CIRQUES = 1, BUMPS = 2, PITS = 4, LAVA = 8, CONES = 16, DRUMLIN = 32, RIDG
 /** noise for finish(): each kind is made for the whole row when the first point asks for it. Numbers 0..FORM are the coast's and the ice's, then 24 for every form */
 const FORM = 8; let RV = null, RT = null, turn = 0, r0 = 0, r1 = 0, count = 0;
 const nv = (id, k, f) => { if (RT[id] !== turn) { RT[id] = turn; valueRow(RM, r0, r1, f, 0, 0, 0, RV, id * ROW); } return RV[id * ROW + k]; };
+
+const RG = new Float64Array(4), NEED = new Int32Array(2), RX = new Float64Array(ROW * 3), RD = new Float64Array(ROW * 3); // for octaves(): fade, 4.5 / the wave before, (grid / wave) squared, wave; the points that need noise
+/** how large the synthetic ground is at each point; false if nowhere */
+function share(O, at, sz, k0, k1, i0) {
+  let any = false, was = NaN, g = 1; for (let k = k0, p = at + k0 * sz, s = k0 * SS; k < k1; k++, p += sz, s += SS) {
+    const relief = O[p + P.relief], amp = (O[p + P.amp] * relief + O[p + P.floor]) * RS[s + 7], hurst = O[p + P.hurst]; RS[s + 8] = amp; if (amp > 0) any = true; if (hurst !== was) { was = hurst; g = Math.exp(-hurst * LN); }
+    RS[s + 9] = g; RS[s + 10] = i0 > 1 ? Math.exp(-hurst * (i0 - 1) * LN) : 1; RS[s + 11] = relief < 750 ? relief / 1500 : .5; RS[s + 12] = 0; } return any;
+}
+/** how much of rung i each point takes (RA) and how much of that goes to gullies (RC), from its state so far */
+function measure(O, at, sz, k0, k1, i, done, rib) {
+  const ll = LLAM[i], fade = RG[0], per = RG[1]; let n0 = -1, n1 = 0, some = false, ws = NaN, wl = NaN, soft = 1, next = 1;
+  for (let k = k0, p = at + k0 * sz, s = k0 * SS; k < k1; k++, p += sz, s += SS) {
+    const gg = RS[s + 9], amp0 = RS[s + 8]; RA[k] = 0; if (!(amp0 > 0)) continue; let pw = RS[s + 10], prev = pw, so = RS[s + 12]; for (let j = done; j < i; j++) { prev = pw; pw *= gg; so *= RS[s + 13]; } RS[s + 10] = pw;
+    const lsoil = O[p + P.soilm], soil = O[p + P.soil]; if (ll < lsoil && so === 0) { if (soil !== ws || lsoil !== wl) { ws = soil; wl = lsoil; soft = Math.exp((ll - lsoil) * soil); next = Math.exp(-LN * soil); } so = soft; RS[s + 13] = next; } RS[s + 12] = so;
+    let a = amp0 * pw * fade; if (a < .004) continue; const sx = RS[s + 1], sy = RS[s + 2], sz2 = RS[s + 3], s2 = sx * sx + sy * sy + sz2 * sz2, sl = Math.sqrt(s2); if (rib) a *= .75 * smooth(.38, .8, sl);
+    if (so > 0) { if (sl <= .6) a *= so; else a *= Math.exp((ll - lsoil) * soil * (1 - .8 * smooth(.6, .95, sl))); } if (a < .004) continue;
+    const carve = O[p + P.carve]; let c = 0; if (carve > 0) { const d = ll - O[p + P.spacing]; if (d < .35) { const typ = RS[s + 11], v = amp0 * prev * per, r = v > typ ? v < .8 ? v : .8 > typ ? .8 : typ : typ, lo = .01 + .06 * r; if (sl > lo) { const hi = .06 + .4 * r; let t = (sl - lo) / (hi - lo); if (t > 1) t = 1; let u = (d - .35) / -.7; if (u > 1) u = 1; c = carve * (u * u * (3 - 2 * u)) * (t * t * (3 - 2 * t)); } } }
+    some = true; RA[k] = a; RC[k] = c; RL[k] = sl; RE[k] = 1 / (1 + O[p + P.limit] * 1.6 * s2); if (1 - c > .06) { if (n0 < 0) n0 = k; n1 = k + 1; } }
+  NEED[0] = n0; NEED[1] = n1; return some;
+}
+/** adds rung i to the state */
+function carry(O, at, sz, k0, k1, i) {
+  const lam = RG[3], kk = 1 / lam, gk = RG[2], ll = LLAM[i], cells = 1 / (lam * 1.05), seed = i * 31 + 5, E = 1.01 + 14 * gk; let we = NaN, far = 1; ST[1] = lam * 1.05 / lam;
+  for (let k = k0, p = at + k0 * sz, s = k0 * SS; k < k1; k++, p += sz, s += SS) { const a = RA[k]; if (a === 0) continue;
+    const j = k * 3, c = RC[k], e = RE[k], u0 = RU[j], u1 = RU[j + 1], u2 = RU[j + 2]; let h = RS[s], sx = RS[s + 1], sy = RS[s + 2], sz2 = RS[s + 3];
+    if (c > .02) { // gullies: stripes that run down the slope, forking off the larger ones already there
+      const il = 1 / RL[k], cx = (u1 * sz2 - u2 * sy) * il, cy = (u2 * sx - u0 * sz2) * il, cz = (u0 * sy - u1 * sx) * il; RX[j] = RM[j] * cells; RX[j + 1] = RM[j + 1] * cells; RX[j + 2] = RM[j + 2] * cells; RD[j] = cx; RD[j + 1] = cy; RD[j + 2] = cz; comb(RX, RD, j, seed);
+      const S0 = ST[2], C0 = ST[3], m = Math.sqrt(C0 * C0 + S0 * S0), g = m > 1e-6 ? 1 / m : 0, C = C0 * g; let co = (m - .03) / (.4 - .03); co = co < 0 ? 0 : co > 1 ? 1 : co; co = co * co * (3 - 2 * co);
+      const trough = O[p + P.trough], val = RS[s + 5], lsp = O[p + P.spacing]; if (lsp !== we) { we = lsp; far = ll < lsp ? Math.exp((ll - lsp) * .28) : 1; }
+      // The slope handed on is that of the plain cosine: it dies away on crests and in valley floors, where direction is undefined.
+      // cross-section: blend of a cosine, a U with sharp crests and a V with round crests
+      const y = trough > 0 ? C * (1 - trough) + trough * (1.3 - 2 * Math.sqrt((E - C) * .5)) : trough < 0 ? C * (1 + trough) - trough * (2 * Math.sqrt((E + C) * .5) - 1.3) : C;
+      const b = a * c * co * 1.7 * far * e * (1 - .55 * Math.abs(val) * (i ? 1 : 0)), dh = -b * (S0 * g) * 6.2832 * kk * .55; h += b * y; sx += dh * cx; sy += dh * cy; sz2 += dh * cz; RS[s + 5] = val + (y - val) * (.6 * c * co); }
+    const nz = 1 - c; if (nz > .06) { const n = k * 4, ridged = O[p + P.ridged], w = RS[s + 4], g1 = RN[n + 1], g2 = RN[n + 2], g3 = RN[n + 3], rn = g1 * u0 + g2 * u1 + g3 * u2; let v = RN[n], f = 1; if (ridged > 0 && i < 9) { const q = Math.sqrt(v * v + gk); f = 1 + (-2 * v / Math.sqrt(v * v + .03) - 1) * ridged; v += (.45 - 2 * q - v) * ridged; }
+      const b = a * nz * w * e * 2.4, t = b * f * kk * .55, x = w * (1 + (.86 + 1.15 * v - 1) * O[p + P.hetero]); h += b * v; sx += (g1 - rn * u0) * t; sy += (g2 - rn * u1) * t; sz2 += (g3 - rn * u2) * t; RS[s + 4] = x < .3 ? .3 : x > 1.5 ? 1.5 : x; }
+    RS[s] = h; RS[s + 1] = sx; RS[s + 2] = sy; RS[s + 3] = sz2; if (lam > 900) RS[s + 6] = h; }
+}
 
 const TOP = 700, SPUR = 1.45, DIRS = 16, APRON = 450; // metres around a summit that rise with it; ridges reach SPUR times as far; directions looked at
 
@@ -89,7 +128,7 @@ export class Landforms {
     const add = (id, f, zone = -1) => { const w = f.when, o = { id, f, zone, seed: hash(this.F.length, 77) & 0xffff, weight: zone >= 0 ? 7 : f.weight, rock: w.rock ? this.rocks.map(r => w.rock.includes(r.id) ? 1 : 0) : null, w, volcano: w.volcano ? kind[id] : -1, v: NUM.map(k => k === 'spacing_m' || k === 'soil_m' ? Math.log(f[k] || 100) : f[k] || 0) };
       if (f.strata) o.beds = table(f.strata.beds); o.sharp = !!(f.bumps || f.pits || f.strata || f.cirques || f.lava || f.cones || f.polygons || f.ridges || f.barchan || f.stars || f.drumlin || f.lakes || f.terraces || f.paint); return o; };
     for (const [id, f] of Object.entries(LF)) { if (f.when.sea) continue; if (f.when.coast) { this.coasts.push(add(id, f)); continue; } if (!f.when.zone) this.F.push(add(id, f)); }
-    Object.entries(g.zones).forEach(([id, z], i) => { const { form, is_a, ...own } = z, o = add(form, mergeInto(LF[form], own), i + 1); o.zoneId = id; this.zoneForm[i + 1] = this.F.length; this.F.push(o); });
+    Object.entries(g.zones).forEach(([id, z], i) => { const { form, is_a, ...own } = z, o = add(form, mergeInto(LF[form], own), i + 1); o.zoneId = id; this.zoneForm[i + 1] = this.F.length; this.F.push(o); }); this.F.forEach((f, i) => { f.i = i; f.rocks = f.rock ? f.rock.reduce((m, v, c) => v ? m | 1 << c : m, 0) : 0; }); this.plain = this.F.filter(f => f.zone < 0); this.zi = [0, 0, 0, 0]; this.zw = [0, 0, 0, 0];
     this.size = P.W + this.F.length; this.rw = new Float64Array(16); this.who = ++count << 4; const n = FORM + this.F.length * 24; if (!RT || RT.length < n) { RT = new Int32Array(n); RV = new Float64Array(n * ROW); }
     this.look();
   }
@@ -146,22 +185,22 @@ export class Landforms {
   // ---- 1. which forms apply
   /** o: Float64Array(size) to fill. k: {lat, lon, n, h, gx, gy, gz (map slope, 3D), relief0, relief, dry, warm, glacier, level, vol, vk} */
   node(o, at, k) {
-    const b = this.base, F = this.F, n = k.n, rw = this.rw, w1 = value(n[0] * 230, n[1] * 230, n[2] * 230) * 5.5 + value(n[0] * 900, n[1] * 900, n[2] * 900) * 1.6, w2 = value(n[0] * 230 + 7, n[1] * 230, n[2] * 230) * 5.5 + value(n[0] * 900, n[1] * 900 + 7, n[2] * 900) * 1.6;
-    rw.fill(0); let iced = 0, zid = 0, zwt = 0; const ZI = this._zi || (this._zi = [0, 0, 0, 0]), ZW = this._zw || (this._zw = [0, 0, 0, 0]);
+    const b = this.base, F = this.F, n = k.n, rw = this.rw; let w1 = k.w1, w2 = k.w2; if (w1 !== w1) { w1 = value(n[0] * 230, n[1] * 230, n[2] * 230) * 5.5 + value(n[0] * 900, n[1] * 900, n[2] * 900) * 1.6; w2 = value(n[0] * 230 + 7, n[1] * 230, n[2] * 230) * 5.5 + value(n[0] * 900, n[1] * 900 + 7, n[2] * 900) * 1.6; } // forms() has them for a whole row
+    rw.fill(0); let iced = 0, here = 0, z0 = 0; const ZI = this.zi, ZW = this.zw; // here: one bit for every rock found
     if (b.rock) for (let pass = 0; pass < 2; pass++) { const s = pass ? .16 : 1, x = (k.lon + 180) * 10 - .5 + w1 * s, y = clamp((90 - k.lat) * 10 - .5 + w2 * s, 0, 1798.99), x0 = Math.floor(x), y0 = y | 0, fx = x - x0, fy = y - y0;
-      for (let c = 0; c < 4; c++) { const wt = (c & 1 ? fx : 1 - fx) * (c >> 1 ? fy : 1 - fy), i = (y0 + (c >> 1)) * 3600 + ((x0 + (c & 1)) % 3600 + 3600) % 3600; if (pass) { ZI[c] = b.zone[i]; ZW[c] = wt; } else { const r = b.rock[i]; rw[r & 15] += wt; if (r & 16) iced += wt; } } }
-    else rw[0] = 1;
-    let sum = 0; const W = at + P.W, ground = k.level === null || k.h > k.level - 2, slope = Math.sqrt(k.gx * k.gx + k.gy * k.gy + k.gz * k.gz);
-    for (let i = 0; i < F.length; i++) { const f = F[i], w = f.w; let v = 0;
-      if (f.zone >= 0) { for (let c = 0; c < 4; c++) if (ZI[c] === f.zone) v += ZW[c]; if (v > 0) { v = smooth(.05, .75, v) * f.weight; if (f.f.sand || f.f.flat) v *= smooth(.19, .06, slope); } } // sand and salt lie on flat ground
-      else if (f.volcano >= 0) v = k.vol > 0 && k.vk === f.volcano ? smooth(.0, .5, k.vol) * f.weight : 0;
-      else { v = f.weight; if (f.rock) { let r = 0; for (let c = 0; c < f.rock.length; c++) if (f.rock[c]) r += rw[c]; v *= r * r; } if (v > 0) { v *= insideLog(k.relief0, w.relief); if (w.dry) v *= inside(k.dry, w.dry, .12); if (w.warm) v *= inside(k.warm, w.warm, 1.5); if (w.iced) v *= smooth(.2, .8, iced); } }
-      o[W + i] = v; sum += v; }
+      for (let c = 0; c < 4; c++) { const wt = (c & 1 ? fx : 1 - fx) * (c >> 1 ? fy : 1 - fy), i = (y0 + (c >> 1)) * 3600 + ((x0 + (c & 1)) % 3600 + 3600) % 3600; if (pass) { ZI[c] = b.zone[i]; ZW[c] = wt; } else { const r = b.rock[i]; rw[r & 15] += wt; here |= 1 << (r & 15); if (r & 16) iced += wt; } } }
+    else { rw[0] = 1; here = 1; ZI.fill(0); }
+    let sum = 0; const W = at + P.W, slope = Math.sqrt(k.gx * k.gx + k.gy * k.gy + k.gz * k.gz), relief = k.relief0; for (let i = 0; i < F.length; i++) o[W + i] = 0;
+    for (const f of this.plain) { let v = f.weight; // forms that go by rock, relief and climate, and volcanoes
+      if (f.volcano >= 0) { if (!(k.vol > 0 && k.vk === f.volcano)) continue; v = smooth(.0, .5, k.vol) * f.weight; }
+      else { if (f.rock) { if (!(f.rocks & here)) continue; let r = 0; for (let c = 0; c < f.rock.length; c++) if (f.rock[c]) r += rw[c]; v *= r * r; } if (v > 0) { const w = f.w; v *= insideLog(relief, w.relief); if (!(v > 0)) continue; if (w.dry) v *= inside(k.dry, w.dry, .12); if (w.warm) v *= inside(k.warm, w.warm, 1.5); if (w.iced) v *= smooth(.2, .8, iced); } }
+      o[W + f.i] = v; sum += v; }
+    for (;;) { let z = 999; for (let c = 0; c < 4; c++) if (ZI[c] > z0 && ZI[c] < z) z = ZI[c]; if (z === 999) break; z0 = z; const i = this.zoneForm[z]; if (i === undefined) continue; const f = F[i]; let v = 0; for (let c = 0; c < 4; c++) if (ZI[c] === z) v += ZW[c]; if (v > 0) { v = smooth(.05, .75, v) * f.weight; if (f.f.sand || f.f.flat) v *= smooth(.19, .06, slope); } /* sand and salt lie on flat ground */ o[W + i] = v; sum += v; } // the zones of these four cells, lowest number first
     if (!(sum > 0)) { o[W] = 1; sum = 1; } const s = 1 / sum; for (let j = 0; j < NUM.length; j++) o[at + j] = 0;
-    for (let i = 0; i < F.length; i++) { const v = o[W + i] *= s; if (v > 0) { const p = F[i].v; for (let j = 0; j < p.length; j++) o[at + j] += v * p[j]; } }
+    for (let i = 0; i < F.length; i++) { if (o[W + i] === 0) continue; const v = o[W + i] *= s; if (v > 0) { const p = F[i].v; for (let j = 0; j < p.length; j++) o[at + j] += v * p[j]; } }
     for (let j = P.wiggle; j <= P.csand; j++) o[at + j] = 0; sum = 1e-6; for (const f of this.coasts) { const w = f.w; let v = f.weight; if (f.rock) { let r = 0; for (let c = 0; c < f.rock.length; c++) if (f.rock[c]) r += rw[c]; v *= r; } v *= insideLog(k.relief0, w.relief); if (w.iced) v *= smooth(.2, .8, iced); if (v <= 0) continue; sum += v; const c = f.f; o[at + P.wiggle] += v * c.wiggle; o[at + P.cliff] += v * c.cliff_m; o[at + P.beach] += v * c.beach_m; o[at + P.csand] += v * c.sand; }
     for (let j = P.wiggle; j <= P.csand; j++) o[at + j] /= sum;
-    let tr = 0, tg = 0, tb = 0, ro = 0; for (const r of this.rocks) { const v = rw[r.i]; tr += v * r.tint[0]; tg += v * r.tint[1]; tb += v * r.tint[2]; ro += v * r.rough; } o[at + P.tr] = tr; o[at + P.tg] = tg; o[at + P.tb] = tb; o[at + P.rough] = ro;
+    let tr = 0, tg = 0, tb = 0, ro = 0; for (const r of this.rocks) { const v = rw[r.i]; if (v === 0) continue; tr += v * r.tint[0]; tg += v * r.tint[1]; tb += v * r.tint[2]; ro += v * r.rough; } o[at + P.tr] = tr; o[at + P.tg] = tg; o[at + P.tb] = tb; o[at + P.rough] = ro;
     o[at + P.relief] = k.relief; o[at + P.gx] = k.gx; o[at + P.gy] = k.gy; o[at + P.gz] = k.gz;
     // ice: the share of a cell under ice goes to its highest ground first; hollows are favoured later, once they exist
     const g = k.glacier, z = (k.h - k.h0) / Math.max(40, k.relief0); o[at + P.ice] = g <= 0 ? -1 : g > .97 ? 1 : g * 1.2 - clamp(.56 - z * .42 + value(n[0] * 5000, n[1] * 5000, n[2] * 5000) * .3, 0, 1) - .18 - .5 * smooth(8, 13, k.warm);
@@ -171,31 +210,11 @@ export class Landforms {
   // ---- 2. noise and drainage
   /** Run rungs i0..i1 of the ladder on the row's state RS. grid: sample spacing here; crests are rounded to what it can carry. */
   octaves(O, at, sz, k0, k1, i0, i1, cell, lam0, grid = cell) {
-    let any = false, was = NaN, g = 1; for (let k = k0, p = at + k0 * sz, s = k0 * SS; k < k1; k++, p += sz, s += SS) {
-      const amp = (O[p + P.amp] * O[p + P.relief] + O[p + P.floor]) * RS[s + 7], hurst = O[p + P.hurst]; RS[s + 8] = amp; if (amp > 0) any = true; if (hurst !== was) { was = hurst; g = Math.exp(-hurst * LN); }
-      RS[s + 9] = g; RS[s + 10] = i0 > 1 ? Math.exp(-hurst * (i0 - 1) * LN) : 1; RS[s + 11] = Math.min(.5, O[p + P.relief] / 1500); }
-    if (!any) return; let done = Math.max(i0 - 1, 0); // RS[s + 10] is the share of the amplitude left at rung `done`
+    if (!share(O, at, sz, k0, k1, i0)) return; let done = Math.max(i0 - 1, 0); // RS[s + 10] is the share of the amplitude left at rung `done`
     for (let i = i0; i < i1; i++) {
-      const lam = LAM[i]; if (lam <= cell * 2) break; const rib = lam0 === L1 && i === RIB; if (lam > lam0 && !rib) continue; const ll = LLAM[i], kk = 1 / lam, fade = Math.min(1, lam / (cell * 2) - 1), up = i > 0 && LAM[i - 1] < lam0, per = i ? 4.5 / LAM[i - 1] : 0, gk = (grid * kk) ** 2;
-      let n0 = -1, n1 = 0, ws = NaN, wl = NaN, soft = 1; // how much of this rung each point takes, and how much of it goes to gullies
-      for (let k = k0, p = at + k0 * sz, s = k0 * SS; k < k1; k++, p += sz, s += SS) {
-        const gg = RS[s + 9]; let pw = RS[s + 10], prev = pw; for (let j = done; j < i; j++) { prev = pw; pw *= gg; } RS[s + 10] = pw; RA[k] = 0; const amp0 = RS[s + 8]; if (!(amp0 > 0)) continue; let a = amp0 * pw * fade; if (a < .004) continue;
-        const sx = RS[s + 1], sy = RS[s + 2], sz2 = RS[s + 3], s2 = sx * sx + sy * sy + sz2 * sz2, sl = Math.sqrt(s2); if (rib) a *= .75 * smooth(.38, .8, sl);
-        const lsoil = O[p + P.soilm]; if (ll < lsoil) { const soil = O[p + P.soil]; if (sl <= .6) { if (soil !== ws || lsoil !== wl) { ws = soil; wl = lsoil; soft = Math.exp((ll - lsoil) * soil); } a *= soft; } else a *= Math.exp((ll - lsoil) * soil * (1 - .8 * smooth(.6, .95, sl))); } if (a < .004) continue;
-        const carve = O[p + P.carve]; let c = 0; if (carve > 0) { const d = ll - O[p + P.spacing]; if (d < .35) { const r = Math.max(RS[s + 11], up ? Math.min(.8, amp0 * prev * per) : 0); c = carve * smooth(.35, -.35, d) * smooth(.01 + .06 * r, .06 + .4 * r, sl); } }
-        RA[k] = a; RC[k] = c; RL[k] = sl; RE[k] = 1 / (1 + O[p + P.limit] * 1.6 * s2); if (1 - c > .06) { if (n0 < 0) n0 = k; n1 = k + 1; } }
-      done = i; if (n0 >= 0) noiseRow(RM, n0, n1, kk, i * 17.31, -(i * 17.31), i * 17.31 * .5, RN);
-      let we = NaN, far = 1; for (let k = k0, p = at + k0 * sz, s = k0 * SS; k < k1; k++, p += sz, s += SS) { const a = RA[k]; if (a === 0) continue;
-        const c = RC[k], e = RE[k], u0 = RU[k * 3], u1 = RU[k * 3 + 1], u2 = RU[k * 3 + 2]; let h = RS[s], sx = RS[s + 1], sy = RS[s + 2], sz2 = RS[s + 3];
-        if (c > .02) { // gullies: stripes that run down the slope, forking off the larger ones already there
-          const il = 1 / RL[k], cx = (u1 * sz2 - u2 * sy) * il, cy = (u2 * sx - u0 * sz2) * il, cz = (u0 * sy - u1 * sx) * il, m = stripes(RM[k * 3], RM[k * 3 + 1], RM[k * 3 + 2], cx, cy, cz, lam, lam * 1.05, i * 31 + 5), C = sC, co = smooth(.03, .4, m), trough = O[p + P.trough], U = Math.max(0, trough), V = Math.max(0, -trough), val = RS[s + 5], lsp = O[p + P.spacing]; if (lsp !== we) { we = lsp; far = Math.min(1, Math.exp((ll - lsp) * .28)); }
-          // The slope handed on is that of the plain cosine: it dies away on crests and in valley floors, where direction is undefined.
-          // cross-section: blend of a cosine, a U with sharp crests and a V with round crests
-          const E = 1.01 + 14 * gk, p1 = Math.sqrt((E - C) * .5), p2 = Math.sqrt((E + C) * .5), y = C * (1 - U - V) + U * (1.3 - 2 * p1) + V * (2 * p2 - 1.3);
-          const b = a * c * co * 1.7 * far * e * (1 - .55 * Math.abs(val) * (i ? 1 : 0)), dh = -b * sS * 6.2832 * kk * .55; h += b * y; sx += dh * cx; sy += dh * cy; sz2 += dh * cz; RS[s + 5] = lerp(val, y, .6 * c * co); }
-        const nz = 1 - c; if (nz > .06) { let v = RN[k * 4], f = 1; const ridged = O[p + P.ridged], w = RS[s + 4], g1 = RN[k * 4 + 1], g2 = RN[k * 4 + 2], g3 = RN[k * 4 + 3], rn = g1 * u0 + g2 * u1 + g3 * u2; if (ridged > 0 && i < 9) { const r = Math.sqrt(v * v + gk); f = lerp(1, -2 * v / Math.sqrt(v * v + .03), ridged); v = lerp(v, .45 - 2 * r, ridged); }
-          const b = a * nz * w * e * 2.4, t = b * f * kk * .55; h += b * v; sx += (g1 - rn * u0) * t; sy += (g2 - rn * u1) * t; sz2 += (g3 - rn * u2) * t; RS[s + 4] = clamp(w * lerp(1, .86 + 1.15 * v, O[p + P.hetero]), .3, 1.5); }
-        RS[s] = h; RS[s + 1] = sx; RS[s + 2] = sy; RS[s + 3] = sz2; if (lam > 900) RS[s + 6] = h; }
+      const lam = LAM[i]; if (lam <= cell * 2) break; if (lam > lam0 && !(lam0 === L1 && i === RIB)) continue;
+      RG[0] = Math.min(1, lam / (cell * 2) - 1); RG[1] = i > 0 && LAM[i - 1] < lam0 ? 4.5 / LAM[i - 1] : 0; const some = measure(O, at, sz, k0, k1, i, done, lam0 === L1 && i === RIB); done = i; if (!some) continue;
+      if (NEED[0] >= 0) noiseRow(RM, NEED[0], NEED[1], 1 / lam, i * 17.31, -(i * 17.31), i * 17.31 * .5, RN); RG[2] = (grid / lam) ** 2; RG[3] = lam; carry(O, at, sz, k0, k1, i);
     }
   }
   // ---- 3. forms with sharp edges

@@ -135,7 +135,10 @@ export class Tile {
     const s = i & 7 | (j & 7) << 3, id = this.key + (fine ? 1 : 0); if (CK[s * 3] !== i || CK[s * 3 + 1] !== j || CK[s * 3 + 2] !== id) { this.cell(s, i, j, fine); CK[s * 3] = i; CK[s * 3 + 1] = j; CK[s * 3 + 2] = id; }
     const h = surface(s * 16, x - i, y - j); return fine ? h / 2 : h;
   }
-  heights(LA, LO, i0, i1, out) { for (let i = i0; i < i1; i++) out[i] = this.height(LA[i], LO[i]); }
+  heights(LA, LO, i0, i1, out) {
+    if (i0 >= i1) return; this.height(LA[i0], LO[i0]); const fine = this.fine !== null && !this.far, tx = this.tx, ty = this.ty, per = fine ? TF : T, off = fine ? -.5 : 1.5, id = this.key + (fine ? 1 : 0), half = fine ? .5 : 1; // height() has renewed the key
+    for (let i = i0; i < i1; i++) { const x = ((LO[i] + 180) / 7.5 - tx) * per + off, y = ((90 - LA[i]) / 7.5 - ty) * per + off, a = Math.floor(x), b = Math.floor(y), s = a & 7 | (b & 7) << 3; if (CK[s * 3] !== a || CK[s * 3 + 1] !== b || CK[s * 3 + 2] !== id) { this.cell(s, a, b, fine); CK[s * 3] = a; CK[s * 3 + 1] = b; CK[s * 3 + 2] = id; } out[i] = surface(s * 16, x - a, y - b) * half; }
+  }
   /** the samples around a cell, from one block; near its edge they come one by one from whoever owns them, so blocks and tiles meet without a step */
   cell(s, i, j, fine) {
     const bi = clamp(i / T | 0, 0, 3), bj = clamp(j / T | 0, 0, 3), x = fine ? i - bi * T + 2 : i, y = fine ? j - bj * T + 2 : j, o = s * 16;
