@@ -51,3 +51,22 @@ A place needs 440 to 770 pieces. In the app a piece takes about three times as l
 | build-town: streets, houses, plants, settlements | `house.js street.js settle.js towns.js grow.js places.js local.js flora.js` | cloud |
 | wasm: noise and landform kernels | new files in `web/src/fast/` | cloud |
 | gpu-ground: pieces built by the graphics card | new file `web/src/gpuground.js` and its shaders | Duet, see SPEED-DUET.md |
+
+## Result, all parts together (25 December 2026, same laptop, High, 1280x720)
+
+| | before | after |
+|---|---|---|
+| first start | 17.6 s | 8.6 s, then up to about 30 s with simpler ground until the full shader is prepared |
+| later starts | 5.1 s | 1.4 s |
+| new place, nearly sharp / complete | 14.3 / 17.6 s | 4.1 / 6.7 s |
+| back to a seen place (Tokyo) | 8.4 s | 2.2 s |
+| one frame, mean of five places | 65.5 ms | 19 to 23 ms |
+| Tokyo street, one frame | 134.8 ms | 22 to 25 ms |
+| one ground piece, one thread | 70.2 ms | 21.9 ms, same fingerprint |
+
+What was learned on the way:
+- Browsers on Windows compile a shader with two output pictures a second time at its first use, with everything standing still. Long shaders therefore have one output (`pk9`, `SPLIT_FS`).
+- Six workers build less than four on a computer with one memory module: they wait for memory, not for the processor. Less memory traffic (8 MB of garbage a piece) is the next step for building.
+- Ground on the graphics card (`?gpu=1`) works, but its shaders take 88 s to prepare the first time, so it stays off.
+
+Open: the ground shader (10 s alone, 25 to 35 s while the app runs, once per browser); the compact town form (`form.js`) is not drawn yet.
