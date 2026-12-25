@@ -26,6 +26,9 @@ export function faceDir(f, u, v) { // u, v in -1..1
   const F = FACES[f], a = Math.tan(u * Q), b = Math.tan(v * Q), l = 1 / Math.sqrt(1 + a * a + b * b);
   return [(F[0][0] + F[1][0] * a + F[2][0] * b) * l, (F[0][1] + F[1][1] * a + F[2][1] * b) * l, (F[0][2] + F[1][2] * a + F[2][2] * b) * l];
 }
+/** the same for a row of n points: TA: tan(u Q) of each, b: tan(v Q) of the row -> x, y, z after each other in out from o on */
+export function faceRow(f, TA, b, n, out, o) { const F = FACES[f], x0 = F[0][0] + F[2][0] * b, y0 = F[0][1] + F[2][1] * b, z0 = F[0][2] + F[2][2] * b, x1 = F[1][0], y1 = F[1][1], z1 = F[1][2], bb = b * b; for (let i = 0; i < n; i++, o += 3) { const a = TA[i], l = 1 / Math.sqrt(1 + a * a + bb); out[o] = (x0 + x1 * a) * l; out[o + 1] = (y0 + y1 * a) * l; out[o + 2] = (z0 + z1 * a) * l; } }
+export const tanQ = u => Math.tan(u * Q);
 export function dirFace(d) { let f = 0, m = -2; for (let i = 0; i < 6; i++) { const k = dot(d, FACES[i][0]); if (k > m) { m = k; f = i; } } return [f, Math.atan(dot(d, FACES[f][1]) / m) / Q, Math.atan(dot(d, FACES[f][2]) / m) / Q]; }
 // ---- hashing: stable on every machine
 export const hash = (a, b = 0, c = 0, d = 0) => { let h = Math.imul(a | 0, 73856093) ^ Math.imul(b | 0, 19349663) ^ Math.imul(c | 0, 83492791) ^ Math.imul(d | 0, 1640531513); h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); h = Math.imul(h ^ (h >>> 12), 0x297a2d39); return (h ^ (h >>> 15)) >>> 0; };

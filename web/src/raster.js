@@ -3,6 +3,7 @@ import { clamp, normal, A, enu } from './math.js';
 import { decode, quant } from './wavelet.js';
 export const BW = 3600, BH = 1800, T = 450, TB = 454, TH = 227, DRY = -32000;
 export const gunzip = async b => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+let serial = 0; // numbers the maps and tiles
 const planes = (b, o, n) => { const r = new Int16Array(n); for (let i = 0; i < n; i++) r[i] = b[o + i] | b[o + n + i] << 8; return r; };
 const undelta = (r, w) => { for (let i = 0; i < r.length; i++) if (i % w) r[i] += r[i - 1]; return r; };
 /** middle (unit direction) and radius in metres of a line, points in tiles from the corner of tile tx, ty */
@@ -12,7 +13,7 @@ const rnd = x => { const f = Math.floor(x), d = x - f; return d > .5 || (d === .
 
 export class Base {
   constructor(b) {
-    const n = BW * BH; let o = 0;
+    const n = BW * BH; let o = 0; this.id = -1 - serial++;
     this.v = undelta(planes(b, o, n), BW); o += 2 * n;
     this.relief = undelta(b.slice(o, o + n), BW); o += n; this.kg = undelta(b.slice(o, o + n), BW); o += n;
     this.level = undelta(planes(b, o, n), BW); o += 2 * n; this.temp = new Int8Array(b.buffer, b.byteOffset + o, 12 * 360 * 180);
@@ -35,9 +36,15 @@ export class Base {
   iceAt(lat, lon) { return this.glacier ? bilin(this.glacier, BW, BH, (lon + 180) * 10 - .5, (90 - lat) * 10 - .5, true) / 248 : 0; }
   /** warmest monthly mean at height h: trees need about 10 C (Koppen's treeline) */
   warmest(lat, lon, h) { if (!this.warm) { const w = this.warm = new Int8Array(64800).fill(-127); for (let i = 0; i < this.temp.length; i++) { const k = i % 64800; if (this.temp[i] > w[k]) w[k] = this.temp[i]; } } return bilin(this.warm, 360, 180, lon + 179.5, 89.5 - lat, true) / 2 - .0062 * Math.max(0, h); }
+  /** warmest() at sea level for points i0..i1 of a grid */
+  warmestRow(LA, LO, i0, i1, out) { if (!this.warm) this.warmest(0, 0, 0); bilinRow(this.warm, 360, 180, 1, 0, LA, LO, i0, i1, out); for (let k = i1 - i0 - 1; k >= 0; k--) out[k] /= 2; }
   idx(lat, lon) { const x = (((lon + 180) * 10 | 0) % BW + BW) % BW, y = clamp((90 - lat) * 10 | 0, 0, BH - 1); return y * BW + x; }
   /** smooth height, metres */
-  height(lat, lon) { return cubic(this.h, BW, BH, (lon + 180) * 10 - .5, (90 - lat) * 10 - .5, true); }
+  height(lat, lon) { const x = (lon + 180) * 10 - .5, y = (90 - lat) * 10 - .5, i = Math.floor(x), j = Math.floor(y), s = (i & 7 | (j & 7) << 3) + 64; if (CK[s * 3] !== i || CK[s * 3 + 1] !== j || CK[s * 3 + 2] !== this.id) this.cell(s, i, j); return surface(s * 16, x - i, y - j); }
+  /** the 4 x 4 samples around cell (i, j) into slot s, see surface() */
+  cell(s, i, j) { CK[s * 3] = i; CK[s * 3 + 1] = j; CK[s * 3 + 2] = this.id; for (let b = 0, o = s * 16; b < 4; b++) { const r = clamp(j - 1 + b, 0, BH - 1) * BW; for (let a = 0; a < 4; a++, o++) CV[o] = this.h[r + ((i - 1 + a) % BW + BW) % BW]; } }
+  /** height() for points i0..i1 of a grid */
+  heights(LA, LO, i0, i1, out) { for (let i = i0; i < i1; i++) out[i] = this.height(LA[i], LO[i]); }
   reliefAt(lat, lon) { const x = bilin(this.relief, BW, BH, (lon + 180) * 10 - .5, (90 - lat) * 10 - .5, true) / 6; return x * x; }
   /** monthly mean at sea level, C. month is 0..12, continuous, month middles at .5 */
   temperature(lat, lon, month) {
@@ -57,9 +64,23 @@ export function cubic(a, w, h, x, y, wrap) { // Catmull-Rom: passes through the 
   const row = k => { const r = clamp(y0 + k, 0, h - 1) * w; return a[r + i0] * w0 + a[r + i1] * w1 + a[r + i2] * w2 + a[r + i3] * w3; };
   return row(-1) * s * (-.5 + s * (1 - .5 * s)) + row(0) * (1 + s * s * (1.5 * s - 2.5)) + row(1) * s * (.5 + s * (2 - 1.5 * s)) + row(2) * s * s * (.5 * s - .5);
 }
+// The 4 x 4 samples around the map cells looked at last: neighbouring points mostly share theirs. Slots 0..63 for tiles, 64..127 for the base map; CK: column, row, whose
+const CK = new Int32Array(128 * 3).fill(0x7fffffff), CV = new Float64Array(128 * 16);
+/** Catmull-Rom through 16 samples at CV[o]: the same as cubic() */
+function surface(o, t, s) {
+  const w0 = t * (-.5 + t * (1 - .5 * t)), w1 = 1 + t * t * (1.5 * t - 2.5), w2 = t * (.5 + t * (2 - 1.5 * t)), w3 = t * t * (.5 * t - .5);
+  return (CV[o] * w0 + CV[o + 1] * w1 + CV[o + 2] * w2 + CV[o + 3] * w3) * s * (-.5 + s * (1 - .5 * s)) + (CV[o + 4] * w0 + CV[o + 5] * w1 + CV[o + 6] * w2 + CV[o + 7] * w3) * (1 + s * s * (1.5 * s - 2.5))
+    + (CV[o + 8] * w0 + CV[o + 9] * w1 + CV[o + 10] * w2 + CV[o + 11] * w3) * s * (.5 + s * (2 - 1.5 * s)) + (CV[o + 12] * w0 + CV[o + 13] * w1 + CV[o + 14] * w2 + CV[o + 15] * w3) * s * s * (.5 * s - .5);
+}
+/** bilin() with wrap for points i0..i1 of a grid at LA, LO, for a map of the whole Earth with `per` cells a degree: out[i - i0] */
+export function bilinRow(a, w, h, per, off, LA, LO, i0, i1, out) {
+  let cx = 1e9, cy = 1e9, p = 0, q = 0, r = 0, s = 0; for (let i = i0; i < i1; i++) {
+    const x = (LO[i] + 180) * per - .5, Y = (90 - LA[i]) * per - .5, y = Y < 0 ? 0 : Y > h - 1.001 ? h - 1.001 : Y, x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+    if (x0 !== cx || y0 !== cy) { cx = x0; cy = y0; const u = off + y0 * w, l = (x0 % w + w) % w, m = (l + 1) % w; p = a[u + l]; q = a[u + m]; r = a[u + w + l]; s = a[u + w + m]; } out[i - i0] = (p * (1 - fx) + q * fx) * (1 - fy) + (r * (1 - fx) + s * fx) * fy; }
+}
 // ---- the fine level: heights every 15 arc seconds (460 m), 1800 x 1800 a tile, kept as 4 x 4 blocks that are decoded when somebody first asks.
 // A block is the cubic prediction from the one-minute heights plus a coded difference, all in whole half metres.
-export const TF = 1800; const FINE = new Map(), KEEP = 24; let serial = 0, last = -1; /* the block asked for last */
+export const TF = 1800; const FINE = new Map(), KEEP = 24; let last = -1; /* the block asked for last */
 /** 1024 x the four Catmull-Rom weights for fine sample 0..3 inside its minute */
 const W4 = [[-45, 399, 745, -75], [-7, 93, 987, -49], [-49, 987, 93, -7], [-75, 745, 399, -45]];
 function predict(v, y0, x0) {
@@ -68,7 +89,6 @@ function predict(v, y0, x0) {
   for (let y = 0; y < TB; y++) { const [m, w] = at(y0 + y), a = C(m) * TB, b = C(m + 1) * TB, c = C(m + 2) * TB, d = C(m + 3) * TB; for (let x = 0, o = y * TB; x < TB; x++, o++) { const r = row[a + x] * w[0] + row[b + x] * w[1] + row[c + x] * w[2] + row[d + x] * w[3] + 524288 >> 20; out[o] = r < 0 ? -(r * r + 16 >> 5) : r * r + 16 >> 5; } }
   return out;
 }
-const Q16 = new Float64Array(16);
 /** The map gives the mean of each 460 m cell, which cuts ridges down and fills ravines. This puts most of it back, in steep country only: every sample
  *  moves away from the mean of its four neighbours. Ground is never lowered past its lowest neighbour, so lake shores and valley floors stay dry. */
 export const CRISP = .15;
@@ -81,7 +101,7 @@ function crisp(a) {
 export class Tile {
   /** wave: elevation bitstream, b: the unzipped rest, fine: the fine level or null */
   constructor(tx, ty, wave, b, base, fine = null) {
-    this.tx = tx; this.ty = ty; const n = TB * TB, m = TH * TH; let o = 0; this.fine = fine?.length ? fine : null; this.id = serial++ * 16; this.far = false; /* far: use the one-minute level only */ this.look = null; /* (tx, ty) => the tile next door, or null */ this.summits = [];
+    this.tx = tx; this.ty = ty; const n = TB * TB, m = TH * TH; let o = 0; this.fine = fine?.length ? fine : null; this.id = serial++ * 16; this.far = false; /* far: use the one-minute level only */ this.look = null; /* (tx, ty) => the tile next door, or null */ this.summits = []; this.saw = null; this.key = 0; /* a new number whenever the neighbours may have changed */
     if (this.fine) { const d = new DataView(fine.buffer, fine.byteOffset), k = d.getUint16(2, true); this.at = []; let p = 4; for (let i = 0; i < k; i++, p += 8) { const x = d.getInt16(p, true) / 8, y = d.getInt16(p + 2, true) / 8, lat = 90 - (ty + y / TF) * 7.5, lon = (tx + x / TF) * 7.5 - 180; this.summits.push({ lat, lon, n: normal(lat, lon), h: d.getInt16(p + 4, true), crater: d.getUint16(p + 6, true) }); } let q = p + 64; for (let i = 0; i < 16; i++, p += 4) { const u = d.getUint32(p, true), len = u & 0xFFFFFF; this.at.push(len ? [q, len, (u >>> 24) * 4] : null); q += len; } }
     const r = decode(wave, TB, this.fine ? quant(fine[0] * 4) : undefined); this.h = new Float32Array(n);
     for (let y = 0, i = 0; y < TB; y++) { // rebuild the bilinear prediction, then add the residual
@@ -111,13 +131,16 @@ export class Tile {
     }
   }
   height(lat, lon) {
-    const u = (lon + 180) / 7.5 - this.tx, v = (90 - lat) / 7.5 - this.ty; if (!this.fine || this.far) return this.patch(this.h, u * T + 1.5, v * T + 1.5, 0, 0, TB, this.minute);
-    const x = u * TF - .5, y = v * TF - .5, i = clamp(x / T | 0, 0, 3), j = clamp(y / T | 0, 0, 3); return this.patch(this.block(j * 4 + i), x - i * T + 2, y - j * T + 2, i * T - 2, j * T - 2, TB, this.half) / 2;
+    if (this.look !== this.saw || !this.key) { this.saw = this.look; this.key = ++serial * 2; } const u = (lon + 180) / 7.5 - this.tx, v = (90 - lat) / 7.5 - this.ty, fine = this.fine !== null && !this.far, x = fine ? u * TF - .5 : u * T + 1.5, y = fine ? v * TF - .5 : v * T + 1.5, i = Math.floor(x), j = Math.floor(y);
+    const s = i & 7 | (j & 7) << 3, id = this.key + (fine ? 1 : 0); if (CK[s * 3] !== i || CK[s * 3 + 1] !== j || CK[s * 3 + 2] !== id) { this.cell(s, i, j, fine); CK[s * 3] = i; CK[s * 3 + 1] = j; CK[s * 3 + 2] = id; }
+    const h = surface(s * 16, x - i, y - j); return fine ? h / 2 : h;
   }
-  /** cubic from one block; near its edge the samples come one by one from whoever owns them, so blocks and tiles meet without a step */
-  patch(a, x, y, i0, j0, w, get) {
-    const x0 = Math.floor(x), y0 = Math.floor(y); if (x0 > 2 && y0 > 2 && x0 < w - 4 && y0 < w - 4) return cubic(a, w, w, x, y, false);
-    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) Q16[j * 4 + i] = get.call(this, i0 + x0 - 1 + i, j0 + y0 - 1 + j); return cubic(Q16, 4, 4, x - x0 + 1, y - y0 + 1, false);
+  heights(LA, LO, i0, i1, out) { for (let i = i0; i < i1; i++) out[i] = this.height(LA[i], LO[i]); }
+  /** the samples around a cell, from one block; near its edge they come one by one from whoever owns them, so blocks and tiles meet without a step */
+  cell(s, i, j, fine) {
+    const bi = clamp(i / T | 0, 0, 3), bj = clamp(j / T | 0, 0, 3), x = fine ? i - bi * T + 2 : i, y = fine ? j - bj * T + 2 : j, o = s * 16;
+    if (x > 2 && y > 2 && x < TB - 4 && y < TB - 4) { const a = fine ? this.block(bj * 4 + bi) : this.h; for (let b = 0; b < 4; b++) for (let c = 0; c < 4; c++) CV[o + b * 4 + c] = a[(y - 1 + b) * TB + x - 1 + c]; }
+    else for (let b = 0; b < 4; b++) for (let c = 0; c < 4; c++) CV[o + b * 4 + c] = fine ? this.half(i - 1 + c, j - 1 + b) : this.minute(i - 1 + c, j - 1 + b);
   }
   /** the tile that holds sample (i, j) of a grid with n samples a tile, if it is loaded */
   owner(i, j, n) { const a = Math.floor(i / n), b = Math.floor(j / n); return a || b ? this.look && this.look((this.tx + a + 48) % 48, this.ty + b) : null; }
