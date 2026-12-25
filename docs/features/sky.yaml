@@ -561,8 +561,8 @@ features:
     colors: { clean: ['#dfe4e6', '#eef0ef'], ganges: ['#d6d1c4', '#c9c4b8'], sunrise: ['#f8d3a6', '#ffe6c6'] }
     recipe: "Height fog that follows the ground: density = f(height above the smoothed valley floor), top level from a 2 km blurred height field, so it fills hollows and leaves rises free. Extinction 20 to 60 per km, not 5."
     clue: 2
-    status: wrong
-    now: "clouds.yaml gives fog share 0.00 all year at Delhi and Patna, the foggiest inhabited plain on Earth, and at most 0.14 in the Po valley; weather.yaml extinction 5 per km is mist of 780 m, top fixed at 130 m above the camera's ground"
+    status: partly
+    now: "table fog_places is packed and decides the share, top, base and clearing hour (Local.fogAt); 14 to 34 per km; lies on the low ground within 6 km of the camera, one level for the whole view. Missing: yellow-grey city fog, wet surfaces, thin meadow mist"
     check: "on 31 January days at 26 N 82 E 8 or more mornings have visibility below 1 km at 7 h local time; none in May; visibility inside dense fog is 50 to 200 m"
     sure: estimated
     measured_part: "only 48 fog days a year in northern India and the fog season at Lahore; depths, all other mornings, hours and colours are estimates"
@@ -586,7 +586,7 @@ features:
     recipe: "Slab with top 100 to 400 m above the sea, inland limit where the ground passes the top or after the reach; time of day moves the edge. Same density code as radiation_fog."
     clue: 2
     status: partly
-    now: "clouds.yaml marine_fog covers San Francisco, Namib, Lima, Grand Banks and Kamchatka; none for the Atacama coast (share 0.00), Yellow Sea and North Sea; fog in look.js is tied to hours after sunrise everywhere"
+    now: "all coasts of table fog_places have it in its months, with base and top above the sea; still tied to hours after sunrise, and no edge that moves inland and back"
     check: "Local fog share at -20.3, -70.1 above 0.25 in July; at 10 N 76 E zero"
     sure: measured
     measured_part: "Namib: a third of days on the central coast, more than 100 km inland at times, season April to August; every other coast is an estimate"

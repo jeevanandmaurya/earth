@@ -39,10 +39,10 @@ export class Flora {
     // canopy: grouped in open country, broken by gaps in closed forest
     if (B.trees.cover > 0) layer(c.canopy.spacing_m, 5, (gx, gy, h, R) => {
       const v = g.veg(gx, gy); let cov = v.tree; const e = g.at(gx, gy); if (e[3] < .3) return; const town = v.urb > .16, shore = e[3] < c.shore.max_m && !town; if (cov <= 0 && !shore) return;
-      const gr = wave(e, 38, 0), open = 1 - smooth(.35, .8, cov); cov *= lerp(1, 2.6 * smooth(.42, .78, gr), c.clump * open); if (cov > .5 && !town) cov *= 1 - .9 * smooth(.70, .80, wave(e, 27, 5)); if (shore) cov = Math.max(cov, forest ? .8 : .4); if (R(3) > cov) return;
+      if (forest && wave(e, 64, 11) > .76 && R(10) < .75) return; const age = forest && !town ? (.68 + .55 * wave(e, 55, 13) + (R(11) - .5) * .34) * (R(12) < .03 ? 1.28 : 1) : 1; const gr = wave(e, 38, 0), open = 1 - smooth(.35, .8, cov); cov *= lerp(1, 2.6 * smooth(.42, .78, gr), c.clump * open); if (cov > .5 && !town) cov *= 1 - .9 * smooth(.70, .80, wave(e, 27, 5)); if (shore) cov = Math.max(cov, forest ? .8 : .4); if (R(3) > cov) return;
       const b = isBlock(gx, gy, v); if (b && b.d.layout !== 'line') return; if (town) { const t = pick(p?.street_.t ? p.street_ : c.m.canopy, R(4)); put(t, e, R(5) * .75, h, .92); return; }
       const q = clamp(R(4) * (1 - c.clump * .7) + smooth(.12, .88, wave(e, 95, 2)) * c.clump * .7, 0, .9999), id = pick(shore ? c.m.shore : c.m.canopy, q), stand = wave(e, 210, 7), u = Math.pow(R(5), this.skew) * .68 + smooth(.2, .8, stand) * .32;
-      put(id, e, u, h, forest ? lerp(.62, 1, smooth(.05, .45, v.tree)) : 1);
+      put(id, e, u, h, forest ? age * lerp(.62, 1, smooth(.05, .45, v.tree)) : B.trees.cover < .06 ? .55 : 1); // where trees barely grow they stay small
     });
     const wild = v => (forest ? smooth(.05, .5, v.tree) : (1 - v.crop) * (1 - v.sand * .85) * (g.live ? .2 + .8 * smooth(0, .15, v.tree) : 1)) * (1 - smooth(.04, .2, v.urb));
     const extra = (per_ha, m, seed, size) => { if (per_ha > 0 && m.e.length) layer(Math.sqrt(HA / per_ha), seed, (gx, gy, h, R) => { const v = g.veg(gx, gy), e = g.at(gx, gy); if (e[3] < .5 || R(3) > wild(v) || (v.crop > .22 && isBlock(gx, gy, v))) return; put(pick(m, clamp(R(4) * .7 + .3 * wave(e, 60, 4), 0, .999)), e, size(R), h); }); };

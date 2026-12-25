@@ -7,7 +7,7 @@
 #              without visible rows) or gap_m between plants in a row, stem colour, along: true if it is trained along the row
 #   tree       plantation: { species, gap_m (between trees), row_m, crown_m }; planted in real rows near the camera
 # When a crop is sown and cut is said by each farm system, since that is a fact about the place.
-winter_wheat:  { grow: { habit: cereal, per_m2: 11, gap_m: 0.1 }, row_m: 0.15, height_m: 0.85, stages: [[0, [0.07, 0.12, 0.035], 0, 0], [0.10, [0.075, 0.140, 0.035], 0.30, 0], [0.45, [0.070, 0.115, 0.034], 0.45, 0], [0.62, [0.042, 0.095, 0.022], 0.92, 0], [0.80, [0.060, 0.105, 0.030], 0.97, 0], [0.92, [0.270, 0.225, 0.090], 0.97, 0], [1, [0.400, 0.300, 0.135], 0.95, 0]], after: [[0.400, 0.330, 0.190], 0.75, 1.6] }
+winter_wheat:  { grow: { habit: cereal, per_m2: 11, gap_m: 0.1 }, row_m: 0.15, height_m: 0.85, stages: [[0, [0.07, 0.12, 0.035], 0, 0], [0.10, [0.075, 0.140, 0.035], 0.30, 0], [0.45, [0.070, 0.115, 0.034], 0.45, 0], [0.62, [0.042, 0.095, 0.022], 0.92, 0], [0.80, [0.060, 0.105, 0.030], 0.97, 0], [0.92, [0.270, 0.225, 0.090], 0.97, 0], [1, [0.400, 0.300, 0.135], 0.95, 0]], after: [[0.290, 0.235, 0.135], 0.75, 1.6] }
 spring_wheat:  { extends: winter_wheat, stages: [[0, [0.07, 0.12, 0.035], 0, 0], [0.18, [0.070, 0.135, 0.033], 0.35, 0], [0.45, [0.045, 0.100, 0.024], 0.95, 0], [0.70, [0.085, 0.120, 0.038], 0.97, 0], [0.86, [0.320, 0.250, 0.095], 0.97, 0], [1, [0.420, 0.315, 0.145], 0.95, 0]] }
 barley:        { extends: spring_wheat, height_m: 0.75 }
 teff:          { extends: spring_wheat, row_m: 0, height_m: 0.6 }
@@ -38,6 +38,7 @@ woodlot:       { grow: { habit: grass, per_m2: 4, gap_m: 0.1 }, row_m: 0, height
 wood_tropical: { extends: woodlot, tree: { species: { rainforest_canopy: 5, kapok: 1 }, gap_m: 9, row_m: 9, crown_m: 10, wild: true } }
 tea:           { grow: { habit: bush, per_m2: 2, gap_m: 0.35 }, row_m: 1.50, height_m: 0.9, stages: [[0, [0.035, 0.085, 0.018], 0.88, 0], [0.4, [0.050, 0.115, 0.022], 0.90, 0], [1, [0.035, 0.080, 0.018], 0.88, 0]] }
 banana:        { grow: { habit: grass, per_m2: 4, gap_m: 0.1 }, row_m: 0, height_m: 0.3, stages: [[0, [0.055, 0.120, 0.028], 0.60, 0], [1, [0.055, 0.120, 0.028], 0.60, 0]], tree: { species: { banana: 1 }, gap_m: 5, row_m: 5, crown_m: 4.4 } }
+coconut:       { extends: oil_palm, tree: { species: { coconut_palm: 1 }, gap_m: 7.5, row_m: 7.5, crown_m: 7 } }
 oil_palm:      { grow: { habit: grass, per_m2: 4, gap_m: 0.1 }, row_m: 0, height_m: 0.3, stages: [[0, [0.070, 0.120, 0.034], 0.65, 0], [1, [0.070, 0.120, 0.034], 0.65, 0]], tree: { species: { oil_palm: 1 }, gap_m: 9, row_m: 7.8, crown_m: 8.6 } }
 rubber:        { grow: { habit: grass, per_m2: 4, gap_m: 0.1 }, row_m: 0, height_m: 0.3, stages: [[0, [0.085, 0.105, 0.040], 0.55, 0], [1, [0.085, 0.105, 0.040], 0.55, 0]], tree: { species: { rubber: 1 }, gap_m: 3.5, row_m: 7, crown_m: 6.4 } }
 olives:        { grow: { habit: grass, per_m2: 2, gap_m: 0.1 }, row_m: 0, height_m: 0.15, stages: [[0, [0.110, 0.130, 0.050], 0.35, 0], [0.4, [0.230, 0.190, 0.095], 0.25, 0], [1, [0.140, 0.140, 0.060], 0.25, 0]], tree: { species: { olive: 1 }, gap_m: 9, row_m: 9, crown_m: 5.2 } }

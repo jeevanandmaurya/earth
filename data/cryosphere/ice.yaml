@@ -10,9 +10,9 @@ lapse_c_per_km: 6.2
 valley_glacier:
   roughness: 0.10
   tongue: 0.55
-  albedo: [0.56, 0.66, 0.74]
+  albedo: [0.70, 0.77, 0.83]
   crevasse: { spacing_m: 38, depth_m: 7, slope: [0.09, 0.26] }
-  moraine: { spacing_m: 420, height_m: 5, share: 0.30, albedo: [0.20, 0.18, 0.165] }
+  moraine: { spacing_m: 420, height_m: 3, share: 0.05, albedo: [0.45, 0.45, 0.45] }
 # Continental ice: nearly flat, with wind-cut ridges (sastrugi) a few decimetres high
 ice_sheet: { damping: 0.12, sastrugi_m: 0.35 }
 # Land under ice about 21,000 years ago: decides where fjords, scoured shield, drumlins and skerries may appear.

@@ -10,7 +10,7 @@ rainforest_canopy:
   irregular: 1.4
   tropism: 0.2
   buttress: 1.0
-  bark: { color: [0.29, 0.265, 0.230], pattern: smooth, tile_m: 1.6 }
+  bark: { color: [0.185, 0.165, 0.138], pattern: smooth, tile_m: 1.6 }
   leaf: { shape: oval, size_m: 0.13, color: [0.046, 0.086, 0.028], lai: 5.0, cards: 720, gloss: 0.7 }
   phenology: evergreen
 rainforest_pale: { extends: rainforest_canopy, height_m: [20, 34], crown: [0.50, 0.26], outline: round, irregular: 2.0, bark: { color: [0.42, 0.395, 0.350], pattern: smooth, tile_m: 1.6 }, leaf: { shape: oval, size_m: 0.10, color: [0.068, 0.112, 0.036], lai: 3.6, hang: 0.3 } }
@@ -100,8 +100,8 @@ coconut_palm:
   droop: 0.95
   vee: 0.75
   leaflet: 0.17
-  bark: { color: [0.39, 0.355, 0.310], pattern: rings, tile_m: 1.2 }
-  leaf: { shape: frond, size_m: 0.8, color: [0.076, 0.118, 0.034], gloss: 0.9 }
+  bark: { color: [0.27, 0.240, 0.200], pattern: rings, tile_m: 1.2 }
+  leaf: { shape: frond, size_m: 0.8, color: [0.060, 0.096, 0.028], gloss: 0.9 }
   phenology: evergreen
 date_palm:    { extends: coconut_palm, height_m: [8, 20], crown: [0.84, 0.36], trunk: 0.020, lean: 0.03, fronds: 58, lowest: -0.8, droop: 0.75, vee: 0.15, leaflet: 0.085, bark: { color: [0.27, 0.215, 0.165], pattern: boots, tile_m: 1.3 }, leaf: { color: [0.092, 0.118, 0.074], gloss: 0.3 } }
 oil_palm:     { extends: coconut_palm, height_m: [7, 14], crown: [0.62, 0.52], trunk: 0.026, lean: 0.02, fronds: 42, lowest: -0.55, droop: 1.25, vee: 0.5, leaflet: 0.19, bark: { color: [0.200, 0.165, 0.120], pattern: boots, tile_m: 1.2 }, leaf: { color: [0.050, 0.092, 0.026] } }
@@ -112,6 +112,6 @@ fan_palm:     { extends: coconut_palm, height_m: [9, 21], crown: [0.86, 0.18], t
 palmyra:      { extends: fan_palm, height_m: [12, 26], crown: [0.88, 0.16], trunk: 0.016, fronds: 34, skirt: 0, bark: { color: [0.165, 0.145, 0.125], pattern: rings, tile_m: 1.0 }, leaf: { color: [0.074, 0.106, 0.050] } }   # Borassus
 saw_palmetto: { extends: fan_palm, height_m: [0.7, 2.0], crown: [0.02, 0.62], trunk: 0.02, fronds: 20, skirt: 0.1, lowest: 0.1, leaf: { color: [0.076, 0.106, 0.058] } }
 tree_fern:    { extends: coconut_palm, height_m: [3, 9], crown: [0.78, 0.52], trunk: 0.024, lean: 0.05, fronds: 24, erect: 0.95, lowest: 0.0, droop: 1.3, vee: 0.05, leaflet: 0.24, bark: { color: [0.100, 0.075, 0.055], pattern: fibre, tile_m: 0.5 }, leaf: { shape: fern, size_m: 0.5, color: [0.056, 0.104, 0.030], gloss: 0.2 } }
-banana:       { form: banana, height_m: [3, 6.5], crown: [0.48, 0.52], trunk: 0.026, stems: 4, fronds: 9, bark: { color: [0.20, 0.200, 0.095], pattern: fibre, tile_m: 0.7 }, leaf: { shape: paddle, size_m: 2.0, color: [0.092, 0.150, 0.036], gloss: 0.7 }, phenology: evergreen }
+banana:       { form: banana, height_m: [3, 6.5], crown: [0.48, 0.52], trunk: 0.026, stems: 4, fronds: 9, bark: { color: [0.20, 0.200, 0.095], pattern: fibre, tile_m: 0.7 }, leaf: { shape: paddle, size_m: 2.0, color: [0.066, 0.122, 0.030], gloss: 0.7 }, phenology: evergreen }
 bamboo:       { form: bamboo, height_m: [9, 20], crown: [0.25, 0.32], trunk: 0.0042, stems: 30, bark: { color: [0.235, 0.265, 0.085], pattern: joints, tile_m: 1.6 }, leaf: { shape: bamboo, size_m: 0.16, color: [0.088, 0.130, 0.040], lai: 5 }, phenology: evergreen }
 moso_bamboo:  { extends: bamboo, height_m: [11, 19], crown: [0.45, 0.17], trunk: 0.0040, stems: 6, bark: { color: [0.190, 0.250, 0.090], pattern: joints, tile_m: 1.6 } }
