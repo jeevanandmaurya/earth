@@ -6,7 +6,7 @@ const g = (x, y, z) => { let h = x ^ y ^ z; h = Math.imul(h ^ (h >>> 13), 127412
 export const MOST = 1.05;
 /** A memory of cells, 2^bits of them: at(x, y, z) is noise(x, y, z) without its slope, like(x, y, z) is value(x, y, z) */
 export class Wave {
-  constructor(bits = 6) { const n = 1 << bits; this.mask = n - 1; this.key = new Float64Array(n * 3).fill(NaN); this.c = new Int8Array(n * 24); }
+  constructor(bits = 6) { const n = 1 << bits; this.mask = n - 1; this.key = new Float64Array(n * 3).fill(NaN); this.c = new Float64Array(n * 24); }
   cell(ix, iy, iz) {
     const s = (Math.imul(ix, 73) ^ Math.imul(iy, 151) ^ Math.imul(iz, 283)) & this.mask, k = s * 3, K = this.key; if (K[k] === ix && K[k + 1] === iy && K[k + 2] === iz) return s * 24;
     const X = Math.imul(ix, 73856093), Y = Math.imul(iy, 19349663), Z = Math.imul(iz, 83492791), C = this.c; K[k] = ix; K[k + 1] = iy; K[k + 2] = iz;

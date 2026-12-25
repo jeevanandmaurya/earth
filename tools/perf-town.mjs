@@ -2,7 +2,7 @@
 //   node tools/perf-town.mjs           time per part and place, what each piece hands over, and a fingerprint of it all
 //   node tools/perf-town.mjs check     the fingerprint only, one for each kind of output too
 //   node tools/perf-town.mjs lines     the hottest functions and lines of the town part
-//   SRC=path/to/web/src                measures another copy with the same data; ONLY=tokyo,forest takes a few places; N=3 rounds
+//   SRC=path/to/web/src                measures another copy with the same data; ONLY=tokyo,forest and LEVEL=14 take a few; N=3 rounds
 // Time is split by sampling: a sample belongs to the innermost caller that is one of our files, so noise asked for by a tree counts as plants.
 import { readFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { createHash } from 'node:crypto'; import { Session } from 'node:inspector/promises'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { resolve } from 'node:path';
 const root = fileURLToPath(new URL('../', import.meta.url)), src = process.env.SRC ? resolve(process.env.SRC) : root + 'web/src', I = p => import(pathToFileURL(src + '/' + p)), A = root + 'web/assets/', z = p => new Uint8Array(gunzipSync(readFileSync(A + p)));
@@ -11,7 +11,7 @@ const P = await Places.open(new Uint8Array(readFileSync(A + 'places.bin'))), por
 const tree = JSON.parse(readFileSync(A + 'earth.json')), index = JSON.parse(readFileSync(A + 'index.json')), base = new Base(z('base.bin')), T = new Terrain(tree, base, index.places, z('countries.bin')); T.people = z('people.bin');
 const tiles = new Map(), load = (tx, ty) => { const k = tx + '_' + ty; if (!tiles.has(k)) { let e; try { e = unpack(new Uint8Array(readFileSync(`${A}packs/${tx / 3 | 0}_${ty / 3 | 0}.bin`))).find(e => e.tx === tx && e.ty === ty); } catch { /* sea */ } tiles.set(k, e ? new Tile(tx, ty, e.wave, new Uint8Array(gunzipSync(e.rest)), base, e.fine) : null); } return tiles.get(k); };
 const only = process.env.ONLY?.split(','), PLACES = { tokyo: [35.69, 139.70], florence: [43.7730, 11.2560], havana: [23.1300, -82.3700], lagos: [6.5200, 3.3700], java: [-7.5, 110.2], england: [51.4150, -2.1200], forest: [48.95, 13.35] }, jobs = [];
-for (const [name, [la, lo]] of Object.entries(PLACES)) { if (only && !only.includes(name)) continue; const q = dirFace(normal(la, lo)); for (const l of [14, 15, 16]) { const S = 1 << l, x = (q[1] + 1) / 2 * S | 0, y = (q[2] + 1) / 2 * S | 0; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) jobs.push({ name, l, a: [q[0], l, x + i, y + j], G: await under(L, q[0], l, x + i, y + j) }); } }
+for (const [name, [la, lo]] of Object.entries(PLACES)) { if (only && !only.includes(name)) continue; const q = dirFace(normal(la, lo)); for (const l of (process.env.LEVEL || "14,15,16").split(",").map(Number)) { const S = 1 << l, x = (q[1] + 1) / 2 * S | 0, y = (q[2] + 1) / 2 * S | 0; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) jobs.push({ name, l, a: [q[0], l, x + i, y + j], G: await under(L, q[0], l, x + i, y + j) }); } }
 const one = j => T.chunk(...j.a, load, null, j.G);
 const eatInto = H => { const eat = v => { if (ArrayBuffer.isView(v)) H.update(new Uint8Array(v.buffer, v.byteOffset, v.byteLength)); else if (v instanceof ArrayBuffer) H.update(new Uint8Array(v)); else if (Array.isArray(v)) { H.update('['); v.forEach(eat); } else if (v && typeof v === 'object') for (const k of Object.keys(v).sort()) { H.update(k); eat(v[k]); } else H.update(String(v)); }; return eat; };
 // ---- what is handed over

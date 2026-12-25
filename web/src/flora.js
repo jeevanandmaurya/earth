@@ -48,7 +48,7 @@ export class Flora {
     const R = (h, q) => (hash(h, q) & 0xffff) / 65536;
     const { p, c } = this.community(g.lat, g.lon, g.biome), P = this.plants, tmp = {}, org0 = g.org[0], org1 = g.org[1], org2 = g.org[2], B = this.b.biomes[g.biome], forest = B.trees.cover > .35, S = g.size, per = FACE_M / (1 << g.l) / 128, X0 = g.x * per * 128, Y0 = g.y * per * 128;
     const put = (id, e, u, h, sc = 1) => { const H = P[id].height_m, s = lerp(H[0], H[1], clamp(u, 0, 1)) * sc; let l = tmp[id]; if (!l) l = tmp[id] = { a: new Float64Array(512), n: 0 }; let { a, n } = l; if (n === a.length) { l.a = new Float64Array(n * 2); l.a.set(a); a = l.a; } a[n] = e[0]; a[n + 1] = e[1]; a[n + 2] = e[2]; a[n + 3] = s; a[n + 4] = (hash(h, 6) & 0xffff) / 65536 * 6.283; a[n + 5] = (hash(h, 7) & 0xffff) / 65536; a[n + 6] = (hash(h, 8) & 0xffff) / 65536; a[n + 7] = (hash(h, 9) & 0xffff) / 65536 * .6 + (1 - u) * .4; l.n = n + 8; };
-    const wave = (e, L, o) => WAVE.at((org0 + e[0]) / L + o, (org1 + e[1]) / L, (org2 + e[2]) / L) * .5 + .5, planted = new Map();
+    const wave = (e, L, o) => WAVE.like((org0 + e[0]) / L + o, (org1 + e[1]) / L, (org2 + e[2]) / L) * .5 + .5, planted = new Map();
     const isBlock = (gx, gy, crop, tree) => { const t = crop > .22 ? 1 : g.live && tree > .35 ? B.farm * .8 : 0; return t ? this.field(p, g.f, X0 + gx * per, Y0 + gy * per, t, g.coldest) : null; };
     const layer = (spacing, seed, fn) => { const n = Math.max(1, Math.round(S / spacing)), st = 128 / n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const h = hash(g.f, g.x * n + i, g.y * n + j, seed); fn((i + (hash(h, 1) & 0xffff) / 65536) * st, (j + (hash(h, 2) & 0xffff) / 65536) * st, h); } };
     // canopy: grouped in open country, broken by gaps in closed forest
