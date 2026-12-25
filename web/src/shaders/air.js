@@ -7,7 +7,7 @@ const float RT=6471.0;
 vec2 ray2(vec3 o,vec3 d,float r){float b=dot(o,d),c=dot(o,o)-r*r,h=b*b-c;if(h<0.)return vec2(1e9,-1e9);h=sqrt(h);return vec2(-b-h,-b+h);}
 vec3 airDensity(float h){return vec3(exp(-h/uAirH.x),exp(-h/uAirH.y),max(0.,1.-abs(h-uAirH.z)/uAirH.w));}
 vec3 extinct(vec3 k){return uRay*k.x+uMieE*k.y+uOzone*k.z;}
-vec3 sunLight(float r,float mu){float h=sat((r-RE)/(RT-RE)),hor=-sqrt(max(0.,1.-(RE*RE)/(r*r)));return texture(uTrans,vec2(sat((mu-hor)/(1.-hor)),sqrt(h))).rgb*smoothstep(-.012,.004,mu-hor);}
+vec3 sunLight(float r,float mu){float h=sat((r-RE)/(RT-RE)),hor=-sqrt(max(0.,1.-(RE*RE)/(r*r)));return textureLod(uTrans,vec2(sat((mu-hor)/(1.-hor)),sqrt(h)),0.).rgb*smoothstep(-.012,.004,mu-hor);}
 float phaseR(float c){return .0596831*(1.+c*c);} float phaseM(float c,float g){float k=1.-g*g;return .0795775*k*(1.+c*c)*1.5/((2.+g*g)*pow(max(1.+g*g-2.*g*c,1e-4),1.5));}
 vec3 skyAmbient(float mu){float d=smoothstep(-.14,.35,mu);return (mix(vec3(.0009,.0013,.0022),vec3(.128,.160,.212),d*d)+vec3(.05,.022,.012)*smoothstep(-.12,.02,mu)*smoothstep(.3,.02,mu))*uAmbT;}
 `;
