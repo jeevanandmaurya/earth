@@ -4,7 +4,7 @@ import { A, A2, B2, RAD, DEG, clamp, smooth, lerp, faceDir, faceRow, tanQ, dirFa
 import { valueRow } from './noise.js';
 import { BW, BH, TH, T, DRY, bilin, bilinRow, cubic } from './raster.js';
 import { Settlement } from './settle.js'; import { Flora } from './flora.js';
-import { FACES } from './math.js'; import { Farm, workedRow, woodedRow } from './farm.js'; import { Kits } from './kit.js'; import { Builder, Props } from './house.js'; import { buildings, outlines } from './mapdata.js';
+import { FACES } from './math.js'; import { Farm, peopleRow } from './farm.js'; import { Kits } from './kit.js'; import { Builder, Props } from './house.js'; import { buildings, outlines } from './mapdata.js';
 import { finder } from './towns.js'; import { ways, bent } from './routes.js'; import { street, frame, tileRoads, townRoads, mapRoads, roadWidth, Grid } from './street.js';
 
 import { Landforms, under, P as NUM, L0, L1, OCT, LAM, ROW, SS, QS, RU, RM, RS, RB, RW, RO, RQ } from './landform.js';
@@ -12,17 +12,17 @@ const G1 = 129, GB = 131, N1 = 257, GG = GB * GB; // samples per chunk edge; wit
 // ---- working memory, used again for every piece of ground: a piece is built in one go, nothing here outlives chunk()
 const P = new Float64Array(GG * 3), LA = new Float64Array(GG), LO = new Float64Array(GG), BS = new Float32Array(GG), PK = new Float32Array(GG), CAP = new Float32Array(GG), H = new Float32Array(GG), W = new Float32Array(GG), H0 = new Float32Array(GG); // direction, latitude, longitude, map height, summits and their caps, height, height above water
 const WHO = new Uint8Array(GG), URB = new Uint8Array(GG), STEEP = new Uint8Array(GG), VEG = new Float32Array(GG * 4), TINT = new Float32Array(GG * 3), URBF = new Float64Array(GG), INK = new Float64Array(GG), PCOL = new Float64Array(GG * 3), PMIX = new Float64Array(GG), PSET = new Uint8Array(GG), T1S = new Uint8Array(G1 * G1 * 4), T1W = new Uint32Array(T1S.buffer); // number of the tile, town, farmland that is too steep, cover, tint, then what is painted on: towns, water, colour and how much of it
-const [COV, SND, DRYC, SAND, PN, PN2, NS, NC, REL, WRM, WOOD, WRK, WRK2, WAT, PAVE, WOODS, TA, WOODY, CROP, MIX, LEV, LAKE] = Array.from({ length: 22 }, () => new Float64Array(ROW)), COL = new Float64Array(ROW * 3), SYS = new Int16Array(ROW), U3 = [0, 0, 0];
+const [COV, SND, DRYC, SAND, PN, PN2, NS, NC, REL, WRM, WOOD, WRK, WAT, PAVE, WOODS, TA, WOODY, CROP, MIX, LEV, LAKE] = Array.from({ length: 21 }, () => new Float64Array(ROW)), COL = new Float64Array(ROW * 3), SYS = new Int16Array(ROW), U3 = [0, 0, 0];
 /** a buffer that grows as needed */
 const pool = {}; const scratch = (name, n, Type = Float64Array) => { const a = pool[name]; return a && a.length >= n ? a : pool[name] = new Type(n); };
 /** distance maps of rivers [0] and roads [1], see carve() */
 const CARVE = [0, 1].map(() => ({ d: new Float32Array(GG), w: new Float32Array(GG), z: new Float32Array(GG), rail: new Uint8Array(GG), at: new Float32Array(GG * 2), bed: new Float32Array(GG), sure: new Float32Array(GG), wide: new Float32Array(GG) })), WARP = new Float32Array(GG * 2), WARPED = new Uint8Array(GB);
-/** row j of the grid of a piece out of its coarse nodes (Terrain.forms): the numbers into O, the state into RS */
-function formRow(F, j) {
-  const { split, O, cs, ns, nv, step, G, S, R, Q, cols, W4 } = F;
+/** row j of the grid of a piece out of its coarse nodes (Terrain.forms): the numbers into O, the state into RS. shore: with the numbers only coasts need */
+function formRow(F, j, shore) {
+  const { split, O, cs, ns, nv, few, step, G, S, R, Q, cols, W4 } = F;
   { const v = j - 1 + 2 * step, a = Math.floor(v / step), e = v / step - a, d = 1 - e, w = W4[v % step], w0 = w[0], w1 = w[1], w2 = w[2], w3 = w[3], a1 = Math.min(a + 1, ns - 1); for (let k = 0; k < ns; k++) { const p = (a * ns + k) * cs, q = (a1 * ns + k) * cs, o = k * nv, u = k * 7, y = (a * ns + k) * 7, z = (a1 * ns + k) * 7, x = ns * 7; if (e === 0) for (let c = 0; c < nv; c++) R[o + c] = G[p + cols[c]]; else for (let c = 0; c < nv; c++) { const m = cols[c]; R[o + c] = G[p + m] * d + G[q + m] * e; }
     for (let m = 1; m < 6; m++) Q[u + m] = S[y + m] * d + S[z + m] * e; if (split) for (let m = 0; m < 7; m += 6) Q[u + m] = e === 0 ? S[y + m] : w0 * S[y - x + m] + w1 * S[y + m] + w2 * S[y + x + m] + w3 * S[y + x + x + m]; } }
-  for (let c = 0; c < nv; c++) { let o = cols[c], f = step - 1, a = 1, p = R[nv + c], q = R[2 * nv + c]; for (let k = 0; k < GB; k++, o += cs) { if (f === 0) O[o] = p; else { const e = f / step; O[o] = p * (1 - e) + q * e; } if (++f === step) { f = 0; a++; p = q; q = R[(a + 1 < ns ? a + 1 : ns - 1) * nv + c]; } } } // number by number along the row
+  for (let c = 0, n = shore ? nv : few; c < n; c++) { let o = cols[c], f = step - 1, a = 1, p = R[nv + c], q = R[2 * nv + c]; for (let k = 0; k < GB; k++, o += cs) { if (f === 0) O[o] = p; else { const e = f / step; O[o] = p * (1 - e) + q * e; } if (++f === step) { f = 0; a++; p = q; q = R[(a + 1 < ns ? a + 1 : ns - 1) * nv + c]; } } } // number by number along the row
   for (let k = 0; k < GB; k++) { const v = k - 1 + 2 * step, a = Math.floor(v / step), e = v / step - a, d = 1 - e, s = k * SS, y = a * 7, z = Math.min(a + 1, ns - 1) * 7;
     RS[s + 1] = Q[y + 1] * d + Q[z + 1] * e; RS[s + 2] = Q[y + 2] * d + Q[z + 2] * e; RS[s + 3] = Q[y + 3] * d + Q[z + 3] * e; RS[s] = RS[s + 5] = RS[s + 6] = 0; RS[s + 4] = 1;
     if (split) { const w = W4[v % step]; RS[s + 4] = Q[y + 4] * d + Q[z + 4] * e; RS[s + 5] = Q[y + 5] * d + Q[z + 5] * e; for (let m = 0; m < 7; m += 6) RS[s + m] = e === 0 ? Q[y + m] : w[0] * Q[y - 7 + m] + w[1] * Q[y + m] + w[2] * Q[y + 7 + m] + w[3] * Q[y + 14 + m]; } }
@@ -100,8 +100,9 @@ export class Terrain {
     // what is the same all over the piece is written once, the rest is interpolated: nodes to rows, then along the row
     const O = scratch('row', ROW * cs), vary = []; const used = seen.map((q, c) => { for (let p = 0; p < ns * ns; p++) if (G[p * cs + NUM.W + c] > .02) return true; return false; }), at = []; for (let m = 0; m < NUM.W; m++) at.push(m); seen.forEach((q, c) => { if (used[c]) at.push(NUM.W + c); }); L.look(seen.map((q, c) => [q, NUM.W + c]).filter((_, c) => used[c]).sort((a, b) => a[0] - b[0]));
     for (const m of at) { const v = G[m]; let same = !(live && m === NUM.relief); for (let p = 1; p < ns * ns && same; p++) if (G[p * cs + m] !== v) same = false; if (same) for (let k = 0; k < GB; k++) O[k * cs + m] = v; else vary.push(m); }
-    const nv = vary.length, cols = Int32Array.from(vary), R = scratch('across', ns * nv), Q = scratch('state', ns * 7), W4 = Array.from({ length: step }, (_, i) => cr(i / step));
-    return { split, O, cs, ns, nv, step, G, S, R, Q, cols, W4 };
+    const rare = m => m >= NUM.wiggle && m <= NUM.csand || m >= NUM.gx && m <= NUM.gz || m === NUM.rough; let icy = false; for (let p = 0; p < ns * ns && !icy; p++) if (G[p * cs + NUM.ice] > -.6) icy = true; vary.sort((a, b) => rare(a) - rare(b)); // numbers only the shore, ice and lakes ask for come last
+    const nv = vary.length, few = icy || L.lakes(cell) ? nv : vary.filter(m => !rare(m)).length, cols = Int32Array.from(vary), R = scratch('across', ns * nv), Q = scratch('state', ns * 7), W4 = Array.from({ length: step }, (_, i) => cr(i / step));
+    return { split, O, cs, ns, nv, few, step, G, S, R, Q, cols, W4 };
   }
   /** Build one quadtree chunk. tileAt(tx, ty) returns a decoded Tile or null; lived: the settlements around it (towns.js), else the coarse town map is used.
    *  One pass after the other over the arrays at the top of this file. The passes are functions of their own because the browser compiles small functions better. */
@@ -153,7 +154,7 @@ export class Terrain {
   }
   /** the landform: shapes finer than the map -> RQ */
   landRow(c, j) {
-    const { form, SL, way, list, cell } = c, { O, cs } = form, land = this.land, i0 = j * GB, damping = this.lf.sea_floor.damping; formRow(form, j); if (SL) { bilinRow(this.base.relief, BW, BH, 10, 0, LA, LO, i0, i0 + GB, REL); for (let k = 0; k < GB; k++) { const v = REL[k] / 6; REL[k] = v * v; } }
+    const { form, SL, way, list, cell } = c, { O, cs } = form, land = this.land, i0 = j * GB, damping = this.lf.sea_floor.damping; let shore = false; for (let k = 0, i = i0; k < GB; k++, i++) if (LEV[k] !== DRY && Math.abs(BS[i] - LEV[k]) < 61) { shore = true; break; } formRow(form, j, shore); if (SL) { bilinRow(this.base.relief, BW, BH, 10, 0, LA, LO, i0, i0 + GB, REL); for (let k = 0; k < GB; k++) { const v = REL[k] / 6; REL[k] = v * v; } }
     for (let k = 0, i = i0; k < GB; k++, i++) { const o = k * cs, r = k * SS, level = LEV[k], base = BS[i]; let own = 1 - .8 * URBF[i]; if (SL) { own *= (1 - .9 * PAVE[k]) * (1 - WAT[k]); const g0 = SL[i * 3], g1 = SL[i * 3 + 1], g2 = SL[i * 3 + 2]; RS[r] = RS[r + 6] = RS[r + 5] = 0; RS[r + 4] = 1; RS[r + 1] = g0; RS[r + 2] = g1; RS[r + 3] = g2; O[o + NUM.relief] = Math.min(REL[k] * 1.2 + 8, Math.hypot(g0, g1, g2) * 900 + REL[k] * .08); } else if (way && way.d[i] < 170) own *= 1 - .92 * smooth(170, 14, way.d[i]);
       const p = i * 3, q = k * 3, nx = P[p], ny = P[p + 1], nz = P[p + 2]; RU[q] = nx; RU[q + 1] = ny; RU[q + 2] = nz; RM[q] = nx * A; RM[q + 1] = ny * A; RM[q + 2] = nz * A; RB[k] = base; RW[k] = level === DRY ? NaN : level; RO[k] = own;
       const up = level === DRY ? base < 0 ? -base : base : 0, rel = level === DRY ? up < 45 ? up : 1e4 : base - level; RS[r + 7] = (rel < 0 ? damping * clamp(-rel / 60, .06, 1) : clamp(rel / 45, .08, 1)) * own * (SL ? .55 : 1); } // damp(above())
@@ -175,8 +176,8 @@ export class Terrain {
   /** what grows here: COVER (trees), CROP; PN: patches in it; MIX and COL: ground painted by the landform */
   coverRow(c, j) {
     const { form, cell } = c, i0 = j * GB, i1 = i0 + GB, patchy = cell < 2500, tree = this.epoch.people, warm = this.epoch.temperature_c, sys = this.farm?.sys; if (patchy) { valueRow(P, i0, i1, 9000, 0, 0, 0, PN, -i0); valueRow(P, i0, i1, 41000, 0, 0, 0, PN2, -i0); for (let k = 0; k < GB; k++) PN[k] = PN[k] + .5 * PN2[k]; } else PN.fill(0);
-    let farmed = false; if (cell < 6000) { this.farm.systems(LA, LO, i0, i1, SYS); for (let k = 0; k < GB; k++) if (SYS[k]) { farmed = true; break; } } if (farmed && !c.quiet && tree !== 0) { workedRow(this.people, sys, SYS, LA, LO, i0, i1, WRK, WRK2); valueRow(P, i0, i1, 700, 0, 0, 0, NC, -i0); } else WRK.fill(0);
-    this.base.warmestRow(LA, LO, i0, i1, WRM); woodedRow(this.people, LA, LO, i0, i1, WOOD);
+    let farmed = false; SYS.fill(0); if (cell < 6000) { this.farm.systems(LA, LO, i0, i1, SYS); for (let k = 0; k < GB; k++) if (SYS[k]) { farmed = true; break; } } peopleRow(this.people, sys, SYS, LA, LO, i0, i1, WRK, WOOD); if (c.quiet || tree === 0) WRK.fill(0); else if (farmed) { let any = false; for (let k = 0; k < GB; k++) if (WRK[k] > 0) { any = true; break; } if (any) valueRow(P, i0, i1, 700, 0, 0, 0, NC, -i0); }
+    this.base.warmestRow(LA, LO, i0, i1, WRM);
     for (let k = 0, i = i0; k < GB; k++, i++) {
       const urb = URBF[i], pn = PN[k], FS = farmed && SYS[k] > 0 && !WAT[k] ? sys[SYS[k] - 1] : null; let crop = 0, cov = COV[k]; STEEP[i] = FS === null ? 6 : FS.slope;
       if (FS !== null && WRK[k] > 0) { const m = 12 * FS.steep, n = 70 * FS.steep; if (REL[k] < n) crop = FS.share * WRK[k] * smooth(n, m, REL[k]) * smooth(-.62, -.10, pn * .8 + NC[k] + (FS.share - .6) * 2.2) * (1 - urb) * (FS.dry || SND[k] < .5 ? 1 : .2) * tree; }

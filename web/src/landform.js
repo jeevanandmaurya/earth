@@ -115,6 +115,8 @@ function carry(O, at, sz, k0, k1, i) {
 
 const TOP = 700, SPUR = 1.45, DIRS = 16, APRON = 450; // metres around a summit that rise with it; ridges reach SPUR times as far; directions looked at
 
+/** metres between two directions */
+const apart = (a, b) => { const x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2]; return Math.sqrt(x * x + y * y + z * z) * A; };
 /** near a surveyed summit nothing may overtop it: what stands above the cap keeps a sixth of its excess */
 export const under = (h, cap) => h > cap ? cap + (h - cap) / 6 : h;
 
@@ -132,6 +134,8 @@ export class Landforms {
     this.size = P.W + this.F.length; this.rw = new Float64Array(16); this.who = ++count << 4; const n = FORM + this.F.length * 24; if (!RT || RT.length < n) { RT = new Int32Array(n); RV = new Float64Array(n * ROW); }
     this.look();
   }
+  /** does finish() need the slope of the map in samples of this size (it always does near ice and at the shore) */
+  lakes(cell) { return cell < 900 && this.all.some(a => this.F[a[0]].f.lakes); }
   /** the forms finish() looks at, [number, column of its weight in a node] each; all of them unless a chunk narrows this down */
   look(list = this.F.map((_, i) => [i, P.W + i])) { this.all = list; }
   // ---- the real map, sharpened by things whose exact place is known: volcanoes and reefs
@@ -156,19 +160,19 @@ export class Landforms {
   /** map height with summits, cones, craters and reefs put in. Sets this.vol (0..1) and this.vk (kind) for node(), this.peak (1 on a surveyed summit), this.cap (nothing near a summit stands higher). t: the map tile, if any */
   sharpen(h, n, near, t) {
     this.vol = 0; this.onReef = 0; this.peak = 0; this.cap = 1e9; if (!near) return h; const fine = !!(t && t.fine && !t.far); let cap = -1e9, dn = 1e9;
-    for (const s of near.S) { if (s.t !== t || !fine) continue; const d = Math.hypot(s.n[0] - n[0], s.n[1] - n[1], s.n[2] - n[2]) * A, rc = s.crater, e = d - rc; if (e >= (rc ? TOP : TOP * SPUR)) continue;
+    for (const s of near.S) { if (s.t !== t || !fine) continue; const d = apart(s.n, n), rc = s.crater, e = d - rc; if (e >= (rc ? TOP : TOP * SPUR)) continue;
       if (rc) { const rim = s.h + 12 * value(n[0] * A / 260, n[1] * A / 260, n[2] * A / 260) * Math.min(1, rc / 200) - 12; h = e > 0 ? lerp(rim, h, smooth(0, TOP, e)) : rim - .6 * rc * Math.min(1, 1.35 * (1 - (d / rc) ** 2)); this.peak = Math.max(this.peak, smooth(360, 60, Math.abs(e))); continue; }
       const c = Math.sqrt(1 - s.n[2] * s.n[2]), x = (n[0] * s.e[0] + n[1] * s.e[1]) * A, y = (n[2] * c - (n[0] * s.n[0] + n[1] * s.n[1]) * s.n[2] / c) * A, a = (Math.atan2(x, y) / 6.283185307179586 + 1) * DIRS, i = Math.floor(a), f = a - i, r = lerp(s.R[i % DIRS], s.R[(i + 1) % DIRS], f), q = d / r;
       if (q < 1) h += s.k * (1 - q) ** 1.5; this.peak = Math.max(this.peak, 1 - d / 200); cap = Math.max(cap, s.h - .3 * d - 600 * smooth(TOP, TOP * SPUR, d)); dn = Math.min(dn, d); }
     if (dn < 1e9) { this.cap = cap += 900 * smooth(400, TOP * SPUR, dn); h = under(h, cap); }
-    for (const v of near.V) { const e = this.volc[v.kind].edifice, d = Math.hypot(v.n[0] - n[0], v.n[1] - n[1], v.n[2] - n[2]) * A, q = d / e.reach_m; if (q >= 1) continue; if (fine) { const w = smooth(1, .35, q); if (w > this.vol) { this.vol = w; this.vk = v.kind; } continue; } // measured cones need no help
+    for (const v of near.V) { const e = this.volc[v.kind].edifice, m = v.n, dx = m[0] - n[0], dy = m[1] - n[1], dz = m[2] - n[2], far = (e.reach_m + 1) / A; if (dx * dx + dy * dy + dz * dz > far * far) continue; const d = Math.sqrt(dx * dx + dy * dy + dz * dz) * A, q = d / e.reach_m; if (q >= 1) continue; if (fine) { const w = smooth(1, .35, q); if (w > this.vol) { this.vol = w; this.vk = v.kind; } continue; } // measured cones need no help
       const H = v.h - v.foot, w = 1 - smooth(.35, 1, q), rc = Math.min(e.crater * H * .9, e.reach_m * .3), c = v.foot + (H + rc * e.steep * H / e.reach_m * .9) * Math.pow(1 - q, e.steep); let y = Math.min(c, v.h + 20);
       if (d < rc * 1.25) { const rim = v.h + 12 * value(n[0] * A / 260, n[1] * A / 260, n[2] * A / 260) * Math.min(1, rc / 200); y = Math.min(rim, c); if (d < rc) y = rim - e.bowl * rc * Math.min(1, 1.35 * (1 - (d / rc) ** 2)); }
       h = lerp(h, y, w); if (w > this.vol) { this.vol = w; this.vk = v.kind; } }
     for (const r of near.K) h = this.monolith(r, h, n);
     if (h < 0 && near.R.length) { const f = this.reef, px = n[0] * A, py = n[1] * A, pz = n[2] * A, wob = value(px / 1500, py / 1500, pz / 1500) * 420 + value(px / 330, py / 330, pz / 330) * 90; let best = 1e9, ins = false;
-      for (const r of near.R) { if (Math.hypot(r.c[0] - n[0], r.c[1] - n[1], r.c[2] - n[2]) * A > r.r + 2600) continue; const k = r.n[0] * n[0] + r.n[1] * n[1] + r.n[2] * n[2], x = (r.e[0] * n[0] + r.e[1] * n[1]) / k * A, y = (r.u[0] * n[0] + r.u[1] * n[1] + r.u[2] * n[2]) / k * A, p = r.p; let odd = false;
-        for (let i = 2; i < p.length + (r.closed ? 2 : 0); i += 2) { const j = i % p.length, ax = p[i - 2], ay = p[i - 1], bx = p[j], by = p[j + 1], ex = bx - ax, ey = by - ay, s = clamp(((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1), 0, 1), d = Math.hypot(x - ax - ex * s, y - ay - ey * s); if (d < best) best = d; if (r.closed && (ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) odd = !odd; }
+      for (const r of near.R) { if (apart(r.c, n) > r.r + 2600) continue; const k = r.n[0] * n[0] + r.n[1] * n[1] + r.n[2] * n[2], x = (r.e[0] * n[0] + r.e[1] * n[1]) / k * A, y = (r.u[0] * n[0] + r.u[1] * n[1] + r.u[2] * n[2]) / k * A, p = r.p; let odd = false;
+        for (let i = 2; i < p.length + (r.closed ? 2 : 0); i += 2) { const j = i % p.length, ax = p[i - 2], ay = p[i - 1], bx = p[j], by = p[j + 1], ex = bx - ax, ey = by - ay, s = clamp(((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1), 0, 1), u = x - ax - ex * s, w = y - ay - ey * s, d = Math.sqrt(u * u + w * w); if (d < best) best = d; if (r.closed && (ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) odd = !odd; }
         if (odd) ins = true; }
       if (best < 1e8 || ins) { const half = f.crest_m / 2, d = Math.max(0, best + wob * .45 - half), side = ins ? 1 : 0; let y = ins ? -Math.min(f.lagoon_m, f.flat_depth_m + d * .05) : -f.flat_depth_m - d * f.wall;
         if (d <= 0) { const is = value(px / f.islet.length_m + 9, py / f.islet.length_m, pz / f.islet.length_m) + .25 * value(px / 240, py / 240, pz / 240) - .30 + f.islet.share * .6, rim = smooth(half * 1.05, half * .25, best + wob * .45); y += (f.islet.height_m + f.flat_depth_m) * smooth(0, .14, is) * rim; }

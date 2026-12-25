@@ -2,7 +2,7 @@
 // The same field plan is computed here (trees, houses, tests) and in shaders/farm.js (paint). Both use whole-number
 // hashes and the same quantised parameters, so a hedge oak stands on the painted hedge.
 import { clamp, lerp, hash, RAD, DEG, toGeo } from './math.js';
-import { BW, BH, bilinRow } from './raster.js';
+import { BW, BH } from './raster.js';
 export const MAPW = 720, MAPH = 360, ROW0 = 316, SLOT0 = 16, SLOTS = 16, SLOTN = 5, WIDE = SLOT0 + SLOTS * SLOTN; // half-degree map; parameters live in its Antarctic rows
 export const M = 111320, TRACT = 38624, TOWN = 9656; // metres per degree; a survey tract is 24 miles, a township 6
 const U = (h, k) => (hash(h, k) & 0xffff) / 65536, b8 = v => clamp(Math.round(v), 0, 255), lg = (v, k) => v > 0 ? b8(Math.log2(v) * k) : 0, q2 = v => b8(Math.sqrt(clamp(v, 0, 1)) * 255);
@@ -24,18 +24,21 @@ export function worked(people, lat, lon, s) {
   const at = o => (people[o + b * W + x0] * (1 - u) + people[o + b * W + x1] * u) * (1 - v) + (people[o + (b + 1) * W + x0] * (1 - u) + people[o + (b + 1) * W + x1] * u) * v, [lo, hi] = s.settled || [4, 16], q = clamp((at(0) / 25.5 - Math.log2(1 + lo)) / Math.log2((1 + hi) / (1 + lo)), 0, 1);
   return q * q * (3 - 2 * q) * (s.grove ? 1 : at(W * H) / 255);
 }
-/** worked() for points i0..i1 of a grid; S: number of each point's system + 1, sys: the systems. tmp: room for one row */
-export function workedRow(people, sys, S, LA, LO, i0, i1, out, tmp) {
-  const n = i1 - i0; if (!people) { for (let k = 0; k < n; k++) out[k] = S[k] ? 1 : 0; return; } bilinRow(people, 1440, 720, 4, 0, LA, LO, i0, i1, out); bilinRow(people, 1440, 720, 4, 1440 * 720, LA, LO, i0, i1, tmp);
-  for (let k = 0; k < n; k++) { if (!S[k]) { out[k] = 0; continue; } const P = sys[S[k] - 1], q = clamp((out[k] / 25.5 - P.few) / P.many, 0, 1); out[k] = q * q * (3 - 2 * q) * (P.grove ? 1 : tmp[k] / 255); }
+/** worked() and wooded() for points i0..i1 of a grid at LA, LO; S: number of each point's farm system + 1 or 0, sys: the systems */
+export function peopleRow(people, sys, S, LA, LO, i0, i1, work, wood) {
+  const W = 1440, H = 720, n = i1 - i0, trees = people && people.length >= W * H * 3; if (!people) { for (let k = 0; k < n; k++) { work[k] = S[k] ? 1 : 0; wood[k] = 1; } return; }
+  const g = W * H, t = trees ? g * 2 : 0; let cx = 1e9, cy = 1e9, a0 = 0, a1 = 0, a2 = 0, a3 = 0, b0 = 0, b1 = 0, b2 = 0, b3 = 0, c0 = 0, c1 = 0, c2 = 0, c3 = 0;
+  for (let k = 0, i = i0; k < n; k++, i++) {
+    const x = (LO[i] + 180) * 4 - .5, y = clamp((90 - LA[i]) * 4 - .5, 0, H - 1.001), a = Math.floor(x), b = Math.floor(y), u = x - a, v = y - b, u1 = 1 - u, v1 = 1 - v;
+    if (a !== cx || b !== cy) { cx = a; cy = b; const l = ((a % W) + W) % W, m = b * W + l, r = b * W + (l + 1) % W; a0 = people[m]; a1 = people[r]; a2 = people[m + W]; a3 = people[r + W]; b0 = people[g + m]; b1 = people[g + r]; b2 = people[g + m + W]; b3 = people[g + r + W]; c0 = people[t + m]; c1 = people[t + r]; c2 = people[t + m + W]; c3 = people[t + r + W]; }
+    wood[k] = trees ? ((c0 * u1 + c1 * u) * v1 + (c2 * u1 + c3 * u) * v) / 255 : 1; if (S[k] === 0) { work[k] = 0; continue; }
+    const P = sys[S[k] - 1], q = clamp((((a0 * u1 + a1 * u) * v1 + (a2 * u1 + a3 * u) * v) / 25.5 - P.few) / P.many, 0, 1); work[k] = q * q * (3 - 2 * q) * (P.grove ? 1 : ((b0 * u1 + b1 * u) * v1 + (b2 * u1 + b3 * u) * v) / 255); }
 }
 /** 0..1: can the climate's forest really stand here? The greenest season of the pictures is as dark as woodland (1) or as bright as steppe and prairie (0). people: people.bin, third grid */
 export function wooded(people, lat, lon) {
   const W = 1440, H = 720; if (!people || people.length < W * H * 3) return 1; const x = (lon + 180) * 4 - .5, y = clamp((90 - lat) * 4 - .5, 0, H - 1.001), a = Math.floor(x), b = Math.floor(y), u = x - a, v = y - b, x0 = ((a % W) + W) % W, x1 = (x0 + 1) % W, o = W * H * 2 + b * W;
   return ((people[o + x0] * (1 - u) + people[o + x1] * u) * (1 - v) + (people[o + W + x0] * (1 - u) + people[o + W + x1] * u) * v) / 255;
 }
-/** wooded() for points i0..i1 of a grid */
-export function woodedRow(people, LA, LO, i0, i1, out) { const n = i1 - i0; if (!people || people.length < 1440 * 720 * 3) { for (let k = 0; k < n; k++) out[k] = 1; return; } bilinRow(people, 1440, 720, 4, 1440 * 720 * 2, LA, LO, i0, i1, out); for (let k = 0; k < n; k++) out[k] /= 255; }
 export class Farm {
   /** base: the bundled climate map (needs kg, h, relief) */
   constructor(tree, base) {
@@ -70,8 +73,9 @@ export class Farm {
   tract(lat, lon) { const N = lat * M, L = lon * M, b = Math.floor(N / TRACT), cr = Math.cos((b + .5) * TRACT / (M * DEG)), W = Math.round(TRACT / cr / 64) * 64, a = Math.floor(L / W), x = (L - a * W) * cr, y = N - b * TRACT; return { a, b, cr, W, x, y, k: this.town(a, b, Math.min(3, Math.floor(x / TOWN)), Math.min(3, Math.floor(y / TOWN)), W, cr) }; }
   /** number of the farm system + 1 (0: none) of points i0..i1 of a grid */
   systems(LA, LO, i0, i1, out) {
-    let was = NaN, cr = 0, W = 0, key = -1, k = 0; for (let i = i0; i < i1; i++) { const N = LA[i] * M, L = LO[i] * M, b = Math.floor(N / TRACT); if (b !== was) { was = b; key = -1; cr = Math.cos((b + .5) * TRACT / (M * DEG)); W = Math.round(TRACT / cr / 64) * 64; }
-      const a = Math.floor(L / W), tx = Math.min(3, Math.floor((L - a * W) * cr / TOWN)), ty = Math.min(3, Math.floor((N - b * TRACT) / TOWN)), q = (a + 4096) * 16 + tx * 4 + ty; if (q !== key) { key = q; k = this.town(a, b, tx, ty, W, cr); } out[i - i0] = k; }
+    let n0 = 1, n1 = 0, l0 = 1, l1 = 0, k = 0; for (let i = i0; i < i1; i++) { const N = LA[i] * M, L = LO[i] * M; if (N > n0 && N < n1 && L > l0 && L < l1) { out[i - i0] = k; continue; } // well inside the same township
+      const b = Math.floor(N / TRACT), cr = Math.cos((b + .5) * TRACT / (M * DEG)), W = Math.round(TRACT / cr / 64) * 64, a = Math.floor(L / W), tx = Math.min(3, Math.floor((L - a * W) * cr / TOWN)), ty = Math.min(3, Math.floor((N - b * TRACT) / TOWN));
+      out[i - i0] = k = this.town(a, b, tx, ty, W, cr); n0 = b * TRACT + ty * TOWN + .01; n1 = b * TRACT + (ty + 1) * TOWN - .01; l0 = a * W + tx * TOWN / cr + .01; l1 = Math.min(a * W + (tx + 1) * TOWN / cr, (a + 1) * W) - .01; }
   }
   system(lat, lon) { const k = this.tract(lat, lon).k; return k ? this.sys[k - 1] : null; }
   /** The field at a place. Local axes: ux (across the field plan) and uy, as [east, north]. */
