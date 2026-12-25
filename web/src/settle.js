@@ -1,14 +1,15 @@
 // Towns: a street plan as a pure function of latitude and longitude, shared by the ground painter and the house builder.
-import { hash, clamp, RAD, lerp } from './math.js'; import { Wave, MOST } from './wave.js';
-const M = 111320, U = (h, k) => (hash(h, k) & 0xffff) / 65536, EAST = new Wave(6), NORTH = new Wave(6);
+import { hash, clamp, RAD, lerp } from './math.js'; import { Slice, MOST } from './wave.js';
+const M = 111320, U = (h, k) => (hash(h, k) & 0xffff) / 65536, EAST = new Slice(1.5), NORTH = new Slice(7.5);
 /** the answer of warp(), and the furthest it can push at full strength */
+const NEAR = 4e-4; // degrees, some 45 m
 export const W2 = new Float64Array(2), SWAY = 62 * MOST;
 /** the lot now being built on (width, depth in metres), for the yard around the house; 0 outside lots(). roads(): its share of the streets, worked out only when asked */
 export const LOT = { w: 0, d: 0, dp: 0, roads: null };
 /** the streets bend: how far (metres) the plan of a district is pushed aside at x, y. Left in W2 */
-export const warp = (d, x, y) => { const o = d.s.organic; if (o < .03) { W2[0] = W2[1] = 0; return; } const s = d.key % 9973, u = x / 210, v = y / 210; W2[0] = EAST.at(u + s, v, 1.5) * 62 * o; W2[1] = NORTH.at(u, v + s, 7.5) * 62 * o; };
+export const warp = (d, x, y) => { const o = d.s.organic; if (o < .03) { W2[0] = W2[1] = 0; return; } const s = d.key % 9973, u = x / 210, v = y / 210; W2[0] = EAST.at(u + s, v) * 62 * o; W2[1] = NORTH.at(u, v + s) * 62 * o; };
 export class Settlement {
-  constructor(tree, places, kits) { const c = tree.spheres.anthroposphere.settlement.city; this.c = c; this.kits = kits; this.S = c.district_m; this.D = new Map(); this.places = (places || []).filter(p => p[3] > 40000); this.rows = new Map(); this.blocks = new Map(); this.r0 = NaN; this.q0 = new Float64Array(3); this.n0 = new Float64Array(3); this.H = []; this.h = new Float64Array(27); this.f = new Float64Array(3); this.fd = null; this.spot = { r: 0, h: 0, d: null, fx: 0, fy: 0 }; this.bk = this.bi = this.bj = NaN; this.bh = 0; }
+  constructor(tree, places, kits) { const c = tree.spheres.anthroposphere.settlement.city; this.c = c; this.kits = kits; this.S = c.district_m; this.D = new Map(); this.places = (places || []).filter(p => p[3] > 40000); this.rows = new Map(); this.blocks = new Map(); this.r0 = NaN; this.q0 = new Float64Array(3); this.n0 = new Float64Array(3); this.H = []; this.h = new Float64Array(27); this.f = new Float64Array(3); this.fd = null; this.win = new Float64Array(4).fill(NaN); this.near9 = new Uint8Array(9); this.few = 0; this.dist = new Float64Array(9); this.spot = { r: 0, h: 0, d: null, fx: 0, fy: 0 }; this.bk = this.bi = this.bj = NaN; this.bh = 0; }
   /** street plan and roof colours of the country here */
   style(lat, lon) { const k = this.kits.at(lat, lon); return k.plan ||= { ...k.town, roofs: k.lin.roofs, kit: k }; }
   /** how downtown a point is, 0..1, from the real population of nearby cities */
@@ -20,10 +21,18 @@ export class Settlement {
   ring(r) { let n = this.rows.get(r); if (n === undefined) { if (this.rows.size > 4000) this.rows.clear(); this.rows.set(r, n = this.district(r, 0).n); } return n; }
   /** the district a point belongs to: this.fd, with metres east and north of its centre and to the border in this.f. The nine districts around are looked up only when the point enters another cell */
   find(lat, lon) {
-    const S = this.S, r0 = Math.floor(lat * M / S), t = (lon + 180) / 360, Q = this.q0, N = this.n0, h = this.h; let fresh = r0 !== this.r0; if (fresh) { this.r0 = r0; for (let k = 0; k < 3; k++) N[k] = this.ring(r0 - 1 + k); }
-    for (let k = 0; k < 3; k++) { const q = Math.floor(t * N[k]); if (q !== Q[k] || fresh) { Q[k] = q; for (let i = 0; i < 3; i++) { const d = this.H[k * 3 + i] = this.district(r0 - 1 + k, q - 1 + i), o = (k * 3 + i) * 3; h[o] = d.lat; h[o + 1] = d.lon; h[o + 2] = d.cl; } } }
-    let a = 1e18, b = 1e18, best = 0, bx = 0, by = 0; for (let i = 0, o = 0; i < 9; i++, o += 3) { let dl = lon - h[o + 1]; if (dl > 180) dl -= 360; if (dl < -180) dl += 360; const e = dl * M * h[o + 2], m = (lat - h[o]) * M, k = e * e + m * m; if (k < a) { b = a; a = k; best = i; bx = e; by = m; } else if (k < b) b = k; }
+    const h = this.h, E = this.near9, W = this.win; if (!(lat > W[0] && lat < W[1] && lon > W[2] && lon < W[3])) this.gather(lat, lon);
+    let a = 1e18, b = 1e18, best = 0, bx = 0, by = 0; for (let i = 0, c = this.few; i < c; i++) { const o = E[i] * 3; let dl = lon - h[o + 1]; if (dl > 180) dl -= 360; if (dl < -180) dl += 360; const e = dl * M * h[o + 2], m = (lat - h[o]) * M, k = e * e + m * m; if (k < a) { b = a; a = k; best = E[i]; bx = e; by = m; } else if (k < b) b = k; }
     this.fd = this.H[best]; const f = this.f; f[0] = bx; f[1] = by; f[2] = (Math.sqrt(b) - Math.sqrt(a)) / 2;
+  }
+  /** looks around a point: which of the nine districts can be first or second for every point within NEAR of it */
+  gather(lat, lon) {
+    const S = this.S, r0 = Math.floor(lat * M / S), t = (lon + 180) / 360, Q = this.q0, N = this.n0, h = this.h, D = this.dist; let fresh = r0 !== this.r0; if (fresh) { this.r0 = r0; for (let k = 0; k < 3; k++) N[k] = this.ring(r0 - 1 + k); }
+    for (let k = 0; k < 3; k++) { const q = Math.floor(t * N[k]); if (q !== Q[k] || fresh) { Q[k] = q; for (let i = 0; i < 3; i++) { const d = this.H[k * 3 + i] = this.district(r0 - 1 + k, q - 1 + i), o = (k * 3 + i) * 3; h[o] = d.lat; h[o + 1] = d.lon; h[o + 2] = d.cl; } } }
+    let a = 1e18, b = 1e18; for (let i = 0, o = 0; i < 9; i++, o += 3) { let dl = lon - h[o + 1]; if (dl > 180) dl -= 360; if (dl < -180) dl += 360; const v = D[i] = Math.hypot(dl * M * h[o + 2], (lat - h[o]) * M); if (v < a) { b = a; a = v; } else if (v < b) b = v; }
+    // the memory holds in a small window that ends where the nine become another nine
+    let l0 = Math.max(lat - NEAR, r0 * S / M + 1e-9), l1 = Math.min(lat + NEAR, (r0 + 1) * S / M - 1e-9), o0 = lon - NEAR, o1 = lon + NEAR; for (let k = 0; k < 3; k++) { o0 = Math.max(o0, Q[k] / N[k] * 360 - 180 + 1e-9); o1 = Math.min(o1, (Q[k] + 1) / N[k] * 360 - 180 - 1e-9); }
+    const W = this.win; W[0] = l0; W[1] = l1; W[2] = o0; W[3] = o1; this.few = 0; for (let i = 0; i < 9; i++) if (D[i] <= b + 3 * NEAR * M) this.near9[this.few++] = i;
   }
   locate(lat, lon) { this.find(lat, lon); const f = this.f; return { d: this.fd, e: f[0], n: f[1], edge: f[2] }; }
   warp(d, x, y) { warp(d, x, y); return [W2[0], W2[1]]; }
