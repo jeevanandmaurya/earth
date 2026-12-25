@@ -29,8 +29,8 @@ const ODD = ['#8f979c', '#587590', '#62786a', '#83524a', '#b9bcbc', '#4a6c94', '
 const TOWERS = ['#9a7260', '#c9a87e', '#7d8f9c', '#b9b4a8', '#8d7466', '#8a9ea4', '#d8d0bc'];
 const JUNK = [[62, 96, 150], [140, 140, 136], [196, 194, 188], [150, 70, 52], [112, 90, 66], [70, 74, 78], [96, 128, 84]];
 const SHEETS = ['#9ea2a2', '#8a8c8a', '#846b59', '#6e5a4e', '#6b7f8f', '#b4b8b8', '#6f7a70', '#8e5c50'];
-const T = (1 + Math.sqrt(5)) / 2, ICO = [[-1, T, 0], [1, T, 0], [-1, -T, 0], [1, -T, 0], [0, -1, T], [0, 1, T], [0, -1, -T], [0, 1, -T], [T, 0, -1], [T, 0, 1], [-T, 0, -1], [-T, 0, 1]].map(v => v.map(x => x / Math.hypot(1, T))), FACE = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
-const ICO_K = ICO.length, FACES = Uint8Array.from(FACE.flat()), TONES = new Map(), S = new Float64Array(4), Q = new Float64Array(4 * 16);
+const T = (1 + Math.sqrt(5)) / 2; export const ICO = [[-1, T, 0], [1, T, 0], [-1, -T, 0], [1, -T, 0], [0, -1, T], [0, 1, T], [0, -1, -T], [0, 1, -T], [T, 0, -1], [T, 0, 1], [-T, 0, -1], [-T, 0, 1]].map(v => v.map(x => x / Math.hypot(1, T))); const FACE = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+export const FACES = Uint8Array.from(FACE.flat()); const ICO_K = ICO.length, TONES = new Map(), S = new Float64Array(4), Q = new Float64Array(4 * 16);
 /** '#rrggbb' -> linear, remembered; not to be written to */
 const tone = h => { let c = TONES.get(h); if (!c) TONES.set(h, c = rgb(h)); return c; };
 const POW = 1 / 2.2, srgb = c => [Math.pow(c[0], POW) * 255, Math.pow(c[1], POW) * 255, Math.pow(c[2], POW) * 255], times = (c, f) => [c[0] * f, c[1] * f, c[2] * f];
@@ -38,9 +38,12 @@ const POW = 1 / 2.2, srgb = c => [Math.pow(c[0], POW) * 255, Math.pow(c[1], POW)
 const KITS = new WeakMap(); function shared(k) { let o = KITS.get(k); if (o) return o; const H = k.house, e0 = tone(k.road.dirt), el = e0[0] * .3 + e0[1] * .55 + e0[2] * .15, earth = e0.map(v => v + (el - v) * .45); KITS.set(k, o = { earth, tar: srgb(times(tone(k.road.tone), .95)), dirt: srgb(times(earth, .7)), edge: srgb(tone(k.pavement.tone).map((v, i) => k.pavement.width_m ? v * .62 : v * .25 + earth[i] * .5)), flat: H.flat_tones.map(tone), trim: srgb(tone(H.trim)), balc: 'balc|' + H.rail, blade: [0, 1, 2, 3].map(i => 'blade|' + i) }); return o; }
 // room to build in, kept from piece to piece; a second builder at the same time gets its own
 let ROOM = null;
+/** the compact form of form.js, when it is switched on: a class to build with, and small street vertices */
+export const FORM = { build: null, street: false };
 export class Builder {
   /** basis [east, north, up]; at(e, n) -> ground position relative to the chunk; kit from kit.js */
   constructor(basis, at, kit, props) {
+    if (FORM.build && new.target === Builder) return new FORM.build(basis, at, kit, props);
     [this.E, this.N, this.U] = basis; this.into = at.into || ((e, n, r) => { const g = at(e, n); r[0] = g[0]; r[1] = g[1]; r[2] = g[2]; }); this.k = kit; this.props = props; this.s = shared(kit); const room = ROOM || { buf: new ArrayBuffer(4096 * 32), I: new Uint32Array(8192) }; ROOM = null; this.views(room.buf); this.I = room.I; this.n = 0; this.m = 0; this.count = 0;
     this.W = new Int32Array(3); this.O = new Float64Array(5); this.leafy = new Int32Array(ICO_K); for (let i = 0; i < ICO_K; i++) { const [x, y, w] = ICO[i]; this.nor(x, y, w * .8 + .25); this.leafy[i] = this.W[0]; }
   }
@@ -175,4 +178,4 @@ export class Builder {
   /** the finished mesh; the builder's room goes back to the next one */
   done() { const r = this.count ? { v: this.buf.slice(0, this.n * 32), i: this.I.slice(0, this.m), count: this.count } : null; if (this.buf.byteLength < 2e7 && (!ROOM || ROOM.buf.byteLength < this.buf.byteLength)) ROOM = { buf: this.buf, I: this.I }; this.buf = this.f = this.w = this.I = null; return r; }
 }
-Builder.prototype.C = new Float64Array(64); const NONE = [], SHARE = [1.3, 1, .75, .5], POST = [110, 98, 82], TRUNK = [96, 82, 66], TINT = new Float64Array(3), BALL = Float64Array.from(ICO.flat()), AWNING = [0xa8322a, 0x2f6a4a, 0x2f5f94, 0xd8b04a, 0xe0ddd2, 0x7a4a2f], BLADE = [0xc22a1e, 0x1d4f9c, 0xf0f0ea, 0xf2c21a, 0x1b6b3f, 0xe88a2a];
+Builder.prototype.C = new Float64Array(64); Builder.prototype.spots = Q; const NONE = [], SHARE = [1.3, 1, .75, .5], POST = [110, 98, 82], TRUNK = [96, 82, 66], TINT = new Float64Array(3), BALL = Float64Array.from(ICO.flat()), AWNING = [0xa8322a, 0x2f6a4a, 0x2f5f94, 0xd8b04a, 0xe0ddd2, 0x7a4a2f], BLADE = [0xc22a1e, 0x1d4f9c, 0xf0f0ea, 0xf2c21a, 0x1b6b3f, 0xe88a2a];
