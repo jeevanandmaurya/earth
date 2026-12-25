@@ -120,8 +120,8 @@ export function kit(T, f, l, x, y, tileAt, lived = null) {
   const k = { gpu: 1, tab: tab.slice(0, Math.max(at, TABW) * 4), at, ns: form ? ns : 0, bytes: bytes.d.slice(0, bytes.used() * WIN * 4), floats: floats.d.slice(0, floats.used() * WIN), g0, g1, g2, town, center: place(cd, mid), kit: T.kits.at(lat, lon).key };
   if (k.tab.length > TABW * 4) { const t = new Float32Array(TABW * TABH * 4); t.set(k.tab); k.tab = t; } k.move = [k.tab, k.bytes, k.floats, g0, g1, g2, town].filter(Boolean).map(a => a.buffer); return k;
 }
-/** for worker.js: the kit of a request, or null. The first one carries the tables */
-let told = false; export function give(T, q, tiles, lived, t0) { if (q.l < FIRST || q.l > LAST) return null; const k = kit(T, q.f, q.l, q.x, q.y, (a, b) => tiles.get(a + '_' + b) || null, lived); if (!k) return null; if (!told) { k.tables = tables(T); told = true; } k.ms = performance.now() - t0; return k; }
+/** for worker.js: the kit of a request, or null */
+export function give(T, q, tiles, lived, t0) { if (q.l < FIRST || q.l > LAST) return null; const k = kit(T, q.f, q.l, q.x, q.y, (a, b) => tiles.get(a + '_' + b) || null, lived); if (!k) return null; k.ms = performance.now() - t0; return k; }
 /** the colours of town streets, plots and roofs, where there is a town: [r, g, b, what is left of the trees], or -1 for none. The same sums as in Terrain.chunk() */
 function streets(T, tiles, tl, BU, places, LA, LO, P, cell) {
   let o = null; const F = T.towns, tree = T.epoch.people; if (!BU && !tiles.some(t => t.urban.some(v => v > 25))) return null; places(); const la = LA(), lo = LO(), p = P(), one = (i, urb) => { const seed = clamp((urb - .1) * 3.2, 0, 1); if (seed <= 0) return; const q = F.street(la[i], lo[i]), s1 = q.d.s, rnd = (q.h & 255) / 255, built = seed > ((q.h >> 8) & 255) / 255; if (!(built || seed > .5)) return; const n0 = p[i * 3], n1 = p[i * 3 + 1], n2 = p[i * 3 + 2], pn = noise(n0 * 9000, n1 * 9000, n2 * 9000) + .5 * noise(n0 * 41000, n1 * 41000, n2 * 41000);
