@@ -14,10 +14,28 @@ class Bits {
   num(c, sg) { if (!this.bit(c)) return 0; const neg = this.bit(c + 1 + sg); let k = 0, u = 1; while (k < 11 && this.bit(c + 4 + k)) k++; for (let b = k - 1; b >= 0; b--) u = u * 2 + (b === k - 1 ? this.bit(c + 16 + k) : this.raw(1)); return neg ? -u : u; }
 }
 const lg = v => v ? 32 - Math.clz32(v) : 0, bucket = v => v === 0 ? 0 : v === 1 ? 1 : v === -1 ? 2 : v > 0 ? 3 : 4, SG = [0, 1, 2, 1, 2, 0], sgn = v => v > 0 ? 1 : v < 0 ? 2 : 0;
+/** open junctions by squares: which is the k-th nearest to a point (of equal ones the older first)? */
+class Waiting {
+  constructor(W, H, X, Y, open) { this.g = Math.max(W, H) / 64 + 1; this.nx = (W / this.g | 0) + 1; this.ny = (H / this.g | 0) + 1; this.q = Array.from({ length: this.nx * this.ny }, () => []); Object.assign(this, { X, Y, open }); }
+  col(x) { return Math.min(this.nx - 1, Math.max(0, Math.floor(x / this.g))); }
+  row(y) { return Math.min(this.ny - 1, Math.max(0, Math.floor(y / this.g))); }
+  add(i) { this.q[this.row(this.Y[i]) * this.nx + this.col(this.X[i])].push(i); }
+  near(x, y, k) {
+    const { g, nx, ny, X, Y, open } = this, a = this.col(x), b = this.row(y), E = [], I = [], edge = Math.min(x - a * g, (a + 1) * g - x, y - b * g, (b + 1) * g - y);
+    for (let r = 0, most = Math.max(nx, ny); r <= most; r++) {
+      for (let v = Math.max(0, b - r); v <= Math.min(ny - 1, b + r); v++) for (let u = a - r; u <= a + r; u += v === b - r || v === b + r ? 1 : 2 * r || 1) {
+        if (u < 0 || u >= nx) continue; const L = this.q[v * nx + u]; let n = 0;
+        for (const q of L) { if (!open[q]) continue; L[n++] = q; const e = (X[q] - x) ** 2 + (Y[q] - y) ** 2; let j = E.length; if (j > k && (e > E[k] || e === E[k] && q > I[k])) continue; while (j && (e < E[j - 1] || e === E[j - 1] && q < I[j - 1])) j--; E.splice(j, 0, e); I.splice(j, 0, q); if (E.length > k + 1) { E.pop(); I.pop(); } } L.length = n;
+      }
+      const sure = edge + r * g; if (E.length > k && sure > 0 && E[k] < sure * sure) break;
+    }
+    return I[k];
+  }
+}
 /** src: the bytes of a cell, W x H: its size in units. -> { x, y: junctions; lines: [{ a, b, cl, ref, gap, p: [x, y, x, y ...] }] } in units from the south-west corner */
 export function decode(src, start, W, H) {
-  const r = new Bits(src, start), bx = lg((W / 8 | 0) + 1), by = lg((H / 8 | 0) + 1), X = [], Y = [], hd = [], open = [], IN = [], lines = [], mtf = []; let refs = 0, free = []; /* junctions that still wait for a line, in the order they were made */
-  const node = (x, y, h, o, i) => { X.push(x); Y.push(y); hd.push(h); open.push(o); IN.push(i); if (o) free.push(X.length - 1); return X.length - 1; };
+  const r = new Bits(src, start), bx = lg((W / 8 | 0) + 1), by = lg((H / 8 | 0) + 1), X = [], Y = [], hd = [], open = [], IN = [], lines = [], mtf = []; let refs = 0; const wait = new Waiting(W, H, X, Y, open); /* junctions that still wait for a line */
+  const node = (x, y, h, o, i) => { X.push(x); Y.push(y); hd.push(h); open.push(o); IN.push(i); if (o) wait.add(X.length - 1); return X.length - 1; };
   while (r.bit(ROOT)) {
     const x0 = r.raw(bx) * 8, y0 = r.raw(by) * 8; let d = r.tree(DEG, 3); if (d === 7) d += r.raw(5); const stack = [node(x0, y0, 0, d, null)];
     while (stack.length) {
@@ -33,7 +51,7 @@ export function decode(src, start, W, H) {
         }
       }
       const line = { a: v, b: 0, cl, ref: rf, gap, p }; lines.push(line);
-      if (have) { let k = r.num(RANK, 0), w = -1, D = -1; if (free.length > 64) free = free.filter(q => open[q]); for (; k >= 0; k--) { let bd = Infinity, bw = -1; for (const q of free) if (open[q]) { const e = (X[q] - cx) ** 2 + (Y[q] - cy) ** 2; if (e < bd && (e > D || e === D && q > w)) { bd = e; bw = q; } } D = bd; w = bw; } line.b = w; open[w]--; p.push(X[w], Y[w]); }
+      if (have) { const w = wait.near(cx, cy, r.num(RANK, 0)); line.b = w; open[w]--; p.push(X[w], Y[w]); }
       else { let d = r.tree(DEG + 8 + cl * 8, 3); if (d === 7) d += r.raw(5); stack.push(line.b = node(cx, cy, h & TURN - 1, d, line)); }
     }
   }

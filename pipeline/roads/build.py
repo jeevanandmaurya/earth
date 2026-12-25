@@ -1,4 +1,4 @@
-"""Builds web/assets/roads. MAP_WORK=folder python build.py nets | match | pack | write     (cells="cx,cy cx,cy" limits the first and third step)
+"""Builds web/assets/roads. MAP_WORK=folder python build.py nets | match | pack | write, then recheck, ask (after check_roads.py), pack, write again     (cells="cx,cy cx,cy" limits the first and third step)
 nets: every cell cleaned (work/w/net). match: what crosses a border gets one position for both sides. pack: steps, sides, bridges; what is over the limit goes back in; tested on what the app would draw. write: files."""
 import sys, os, json, math, time, ctypes, subprocess, pickle, base64, gzip, struct, collections, zlib, numpy as np, shapely
 from numba import njit; from multiprocessing import Pool; from scipy.spatial import cKDTree; from scipy.optimize import linear_sum_assignment
@@ -139,19 +139,49 @@ def tie(xy, E, new, keep=()):
             elif np.hypot(*(np.array(xy[v[k]]) - p[-k])) > .01: p = np.concatenate([p, [xy[v[1]]]]) if k else np.concatenate([[xy[v[0]]], p])
         out.append([v[0], v[1], p, c, r, 0.])
     return out
-def reach(xy, E, more, true, F):
+def reach(xy, E, more, true, F, C, RF):
     """more: roads of the neighbour that arrive at the border where this cell has no end: (edge, share, tick, class, number). Each gets one, joined to the nearest line; if that is over 100 m away, along the real road until it is near"""
     border = []; n = g.Net(); n.xy = xy; n.E = E; cut = collections.defaultdict(list); L = shapely.linestrings(np.concatenate([e[2] for e in E]), indices=np.repeat(np.arange(len(E)), [len(e[2]) for e in E])); tree = shapely.STRtree(L)
     def tie_(v): i = int(tree.nearest(shapely.Point(xy[v]))); p = shapely.Point(xy[v]); ok = L[i].distance(p) <= 100; cut[i].append((float(shapely.line_locate_point(L[i], p)), v)) if ok else None; return ok
     for ed, share, tick, c, r in more:
         x = (share - .5) * F[0 if ed > 1 else 1]; q = np.array([(-F[0] / 2, x), (F[0] / 2, x), (x, -F[1] / 2), (x, F[1] / 2)][ed]); xy.append(tuple(q)); v = len(xy) - 1; border.append((v, ed, tick))
         if tie_(v): continue
-        w = min((t if a == 0 else t[::-1] for t in true for a in (0, -1)), key=lambda t: np.hypot(*(t[0] - q)))
+        w, i = min(((t if a == 0 else t[::-1], i) for i, t in enumerate(true) for a in (0, -1)), key=lambda t: np.hypot(*(t[0][0] - q))); c, r = (int(C[i]), RF[i]) if c is None else (c, r)
         if np.hypot(*(w[0] - q)) > 5: border.pop(); continue
         p, _, _ = g.dense(w, 20.); d = shapely.distance(shapely.points(p), shapely.union_all(L[tree.query(shapely.linestrings(p), predicate='dwithin', distance=100.)])) if len(tree.query(shapely.linestrings(p), predicate='dwithin', distance=100.)) else np.full(len(p), 9e9); z = np.flatnonzero(d < 60); p = p[:z[0] + 1] if len(z) else p
         if len(p) > 1: xy.append(tuple(p[-1])); n.E = [*n.E, [v, len(xy) - 1, np.concatenate([[q], p[1:]]), c, r, 0.]]; tie_(len(xy) - 1)
         else: border.pop()
     g.attach(n, cut, L); return [e for e in n.E if len(e[2]) > 1], border
+def between(A, cut, er, bad, L):
+    """the real road between two test points, every 3 m, wherever it could be over the limit"""
+    d = np.hypot(*(A[1:] - A[:-1]).T); m = np.maximum(er[1:], er[:-1]) + d / 2 > 50.2; m[cut[1:-1] - 1] = False; i = np.flatnonzero(m)
+    if not len(i): return
+    k = np.maximum(1, np.ceil(d[i] / 3)).astype(int); j = np.repeat(i, k); t = (np.arange(len(j)) - np.repeat(np.cumsum(k) - k, k) + .5) / np.repeat(k, k); e = nearest(A[j] + (A[j + 1] - A[j]) * t[:, None], L); q = j[e > 50.2]; bad[q] = True; bad[q + 1] = True
+def recheck(c):
+    """a finished cell tested again with between(); a cell that fails is thrown away and packed anew"""
+    f = P('pack', c); z = read(f); cy = c[1]
+    if not z['main']: return 0
+    w, h, s = size(cy); k = math.cos(math.radians(90 - (cy + .5) * S)); F = np.array([S * g.R * k, S * g.R]); box = net.box_of(*c); org = np.array([(box[0] + box[2]) / 2, (box[1] + box[3]) / 2]); al = [every((q - org) * [g.R * k, g.R]) for q in net.load(box)[0]]; cut = np.concatenate([[0], np.cumsum([len(q) for q in al])]); A = np.concatenate(al); L = [pts(o[6], w, h) * F for o in regen(cy, src=z['main'], edge=z['edge'], side=z['side'])['out']]; er = nearest(A, L); bad = er > 49.9; between(A, cut, er, bad, L)
+    if bad.any(): os.remove(f)
+    return int(bad.any())
+def ask():
+    """border ends that the finished files leave without a partner, as pipeline/check_roads.py saw them, are asked of the neighbour; real crossings that nobody drew, of both. Those cells are packed anew"""
+    T = read(W + '/work/w/ticks.pkl'); T = collections.defaultdict(dict, T); C = {c: read(f'{W}/work/w/check/{c[0]}_{c[1]}.pkl') for c in cells() if os.path.exists(f'{W}/work/w/check/{c[0]}_{c[1]}.pkl')}; again = set(); n = [0, 0]
+    def put(c, e, v, k, L):
+        l = T[c].setdefault('+', [])
+        if not any(q[0] == e and abs(q[1] - v) * L < 60 for q in l) and not any(q[0] == e and abs(q[1] / k - v) * L < 60 for i, q in T[c].items() if i != '+'): l.append((e, v, round(v * k), None, '')); again.add(c); return 1
+        return 0
+    for (cx, cy), r in C.items():
+        for e, f, o in ((1, 0, ((cx + 1) % 192, cy)), (2, 3, (cx, cy + 1))):
+            q = C.get(o)
+            if not q or 'ends' not in r or 'ends' not in q: continue
+            lat = 90 - (cy + 1) * S; L = S * g.R * (math.cos(math.radians(lat)) if e == 2 else 1); k = ticks(e, lat); far = lambda v, l: not len(l) or np.abs(np.array(l) - v).min() * L >= 80; a, b = r['ends'][e], q['ends'][f]; real = r['real'][e] + q['real'][f]
+            for mine, his, c, ed in ((a, b, o, f), (b, a, (cx, cy), e)):
+                for v in mine:
+                    if far(v, his) and not far(v, real): n[0] += put(c, ed, v, k, L)
+            for v in r['real'][e]:
+                if far(v, a) or far(v, b): n[1] += (put((cx, cy), e, v, k, L) if far(v, a) else 0) + (put(o, f, v, k, L) if far(v, b) else 0)
+    save(W + '/work/w/ticks.pkl', dict(T)); [os.remove(P('pack', c)) for c in again if os.path.exists(P('pack', c))]; print(json.dumps(dict(asked_for_ends=n[0], asked_for_crossings=n[1], cells=len(again))))
 def do_pack(c):
     global TT
     t0 = time.time(); f = P('pack', c)
@@ -161,7 +191,7 @@ def do_pack(c):
     if not n or not n['E']: r = dict(main=b'', refs=[], edge=b'', side=b'', span=b'', fact=dict(c=c, n=0, km=0)); save(f, r); return r['fact']
     w, h, s = size(cy); k = n['k']; F = np.array([S * g.R * k, S * g.R]); box = net.box_of(*c); org = np.array([(box[0] + box[2]) / 2, (box[1] + box[3]) / 2]); G, C, RF = net.load(box); true = [(q - org) * [g.R * k, g.R] for q in G]; al = [every(q) for q in true]; cut = np.concatenate([[0], np.cumsum([len(q) for q in al])]); A = np.concatenate(al); Ap = shapely.points(A); raw = grid(true)
     xy, E = list(map(tuple, n['xy'])), list(n['E']); tick = dict(TT.get(c, {})); more = tick.pop('+', []); extra = 0; best = None; border = [(v, e, t) for v, (e, t) in tick.items()]
-    if more: E, b = reach(xy, E, more, true, F); border += b
+    if more: E, b = reach(xy, E, more, true, F, C, RF); border += b
     for turn in range(9):
         main, refs = encode(xy, E, cy); d = regen(cy, src=main); lo = d['loose']; edge = np.zeros(len(lo) + 1, np.uint8); missed = 0
         for e in range(4):                                                       # which loose end is which crossing
@@ -181,7 +211,7 @@ def do_pack(c):
         for l in L:
             if not l[4]: continue
             p = pts(l[5], w, h) * F; q, u, _ = g.dense(p, 60.); o = np.c_[-u[:, 1], u[:, 0]] * APART[l[4]]; q, o = (q[1:-1], o[1:-1]) if len(q) > 4 else (q, o); e = [near(q + z * o, *raw).sum() for z in (1, -1)]; bits.append(e[0] <= e[1])
-        side = np.packbits(np.array(bits, np.uint8), bitorder='little').tobytes() if bits else b''; d = regen(cy, src=main, edge=eb, side=side); O = d['out']; er = nearest(A, [pts(o[6], w, h) * F for o in O]); bad = er > 49.9
+        side = np.packbits(np.array(bits, np.uint8), bitorder='little').tobytes() if bits else b''; d = regen(cy, src=main, edge=eb, side=side); O = d['out']; er = nearest(A, [pts(o[6], w, h) * F for o in O]); bad = er > 49.9; between(A, cut, er, bad, [pts(o[6], w, h) * F for o in O])
         if best is None or bad.sum() < best[0]: best = (int(bad.sum()), main, refs, eb, side, d, er, missed, len(E))
         if not bad.any() or turn == 8: break
         new = []
@@ -243,6 +273,9 @@ if __name__ == '__main__':
     startfile() if sys.argv[1] == 'pack' else None; t = time.time(); I = cells(); n = int(os.environ.get('jobs', 4))
     if sys.argv[1] == 'match': match()
     elif sys.argv[1] == 'write': write()
+    elif sys.argv[1] == 'ask': ask()
+    elif sys.argv[1] == 'recheck':
+        with Pool(n, maxtasksperchild=60) as pool: print('cells to pack anew', sum(pool.imap_unordered(recheck, [c for c in I if os.path.exists(P('pack', c))], chunksize=2)), 'of', len(I), round(time.time() - t), 's')
     else:
         with Pool(n, maxtasksperchild=60) as pool:
             Z = []

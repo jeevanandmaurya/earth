@@ -38,8 +38,10 @@ def one(c):
     lc = np.array([own.get(tuple(np.round(q[0], 2).tolist()), -1) for q in true]); a1 = np.array([l[:2] for l in D['lines']]); c1 = cc(sp.coo_matrix((np.ones(len(a1)), a1.T), (D['nodes'],) * 2))[1]; oc = np.array([c1[a1[o[0] // 2, 0]] for o, _ in O]); sets = collections.defaultdict(set); [sets[a].add(int(oc[h])) for a, h in zip(q, who[t])]; r['join'] = [(int(lc[L[j[a]]]), sorted(sets[a])) for a in range(min(n, 600))]
     # ends that stand exactly on the border, and where the real roads cross it
     ends = [[], [], [], []]
+    deg = np.bincount(a1.ravel(), minlength=D['nodes'])                              # only loose ends: a junction that happens to stand on the border is not a crossing
     for l in D['lines']:
-        for x, y in (l[2][:2], l[2][-2:]):
+        for (x, y), nd in ((l[2][:2], l[0]), (l[2][-2:], l[1])):
+            if deg[nd] != 1: continue
             for e_, on, v in ((0, x == 0, y / D['H']), (1, x == D['W'], y / D['H']), (2, y == 0, x / D['W']), (3, y == D['H'], x / D['W'])):
                 if on: ends[e_].append(v); r.setdefault('ec', [[], [], [], []])[e_].append(int(c1[l[0]]))
     r['ends'] = ends; real = [[], [], [], []]; h = F / 2

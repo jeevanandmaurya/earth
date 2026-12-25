@@ -1,0 +1,5488 @@
+{
+"cells": 4238,
+"km": 9347081,
+"points": 406393413,
+"max_m": 53.43,
+"worst_at": [
+-103.39572911736492,
+46.1767300206883
+],
+"over_50_5": 164,
+"median": 14.25,
+"p95": 39.5,
+"by_class": {
+"motorway": {
+"median": 10.5,
+"p95": 36.5
+},
+"trunk": {
+"median": 13.25,
+"p95": 38.75
+},
+"primary": {
+"median": 14.5,
+"p95": 39.5
+},
+"secondary": {
+"median": 15.75,
+"p95": 40.25
+}
+},
+"worst_median": [
+23.0,
+"FSM secondary"
+],
+"worst_p95": [
+43.5,
+"SAH primary"
+],
+"missing_worst_country": [
+0.0,
+"ZWE"
+],
+"lost_km": 0.02720663959739631,
+"extra": 1.6887262474555117e-07,
+"extra_max": 109.92786273927403,
+"joined": 0.999493663486518,
+"joined_pairs": 1163258,
+"right_class": 0.9998868319934962,
+"right_number": 0.9985050686743895,
+"border_ends": 108617,
+"border_ends_met": 0.9978364344439636,
+"real_crossings": 63780,
+"real_crossings_drawn": 0.9976481655691439,
+"not_met": [
+[
+[
+136,
+33
+],
+[
+137,
+33
+],
+24585.21595129231
+],
+[
+[
+136,
+33
+],
+[
+137,
+33
+],
+24557.487836578104
+],
+[
+[
+150,
+33
+],
+[
+151,
+33
+],
+23236.337643405655
+],
+[
+[
+55,
+55
+],
+[
+56,
+55
+],
+21760.20666496368
+],
+[
+[
+153,
+34
+],
+[
+154,
+34
+],
+13030.67346486714
+],
+[
+[
+39,
+19
+],
+[
+40,
+19
+],
+12954.321862533929
+],
+[
+[
+121,
+18
+],
+[
+122,
+18
+],
+11096.43287242591
+],
+[
+[
+128,
+28
+],
+[
+128,
+29
+],
+10354.103841326825
+],
+[
+[
+136,
+32
+],
+[
+137,
+32
+],
+9213.093348206845
+],
+[
+[
+111,
+62
+],
+[
+112,
+62
+],
+8984.038541207226
+],
+[
+[
+151,
+32
+],
+[
+151,
+33
+],
+7115.181409239143
+],
+[
+[
+51,
+32
+],
+[
+52,
+32
+],
+3284.89808501261
+],
+[
+[
+163,
+22
+],
+[
+164,
+22
+],
+2875.910354550755
+],
+[
+[
+51,
+32
+],
+[
+52,
+32
+],
+2131.031046501186
+],
+[
+[
+163,
+24
+],
+[
+164,
+24
+],
+2010.592194774421
+],
+[
+[
+51,
+32
+],
+[
+52,
+32
+],
+1856.3307941420207
+],
+[
+[
+155,
+34
+],
+[
+155,
+35
+],
+1634.0405517990584
+],
+[
+[
+163,
+22
+],
+[
+163,
+23
+],
+1548.4032388620253
+],
+[
+[
+42,
+28
+],
+[
+42,
+29
+],
+1493.6470903757
+],
+[
+[
+42,
+28
+],
+[
+42,
+29
+],
+1493.6470903757
+]
+],
+"ms_median": 1.0454640000025393,
+"ms_max": 850.221861,
+"seconds": 2936,
+"met": {
+"max_m": false,
+"median": false,
+"p95": false,
+"missing": true,
+"extra": true,
+"joined": true,
+"borders": false,
+"right_class": true,
+"right_number": true,
+"typical_ms": true,
+"worst_ms": false
+},
+"countries": {
+"ABW trunk": {
+"points": 1756,
+"median": 6.0,
+"p95": 32.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ABW primary": {
+"points": 2652,
+"median": 13.5,
+"p95": 37.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ABW secondary": {
+"points": 4041,
+"median": 15.25,
+"p95": 39.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"AFG trunk": {
+"points": 202590,
+"median": 15.5,
+"p95": 40.25,
+"over_50_5": 1,
+"missing": 0.0
+},
+"AFG primary": {
+"points": 142546,
+"median": 16.5,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"AFG secondary": {
+"points": 461999,
+"median": 17.5,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"AGO motorway": {
+"points": 4707,
+"median": 11.25,
+"p95": 34.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"AGO trunk": {
+"points": 44470,
+"median": 14.25,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"AGO primary": {
+"points": 495888,
+"median": 17.0,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"AGO secondary": {
+"points": 408337,
+"median": 17.5,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ALB motorway": {
+"points": 20759,
+"median": 12.25,
+"p95": 37.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ALB trunk": {
+"points": 18961,
+"median": 11.75,
+"p95": 36.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ALB primary": {
+"points": 67034,
+"median": 16.25,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ALB secondary": {
+"points": 118006,
+"median": 17.25,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"AND trunk": {
+"points": 730,
+"median": 8.75,
+"p95": 36.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"AND primary": {
+"points": 3165,
+"median": 12.75,
+"p95": 37.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"AND secondary": {
+"points": 4361,
+"median": 16.75,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ARE motorway": {
+"points": 134347,
+"median": 10.0,
+"p95": 34.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ARE trunk": {
+"points": 117005,
+"median": 8.75,
+"p95": 33.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ARE primary": {
+"points": 185331,
+"median": 8.5,
+"p95": 33.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ARE secondary": {
+"points": 162670,
+"median": 8.5,
+"p95": 32.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ARG motorway": {
+"points": 201072,
+"median": 9.25,
+"p95": 34.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ARG trunk": {
+"points": 1463856,
+"median": 13.25,
+"p95": 37.75,
+"over_50_5": 3,
+"missing": 0.0
+},
+"ARG primary": {
+"points": 1162754,
+"median": 13.5,
+"p95": 38.25,
+"over_50_5": 1,
+"missing": 0.0
+},
+"ARG secondary": {
+"points": 1939415,
+"median": 14.0,
+"p95": 38.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ARM motorway": {
+"points": 1052,
+"median": 14.0,
+"p95": 36.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ARM trunk": {
+"points": 74779,
+"median": 15.0,
+"p95": 39.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ARM primary": {
+"points": 64044,
+"median": 16.25,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ARM secondary": {
+"points": 55455,
+"median": 17.0,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ASM primary": {
+"points": 1769,
+"median": 17.25,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ASM secondary": {
+"points": 910,
+"median": 19.0,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ATA secondary": {
+"points": 20608,
+"median": 15.5,
+"p95": 33.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ATG primary": {
+"points": 1672,
+"median": 14.5,
+"p95": 38.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ATG secondary": {
+"points": 774,
+"median": 18.75,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"AUS motorway": {
+"points": 337953,
+"median": 10.25,
+"p95": 36.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"AUS trunk": {
+"points": 1905851,
+"median": 15.25,
+"p95": 39.75,
+"over_50_5": 1,
+"missing": 0.0
+},
+"AUS primary": {
+"points": 1988497,
+"median": 15.75,
+"p95": 40.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"AUS secondary": {
+"points": 4012471,
+"median": 16.5,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"AUT motorway": {
+"points": 185681,
+"median": 12.0,
+"p95": 37.25,
+"over_50_5": 1,
+"missing": 0.0
+},
+"AUT trunk": {
+"points": 26898,
+"median": 14.75,
+"p95": 38.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"AUT primary": {
+"points": 431044,
+"median": 16.5,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"AUT secondary": {
+"points": 541271,
+"median": 17.5,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"AZE motorway": {
+"points": 39626,
+"median": 10.25,
+"p95": 36.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"AZE trunk": {
+"points": 137166,
+"median": 10.0,
+"p95": 36.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"AZE primary": {
+"points": 170216,
+"median": 14.5,
+"p95": 39.0,
+"over_50_5": 1,
+"missing": 0.0
+},
+"AZE secondary": {
+"points": 146698,
+"median": 15.75,
+"p95": 39.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BDI trunk": {
+"points": 12711,
+"median": 17.75,
+"p95": 42.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BDI primary": {
+"points": 68652,
+"median": 19.0,
+"p95": 42.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BDI secondary": {
+"points": 156659,
+"median": 19.25,
+"p95": 42.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BEL motorway": {
+"points": 151884,
+"median": 9.25,
+"p95": 35.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BEL trunk": {
+"points": 88465,
+"median": 9.75,
+"p95": 34.5,
+"over_50_5": 1,
+"missing": 0.0
+},
+"BEL primary": {
+"points": 235574,
+"median": 11.75,
+"p95": 36.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BEL secondary": {
+"points": 365613,
+"median": 14.75,
+"p95": 39.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BEN trunk": {
+"points": 42246,
+"median": 15.25,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BEN primary": {
+"points": 141083,
+"median": 17.0,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BEN secondary": {
+"points": 110592,
+"median": 17.5,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BFA motorway": {
+"points": 13083,
+"median": 17.5,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BFA trunk": {
+"points": 78156,
+"median": 14.75,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BFA primary": {
+"points": 176901,
+"median": 17.0,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BFA secondary": {
+"points": 176884,
+"median": 18.0,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BGD motorway": {
+"points": 16232,
+"median": 6.75,
+"p95": 29.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BGD trunk": {
+"points": 237571,
+"median": 13.25,
+"p95": 38.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BGD primary": {
+"points": 251826,
+"median": 16.0,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BGD secondary": {
+"points": 453520,
+"median": 17.25,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BGR motorway": {
+"points": 103591,
+"median": 10.75,
+"p95": 36.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BGR trunk": {
+"points": 30751,
+"median": 10.0,
+"p95": 34.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BGR primary": {
+"points": 154553,
+"median": 15.75,
+"p95": 40.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BGR secondary": {
+"points": 194596,
+"median": 16.0,
+"p95": 40.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BHR motorway": {
+"points": 5437,
+"median": 9.5,
+"p95": 35.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BHR trunk": {
+"points": 401,
+"median": 9.75,
+"p95": 28.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BHR primary": {
+"points": 12776,
+"median": 8.25,
+"p95": 32.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BHR secondary": {
+"points": 12986,
+"median": 8.25,
+"p95": 32.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BHS trunk": {
+"points": 2820,
+"median": 11.25,
+"p95": 38.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BHS primary": {
+"points": 5963,
+"median": 11.75,
+"p95": 37.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BHS secondary": {
+"points": 27866,
+"median": 15.75,
+"p95": 39.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BIH motorway": {
+"points": 40771,
+"median": 10.0,
+"p95": 36.5,
+"over_50_5": 1,
+"missing": 0.0
+},
+"BIH trunk": {
+"points": 8809,
+"median": 9.75,
+"p95": 36.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BIH primary": {
+"points": 185607,
+"median": 18.25,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BIH secondary": {
+"points": 214263,
+"median": 18.0,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BLR motorway": {
+"points": 44082,
+"median": 9.75,
+"p95": 35.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BLR trunk": {
+"points": 192666,
+"median": 12.5,
+"p95": 37.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BLR primary": {
+"points": 574285,
+"median": 15.75,
+"p95": 39.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BLR secondary": {
+"points": 347892,
+"median": 16.5,
+"p95": 39.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BLZ trunk": {
+"points": 13048,
+"median": 16.0,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BLZ primary": {
+"points": 17243,
+"median": 16.5,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BLZ secondary": {
+"points": 24864,
+"median": 17.5,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BMU primary": {
+"points": 2413,
+"median": 15.5,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BMU secondary": {
+"points": 2033,
+"median": 14.5,
+"p95": 38.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BOL motorway": {
+"points": 977,
+"median": 9.5,
+"p95": 34.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BOL trunk": {
+"points": 590766,
+"median": 15.75,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BOL primary": {
+"points": 175881,
+"median": 15.75,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BOL secondary": {
+"points": 508015,
+"median": 17.0,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BRA motorway": {
+"points": 1006607,
+"median": 9.0,
+"p95": 34.0,
+"over_50_5": 1,
+"missing": 0.0
+},
+"BRA trunk": {
+"points": 2949121,
+"median": 14.25,
+"p95": 39.0,
+"over_50_5": 3,
+"missing": 0.0
+},
+"BRA primary": {
+"points": 4663885,
+"median": 15.0,
+"p95": 39.5,
+"over_50_5": 3,
+"missing": 0.0
+},
+"BRA secondary": {
+"points": 6887307,
+"median": 15.5,
+"p95": 40.0,
+"over_50_5": 2,
+"missing": 0.0
+},
+"BRB trunk": {
+"points": 2192,
+"median": 14.0,
+"p95": 37.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BRB primary": {
+"points": 7734,
+"median": 16.25,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BRB secondary": {
+"points": 5742,
+"median": 16.5,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BRN motorway": {
+"points": 1712,
+"median": 10.75,
+"p95": 32.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BRN trunk": {
+"points": 17414,
+"median": 11.25,
+"p95": 36.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BRN primary": {
+"points": 13515,
+"median": 11.25,
+"p95": 36.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BRN secondary": {
+"points": 13925,
+"median": 15.75,
+"p95": 39.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BTN trunk": {
+"points": 4159,
+"median": 18.5,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BTN primary": {
+"points": 69726,
+"median": 17.75,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BTN secondary": {
+"points": 35526,
+"median": 18.0,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BWA trunk": {
+"points": 129258,
+"median": 15.25,
+"p95": 39.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BWA primary": {
+"points": 112085,
+"median": 16.75,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"BWA secondary": {
+"points": 132399,
+"median": 17.5,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CAF trunk": {
+"points": 1192,
+"median": 18.0,
+"p95": 43.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CAF primary": {
+"points": 281595,
+"median": 18.75,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CAF secondary": {
+"points": 273998,
+"median": 18.5,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CAN motorway": {
+"points": 738198,
+"median": 10.75,
+"p95": 35.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CAN trunk": {
+"points": 1338730,
+"median": 14.5,
+"p95": 38.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CAN primary": {
+"points": 3077989,
+"median": 16.0,
+"p95": 39.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CAN secondary": {
+"points": 4507168,
+"median": 15.75,
+"p95": 39.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CHE motorway": {
+"points": 132068,
+"median": 11.75,
+"p95": 36.5,
+"over_50_5": 1,
+"missing": 0.0
+},
+"CHE trunk": {
+"points": 25136,
+"median": 13.25,
+"p95": 38.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CHE primary": {
+"points": 199569,
+"median": 14.25,
+"p95": 39.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CHE secondary": {
+"points": 250461,
+"median": 15.75,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CHL motorway": {
+"points": 275898,
+"median": 9.5,
+"p95": 34.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CHL trunk": {
+"points": 284052,
+"median": 15.0,
+"p95": 39.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CHL primary": {
+"points": 442415,
+"median": 15.0,
+"p95": 39.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CHL secondary": {
+"points": 455558,
+"median": 15.25,
+"p95": 40.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CHN motorway": {
+"points": 18910775,
+"median": 11.25,
+"p95": 37.25,
+"over_50_5": 28,
+"missing": 0.0
+},
+"CHN trunk": {
+"points": 16871939,
+"median": 13.0,
+"p95": 39.0,
+"over_50_5": 9,
+"missing": 0.0
+},
+"CHN primary": {
+"points": 20265035,
+"median": 12.25,
+"p95": 38.5,
+"over_50_5": 6,
+"missing": 0.0
+},
+"CHN secondary": {
+"points": 25910370,
+"median": 14.0,
+"p95": 39.5,
+"over_50_5": 10,
+"missing": 0.0
+},
+"CIV motorway": {
+"points": 31024,
+"median": 9.75,
+"p95": 38.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CIV trunk": {
+"points": 55441,
+"median": 14.5,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CIV primary": {
+"points": 265144,
+"median": 17.75,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CIV secondary": {
+"points": 225830,
+"median": 18.0,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CMR motorway": {
+"points": 9677,
+"median": 9.5,
+"p95": 37.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CMR trunk": {
+"points": 348550,
+"median": 18.25,
+"p95": 42.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CMR primary": {
+"points": 238556,
+"median": 18.75,
+"p95": 42.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CMR secondary": {
+"points": 485497,
+"median": 18.75,
+"p95": 42.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"COD trunk": {
+"points": 417970,
+"median": 18.25,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"COD primary": {
+"points": 607316,
+"median": 18.5,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"COD secondary": {
+"points": 999438,
+"median": 18.25,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"COG trunk": {
+"points": 96469,
+"median": 18.0,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"COG primary": {
+"points": 35577,
+"median": 18.5,
+"p95": 42.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"COG secondary": {
+"points": 114582,
+"median": 18.75,
+"p95": 42.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"COL trunk": {
+"points": 547400,
+"median": 13.25,
+"p95": 39.25,
+"over_50_5": 1,
+"missing": 0.0
+},
+"COL primary": {
+"points": 381893,
+"median": 15.0,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"COL secondary": {
+"points": 576654,
+"median": 16.75,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"COM primary": {
+"points": 6999,
+"median": 19.0,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"COM secondary": {
+"points": 3715,
+"median": 18.0,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CPV trunk": {
+"points": 3112,
+"median": 9.25,
+"p95": 32.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CPV primary": {
+"points": 14771,
+"median": 18.0,
+"p95": 42.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CPV secondary": {
+"points": 13104,
+"median": 17.25,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CRI trunk": {
+"points": 72694,
+"median": 14.25,
+"p95": 40.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CRI primary": {
+"points": 34226,
+"median": 16.25,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CRI secondary": {
+"points": 127283,
+"median": 17.75,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CUB motorway": {
+"points": 53113,
+"median": 9.75,
+"p95": 35.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CUB trunk": {
+"points": 72805,
+"median": 12.75,
+"p95": 37.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CUB primary": {
+"points": 143263,
+"median": 15.75,
+"p95": 40.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CUB secondary": {
+"points": 273557,
+"median": 17.0,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CUW trunk": {
+"points": 1673,
+"median": 10.0,
+"p95": 36.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CUW primary": {
+"points": 6789,
+"median": 12.75,
+"p95": 37.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CUW secondary": {
+"points": 8103,
+"median": 16.75,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CYM primary": {
+"points": 2938,
+"median": 10.5,
+"p95": 38.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CYM secondary": {
+"points": 3715,
+"median": 17.5,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CYN trunk": {
+"points": 3572,
+"median": 8.5,
+"p95": 34.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CYN primary": {
+"points": 2119,
+"median": 12.25,
+"p95": 38.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CYN secondary": {
+"points": 4223,
+"median": 14.5,
+"p95": 37.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CYP motorway": {
+"points": 25983,
+"median": 10.25,
+"p95": 36.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CYP trunk": {
+"points": 17417,
+"median": 9.0,
+"p95": 35.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CYP primary": {
+"points": 47104,
+"median": 15.0,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CYP secondary": {
+"points": 70118,
+"median": 16.5,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CZE motorway": {
+"points": 150831,
+"median": 13.0,
+"p95": 38.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CZE trunk": {
+"points": 40977,
+"median": 12.5,
+"p95": 36.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CZE primary": {
+"points": 229049,
+"median": 16.5,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"CZE secondary": {
+"points": 700799,
+"median": 17.5,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"DEU motorway": {
+"points": 1172698,
+"median": 11.25,
+"p95": 37.0,
+"over_50_5": 2,
+"missing": 0.0
+},
+"DEU trunk": {
+"points": 314748,
+"median": 13.0,
+"p95": 37.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"DEU primary": {
+"points": 1651466,
+"median": 15.75,
+"p95": 40.25,
+"over_50_5": 1,
+"missing": 0.0
+},
+"DEU secondary": {
+"points": 4126210,
+"median": 16.75,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"DJI trunk": {
+"points": 10315,
+"median": 17.5,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"DJI primary": {
+"points": 20156,
+"median": 16.0,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"DJI secondary": {
+"points": 7485,
+"median": 15.75,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"DMA primary": {
+"points": 5334,
+"median": 17.75,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"DMA secondary": {
+"points": 6296,
+"median": 19.25,
+"p95": 42.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"DNK motorway": {
+"points": 112153,
+"median": 11.75,
+"p95": 38.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"DNK trunk": {
+"points": 21585,
+"median": 13.5,
+"p95": 37.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"DNK primary": {
+"points": 118286,
+"median": 12.75,
+"p95": 36.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"DNK secondary": {
+"points": 280819,
+"median": 14.25,
+"p95": 38.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"DOM motorway": {
+"points": 45654,
+"median": 9.0,
+"p95": 34.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"DOM trunk": {
+"points": 18041,
+"median": 12.5,
+"p95": 39.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"DOM primary": {
+"points": 129448,
+"median": 15.75,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"DOM secondary": {
+"points": 104796,
+"median": 17.0,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"DZA motorway": {
+"points": 219385,
+"median": 10.0,
+"p95": 36.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"DZA trunk": {
+"points": 474089,
+"median": 10.0,
+"p95": 34.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"DZA primary": {
+"points": 1333189,
+"median": 15.75,
+"p95": 40.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"DZA secondary": {
+"points": 1349497,
+"median": 16.75,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ECU motorway": {
+"points": 6377,
+"median": 9.5,
+"p95": 35.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ECU trunk": {
+"points": 324254,
+"median": 15.25,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ECU primary": {
+"points": 191462,
+"median": 14.5,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ECU secondary": {
+"points": 310817,
+"median": 16.75,
+"p95": 41.25,
+"over_50_5": 2,
+"missing": 0.0
+},
+"EGY motorway": {
+"points": 266248,
+"median": 9.0,
+"p95": 32.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"EGY trunk": {
+"points": 945380,
+"median": 12.0,
+"p95": 37.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"EGY primary": {
+"points": 504927,
+"median": 11.5,
+"p95": 36.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"EGY secondary": {
+"points": 515738,
+"median": 12.0,
+"p95": 37.5,
+"over_50_5": 1,
+"missing": 0.0
+},
+"ERI trunk": {
+"points": 69181,
+"median": 17.5,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ERI primary": {
+"points": 25218,
+"median": 15.75,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ERI secondary": {
+"points": 52615,
+"median": 18.5,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ESP motorway": {
+"points": 1415392,
+"median": 10.0,
+"p95": 37.25,
+"over_50_5": 3,
+"missing": 0.0
+},
+"ESP trunk": {
+"points": 791331,
+"median": 13.5,
+"p95": 38.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ESP primary": {
+"points": 1089468,
+"median": 14.0,
+"p95": 39.25,
+"over_50_5": 1,
+"missing": 0.0
+},
+"ESP secondary": {
+"points": 1797607,
+"median": 15.0,
+"p95": 40.0,
+"over_50_5": 1,
+"missing": 0.0
+},
+"EST trunk": {
+"points": 62104,
+"median": 11.5,
+"p95": 36.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"EST primary": {
+"points": 33190,
+"median": 15.5,
+"p95": 40.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"EST secondary": {
+"points": 117123,
+"median": 16.0,
+"p95": 40.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ETH motorway": {
+"points": 27076,
+"median": 9.75,
+"p95": 37.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ETH trunk": {
+"points": 364053,
+"median": 16.75,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ETH primary": {
+"points": 340391,
+"median": 16.0,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ETH secondary": {
+"points": 798530,
+"median": 17.75,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"FIN motorway": {
+"points": 82117,
+"median": 9.75,
+"p95": 36.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"FIN trunk": {
+"points": 377336,
+"median": 15.75,
+"p95": 39.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"FIN primary": {
+"points": 250403,
+"median": 16.5,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"FIN secondary": {
+"points": 701690,
+"median": 17.0,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"FJI trunk": {
+"points": 21240,
+"median": 18.25,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"FJI primary": {
+"points": 6202,
+"median": 16.5,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"FJI secondary": {
+"points": 34249,
+"median": 17.5,
+"p95": 42.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"FLK primary": {
+"points": 6616,
+"median": 18.75,
+"p95": 42.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"FLK secondary": {
+"points": 15284,
+"median": 17.5,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"FRA motorway": {
+"points": 1025749,
+"median": 12.0,
+"p95": 37.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"FRA trunk": {
+"points": 630488,
+"median": 11.5,
+"p95": 36.5,
+"over_50_5": 1,
+"missing": 0.0
+},
+"FRA primary": {
+"points": 2666655,
+"median": 12.75,
+"p95": 37.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"FRA secondary": {
+"points": 5419459,
+"median": 15.75,
+"p95": 40.0,
+"over_50_5": 2,
+"missing": 0.0
+},
+"FRO primary": {
+"points": 9534,
+"median": 15.0,
+"p95": 40.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"FRO secondary": {
+"points": 7940,
+"median": 19.5,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"FSM secondary": {
+"points": 403,
+"median": 23.0,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GAB motorway": {
+"points": 444,
+"median": 8.5,
+"p95": 23.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GAB trunk": {
+"points": 155589,
+"median": 18.75,
+"p95": 42.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GAB primary": {
+"points": 96406,
+"median": 19.0,
+"p95": 42.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GAB secondary": {
+"points": 60100,
+"median": 18.75,
+"p95": 42.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GBR motorway": {
+"points": 318346,
+"median": 10.0,
+"p95": 36.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GBR trunk": {
+"points": 1247214,
+"median": 13.25,
+"p95": 38.5,
+"over_50_5": 1,
+"missing": 0.0
+},
+"GBR primary": {
+"points": 1314721,
+"median": 15.25,
+"p95": 39.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GBR secondary": {
+"points": 1480639,
+"median": 16.75,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GEO motorway": {
+"points": 30913,
+"median": 10.0,
+"p95": 37.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GEO trunk": {
+"points": 58147,
+"median": 16.5,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GEO primary": {
+"points": 74657,
+"median": 16.25,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GEO secondary": {
+"points": 153415,
+"median": 17.0,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GHA motorway": {
+"points": 1800,
+"median": 7.75,
+"p95": 30.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GHA trunk": {
+"points": 183162,
+"median": 16.25,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GHA primary": {
+"points": 163823,
+"median": 17.0,
+"p95": 41.0,
+"over_50_5": 1,
+"missing": 0.0
+},
+"GHA secondary": {
+"points": 283490,
+"median": 18.0,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GIB motorway": {
+"points": 3210,
+"median": 9.75,
+"p95": 38.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GIB trunk": {
+"points": 1348,
+"median": 9.0,
+"p95": 29.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GIB primary": {
+"points": 1335,
+"median": 10.5,
+"p95": 36.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GIB secondary": {
+"points": 4119,
+"median": 10.0,
+"p95": 35.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GIN trunk": {
+"points": 140279,
+"median": 18.25,
+"p95": 42.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GIN primary": {
+"points": 101442,
+"median": 18.75,
+"p95": 42.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GIN secondary": {
+"points": 179968,
+"median": 18.5,
+"p95": 42.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GMB trunk": {
+"points": 36704,
+"median": 17.0,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GMB primary": {
+"points": 5308,
+"median": 14.5,
+"p95": 39.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GMB secondary": {
+"points": 11289,
+"median": 15.75,
+"p95": 40.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GNB trunk": {
+"points": 709,
+"median": 9.25,
+"p95": 30.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GNB primary": {
+"points": 19265,
+"median": 17.0,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GNB secondary": {
+"points": 17285,
+"median": 18.75,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GNQ motorway": {
+"points": 26121,
+"median": 9.75,
+"p95": 37.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GNQ trunk": {
+"points": 13611,
+"median": 11.5,
+"p95": 37.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GNQ primary": {
+"points": 40854,
+"median": 17.5,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GNQ secondary": {
+"points": 35828,
+"median": 17.5,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GRC motorway": {
+"points": 216229,
+"median": 10.0,
+"p95": 36.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GRC trunk": {
+"points": 90639,
+"median": 13.75,
+"p95": 38.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GRC primary": {
+"points": 309226,
+"median": 15.0,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GRC secondary": {
+"points": 1021322,
+"median": 17.25,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GRD primary": {
+"points": 5093,
+"median": 18.0,
+"p95": 42.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GRD secondary": {
+"points": 1896,
+"median": 16.75,
+"p95": 42.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GRL primary": {
+"points": 890,
+"median": 20.0,
+"p95": 42.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GRL secondary": {
+"points": 7033,
+"median": 16.5,
+"p95": 40.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GTM motorway": {
+"points": 4418,
+"median": 11.0,
+"p95": 37.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GTM trunk": {
+"points": 110326,
+"median": 15.25,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GTM primary": {
+"points": 111894,
+"median": 17.0,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GTM secondary": {
+"points": 179277,
+"median": 17.5,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GUM primary": {
+"points": 2163,
+"median": 11.75,
+"p95": 36.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GUM secondary": {
+"points": 11406,
+"median": 16.5,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GUY trunk": {
+"points": 936,
+"median": 14.75,
+"p95": 36.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GUY primary": {
+"points": 60167,
+"median": 16.0,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"GUY secondary": {
+"points": 24530,
+"median": 16.5,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"HKG motorway": {
+"points": 8799,
+"median": 8.75,
+"p95": 33.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"HKG trunk": {
+"points": 8269,
+"median": 8.25,
+"p95": 31.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"HKG primary": {
+"points": 10514,
+"median": 7.5,
+"p95": 30.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"HKG secondary": {
+"points": 19153,
+"median": 9.75,
+"p95": 35.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"HND trunk": {
+"points": 55817,
+"median": 12.75,
+"p95": 38.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"HND primary": {
+"points": 101959,
+"median": 17.75,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"HND secondary": {
+"points": 127216,
+"median": 17.75,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"HRV motorway": {
+"points": 111770,
+"median": 13.25,
+"p95": 38.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"HRV trunk": {
+"points": 23957,
+"median": 13.0,
+"p95": 38.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"HRV primary": {
+"points": 303720,
+"median": 17.25,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"HRV secondary": {
+"points": 443381,
+"median": 17.25,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"HTI primary": {
+"points": 48045,
+"median": 18.0,
+"p95": 42.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"HTI secondary": {
+"points": 69259,
+"median": 18.5,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"HUN motorway": {
+"points": 122176,
+"median": 13.0,
+"p95": 37.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"HUN trunk": {
+"points": 56237,
+"median": 12.5,
+"p95": 37.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"HUN primary": {
+"points": 341027,
+"median": 15.0,
+"p95": 39.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"HUN secondary": {
+"points": 781563,
+"median": 17.0,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"IDN motorway": {
+"points": 339773,
+"median": 10.5,
+"p95": 36.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"IDN trunk": {
+"points": 2267523,
+"median": 17.0,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"IDN primary": {
+"points": 1132908,
+"median": 16.75,
+"p95": 41.0,
+"over_50_5": 1,
+"missing": 0.0
+},
+"IDN secondary": {
+"points": 1959937,
+"median": 17.5,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"IMN trunk": {
+"points": 6546,
+"median": 17.75,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"IMN primary": {
+"points": 9337,
+"median": 17.75,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"IMN secondary": {
+"points": 6000,
+"median": 16.25,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"IND motorway": {
+"points": 914601,
+"median": 9.75,
+"p95": 35.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"IND trunk": {
+"points": 8160638,
+"median": 13.25,
+"p95": 38.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"IND primary": {
+"points": 7326123,
+"median": 16.5,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"IND secondary": {
+"points": 9324552,
+"median": 17.25,
+"p95": 41.0,
+"over_50_5": 4,
+"missing": 0.0
+},
+"IRL motorway": {
+"points": 88479,
+"median": 11.5,
+"p95": 37.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"IRL trunk": {
+"points": 92580,
+"median": 14.5,
+"p95": 39.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"IRL primary": {
+"points": 121058,
+"median": 17.5,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"IRL secondary": {
+"points": 574553,
+"median": 17.25,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"IRN motorway": {
+"points": 340358,
+"median": 9.75,
+"p95": 35.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"IRN trunk": {
+"points": 1985220,
+"median": 10.75,
+"p95": 35.75,
+"over_50_5": 4,
+"missing": 0.0
+},
+"IRN primary": {
+"points": 1515685,
+"median": 13.25,
+"p95": 38.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"IRN secondary": {
+"points": 2522830,
+"median": 13.0,
+"p95": 38.5,
+"over_50_5": 2,
+"missing": 0.0
+},
+"IRQ motorway": {
+"points": 144734,
+"median": 10.0,
+"p95": 38.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"IRQ trunk": {
+"points": 532037,
+"median": 8.75,
+"p95": 34.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"IRQ primary": {
+"points": 421317,
+"median": 11.75,
+"p95": 37.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"IRQ secondary": {
+"points": 469720,
+"median": 12.75,
+"p95": 38.25,
+"over_50_5": 1,
+"missing": 0.0
+},
+"ISL trunk": {
+"points": 64671,
+"median": 16.5,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ISL primary": {
+"points": 131640,
+"median": 17.75,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ISL secondary": {
+"points": 182448,
+"median": 18.0,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ISR motorway": {
+"points": 41366,
+"median": 10.0,
+"p95": 35.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ISR trunk": {
+"points": 138704,
+"median": 10.5,
+"p95": 36.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ISR primary": {
+"points": 92616,
+"median": 12.25,
+"p95": 37.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ISR secondary": {
+"points": 139919,
+"median": 11.25,
+"p95": 36.75,
+"over_50_5": 1,
+"missing": 0.0
+},
+"ITA motorway": {
+"points": 648796,
+"median": 10.25,
+"p95": 36.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ITA trunk": {
+"points": 507276,
+"median": 12.0,
+"p95": 37.25,
+"over_50_5": 1,
+"missing": 0.0
+},
+"ITA primary": {
+"points": 1392299,
+"median": 14.75,
+"p95": 39.5,
+"over_50_5": 2,
+"missing": 0.0
+},
+"ITA secondary": {
+"points": 2890009,
+"median": 15.75,
+"p95": 40.25,
+"over_50_5": 1,
+"missing": 0.0
+},
+"JAM motorway": {
+"points": 15540,
+"median": 12.75,
+"p95": 37.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"JAM trunk": {
+"points": 8973,
+"median": 13.0,
+"p95": 38.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"JAM primary": {
+"points": 31477,
+"median": 17.25,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"JAM secondary": {
+"points": 56412,
+"median": 18.0,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"JOR motorway": {
+"points": 18744,
+"median": 11.75,
+"p95": 35.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"JOR trunk": {
+"points": 126914,
+"median": 10.5,
+"p95": 35.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"JOR primary": {
+"points": 60939,
+"median": 12.0,
+"p95": 38.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"JOR secondary": {
+"points": 73782,
+"median": 13.75,
+"p95": 39.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"JPN motorway": {
+"points": 1266998,
+"median": 11.75,
+"p95": 37.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"JPN trunk": {
+"points": 2664880,
+"median": 15.25,
+"p95": 40.0,
+"over_50_5": 2,
+"missing": 0.0
+},
+"JPN primary": {
+"points": 2719710,
+"median": 16.5,
+"p95": 40.75,
+"over_50_5": 2,
+"missing": 0.0
+},
+"JPN secondary": {
+"points": 3254570,
+"median": 17.25,
+"p95": 41.0,
+"over_50_5": 3,
+"missing": 0.0
+},
+"KAZ motorway": {
+"points": 126960,
+"median": 9.75,
+"p95": 35.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KAZ trunk": {
+"points": 746111,
+"median": 13.5,
+"p95": 38.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KAZ primary": {
+"points": 545020,
+"median": 15.0,
+"p95": 38.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KAZ secondary": {
+"points": 1232862,
+"median": 16.25,
+"p95": 39.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KEN motorway": {
+"points": 2178,
+"median": 6.5,
+"p95": 24.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KEN trunk": {
+"points": 478876,
+"median": 17.5,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KEN primary": {
+"points": 112407,
+"median": 18.0,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KEN secondary": {
+"points": 377575,
+"median": 18.25,
+"p95": 42.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KGZ motorway": {
+"points": 3788,
+"median": 11.75,
+"p95": 37.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KGZ trunk": {
+"points": 143586,
+"median": 16.5,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KGZ primary": {
+"points": 92873,
+"median": 16.75,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KGZ secondary": {
+"points": 108262,
+"median": 17.75,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KHM motorway": {
+"points": 16272,
+"median": 9.75,
+"p95": 35.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KHM trunk": {
+"points": 130394,
+"median": 12.75,
+"p95": 38.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KHM primary": {
+"points": 173020,
+"median": 16.25,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KHM secondary": {
+"points": 296048,
+"median": 17.25,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KIR primary": {
+"points": 3936,
+"median": 16.75,
+"p95": 42.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KIR secondary": {
+"points": 2385,
+"median": 18.5,
+"p95": 43.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KNA primary": {
+"points": 6115,
+"median": 15.75,
+"p95": 39.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KNA secondary": {
+"points": 5996,
+"median": 17.0,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KOR motorway": {
+"points": 446154,
+"median": 10.75,
+"p95": 36.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KOR trunk": {
+"points": 437212,
+"median": 10.75,
+"p95": 35.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KOR primary": {
+"points": 634190,
+"median": 13.0,
+"p95": 38.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KOR secondary": {
+"points": 1031036,
+"median": 15.25,
+"p95": 40.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KOS motorway": {
+"points": 18641,
+"median": 13.75,
+"p95": 39.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KOS trunk": {
+"points": 7549,
+"median": 10.25,
+"p95": 34.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KOS primary": {
+"points": 34329,
+"median": 15.0,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KOS secondary": {
+"points": 69493,
+"median": 17.5,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KWT motorway": {
+"points": 65341,
+"median": 10.25,
+"p95": 35.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KWT trunk": {
+"points": 12316,
+"median": 6.75,
+"p95": 29.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KWT primary": {
+"points": 36718,
+"median": 8.0,
+"p95": 32.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"KWT secondary": {
+"points": 57304,
+"median": 8.75,
+"p95": 33.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LAO motorway": {
+"points": 10326,
+"median": 12.5,
+"p95": 37.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LAO trunk": {
+"points": 333882,
+"median": 17.75,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LAO primary": {
+"points": 47774,
+"median": 16.25,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LAO secondary": {
+"points": 74868,
+"median": 18.0,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LBN motorway": {
+"points": 22952,
+"median": 9.25,
+"p95": 34.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LBN trunk": {
+"points": 38516,
+"median": 11.5,
+"p95": 37.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LBN primary": {
+"points": 42943,
+"median": 15.75,
+"p95": 40.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LBN secondary": {
+"points": 95250,
+"median": 16.25,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LBR trunk": {
+"points": 38078,
+"median": 19.25,
+"p95": 42.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LBR primary": {
+"points": 65287,
+"median": 18.25,
+"p95": 42.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LBR secondary": {
+"points": 46114,
+"median": 19.25,
+"p95": 42.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LBY motorway": {
+"points": 2300,
+"median": 8.0,
+"p95": 36.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LBY trunk": {
+"points": 540106,
+"median": 12.75,
+"p95": 38.5,
+"over_50_5": 1,
+"missing": 0.0
+},
+"LBY primary": {
+"points": 209332,
+"median": 14.5,
+"p95": 38.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LBY secondary": {
+"points": 200644,
+"median": 15.5,
+"p95": 39.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LCA primary": {
+"points": 6167,
+"median": 18.25,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LCA secondary": {
+"points": 1203,
+"median": 15.75,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LIE motorway": {
+"points": 2341,
+"median": 12.75,
+"p95": 39.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LIE primary": {
+"points": 2834,
+"median": 16.75,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LIE secondary": {
+"points": 3145,
+"median": 13.75,
+"p95": 38.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LKA motorway": {
+"points": 33687,
+"median": 11.5,
+"p95": 37.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LKA trunk": {
+"points": 173066,
+"median": 16.75,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LKA primary": {
+"points": 374214,
+"median": 17.75,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LKA secondary": {
+"points": 94851,
+"median": 18.25,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LSO trunk": {
+"points": 1401,
+"median": 12.5,
+"p95": 34.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LSO primary": {
+"points": 60692,
+"median": 19.0,
+"p95": 42.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LSO secondary": {
+"points": 49143,
+"median": 19.25,
+"p95": 42.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LTU motorway": {
+"points": 40229,
+"median": 9.5,
+"p95": 36.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LTU trunk": {
+"points": 73644,
+"median": 12.75,
+"p95": 37.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LTU primary": {
+"points": 234190,
+"median": 15.75,
+"p95": 39.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LTU secondary": {
+"points": 421951,
+"median": 17.25,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LUX motorway": {
+"points": 11894,
+"median": 12.25,
+"p95": 37.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LUX trunk": {
+"points": 1195,
+"median": 10.75,
+"p95": 36.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LUX primary": {
+"points": 35442,
+"median": 14.75,
+"p95": 39.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LUX secondary": {
+"points": 75461,
+"median": 17.25,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LVA motorway": {
+"points": 887,
+"median": 9.5,
+"p95": 28.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LVA trunk": {
+"points": 84694,
+"median": 15.5,
+"p95": 39.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LVA primary": {
+"points": 248140,
+"median": 17.25,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"LVA secondary": {
+"points": 552834,
+"median": 18.0,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MAC motorway": {
+"points": 6430,
+"median": 8.5,
+"p95": 32.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MAC trunk": {
+"points": 6489,
+"median": 7.25,
+"p95": 31.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MAC primary": {
+"points": 21277,
+"median": 7.0,
+"p95": 28.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MAC secondary": {
+"points": 20163,
+"median": 8.5,
+"p95": 31.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MAR motorway": {
+"points": 170453,
+"median": 12.0,
+"p95": 38.5,
+"over_50_5": 1,
+"missing": 0.0
+},
+"MAR trunk": {
+"points": 184851,
+"median": 10.0,
+"p95": 34.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MAR primary": {
+"points": 595822,
+"median": 15.75,
+"p95": 40.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MAR secondary": {
+"points": 527022,
+"median": 16.0,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MCO motorway": {
+"points": 2750,
+"median": 9.75,
+"p95": 35.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MCO primary": {
+"points": 3591,
+"median": 13.25,
+"p95": 37.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MCO secondary": {
+"points": 3512,
+"median": 16.0,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MDA trunk": {
+"points": 52127,
+"median": 16.25,
+"p95": 40.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MDA primary": {
+"points": 89169,
+"median": 16.5,
+"p95": 40.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MDA secondary": {
+"points": 156843,
+"median": 17.75,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MDG motorway": {
+"points": 2777,
+"median": 16.25,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MDG primary": {
+"points": 113576,
+"median": 18.5,
+"p95": 42.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MDG secondary": {
+"points": 195222,
+"median": 18.75,
+"p95": 42.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MDV primary": {
+"points": 861,
+"median": 21.0,
+"p95": 36.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MDV secondary": {
+"points": 2116,
+"median": 14.25,
+"p95": 38.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MEX motorway": {
+"points": 824505,
+"median": 10.75,
+"p95": 36.5,
+"over_50_5": 1,
+"missing": 0.0
+},
+"MEX trunk": {
+"points": 959712,
+"median": 10.75,
+"p95": 36.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MEX primary": {
+"points": 2187638,
+"median": 13.25,
+"p95": 38.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MEX secondary": {
+"points": 3074193,
+"median": 15.0,
+"p95": 39.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MHL primary": {
+"points": 679,
+"median": 14.5,
+"p95": 37.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MKD motorway": {
+"points": 35182,
+"median": 10.0,
+"p95": 36.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MKD trunk": {
+"points": 10895,
+"median": 14.0,
+"p95": 39.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MKD primary": {
+"points": 18868,
+"median": 16.75,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MKD secondary": {
+"points": 145591,
+"median": 17.75,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MLI trunk": {
+"points": 75460,
+"median": 17.0,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MLI primary": {
+"points": 340499,
+"median": 17.75,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MLI secondary": {
+"points": 240709,
+"median": 18.0,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MLT trunk": {
+"points": 6401,
+"median": 9.75,
+"p95": 34.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MLT primary": {
+"points": 4616,
+"median": 13.25,
+"p95": 36.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MLT secondary": {
+"points": 8938,
+"median": 14.0,
+"p95": 37.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MMR motorway": {
+"points": 50285,
+"median": 9.0,
+"p95": 34.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MMR trunk": {
+"points": 703612,
+"median": 18.0,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MMR primary": {
+"points": 211567,
+"median": 16.25,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MMR secondary": {
+"points": 540281,
+"median": 17.75,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MNE motorway": {
+"points": 5977,
+"median": 10.0,
+"p95": 36.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MNE trunk": {
+"points": 559,
+"median": 12.0,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MNE primary": {
+"points": 44560,
+"median": 17.0,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MNE secondary": {
+"points": 43967,
+"median": 17.25,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MNG motorway": {
+"points": 2749,
+"median": 7.75,
+"p95": 29.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MNG trunk": {
+"points": 295823,
+"median": 17.25,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MNG primary": {
+"points": 185735,
+"median": 17.5,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MNG secondary": {
+"points": 166117,
+"median": 16.75,
+"p95": 39.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MNP secondary": {
+"points": 4336,
+"median": 10.0,
+"p95": 38.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MOZ trunk": {
+"points": 162285,
+"median": 16.75,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MOZ primary": {
+"points": 147742,
+"median": 17.5,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MOZ secondary": {
+"points": 435835,
+"median": 17.75,
+"p95": 41.25,
+"over_50_5": 1,
+"missing": 0.0
+},
+"MRT trunk": {
+"points": 123185,
+"median": 16.75,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MRT primary": {
+"points": 76738,
+"median": 17.75,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MRT secondary": {
+"points": 53584,
+"median": 18.0,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MUS trunk": {
+"points": 9108,
+"median": 9.75,
+"p95": 36.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MUS primary": {
+"points": 13610,
+"median": 15.75,
+"p95": 39.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MUS secondary": {
+"points": 38711,
+"median": 16.0,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MWI trunk": {
+"points": 103531,
+"median": 18.25,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MWI primary": {
+"points": 43321,
+"median": 18.75,
+"p95": 42.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MWI secondary": {
+"points": 116324,
+"median": 18.5,
+"p95": 42.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MYS motorway": {
+"points": 193188,
+"median": 10.25,
+"p95": 36.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MYS trunk": {
+"points": 443486,
+"median": 11.5,
+"p95": 37.5,
+"over_50_5": 1,
+"missing": 0.0
+},
+"MYS primary": {
+"points": 468177,
+"median": 13.75,
+"p95": 39.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"MYS secondary": {
+"points": 578697,
+"median": 15.0,
+"p95": 40.25,
+"over_50_5": 1,
+"missing": 0.0
+},
+"NAM motorway": {
+"points": 14287,
+"median": 12.0,
+"p95": 35.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NAM trunk": {
+"points": 175155,
+"median": 14.0,
+"p95": 37.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NAM primary": {
+"points": 475652,
+"median": 16.75,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NAM secondary": {
+"points": 976753,
+"median": 17.75,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NCL trunk": {
+"points": 2119,
+"median": 12.75,
+"p95": 38.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NCL primary": {
+"points": 36493,
+"median": 17.5,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NCL secondary": {
+"points": 40785,
+"median": 18.0,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NER trunk": {
+"points": 70880,
+"median": 16.75,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NER primary": {
+"points": 212108,
+"median": 17.75,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NER secondary": {
+"points": 180475,
+"median": 17.75,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NGA motorway": {
+"points": 84522,
+"median": 12.0,
+"p95": 37.25,
+"over_50_5": 1,
+"missing": 0.0
+},
+"NGA trunk": {
+"points": 639654,
+"median": 13.25,
+"p95": 39.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NGA primary": {
+"points": 976090,
+"median": 15.5,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NGA secondary": {
+"points": 1089744,
+"median": 16.75,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NIC motorway": {
+"points": 628,
+"median": 13.25,
+"p95": 29.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NIC trunk": {
+"points": 74624,
+"median": 15.0,
+"p95": 39.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NIC primary": {
+"points": 49303,
+"median": 15.75,
+"p95": 41.25,
+"over_50_5": 1,
+"missing": 0.0
+},
+"NIC secondary": {
+"points": 107512,
+"median": 18.0,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NIU primary": {
+"points": 21519,
+"median": 18.25,
+"p95": 42.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NIU secondary": {
+"points": 16968,
+"median": 18.25,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NLD motorway": {
+"points": 226770,
+"median": 9.5,
+"p95": 35.25,
+"over_50_5": 1,
+"missing": 0.0
+},
+"NLD trunk": {
+"points": 85375,
+"median": 10.5,
+"p95": 35.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NLD primary": {
+"points": 283666,
+"median": 10.0,
+"p95": 34.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NLD secondary": {
+"points": 381411,
+"median": 11.0,
+"p95": 35.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NOR motorway": {
+"points": 65057,
+"median": 9.75,
+"p95": 36.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NOR trunk": {
+"points": 433541,
+"median": 15.25,
+"p95": 39.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NOR primary": {
+"points": 775137,
+"median": 17.25,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NOR secondary": {
+"points": 1171989,
+"median": 18.0,
+"p95": 41.0,
+"over_50_5": 1,
+"missing": 0.0
+},
+"NPL motorway": {
+"points": 5861,
+"median": 8.75,
+"p95": 34.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NPL trunk": {
+"points": 101503,
+"median": 15.75,
+"p95": 40.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NPL primary": {
+"points": 221530,
+"median": 17.25,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NPL secondary": {
+"points": 205705,
+"median": 17.5,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NZL motorway": {
+"points": 42603,
+"median": 11.5,
+"p95": 37.0,
+"over_50_5": 1,
+"missing": 0.0
+},
+"NZL trunk": {
+"points": 184863,
+"median": 16.5,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NZL primary": {
+"points": 315988,
+"median": 17.5,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"NZL secondary": {
+"points": 296096,
+"median": 15.5,
+"p95": 39.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"OMN motorway": {
+"points": 49293,
+"median": 10.0,
+"p95": 36.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"OMN trunk": {
+"points": 310766,
+"median": 11.25,
+"p95": 38.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"OMN primary": {
+"points": 147391,
+"median": 13.25,
+"p95": 39.0,
+"over_50_5": 1,
+"missing": 0.0
+},
+"OMN secondary": {
+"points": 146042,
+"median": 15.25,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PAK motorway": {
+"points": 207900,
+"median": 11.25,
+"p95": 36.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PAK trunk": {
+"points": 891660,
+"median": 13.0,
+"p95": 38.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PAK primary": {
+"points": 802295,
+"median": 14.5,
+"p95": 39.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PAK secondary": {
+"points": 1182653,
+"median": 16.0,
+"p95": 40.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PAN motorway": {
+"points": 14999,
+"median": 10.25,
+"p95": 34.5,
+"over_50_5": 1,
+"missing": 0.0
+},
+"PAN trunk": {
+"points": 54181,
+"median": 10.25,
+"p95": 35.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PAN primary": {
+"points": 49723,
+"median": 15.75,
+"p95": 41.5,
+"over_50_5": 1,
+"missing": 0.0
+},
+"PAN secondary": {
+"points": 86121,
+"median": 17.75,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PER motorway": {
+"points": 65551,
+"median": 8.25,
+"p95": 34.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PER trunk": {
+"points": 943639,
+"median": 17.25,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PER primary": {
+"points": 1006508,
+"median": 17.0,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PER secondary": {
+"points": 907944,
+"median": 16.5,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PHL motorway": {
+"points": 53565,
+"median": 9.75,
+"p95": 36.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PHL trunk": {
+"points": 428191,
+"median": 16.5,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PHL primary": {
+"points": 675211,
+"median": 17.25,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PHL secondary": {
+"points": 974998,
+"median": 17.75,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PLW primary": {
+"points": 1097,
+"median": 18.75,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PLW secondary": {
+"points": 5049,
+"median": 20.5,
+"p95": 43.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PNG trunk": {
+"points": 48782,
+"median": 18.0,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PNG primary": {
+"points": 96121,
+"median": 18.5,
+"p95": 42.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PNG secondary": {
+"points": 137267,
+"median": 18.5,
+"p95": 42.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"POL motorway": {
+"points": 530270,
+"median": 10.25,
+"p95": 37.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"POL trunk": {
+"points": 88652,
+"median": 12.25,
+"p95": 37.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"POL primary": {
+"points": 671618,
+"median": 13.25,
+"p95": 37.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"POL secondary": {
+"points": 1391597,
+"median": 15.0,
+"p95": 39.25,
+"over_50_5": 1,
+"missing": 0.0
+},
+"PRI motorway": {
+"points": 35743,
+"median": 9.5,
+"p95": 36.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PRI trunk": {
+"points": 26482,
+"median": 10.0,
+"p95": 34.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PRI primary": {
+"points": 23390,
+"median": 10.25,
+"p95": 35.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PRI secondary": {
+"points": 79052,
+"median": 16.5,
+"p95": 41.25,
+"over_50_5": 1,
+"missing": 0.0
+},
+"PRK motorway": {
+"points": 17651,
+"median": 9.75,
+"p95": 35.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PRK trunk": {
+"points": 25346,
+"median": 15.0,
+"p95": 39.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PRK primary": {
+"points": 40376,
+"median": 16.5,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PRK secondary": {
+"points": 45162,
+"median": 16.5,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PRT motorway": {
+"points": 269847,
+"median": 11.0,
+"p95": 37.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PRT trunk": {
+"points": 115026,
+"median": 11.75,
+"p95": 36.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PRT primary": {
+"points": 624831,
+"median": 14.75,
+"p95": 39.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PRT secondary": {
+"points": 559481,
+"median": 16.0,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PRY motorway": {
+"points": 2371,
+"median": 8.5,
+"p95": 34.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PRY trunk": {
+"points": 306305,
+"median": 13.5,
+"p95": 38.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PRY primary": {
+"points": 114359,
+"median": 15.25,
+"p95": 39.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PRY secondary": {
+"points": 181164,
+"median": 15.5,
+"p95": 39.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PSX motorway": {
+"points": 1439,
+"median": 10.0,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PSX trunk": {
+"points": 25976,
+"median": 12.5,
+"p95": 38.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PSX primary": {
+"points": 30405,
+"median": 15.25,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PSX secondary": {
+"points": 55614,
+"median": 14.0,
+"p95": 38.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PYF trunk": {
+"points": 470,
+"median": 8.75,
+"p95": 29.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PYF primary": {
+"points": 1910,
+"median": 12.5,
+"p95": 37.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"PYF secondary": {
+"points": 2954,
+"median": 15.0,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"QAT motorway": {
+"points": 5021,
+"median": 9.25,
+"p95": 34.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"QAT trunk": {
+"points": 9265,
+"median": 9.0,
+"p95": 32.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"QAT primary": {
+"points": 11289,
+"median": 8.0,
+"p95": 28.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"QAT secondary": {
+"points": 13562,
+"median": 8.0,
+"p95": 32.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ROU motorway": {
+"points": 178285,
+"median": 11.75,
+"p95": 37.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ROU trunk": {
+"points": 257190,
+"median": 14.25,
+"p95": 38.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ROU primary": {
+"points": 564344,
+"median": 15.5,
+"p95": 39.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ROU secondary": {
+"points": 1314656,
+"median": 17.25,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"RUS motorway": {
+"points": 183830,
+"median": 9.75,
+"p95": 36.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"RUS trunk": {
+"points": 3171941,
+"median": 14.25,
+"p95": 38.75,
+"over_50_5": 2,
+"missing": 0.0
+},
+"RUS primary": {
+"points": 3636176,
+"median": 16.0,
+"p95": 39.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"RUS secondary": {
+"points": 5715633,
+"median": 16.75,
+"p95": 40.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"RWA trunk": {
+"points": 46543,
+"median": 19.25,
+"p95": 42.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"RWA primary": {
+"points": 72566,
+"median": 19.5,
+"p95": 42.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"RWA secondary": {
+"points": 173220,
+"median": 19.0,
+"p95": 42.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SAH trunk": {
+"points": 941,
+"median": 17.5,
+"p95": 42.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SAH primary": {
+"points": 2646,
+"median": 21.0,
+"p95": 43.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SAU motorway": {
+"points": 721645,
+"median": 10.0,
+"p95": 35.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SAU trunk": {
+"points": 1206380,
+"median": 9.75,
+"p95": 35.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SAU primary": {
+"points": 927731,
+"median": 10.25,
+"p95": 37.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SAU secondary": {
+"points": 2504862,
+"median": 12.5,
+"p95": 38.25,
+"over_50_5": 3,
+"missing": 0.0
+},
+"SDN trunk": {
+"points": 295877,
+"median": 17.0,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SDN primary": {
+"points": 162810,
+"median": 15.75,
+"p95": 39.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SDN secondary": {
+"points": 307706,
+"median": 17.25,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SDS trunk": {
+"points": 4345,
+"median": 9.25,
+"p95": 36.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SDS primary": {
+"points": 264722,
+"median": 16.25,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SDS secondary": {
+"points": 155444,
+"median": 18.0,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SEN motorway": {
+"points": 39654,
+"median": 12.5,
+"p95": 38.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SEN trunk": {
+"points": 84379,
+"median": 16.5,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SEN primary": {
+"points": 139695,
+"median": 16.0,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SEN secondary": {
+"points": 182037,
+"median": 17.75,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SGP motorway": {
+"points": 12820,
+"median": 8.25,
+"p95": 33.75,
+"over_50_5": 1,
+"missing": 0.0
+},
+"SGP trunk": {
+"points": 7061,
+"median": 7.5,
+"p95": 29.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SGP primary": {
+"points": 27214,
+"median": 8.0,
+"p95": 31.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SGP secondary": {
+"points": 18376,
+"median": 8.75,
+"p95": 33.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SLB primary": {
+"points": 1703,
+"median": 16.25,
+"p95": 40.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SLB secondary": {
+"points": 1257,
+"median": 13.5,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SLE trunk": {
+"points": 35762,
+"median": 16.5,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SLE primary": {
+"points": 49633,
+"median": 18.5,
+"p95": 42.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SLE secondary": {
+"points": 79711,
+"median": 18.5,
+"p95": 42.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SLV motorway": {
+"points": 822,
+"median": 10.5,
+"p95": 36.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SLV trunk": {
+"points": 44709,
+"median": 10.5,
+"p95": 37.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SLV primary": {
+"points": 44660,
+"median": 16.0,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SLV secondary": {
+"points": 68114,
+"median": 18.0,
+"p95": 42.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SMR primary": {
+"points": 1850,
+"median": 11.0,
+"p95": 35.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SMR secondary": {
+"points": 1169,
+"median": 16.75,
+"p95": 40.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SOL trunk": {
+"points": 75441,
+"median": 17.25,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SOL secondary": {
+"points": 39463,
+"median": 17.5,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SOM trunk": {
+"points": 7585,
+"median": 11.0,
+"p95": 34.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SOM primary": {
+"points": 114926,
+"median": 17.25,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SOM secondary": {
+"points": 136765,
+"median": 17.0,
+"p95": 39.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SRB motorway": {
+"points": 107311,
+"median": 12.25,
+"p95": 37.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SRB trunk": {
+"points": 24972,
+"median": 11.5,
+"p95": 36.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SRB primary": {
+"points": 172110,
+"median": 16.75,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SRB secondary": {
+"points": 342702,
+"median": 17.0,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"STP primary": {
+"points": 5636,
+"median": 18.75,
+"p95": 42.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"STP secondary": {
+"points": 2563,
+"median": 16.5,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SUR primary": {
+"points": 8263,
+"median": 16.5,
+"p95": 39.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SUR secondary": {
+"points": 2631,
+"median": 13.75,
+"p95": 37.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SVK motorway": {
+"points": 74370,
+"median": 12.75,
+"p95": 38.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SVK trunk": {
+"points": 6434,
+"median": 13.5,
+"p95": 38.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SVK primary": {
+"points": 156864,
+"median": 16.5,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SVK secondary": {
+"points": 175757,
+"median": 17.25,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SVN motorway": {
+"points": 47947,
+"median": 14.0,
+"p95": 39.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SVN trunk": {
+"points": 9158,
+"median": 14.5,
+"p95": 38.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SVN primary": {
+"points": 53460,
+"median": 16.25,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SVN secondary": {
+"points": 128995,
+"median": 17.0,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SWE motorway": {
+"points": 195604,
+"median": 11.5,
+"p95": 37.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SWE trunk": {
+"points": 390335,
+"median": 14.5,
+"p95": 38.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SWE primary": {
+"points": 430830,
+"median": 16.75,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SWE secondary": {
+"points": 941964,
+"median": 17.0,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SWZ motorway": {
+"points": 8210,
+"median": 11.75,
+"p95": 36.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SWZ trunk": {
+"points": 10349,
+"median": 14.25,
+"p95": 39.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SWZ primary": {
+"points": 26263,
+"median": 18.5,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SWZ secondary": {
+"points": 36293,
+"median": 19.25,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SYC primary": {
+"points": 3563,
+"median": 17.75,
+"p95": 42.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SYC secondary": {
+"points": 2861,
+"median": 16.5,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SYR motorway": {
+"points": 76677,
+"median": 9.0,
+"p95": 34.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SYR trunk": {
+"points": 122912,
+"median": 12.25,
+"p95": 37.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SYR primary": {
+"points": 298949,
+"median": 13.25,
+"p95": 38.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"SYR secondary": {
+"points": 384921,
+"median": 15.0,
+"p95": 39.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TCA primary": {
+"points": 1512,
+"median": 13.25,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TCA secondary": {
+"points": 2592,
+"median": 16.5,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TCD trunk": {
+"points": 103883,
+"median": 17.5,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TCD primary": {
+"points": 112968,
+"median": 17.75,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TCD secondary": {
+"points": 363156,
+"median": 18.5,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TGO trunk": {
+"points": 40465,
+"median": 14.5,
+"p95": 39.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TGO primary": {
+"points": 47903,
+"median": 18.0,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TGO secondary": {
+"points": 117324,
+"median": 17.5,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"THA motorway": {
+"points": 75175,
+"median": 7.75,
+"p95": 29.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"THA trunk": {
+"points": 874499,
+"median": 8.25,
+"p95": 33.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"THA primary": {
+"points": 762340,
+"median": 10.0,
+"p95": 35.75,
+"over_50_5": 1,
+"missing": 0.0
+},
+"THA secondary": {
+"points": 1799688,
+"median": 15.25,
+"p95": 40.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TJK trunk": {
+"points": 61559,
+"median": 14.5,
+"p95": 39.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TJK primary": {
+"points": 86272,
+"median": 17.25,
+"p95": 40.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TJK secondary": {
+"points": 128501,
+"median": 17.5,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TKM motorway": {
+"points": 56996,
+"median": 9.0,
+"p95": 36.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TKM trunk": {
+"points": 278048,
+"median": 11.0,
+"p95": 36.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TKM primary": {
+"points": 63106,
+"median": 13.25,
+"p95": 38.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TKM secondary": {
+"points": 98480,
+"median": 13.5,
+"p95": 39.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TLS motorway": {
+"points": 2677,
+"median": 11.5,
+"p95": 37.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TLS trunk": {
+"points": 15505,
+"median": 19.0,
+"p95": 42.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TLS primary": {
+"points": 51163,
+"median": 18.5,
+"p95": 42.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TLS secondary": {
+"points": 13253,
+"median": 18.25,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TON primary": {
+"points": 1836,
+"median": 18.0,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TON secondary": {
+"points": 5226,
+"median": 13.0,
+"p95": 38.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TTO motorway": {
+"points": 9302,
+"median": 9.0,
+"p95": 34.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TTO trunk": {
+"points": 5544,
+"median": 9.75,
+"p95": 36.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TTO primary": {
+"points": 22582,
+"median": 16.5,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TTO secondary": {
+"points": 32474,
+"median": 17.5,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TUN motorway": {
+"points": 84456,
+"median": 10.5,
+"p95": 37.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TUN trunk": {
+"points": 69874,
+"median": 9.25,
+"p95": 34.5,
+"over_50_5": 1,
+"missing": 0.0
+},
+"TUN primary": {
+"points": 246469,
+"median": 14.25,
+"p95": 38.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TUN secondary": {
+"points": 285546,
+"median": 15.5,
+"p95": 39.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TUR motorway": {
+"points": 323233,
+"median": 10.0,
+"p95": 37.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TUR trunk": {
+"points": 2107741,
+"median": 9.25,
+"p95": 35.0,
+"over_50_5": 2,
+"missing": 0.0
+},
+"TUR primary": {
+"points": 767970,
+"median": 12.25,
+"p95": 38.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TUR secondary": {
+"points": 2086186,
+"median": 15.0,
+"p95": 40.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TUV primary": {
+"points": 471,
+"median": 20.25,
+"p95": 42.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TWN motorway": {
+"points": 94566,
+"median": 9.25,
+"p95": 35.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TWN trunk": {
+"points": 68785,
+"median": 9.5,
+"p95": 35.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TWN primary": {
+"points": 328094,
+"median": 11.5,
+"p95": 37.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TWN secondary": {
+"points": 236687,
+"median": 13.25,
+"p95": 39.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TZA trunk": {
+"points": 416025,
+"median": 17.75,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TZA primary": {
+"points": 186545,
+"median": 17.75,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"TZA secondary": {
+"points": 674175,
+"median": 18.25,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"UGA motorway": {
+"points": 5882,
+"median": 9.25,
+"p95": 35.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"UGA trunk": {
+"points": 39795,
+"median": 17.75,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"UGA primary": {
+"points": 155553,
+"median": 17.75,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"UGA secondary": {
+"points": 482623,
+"median": 18.25,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"UKR motorway": {
+"points": 14936,
+"median": 8.5,
+"p95": 32.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"UKR trunk": {
+"points": 458505,
+"median": 12.25,
+"p95": 37.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"UKR primary": {
+"points": 835713,
+"median": 15.5,
+"p95": 39.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"UKR secondary": {
+"points": 1219980,
+"median": 16.75,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"URY trunk": {
+"points": 136514,
+"median": 11.75,
+"p95": 36.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"URY primary": {
+"points": 68505,
+"median": 15.0,
+"p95": 39.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"URY secondary": {
+"points": 180991,
+"median": 15.0,
+"p95": 39.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"USA motorway": {
+"points": 9173940,
+"median": 10.0,
+"p95": 35.25,
+"over_50_5": 11,
+"missing": 0.0
+},
+"USA trunk": {
+"points": 9049850,
+"median": 11.75,
+"p95": 37.75,
+"over_50_5": 6,
+"missing": 0.0
+},
+"USA primary": {
+"points": 15331974,
+"median": 14.5,
+"p95": 39.25,
+"over_50_5": 2,
+"missing": 0.0
+},
+"USA secondary": {
+"points": 23773027,
+"median": 15.75,
+"p95": 39.75,
+"over_50_5": 3,
+"missing": 0.0
+},
+"UZB motorway": {
+"points": 2936,
+"median": 13.25,
+"p95": 35.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"UZB trunk": {
+"points": 324943,
+"median": 10.75,
+"p95": 35.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"UZB primary": {
+"points": 303449,
+"median": 14.0,
+"p95": 37.5,
+"over_50_5": 1,
+"missing": 0.0
+},
+"UZB secondary": {
+"points": 452584,
+"median": 15.25,
+"p95": 39.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"VCT primary": {
+"points": 4119,
+"median": 19.0,
+"p95": 43.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"VCT secondary": {
+"points": 1173,
+"median": 17.75,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"VEN motorway": {
+"points": 36487,
+"median": 10.5,
+"p95": 37.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"VEN trunk": {
+"points": 488695,
+"median": 15.0,
+"p95": 39.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"VEN primary": {
+"points": 331167,
+"median": 16.0,
+"p95": 40.25,
+"over_50_5": 1,
+"missing": 0.0
+},
+"VEN secondary": {
+"points": 308550,
+"median": 16.75,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"VIR trunk": {
+"points": 2932,
+"median": 14.25,
+"p95": 38.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"VIR primary": {
+"points": 8116,
+"median": 16.25,
+"p95": 41.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"VIR secondary": {
+"points": 5564,
+"median": 16.25,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"VNM motorway": {
+"points": 422528,
+"median": 9.75,
+"p95": 35.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"VNM trunk": {
+"points": 958096,
+"median": 14.25,
+"p95": 40.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"VNM primary": {
+"points": 793900,
+"median": 13.75,
+"p95": 39.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"VNM secondary": {
+"points": 1426328,
+"median": 15.5,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"VUT primary": {
+"points": 5619,
+"median": 19.0,
+"p95": 42.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"VUT secondary": {
+"points": 9229,
+"median": 18.5,
+"p95": 42.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"WSM primary": {
+"points": 19312,
+"median": 18.75,
+"p95": 42.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"WSM secondary": {
+"points": 3544,
+"median": 16.5,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"YEM trunk": {
+"points": 268345,
+"median": 14.5,
+"p95": 39.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"YEM primary": {
+"points": 196052,
+"median": 16.25,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"YEM secondary": {
+"points": 201859,
+"median": 17.0,
+"p95": 41.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ZAF motorway": {
+"points": 199508,
+"median": 9.5,
+"p95": 34.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ZAF trunk": {
+"points": 521471,
+"median": 14.0,
+"p95": 38.5,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ZAF primary": {
+"points": 866787,
+"median": 14.75,
+"p95": 39.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ZAF secondary": {
+"points": 1558602,
+"median": 16.25,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ZMB trunk": {
+"points": 147150,
+"median": 15.5,
+"p95": 40.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ZMB primary": {
+"points": 158866,
+"median": 16.0,
+"p95": 39.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ZMB secondary": {
+"points": 211370,
+"median": 17.5,
+"p95": 40.75,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ZWE trunk": {
+"points": 197434,
+"median": 16.75,
+"p95": 41.0,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ZWE primary": {
+"points": 104733,
+"median": 18.5,
+"p95": 42.25,
+"over_50_5": 0,
+"missing": 0.0
+},
+"ZWE secondary": {
+"points": 270521,
+"median": 18.5,
+"p95": 41.75,
+"over_50_5": 0,
+"missing": 0.0
+}
+}
+}
