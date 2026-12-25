@@ -17,15 +17,19 @@ const [COV, SND, DRYC, SAND, PN, PN2, NS, NC, REL, WRM, WOOD, WRK, WAT, PAVE, WO
 const pool = {}; const scratch = (name, n, Type = Float64Array) => { const a = pool[name]; return a && a.length >= n ? a : pool[name] = new Type(n); };
 /** distance maps of rivers [0] and roads [1], see carve() */
 const CARVE = [0, 1].map(() => ({ d: new Float32Array(GG), w: new Float32Array(GG), z: new Float32Array(GG), rail: new Uint8Array(GG), at: new Float32Array(GG * 2), bed: new Float32Array(GG), sure: new Float32Array(GG), wide: new Float32Array(GG) })), WARP = new Float32Array(GG * 2), WARPED = new Uint8Array(GB);
+/** one number along a row: from its nodes (every d-th of R from r on, `step` samples apart, ns of them) into every e-th of O from o on */
+function along(R, r, d, ns, step, O, o, e) {
+  let p = R[r + d], q = R[r + 2 * d], a = 2; if (step === 4) { O[o] = p * .25 + q * .75; for (let k = 1; k < GB; k += 4) { p = q; if (++a < ns) q = R[r + a * d]; O[o + k * e] = p; O[o + (k + 1) * e] = p * .75 + q * .25; if (k + 3 < GB) { O[o + (k + 2) * e] = p * .5 + q * .5; O[o + (k + 3) * e] = p * .25 + q * .75; } } return; }
+  for (let k = 0, f = step - 1; k < GB; k++, o += e) { if (f === 0) O[o] = p; else { const v = f / step; O[o] = p * (1 - v) + q * v; } if (++f === step) { f = 0; p = q; if (++a < ns) q = R[r + a * d]; } }
+}
 /** row j of the grid of a piece out of its coarse nodes (Terrain.forms): the numbers into O, the state into RS. shore: with the numbers only coasts need */
 function formRow(F, j, shore) {
   const { split, O, cs, ns, nv, few, step, G, S, R, Q, cols, W4 } = F;
   { const v = j - 1 + 2 * step, a = Math.floor(v / step), e = v / step - a, d = 1 - e, w = W4[v % step], w0 = w[0], w1 = w[1], w2 = w[2], w3 = w[3], a1 = Math.min(a + 1, ns - 1); for (let k = 0; k < ns; k++) { const p = (a * ns + k) * cs, q = (a1 * ns + k) * cs, o = k * nv, u = k * 7, y = (a * ns + k) * 7, z = (a1 * ns + k) * 7, x = ns * 7; if (e === 0) for (let c = 0; c < nv; c++) R[o + c] = G[p + cols[c]]; else for (let c = 0; c < nv; c++) { const m = cols[c]; R[o + c] = G[p + m] * d + G[q + m] * e; }
     for (let m = 1; m < 6; m++) Q[u + m] = S[y + m] * d + S[z + m] * e; if (split) for (let m = 0; m < 7; m += 6) Q[u + m] = e === 0 ? S[y + m] : w0 * S[y - x + m] + w1 * S[y + m] + w2 * S[y + x + m] + w3 * S[y + x + x + m]; } }
-  for (let c = 0, n = shore ? nv : few; c < n; c++) { let o = cols[c], f = step - 1, a = 1, p = R[nv + c], q = R[2 * nv + c]; for (let k = 0; k < GB; k++, o += cs) { if (f === 0) O[o] = p; else { const e = f / step; O[o] = p * (1 - e) + q * e; } if (++f === step) { f = 0; a++; p = q; q = R[(a + 1 < ns ? a + 1 : ns - 1) * nv + c]; } } } // number by number along the row
-  for (let k = 0; k < GB; k++) { const v = k - 1 + 2 * step, a = Math.floor(v / step), e = v / step - a, d = 1 - e, s = k * SS, y = a * 7, z = Math.min(a + 1, ns - 1) * 7;
-    RS[s + 1] = Q[y + 1] * d + Q[z + 1] * e; RS[s + 2] = Q[y + 2] * d + Q[z + 2] * e; RS[s + 3] = Q[y + 3] * d + Q[z + 3] * e; RS[s] = RS[s + 5] = RS[s + 6] = 0; RS[s + 4] = 1;
-    if (split) { const w = W4[v % step]; RS[s + 4] = Q[y + 4] * d + Q[z + 4] * e; RS[s + 5] = Q[y + 5] * d + Q[z + 5] * e; for (let m = 0; m < 7; m += 6) RS[s + m] = e === 0 ? Q[y + m] : w[0] * Q[y - 7 + m] + w[1] * Q[y + m] + w[2] * Q[y + 7 + m] + w[3] * Q[y + 14 + m]; } }
+  for (let c = 0, n = shore ? nv : few; c < n; c++) along(R, c, nv, ns, step, O, cols[c], cs); for (let m = 1; m < 4; m++) along(Q, m, 7, ns, step, RS, m, SS); // number by number along the row
+  if (!split) { for (let k = 0, s = 0; k < GB; k++, s += SS) { RS[s] = RS[s + 5] = RS[s + 6] = 0; RS[s + 4] = 1; } return; } along(Q, 4, 7, ns, step, RS, 4, SS); along(Q, 5, 7, ns, step, RS, 5, SS);
+  for (let k = 0, s = 0, f = step - 1, y = 7; k < GB; k++, s += SS) { if (f === 0) { RS[s] = Q[y]; RS[s + 6] = Q[y + 6]; } else { const w = W4[f], w0 = w[0], w1 = w[1], w2 = w[2], w3 = w[3]; RS[s] = w0 * Q[y - 7] + w1 * Q[y] + w2 * Q[y + 7] + w3 * Q[y + 14]; RS[s + 6] = w0 * Q[y - 1] + w1 * Q[y + 6] + w2 * Q[y + 13] + w3 * Q[y + 20]; } if (++f === step) { f = 0; y += 7; } }
 }
 /** a texture of 129 x 129 made 257 x 257: every other texel is the mean of its 2 or 4 neighbours, rounded down, four bytes at a time */
 function double(A, D) {
@@ -348,7 +352,11 @@ function dirFaceOn(f, n) { const q = dirFace(n); if (q[0] === f) return [q[1], q
 /** vector tile units <-> metres in a chunk's plane, good to centimetres over a kilometre */
 function tilePlane(T, F) { const t0 = T[0], mpu = t0.mpu(F.lat), s = Math.sin(F.lat * RAD), GX = (F.lon + 180) / 360 * t0.n * 4096, GY = (.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * t0.n * 4096; return [(t, X, Y) => [(t.x * 4096 + X - GX) * mpu, (GY - t.y * 4096 - Y) * mpu], (t, e, n) => [e / mpu + GX - t.x * 4096, GY - n / mpu - t.y * 4096]]; }
 /** is a point within d metres of the edge of any of these roads */
-function near(roads, p, d) { for (const r of roads) for (let i = 1; i < r.P.length; i++) { const a = r.P[i - 1], b = r.P[i], x = b[0] - a[0], y = b[1] - a[1], t = clamp(((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y || 1), 0, 1); if (Math.hypot(a[0] + x * t - p[0], a[1] + y * t - p[1]) < r.hw + d) return true; } return false; }
+const FLAT = new WeakMap(); // their stretches after each other: start, step, 1 / length squared, half width, middle, half size
+function near(roads, p, d) {
+  let S = FLAT.get(roads); if (!S) { const o = []; for (const r of roads) for (let i = 1; i < r.P.length; i++) { const a = r.P[i - 1], b = r.P[i], x = b[0] - a[0], y = b[1] - a[1]; o.push(a[0], a[1], x, y, x * x + y * y || 1, r.hw, a[0] + x / 2, a[1] + y / 2, Math.max(Math.abs(x), Math.abs(y)) / 2 + .01); } FLAT.set(roads, S = Float64Array.from(o)); }
+  const e = p[0], n = p[1]; for (let i = 0; i < S.length; i += 9) { const w = S[i + 5] + d, far = w + S[i + 8], u = e - S[i + 6], v = n - S[i + 7]; if (u > far || -u > far || v > far || -v > far) continue; const x = S[i + 2], y = S[i + 3], a = e - S[i], b = n - S[i + 1], t = clamp((a * x + b * y) / S[i + 4], 0, 1), g = x * t - a, h = y * t - b; if (g * g + h * h < w * w) return true; } return false;
+}
 /** nearest street to a point: {x, y unit vector towards it, d to its kerb, rank}; segments are kept in 64 m cells */
 function nearest(roads) { const C = 64, m = new Map(); for (const r of roads) if (r.rank >= 0) for (let i = 1; i < r.P.length; i++) { const a = r.P[i - 1], b = r.P[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 50)); const done = new Set(); for (let k = 0; k <= n; k++) { const x = Math.floor((a[0] + (b[0] - a[0]) * k / n) / C), y = Math.floor((a[1] + (b[1] - a[1]) * k / n) / C); for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) { const key = (x + u) * 8192 + y + v; if (done.has(key)) continue; done.add(key); let l = m.get(key); if (!l) m.set(key, l = []); l.push([a, b, r]); } } }
   return (e, n) => { let best = 60, o = null; for (const [a, b, r] of m.get(Math.floor(e / C) * 8192 + Math.floor(n / C)) || []) { const x = b[0] - a[0], y = b[1] - a[1], t = clamp(((e - a[0]) * x + (n - a[1]) * y) / (x * x + y * y || 1), 0, 1), u = a[0] + x * t - e, v = a[1] + y * t - n, l = Math.hypot(u, v), d = l - r.hw; if (d < best && l > .1) { best = d; o = { x: u / l, y: v / l, d, rank: r.rank }; } } return o; }; }

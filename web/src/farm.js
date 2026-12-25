@@ -39,6 +39,7 @@ export function wooded(people, lat, lon) {
   const W = 1440, H = 720; if (!people || people.length < W * H * 3) return 1; const x = (lon + 180) * 4 - .5, y = clamp((90 - lat) * 4 - .5, 0, H - 1.001), a = Math.floor(x), b = Math.floor(y), u = x - a, v = y - b, x0 = ((a % W) + W) % W, x1 = (x0 + 1) % W, o = W * H * 2 + b * W;
   return ((people[o + x0] * (1 - u) + people[o + x1] * u) * (1 - v) + (people[o + W + x0] * (1 - u) + people[o + W + x1] * u) * v) / 255;
 }
+const PC = new Float64Array(27), PK = new Float64Array(4).fill(NaN); // Farm.at: the nine parishes around the last point (x, y, id), and which they were
 export class Farm {
   /** base: the bundled climate map (needs kg, h, relief) */
   constructor(tree, base) {
@@ -81,8 +82,9 @@ export class Farm {
   /** The field at a place. Local axes: ux (across the field plan) and uy, as [east, north]. */
   at(lat, lon) {
     const T = this.tract(lat, lon); if (!T.k) return null; const P = this.sys[T.k - 1], tk = hash(T.a, T.b, 77); let px = T.x, py = T.y, ph = tk, th = 0, pd = 1e9;
-    if (P.parish) { const S = P.parish, i0 = Math.floor(px / S), j0 = Math.floor(py / S); let d1 = 1e18, d2 = 1e18, c1 = null, c2 = null; for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) { const h = hash(tk, i, j, 9), cx = (i + .15 + .7 * U(h, 1)) * S, cy = (j + .15 + .7 * U(h, 2)) * S, d = (px - cx) ** 2 + (py - cy) ** 2; if (d < d1) { d2 = d1; c2 = c1; d1 = d; c1 = [cx, cy, h]; } else if (d < d2) { d2 = d; c2 = [cx, cy, h]; } }
-      const ex = c2[0] - c1[0], ey = c2[1] - c1[1]; pd = Math.abs(((c1[0] + c2[0]) / 2 - px) * ex + ((c1[1] + c2[1]) / 2 - py) * ey) / Math.hypot(ex, ey); ph = c1[2]; th = P.turn + P.turnS * (U(ph, 3) - .5); px -= c1[0]; py -= c1[1]; }
+    if (P.parish) { const S = P.parish, i0 = Math.floor(px / S), j0 = Math.floor(py / S); if (PK[0] !== tk || PK[1] !== i0 || PK[2] !== j0 || PK[3] !== S) { PK[0] = tk; PK[1] = i0; PK[2] = j0; PK[3] = S; for (let j = j0 - 1, o = 0; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++, o += 3) { const h = hash(tk, i, j, 9); PC[o] = (i + .15 + .7 * U(h, 1)) * S; PC[o + 1] = (j + .15 + .7 * U(h, 2)) * S; PC[o + 2] = h; } }
+      let d1 = 1e18, d2 = 1e18, a = -1, b = -1; for (let o = 0; o < 27; o += 3) { const u = px - PC[o], v = py - PC[o + 1], d = u * u + v * v; if (d < d1) { d2 = d1; b = a; d1 = d; a = o; } else if (d < d2) { d2 = d; b = o; } }
+      const ax = PC[a], ay = PC[a + 1], ex = PC[b] - ax, ey = PC[b + 1] - ay; pd = Math.abs(((ax + PC[b]) / 2 - px) * ex + ((ay + PC[b + 1]) / 2 - py) * ey) / Math.sqrt(ex * ex + ey * ey); ph = PC[a + 2]; th = P.turn + P.turnS * (U(ph, 3) - .5); px -= ax; py -= ay; }
     const c = Math.cos(th), s = Math.sin(th), lx = px * c - py * s, ly = px * s + py * c, k = 2 * Math.PI / P.wl, s0 = U(ph, 4) * 6.2832, s1 = U(ph, 5) * 6.2832; // long side points th clockwise from north
     let qx = lx + P.wob * Math.sin(k * ly + .7 * Math.sin(k * .6 * lx + s1) + s0), qy = ly + P.wob * Math.sin(k * lx + .7 * Math.sin(k * .6 * ly + s0) + s1);
     const J = Math.floor(qy / P.by), xo = P.stagger * P.bx * U(hash(ph, J, 0, 3), 1), I = Math.floor((qx + xo) / P.bx), bh = hash(ph, I, J, 4), bqx = qx - (I * P.bx - xo), bqy = qy - J * P.by; let x0 = I * P.bx - xo, y0 = J * P.by, w = P.bx, l = P.by, h = bh; const bdx = Math.min(qx - x0, x0 + w - qx), bdy = Math.min(qy - y0, y0 + l - qy);
