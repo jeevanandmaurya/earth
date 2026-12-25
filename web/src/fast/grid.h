@@ -23,13 +23,39 @@ EX(twice) void twice(const unsigned char *a, unsigned char *out) {
       v4 even = wasm_u8x16_narrow_i16x8(wasm_u16x8_shr(l, 1), wasm_u16x8_shr(h, 1)), odd = wasm_u8x16_narrow_i16x8(wasm_u16x8_shr(l2, 2), wasm_u16x8_shr(h2, 2)); wasm_v128_store(o, wasm_i32x4_shuffle(even, odd, 0, 4, 1, 5)); wasm_v128_store(o + 16, wasm_i32x4_shuffle(even, odd, 2, 6, 3, 7)); }
     for (int m = 0; m < 4; m++) o[m] = (p[512 + m] + q[512 + m]) >> 1; }
 }
-/** cubic() of raster.js at n places of one map, all at least two samples inside its edge. kind 0: 32-bit numbers, 1: whole half metres in 16 bits */
-template <class T> I void cubics(const T *a, int w, const double *xs, const double *ys, int n, double *out) {
-  for (int i = 0; i < n; i += 2) { const int b = i + 1 < n ? i + 1 : i; D x = {wasm_f64x2_make(xs[i], xs[b])}, y = {wasm_f64x2_make(ys[i], ys[b])}, x0 = floor(x), y0 = floor(y), t = x - x0, s = y - y0, w0 = t * (-.5 + t * (1.0 - .5 * t)), w1 = 1.0 + t * t * (1.5 * t - 2.5), w2 = t * (.5 + t * (2.0 - 1.5 * t)), w3 = t * t * (.5 * t - .5), r[4];
-    const T *p = a + ((int)wasm_f64x2_extract_lane(y0.v, 0) - 1) * w + (int)wasm_f64x2_extract_lane(x0.v, 0) - 1, *q = a + ((int)wasm_f64x2_extract_lane(y0.v, 1) - 1) * w + (int)wasm_f64x2_extract_lane(x0.v, 1) - 1;
-    for (int k = 0; k < 4; k++, p += w, q += w) { D c[4]; if (sizeof(T) == 4) { v4 P = wasm_v128_load(p), Q = wasm_v128_load(q), lo = wasm_i32x4_shuffle(P, Q, 0, 4, 1, 5), hi = wasm_i32x4_shuffle(P, Q, 2, 6, 3, 7); c[0] = {wasm_f64x2_promote_low_f32x4(lo)}; c[1] = {wasm_f64x2_promote_low_f32x4(wasm_i64x2_shuffle(lo, lo, 1, 1))}; c[2] = {wasm_f64x2_promote_low_f32x4(hi)}; c[3] = {wasm_f64x2_promote_low_f32x4(wasm_i64x2_shuffle(hi, hi, 1, 1))}; }
-      else { v4 P = wasm_i32x4_load16x4(p), Q = wasm_i32x4_load16x4(q), lo = wasm_i32x4_shuffle(P, Q, 0, 4, 1, 5), hi = wasm_i32x4_shuffle(P, Q, 2, 6, 3, 7); c[0] = num<D>(I4{lo}); c[1] = num<D>(I4{wasm_i64x2_shuffle(lo, lo, 1, 1)}); c[2] = num<D>(I4{hi}); c[3] = num<D>(I4{wasm_i64x2_shuffle(hi, hi, 1, 1)}); }
-      r[k] = c[0] * w0 + c[1] * w1 + c[2] * w2 + c[3] * w3; }
-    D v = r[0] * s * (-.5 + s * (1.0 - .5 * s)) + r[1] * (1.0 + s * s * (1.5 * s - 2.5)) + r[2] * s * (.5 + s * (2.0 - 1.5 * s)) + r[3] * s * s * (.5 * s - .5); double e[2]; D::store(e, v); out[i] = e[0]; out[b] = b > i ? e[1] : e[0]; }
+/** the core of cubic() of raster.js: 4 x 4 samples from p for one lane and from q for the other */
+I void four(const float *p, const float *q, D *c) { v4 P = wasm_v128_load(p), Q = wasm_v128_load(q), lo = wasm_i32x4_shuffle(P, Q, 0, 4, 1, 5), hi = wasm_i32x4_shuffle(P, Q, 2, 6, 3, 7); c[0] = {wasm_f64x2_promote_low_f32x4(lo)}; c[1] = {wasm_f64x2_promote_low_f32x4(wasm_i64x2_shuffle(lo, lo, 1, 1))}; c[2] = {wasm_f64x2_promote_low_f32x4(hi)}; c[3] = {wasm_f64x2_promote_low_f32x4(wasm_i64x2_shuffle(hi, hi, 1, 1))}; }
+I void four(const short *p, const short *q, D *c) { v4 P = wasm_i32x4_load16x4(p), Q = wasm_i32x4_load16x4(q), lo = wasm_i32x4_shuffle(P, Q, 0, 4, 1, 5), hi = wasm_i32x4_shuffle(P, Q, 2, 6, 3, 7); c[0] = num<D>(I4{lo}); c[1] = num<D>(I4{wasm_i64x2_shuffle(lo, lo, 1, 1)}); c[2] = num<D>(I4{hi}); c[3] = num<D>(I4{wasm_i64x2_shuffle(hi, hi, 1, 1)}); }
+template <class T> I D cubic(const T *p, const T *q, int w, D t, D s) {
+  D w0 = t * (-.5 + t * (1.0 - .5 * t)), w1 = 1.0 + t * t * (1.5 * t - 2.5), w2 = t * (.5 + t * (2.0 - 1.5 * t)), w3 = t * t * (.5 * t - .5), r[4]; for (int k = 0; k < 4; k++, p += w, q += w) { D c[4]; four(p, q, c); r[k] = c[0] * w0 + c[1] * w1 + c[2] * w2 + c[3] * w3; }
+  return r[0] * s * (-.5 + s * (1.0 - .5 * s)) + r[1] * (1.0 + s * s * (1.5 * s - 2.5)) + r[2] * s * (.5 + s * (2.0 - 1.5 * s)) + r[3] * s * s * (.5 * s - .5); }
+/** heights at n places. A place is answered if who[i] is me and all 16 samples lie well inside this map; JavaScript asks the tile itself for the rest */
+template <class T, class Fn> I void heights(const T *map, int w, const double *lat, const double *lon, const int *who, int me, int n, double *out, Fn at) {
+  for (int i = 0; i < n; i += 2) { const int b = i + 1 < n ? i + 1 : i; const bool A = who[i] == me, B = who[b] == me; if (!A && !B) continue; D x, y; at(D{wasm_f64x2_make(lon[i], lon[b])}, D{wasm_f64x2_make(lat[i], lat[b])}, x, y); D x0 = floor(x), y0 = floor(y);
+    MD in = (x0 > 2.0) & (y0 > 2.0) & (x0 < (double)(w - 4)) & (y0 < (double)(w - 4)) & MD{wasm_i64x2_make(-(long long)A, -(long long)B)}; if (!any(in)) continue; x0 = sel(in, x0, 1.0); D yy = sel(in, y0, 1.0);
+    const T *p = map + ((int)wasm_f64x2_extract_lane(yy.v, 0) - 1) * w + (int)wasm_f64x2_extract_lane(x0.v, 0) - 1, *q = map + ((int)wasm_f64x2_extract_lane(yy.v, 1) - 1) * w + (int)wasm_f64x2_extract_lane(x0.v, 1) - 1; D v = cubic(p, q, w, x - x0, y - y0); if (sizeof(T) == 2) v = v / 2.0;
+    if (wasm_i64x2_extract_lane(in.v, 0)) out[i] = wasm_f64x2_extract_lane(v.v, 0); if (wasm_i64x2_extract_lane(in.v, 1)) out[b] = wasm_f64x2_extract_lane(v.v, 1); }
 }
-EX(cubics) void cubics_(const void *a, int kind, int w, const double *xs, const double *ys, int n, double *out) { if (kind) cubics((const short *)a, w, xs, ys, n, out); else cubics((const float *)a, w, xs, ys, n, out); }
+enum { MB = 454 }; static const double MT = 450, MM = 1800; // samples a tile has at one minute and at a quarter of it; samples of a copy
+I D quarter(D x) { return min(max(D{wasm_f64x2_trunc((x / MT).v)}, 0.0), 3.0); }
+/** which of the 16 blocks of a tile these places read: one bit each */
+EX(blocks) int blocks(double tx, double ty, const double *lat, const double *lon, const int *who, int me, int n) { int m = 0; for (int i = 0; i < n; i++) if (who[i] == me) { double x = ((lon[i] + 180) / 7.5 - tx) * MM - .5, y = ((90 - lat[i]) / 7.5 - ty) * MM - .5; int a = (int)(x / MT), b = (int)(y / MT); a = a < 0 ? 0 : a > 3 ? 3 : a; b = b < 0 ? 0 : b > 3 ? 3 : b; m |= 1 << (b * 4 + a); } return m; }
+/** block i, j of the fine level */
+EX(fine) void fine(const short *map, double tx, double ty, double i, double j, const double *lat, const double *lon, const int *who, int me, int n, double *out) {
+  heights(map, MB, lat, lon, who, me, n, out, [=](D lo, D la, D &x, D &y) { x = ((lo + 180.0) / 7.5 - tx) * MM - .5; y = ((90.0 - la) / 7.5 - ty) * MM - .5; MD here = {wasm_v128_and(wasm_f64x2_eq(quarter(x).v, wasm_f64x2_splat(i)), wasm_f64x2_eq(quarter(y).v, wasm_f64x2_splat(j)))}; x = sel(here, x - i * MT + 2.0, -9.0); y = y - j * MT + 2.0; }); }
+/** the one-minute level of a tile */
+EX(minute) void minute(const float *map, double tx, double ty, const double *lat, const double *lon, const int *who, int me, int n, double *out) { heights(map, MB, lat, lon, who, me, n, out, [=](D lo, D la, D &x, D &y) { x = ((lo + 180.0) / 7.5 - tx) * MT + 1.5; y = ((90.0 - la) / 7.5 - ty) * MT + 1.5; }); }
+/** Tile.height() where the 16 samples belong to several blocks or tiles. fine: 1 or 0. A window of w x w samples from x0, y0 holds them all, each asked for once. map 0: only tells which samples are needed: box = x0, y0, x1, y1, places */
+struct Near { int x, y; double t, s; };
+I Near whereabouts(bool fine, double tx, double ty, double lat, double lon) { double u = (lon + 180) / 7.5 - tx, v = (90 - lat) / 7.5 - ty, x, y, i0 = 0, j0 = 0; if (fine) { x = u * MM - .5; y = v * MM - .5; int i = (int)(x / MT), j = (int)(y / MT); i = i < 0 ? 0 : i > 3 ? 3 : i; j = j < 0 ? 0 : j > 3 ? 3 : j; x = x - i * MT + 2; y = y - j * MT + 2; i0 = i * MT - 2; j0 = j * MT - 2; } else { x = u * MT + 1.5; y = v * MT + 1.5; }
+  double a = __builtin_floor(x), b = __builtin_floor(y); return {(int)(i0 + a) - 1, (int)(j0 + b) - 1, x - a + 1 - 1, y - b + 1 - 1}; } // patch() adds the 1 as well: it costs the last bits
+EX(seam) int seam(const float *map, int w, int x0, int y0, int fine, double tx, double ty, const double *lat, const double *lon, const int *who, int me, int n, double *out, int *box) {
+  int a = 1 << 30, b = a, c = -a, d = -a, k = 0; for (int i = 0; i < n; i++) if (who[i] == me && out[i] != out[i]) { const Near p = whereabouts(fine, tx, ty, lat[i], lon[i]); if (!map) { k++; if (p.x < a) a = p.x; if (p.y < b) b = p.y; if (p.x > c) c = p.x; if (p.y > d) d = p.y; continue; }
+    const float *q = map + (p.y - y0) * w + p.x - x0; double v = wasm_f64x2_extract_lane(cubic(q, q, w, D::of(p.t), D::of(p.s)).v, 0); out[i] = fine ? v / 2 : v; }
+  if (!map) { box[0] = a; box[1] = b; box[2] = c + 3; box[3] = d + 3; } return k; }
+/** the six-minute map of the whole Earth, of which map is a window of w x w samples from x0, y0. The fraction is taken before the window is moved. */
+EX(earth) void earth(const float *map, int w, double x0, double y0, const double *lat, const double *lon, const int *who, int me, int n, double *out) {
+  for (int i = 0; i < n; i += 2) { const int b = i + 1 < n ? i + 1 : i; if (me >= 0 && who[i] != me && who[b] != me) continue; D x = (D{wasm_f64x2_make(lon[i], lon[b])} + 180.0) * 10.0 - .5, y = (90.0 - D{wasm_f64x2_make(lat[i], lat[b])}) * 10.0 - .5, fx = floor(x), fy = floor(y), a = fx - x0 - 1.0, c = fy - y0 - 1.0;
+    MD in = (a >= 0.0) & (c >= 0.0) & (a <= (double)(w - 4)) & (c <= (double)(w - 4)); a = sel(in, a, 0.0); c = sel(in, c, 0.0); D v = cubic(map + (int)wasm_f64x2_extract_lane(c.v, 0) * w + (int)wasm_f64x2_extract_lane(a.v, 0), map + (int)wasm_f64x2_extract_lane(c.v, 1) * w + (int)wasm_f64x2_extract_lane(a.v, 1), w, x - fx, y - fy);
+    if (wasm_i64x2_extract_lane(in.v, 0) && (me < 0 || who[i] == me)) out[i] = wasm_f64x2_extract_lane(v.v, 0); if (wasm_i64x2_extract_lane(in.v, 1) && (me < 0 || who[b] == me)) out[b] = wasm_f64x2_extract_lane(v.v, 1); }
+}

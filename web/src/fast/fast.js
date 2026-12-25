@@ -3,7 +3,7 @@
 import { A } from '../math.js';
 import { P, L0, L1, OCT, LAM } from '../landform.js';
 const GB = 131, NN = GB * GB, OUT = ['h', 'relief', 'sand', 'paint', 'r', 'g', 'b', 'tr', 'tg', 'tb', 'lake'];
-const NS = 133, PAGES = 400; // 26 MB: 13 of them only for levels 6 and 7, where every sample is a node
+const NS = 133, PAGES = 512, SLOTS = 8, WIN = 96; // 32 MB, of which 13 are touched only by levels 6 and 7, where every sample is a node
 
 /** bytes of kernels.wasm -> Fast, or null where the browser cannot run them */
 export function open(bytes, single = false) { try { return new Fast(new WebAssembly.Module(bytes), single); } catch { return null; } }
@@ -22,6 +22,30 @@ export class Fast {
   values(mul, div, ox = 0, oy = 0, oz = 0, to = 0, n = NN) { (this.single ? this.x.values32 : this.x.values)(this.P.byteOffset, n, mul, div, ox, oy, oz, this.tmp[to].byteOffset); return this.tmp[to]; }
   /** the same for noise() */
   noises(mul, div, ox = 0, oy = 0, oz = 0, to = 0, n = NN) { (this.single ? this.x.noises32 : this.x.noises)(this.P.byteOffset, n, mul, div, ox, oy, oz, this.tmp[to].byteOffset); return this.tmp[to]; }
+
+  // ---- the map
+  /** room for n places: lat, lon, who (which of the tiles, 0 for the map of the Earth), out */
+  places(n) { return { n, lat: this.take(Float64Array, n), lon: this.take(Float64Array, n), who: this.take(Int32Array, n), out: this.take(Float64Array, n) }; }
+  /** a copy of a map in the kernels' memory; the ones used last are kept */
+  copy(id, a) { const S = this.slots ||= [...Array(SLOTS)].map(() => ({ id: -1, at: this.take(Uint8Array, 454 * 454 * 4).byteOffset })); let i = S.findIndex(s => s.id === id); if (i < 0) { i = SLOTS - 1; S[i].id = id; new a.constructor(this.mem.buffer, S[i].at, a.length).set(a); } const s = S.splice(i, 1)[0]; S.unshift(s); return s.at; }
+  /** heights of the first n of the places q, as tiles[who - 1].height() or base.height() give them, into q.out */
+  heights(q, n, tiles, base) {
+    const { lat, lon, who, out } = q, x = this.x, L = lat.byteOffset, O = lon.byteOffset, W = who.byteOffset, R = out.byteOffset; out.fill(NaN, 0, n);
+    tiles.forEach((t, k) => { if (!t.fine || t.far) return x.minute(this.copy(t.id + 'm', t.h), t.tx, t.ty, L, O, W, k + 1, n, R); const m = x.blocks(t.tx, t.ty, L, O, W, k + 1, n); for (let b = 0; b < 16; b++) if (m >> b & 1) x.fine(this.copy(t.id + b, t.block(b)), t.tx, t.ty, b & 3, b >> 2, L, O, W, k + 1, n, R); });
+    tiles.forEach((t, k) => { // places whose samples belong to several blocks or tiles
+      const fine = t.fine && !t.far ? 1 : 0, B = this.box ||= this.take(Int32Array, 4), few = x.seam(0, 0, 0, 0, fine, t.tx, t.ty, L, O, W, k + 1, n, R, B.byteOffset), [a, b, c, d] = B, w = c - a + 1; if (!few || w > WIN || d - b >= WIN || w * (d - b + 1) > few * 8) return;
+      const M = this.edge ||= this.take(Float32Array, WIN * WIN); for (let j = b; j <= d; j++) for (let i = a, o = (j - b) * WIN; i <= c; i++) M[o++] = fine ? t.half(i, j) : t.minute(i, j); x.seam(M.byteOffset, WIN, a, b, fine, t.tx, t.ty, L, O, W, k + 1, n, R, 0); });
+    if (this.window(q, n, base, 0)) x.earth(this.win.byteOffset, WIN, this.wx, this.wy, L, O, W, 0, n, R);
+    for (let i = 0; i < n; i++) if (out[i] !== out[i]) out[i] = (who[i] ? tiles[who[i] - 1] : base).height(lat[i], lon[i]); return out;
+  }
+  /** base.height() at the first n of the places q, whatever tile they are on, into to */
+  earth(q, n, base, to) { to.fill(NaN, 0, n); if (this.window(q, n, base, -1)) this.x.earth(this.win.byteOffset, WIN, this.wx, this.wy, q.lat.byteOffset, q.lon.byteOffset, q.who.byteOffset, -1, n, to.byteOffset); for (let i = 0; i < n; i++) if (to[i] !== to[i]) to[i] = base.height(q.lat[i], q.lon[i]); return to; }
+  /** copies the part of the Earth's map around these places, unless it is there already */
+  window({ lat, lon, who }, n, base, me) {
+    let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < n; i++) if (me < 0 || who[i] === me) { const x = lon[i], y = lat[i]; if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; if (y > d) d = y; } if (c < a) return false;
+    const x0 = Math.floor((a + 180) * 10 - .5) - 1, x1 = Math.floor((c + 180) * 10 - .5) + 2, y0 = Math.floor((90 - d) * 10 - .5) - 1, y1 = Math.floor((90 - b) * 10 - .5) + 2; if (x1 - x0 >= WIN || y1 - y0 >= WIN) return false; if (this.win && this.wb === base && x0 >= this.wx && y0 >= this.wy && x1 < this.wx + WIN && y1 < this.wy + WIN) return true;
+    this.win ||= this.take(Float32Array, WIN * WIN); this.wb = base; const X = this.wx = (x0 + x1 - WIN >> 1) + 1, Y = this.wy = (y0 + y1 - WIN >> 1) + 1; for (let j = 0, o = 0; j < WIN; j++) { const r = Math.min(1799, Math.max(0, Y + j)) * 3600; for (let i = 0; i < WIN; i++) this.win[o++] = base.h[r + ((X + i) % 3600 + 3600) % 3600]; } return true;
+  }
 
   // ---- landforms
   /** the numbers of every form, once */

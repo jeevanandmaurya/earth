@@ -81,27 +81,31 @@ template <class V, class Row> static __attribute__((noinline)) void finish(Out<V
 }
 
 // ---- the grid of a piece: numbers between the nodes (forms() in terrain.js), octaves, finish
-enum { MAXN = 136, MAXC = 160, MAXS = 136 };
+enum { MAXN = 168, MAXC = 160, MAXS = 136 };
 static union { double d[MAXC][MAXN]; float f[MAXC][MAXN]; } ROW; static double RR[MAXC][MAXS], Q7[7][MAXN], QQ[7][MAXS];
+/** r[v] = a[v / step] mixed with its right neighbour, for v = step .. (ns - 1) * step: every step-th value has the same share */
+I void between(double *r, const double *a, int ns, int step) { if (step == 1) { for (int i = 1; i < ns; i++) r[i] = a[i] * 1.0 + a[i + 1 < ns ? i + 1 : i] * 0.0; return; }
+  const D e0 = {wasm_f64x2_make(0, 1. / step)}, e1 = {wasm_f64x2_make(.5, .75)}, i0 = 1.0 - e0, i1 = 1.0 - e1; for (int i = 1; i < ns - 1; i++) { D p = D::of(a[i]), q = D::of(a[i + 1]); D::store(r + i * step, p * i0 + q * e0); if (step == 4) D::store(r + i * 4 + 2, p * i1 + q * e1); } }
+I void between(float *r, const double *a, int ns, int step) { if (step == 1) { for (int i = 1; i < ns; i++) r[i] = (float)a[i]; return; }
+  if (step == 2) { for (int i = 1; i < ns - 1; i++) { r[i * 2] = (float)a[i]; r[i * 2 + 1] = (float)(a[i] * .5 + a[i + 1] * .5); } return; } const F e = {wasm_f32x4_const(0, .25f, .5f, .75f)}, u = 1.0 - e; for (int i = 1; i < ns - 1; i++) F::store(r + i * 4, F::of(a[i]) * u + F::of(a[i + 1]) * e); }
 template <class V> struct Rows { typename V::S (*r)[MAXN]; int k; IN V operator()(int m) const { return V::load(&r[m][k]); } };
 I void weights(double t, double *w) { w[0] = t * (-.5 + t * (1 - .5 * t)); w[1] = 1 + t * t * (1.5 * t - 2.5); w[2] = t * (.5 + t * (2 - 1.5 * t)); w[3] = t * t * (.5 * t - .5); }
 template <class V> I void land() {
-  typedef typename V::S T; enum { N = V::N }; const int n = (int)J.n, size = (int)J.size, ns = (int)J.ns, step = (int)J.step, nc = (int)J.nc, *cols = PTR(const int, J.cols), wide = (n + N - 1) / N * N, split = (int)K.i0; const double *P = PTR(const double, J.P), *O = PTR(const double, J.O), *S7 = PTR(const double, J.S), *out = PTR(const double, J.out);
+  typedef typename V::S T; enum { N = V::N }; const int n = (int)J.n, size = (int)J.size, ns = (int)J.ns, step = (int)J.step, nc = (int)J.nc, *cols = PTR(const int, J.cols), wide = (n + N - 1) / N * N, left = 2 * step - 1, split = (int)K.i0; const double *P = PTR(const double, J.P), *O = PTR(const double, J.O), *S7 = PTR(const double, J.S), *out = PTR(const double, J.out);
   T (*R)[MAXN] = (T (*)[MAXN])&ROW; double W4[4][4]; for (int i = 0; i < step; i++) weights((double)i / step, W4[i]);
   static double p3[MAXN * 3], n3[MAXN * 3], in[5][MAXN]; const float *base = PTR(const float, J.base); const double *lev = PTR(const double, J.level), *fin = PTR(const double, J.fine), *dam = PTR(const double, J.damp), *own = PTR(const double, J.own);
   for (int j = 0, at = 0; j < n; j++, at += n) {
     { int v = j - 1 + 2 * step, a = v / step, a1 = a + 1 < ns ? a + 1 : ns - 1; double e = (double)v / step - a, *w = W4[v % step], ie = 1 - e;
       for (int c = 0; c < nc; c++) { int m = cols[c]; const double *A = O + a * ns * size + m, *B = O + a1 * ns * size + m; for (int k = 0; k < ns; k++) RR[c][k] = A[k * size] * ie + B[k * size] * e; }
       for (int m = 0; m < 7; m++) for (int k = 0; k < ns; k++) if (m && m < 6) QQ[m][k] = S7[(a * ns + k) * 7 + m] * ie + S7[(a1 * ns + k) * 7 + m] * e; else { double z = 0; for (int r = 0; r < 4; r++) if (w[r]) z += w[r] * S7[((a - 1 + r) * ns + k) * 7 + m]; QQ[m][k] = z; } }
-    for (int k0 = 0; k0 < step; k0++) { int v0 = k0 - 1 + 2 * step; double e = (double)(v0 % step) / step, ie = 1 - e, *w = W4[v0 % step]; // k0, k0 + step, ... lie alike between their nodes
-      for (int c = 0; c < nc; c++) { T *r = R[cols[c]]; const double *A = RR[c]; for (int k = k0, a = v0 / step; k < n; k += step, a++) r[k] = (T)(A[a] * ie + A[a + 1 < ns ? a + 1 : ns - 1] * e); }
-      for (int m = 0; m < 7; m++) { const double *A = QQ[m]; for (int k = k0, a = v0 / step; k < n; k += step, a++) if (m && m < 6) Q7[m][k] = A[a] * ie + A[a + 1 < ns ? a + 1 : ns - 1] * e; else { double z = 0; for (int r = 0; r < 4; r++) if (w[r]) z += w[r] * A[a - 1 + r]; Q7[m][k] = z; } } }
+    for (int c = 0; c < nc; c++) between(R[cols[c]], RR[c], ns, step); // sample k of the grid lies at k + left
+    for (int m = 1; m < 6; m++) between(Q7[m], QQ[m], ns, step); for (int m = 0; m < 7; m += 6) for (int k = 0; k < n; k++) { const int v = k + left, a = v / step; const double *w = W4[v % step], *A = QQ[m]; double z = 0; for (int r = 0; r < 4; r++) if (w[r]) z += w[r] * A[a - 1 + r]; Q7[m][v] = z; }
     for (int k = 0; k < wide; k++) { int i = at + (k < n ? k : n - 1); for (int m = 0; m < 3; m++) { n3[k * 3 + m] = P[i * 3 + m]; p3[k * 3 + m] = P[i * 3 + m] * 6378137.0; } in[0][k] = base[i]; in[1][k] = lev[i]; in[2][k] = fin[i]; in[3][k] = dam[i]; in[4][k] = own[i]; }
-    for (int k = n; k < wide; k++) { for (int c = 0; c < nc; c++) R[cols[c]][k] = R[cols[c]][n - 1]; for (int m = 0; m < 7; m++) Q7[m][k] = Q7[m][n - 1]; }
+    for (int k = n; k < wide; k++) { for (int c = 0; c < nc; c++) R[cols[c]][k + left] = R[cols[c]][n - 1 + left]; for (int m = 0; m < 7; m++) Q7[m][k + left] = Q7[m][n - 1 + left]; }
     for (int k = 0; k < n; k += N) {
-      Rows<V> row = {R, k}; At<V> a; pts(p3 + k * 3, a.p); pts(n3 + k * 3, a.n); a.n0 = narrow(a.n.x); a.n1 = narrow(a.n.y); a.n2 = narrow(a.n.z); a.base = dbl<V>(in[0] + k); a.level = dbl<V>(in[1] + k); a.has = isnum(a.level); a.fine = dbl<V>(in[2] + k) > 0.0; a.cell = K.cell;
+      Rows<V> row = {R, k + left}; At<V> a; pts(p3 + k * 3, a.p); pts(n3 + k * 3, a.n); a.n0 = narrow(a.n.x); a.n1 = narrow(a.n.y); a.n2 = narrow(a.n.z); a.base = dbl<V>(in[0] + k); a.level = dbl<V>(in[1] + k); a.has = isnum(a.level); a.fine = dbl<V>(in[2] + k) > 0.0; a.cell = K.cell;
       Num<V> u = {row(p_amp), row(p_floor), row(p_hurst), row(p_ridged), row(p_hetero), row(p_limit), row(p_carve), row(p_spacing), row(p_soil), row(p_soilm), row(p_trough), row(p_relief)};
-      #define R7(m) dbl<V>(Q7[m] + k)
+      #define R7(m) dbl<V>(Q7[m] + k + left)
       State<V> st = {R7(0), R7(1), R7(2), R7(3), R7(4), R7(5), R7(6)}; octaves<V>(st, u, a.p, a.n0, a.n1, a.n2, split, OCT, K.cell, sel(a.fine, K.L1, V::of(K.L0)), a.fine, dbl<V>(in[3] + k), K.cell);
       Out<V> o; finish(o, st, a, row, u, dbl<V>(in[4] + k)); double *w = (double *)out + at + k; const int G = n * n + 4;
       put(w + o_h * G, o.h); put(w + o_relief * G, u.relief); put(w + o_sand * G, o.sand); put(w + o_paint * G, o.paint); put(w + o_r * G, o.r); put(w + o_g * G, o.g); put(w + o_b * G, o.b); put(w + o_tr * G, o.tr); put(w + o_tg * G, o.tg); put(w + o_tb * G, o.tb); put(w + o_lake * G, o.lake);
