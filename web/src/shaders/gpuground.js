@@ -192,8 +192,9 @@ float roadWidth(float w){return w>13.?11.5:min(w,7.6);}
 /** farm system of a township: index + 1, or 0 */
 uint h4(int a,int b,int c,int d){return hash4(ivec3(a,b,c),uint(d));}
 int farmAt(Pt p){vec4 q=T(T_FARM);float y=q.x+p.dlat*q.z,k=floor(y/TRACT);y-=k*TRACT;int b=int(q.y)+int(k);vec4 r=T(T_ROWS+clamp(int(k)+6,0,12));float L=r.w+p.dlon*q.z,da=floor(L/r.y),x=(L-da*r.y)*r.x;int a=int(r.z)+int(da),tx=min(3,int(x/9656.)),ty=min(3,int(y/9656.));
-uint h=h4(a,b,tx*4+ty,501);float lo=(float(a)*r.y+(float(tx)+.5)*9656./r.x)/111320.+(float(h4(int(h),1,0,0)&65535u)/65536.-.5)*.5,la=(float(b)*TRACT+(float(ty)+.5)*9656.)/111320.+(float(h4(int(h),2,0,0)&65535u)/65536.-.5)*.5;
-int fx=int(floor((lo+180.)*2.));fx=((fx%720)+720)%720;return int(texelFetch(uFarm,ivec2(fx,clamp(int(floor((90.-la)*2.)),0,315)),0).r*255.+.5);}
+uint h=h4(a,b,tx*4+ty,501);vec4 m=T(T_LOT);// the township's middle, counted from the piece's: near a map line half a metre would pick the neighbour
+float e=(da*r.y-r.w+(float(tx)+.5)*9656./r.x)/q.z+(float(h4(int(h),1,0,0)&65535u)/65536.-.5)*.5,g=(k*TRACT-q.x+(float(ty)+.5)*9656.)/q.z+(float(h4(int(h),2,0,0)&65535u)/65536.-.5)*.5;
+int fx=int(m.x)+int(floor(m.y+e*2.)),fy=int(m.z)+int(floor(m.w-g*2.));fx=((fx%720)+720)%720;return int(texelFetch(uFarm,ivec2(fx,clamp(fy,0,315)),0).r*255.+.5);}
 void main(){start();hg=T(T_HGT2);ivec2 at=ivec2(gl_FragCoord.xy)-ivec2(left,0);Pt p=point(vec2(at-65));vec3 d=p.d,n=p.n;vec4 fg=T(T_FLAGS),cinfo=T(T_COLOR);float people=cinfo.w;ivec2 rt=ivec2(0);vec2 tf;if(TILED)tileOf(p,rt,tf);
 float base=baseH(p,rt),pk=peak,cp=cap,level=sampleAt(p).y,cov=0.,sand=0.,ice=0.,dry=0.,urb=0.;vec4 g0=HASBU||HASRIV?texelFetch(uG,ivec3(at,slot*4),0):vec4(1e9,0,0,0);
 {ivec2 i0;vec2 f;if(TILED){vec2 v=clamp(tf*225.+.5,0.,225.999),a=floor(v);f=v-a;i0=ivec2(T(T_TILE).zw)+rt*227+ivec2(a);}else spot(T_KBIL,10.,p,i0,f);

@@ -8,7 +8,7 @@ import { LAM, OCT, L0, L1, P as NUM } from './landform.js'; import { finder } fr
 
 export const GB = 131, NODES = 133, FORMS = 24, OWN = 6, WIN = 512, ROWS = 512, FROWS = 384, TABW = 1024, TABH = 2, FIRST = 5, LAST = 13;
 // ---- the table of a piece, in texels of four numbers
-export const TAB = { mid: 0, map: 1, shape: 2, turn: 3, flags: 4, hgt: 5, hgt2: 6, atlas: 7, low: 8, tile: 9, color: 10, warm: 11, people: 12, farm: 13, rows: 14, kbil: 27, forms: 28, slots: 34 };
+export const TAB = { mid: 0, map: 1, shape: 2, turn: 3, flags: 4, hgt: 5, hgt2: 6, atlas: 7, low: 8, tile: 9, color: 10, warm: 11, people: 12, farm: 13, rows: 14, kbil: 27, forms: 28, lot: 34, slots: 35 };
 /** noise lattices every piece uses: name -> [lattice steps per metre, shift x, y, z] */
 const SHARED = {}; for (let i = 0; i < OCT; i++) SHARED['oct' + i] = [1 / LAM[i], i * 17.31, -i * 17.31, i * 8.655]; for (let i = 0; i < OCT; i++) SHARED['rib' + i] = [1 / (LAM[i] * 1.05), 0, 0, 0];
 Object.assign(SHARED, { n230: [230 / A, 0, 0, 0], n900: [900 / A, 0, 0, 0], n230b: [230 / A, 7, 0, 0], n900b: [900 / A, 0, 7, 0], n5000: [5000 / A, 0, 0, 0], n90: [90 / A, 0, 0, 0], n9000: [9000 / A, 0, 0, 0], n41000: [41000 / A, 0, 0, 0], n700: [700 / A, 0, 0, 0], n14: [14 / A, 0, 0, 0] });
@@ -94,7 +94,7 @@ export function kit(T, f, l, x, y, tileAt, lived = null) {
   const pe = T.people, PN = 1440 * 720; cut(bytes, TAB.people, 4, -.5, 0, 1, (d, at, x0, y0, w, h) => { for (let j = 0; j < h; j++) { const r = clamp(y0 + j, 0, 719) * 1440; for (let i = 0; i < w; i++) { const p = r + mod(x0 + i, 1440), q = (at + j * WIN + i) * 4; d[q] = pe ? pe[p] : 0; d[q + 1] = pe ? pe[PN + p] : 0; d[q + 2] = pe && pe.length >= PN * 3 ? pe[2 * PN + p] : 255; d[q + 3] = 0; } } });
   if (fail) return null;
   // farm tracts: rows of latitude with their own width
-  { const N = lat * M, L = lon * M, bc = Math.floor(N / TRACT); set(TAB.farm, N - bc * TRACT, bc, M); for (let k = -6; k <= 6; k++) { const cr = Math.cos((bc + k + .5) * TRACT / (M * DEG)), W = Math.round(TRACT / cr / 64) * 64, a = Math.floor(L / W); set(TAB.rows + k + 6, cr, W, a, L - a * W); } }
+  { const N = lat * M, L = lon * M, bc = Math.floor(N / TRACT); set(TAB.farm, N - bc * TRACT, bc, M); const fx = (lon + 180) * 2, fy = (90 - lat) * 2; set(TAB.lot, Math.floor(fx), fx - Math.floor(fx), Math.floor(fy), fy - Math.floor(fy)); /* the half-degree farm map */ for (let k = -6; k <= 6; k++) { const cr = Math.cos((bc + k + .5) * TRACT / (M * DEG)), W = Math.round(TRACT / cr / 64) * 64, a = Math.floor(L / W); set(TAB.rows + k + 6, cr, W, a, L - a * W); } }
   // which landforms can occur here at all
   let nf = 0; if (form) { const R = v => (v / 6) ** 2, lo = R(r0), hi = R(r1), kinds = new Set(near ? near.V.map(v => v.kind) : []); let c = 0; land.F.forEach((g, i) => { const w = g.w; if (i) { if (g.zone >= 0 ? !zones.has(g.zone) : g.volcano >= 0 ? !kinds.has(g.volcano) : (g.rock && ![...rocks].some(r => g.rock[r])) || (w.iced && !iced) || (w.relief && (hi <= w.relief[0] / 1.35 || lo >= w.relief[1] * 1.35))) return; } c++; if (c <= FORMS) tab[TAB.forms * 4 + c - 1] = i; }); if (c > FORMS) return null; nf = c; }
   // noise lattices: the cell the middle of the piece lies in, and where in it
