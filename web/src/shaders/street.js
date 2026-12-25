@@ -51,7 +51,10 @@ uniform mat4 uVP;uniform float uLog;uniform vec3 uUp;uniform vec3 uEast;uniform 
 void main(){float c=cos(iP.w),s=sin(iP.w);vec3 q=aPos*iS.xyz,m=aNor/iS.xyz;vec3 p=vec3(q.x*c-q.y*s,q.x*s+q.y*c,q.z),n=vec3(m.x*c-m.y*s,m.x*s+m.y*c,m.z);vP=uBase+iP.xyz+uEast*p.x+uNorth*p.y+uUp*p.z;vN=normalize(uEast*n.x+uNorth*n.y+uUp*n.z);vC=aCol;vUV=aUV;vL=q;float k=iS.w;vT=lin(vec3(floor(k/65536.),mod(floor(k/256.),256.),mod(k,256.))/255.);vR=hash1(iP.xy*.37+iP.w);gl_Position=uVP*vec4(vP,1.);if(uLog>.5)gl_Position=logz(gl_Position);if(length(uBase+iP.xyz)<uNear)gl_Position=vec4(9.,9.,9.,1.);}`; // nobody stands inside a car
 export const PROP_FS = COMMON + LIGHT + `
 in vec3 vP;in vec3 vN;in vec4 vC;in vec2 vUV;in vec3 vL;flat in vec3 vT;flat in float vR;out vec4 o;uniform float uDepthOnly;uniform vec3 uUp;uniform float uSnowT;uniform sampler2D uNoise;uniform sampler2D uAtlas;
-void main(){int m=int(vC.a*255./10.+.5);vec4 tx=vec4(1);if(m==9){tx=texture(uAtlas,vUV);if(tx.a<.5)discard;}if(uDepthOnly>.5){o=vec4(1);return;}
+void main(){int m=int(vC.a*255./10.+.5);vec4 tx=vec4(1);if(m==9){tx=texture(uAtlas,vUV);if(tx.a<.5)discard;}
+#ifdef DEPTH
+ o=vec4(1);}
+#else
  vec3 n=normalize(vN),V=-normalize(vP);float mu=dot(uUp,uSun),dist=length(vP),px=dist*uPix;if(dot(n,V)<0.)n=-n;vec3 c=lin(vC.rgb),glow=vec3(0);float gloss=0.,spec=60.,nt=smoothstep(.04,-.06,mu),thin=0.;vec4 nz=texture(uNoise,(abs(dot(n,uUp))>.6?vL.xy:vL.xz+vL.yy)/3.+vR);
  if(m==0)c*=.88+.24*nz.r;                                    // plain
  else if(m==1)c*=vT*(.85+.3*nz.r);                           // takes the instance colour
@@ -69,7 +72,9 @@ void main(){int m=int(vC.a*255./10.+.5);vec4 tx=vec4(1);if(m==9){tx=texture(uAtl
  if(dot(n,uUp)>.6&&m!=5)c=mix(c,vec3(.8,.84,.9),uSnowT*.8);
  vec3 L=sunLight(RE+.05,mu)*cloudShade(uUp,mu),R=reflect(-V,n);float s=shadow(vP,n),au=dot(n,uUp),nl=max(dot(n,uSun),0.),F=.05+.95*pow(1.-max(dot(n,V),0.),5.);nl=mix(nl,sat((dot(n,uSun)+.4)/1.4)*.8,thin);
  vec3 res=c*(L*s*nl*3.1+skyAmbient(mu)*3.1*(.62+.38*au)+L*.17*max(mu,0.)*(1.-au));vec3 sky=skyAmbient(mu)*mix(vec3(.55,.5,.45),vec3(2.3,2.5,2.8),smoothstep(-.12,.10,dot(R,uUp)));res=mix(res,res*(1.-F*gloss)+sky*F*gloss,1.)+sky*gloss*.05+L*s*pow(max(dot(R,uSun),0.),spec)*gloss*4.;
- res+=c*vec3(1.,.72,.42)*nt*.03;o=vec4(res+glow*nt+(m==5?c*.25:vec3(0)),1.);}`;
+ res+=c*vec3(1.,.72,.42)*nt*.03;o=vec4(res+glow*nt+(m==5?c*.25:vec3(0)),1.);}
+#endif
+`;
 export const WIRE_VS = COMMON + `
 layout(location=0)in vec2 aT;layout(location=1)in vec4 iA;layout(location=2)in vec4 iB;uniform mat4 uVP;uniform vec3 uBase;uniform vec3 uUp;out float vA;out float vW;out vec3 vP;
 vec3 at(float t){return uBase+mix(iA.xyz,iB.xyz,t)-uUp*iA.w*4.*t*(1.-t);}
