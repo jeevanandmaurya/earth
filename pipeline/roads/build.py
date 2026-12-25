@@ -124,7 +124,7 @@ def tie(xy, E, new, keep=()):
     for q, t in zip(a, b): cut[int(t)].append((float(shapely.line_locate_point(L[t], P[q])), int(q)))
     for t, l in cut.items():
         e = E[t]; sp = np.concatenate([[0], np.cumsum(np.hypot(*(e[2][1:] - e[2][:-1]).T))]); v, pa, sa = e[0], [e[2][0]], 0.; gone.add(t)
-        if sp[-1] > 90: lo, hi = 40. if e[0] in keep else 0., sp[-1] - (40. if e[1] in keep else 0.); l = [(min(hi, max(lo, s_)), q) for s_, q in l]
+        if sp[-1] > 90 or (e[0] in keep) != (e[1] in keep): m = min(40., sp[-1]); lo, hi = m if e[0] in keep else 0., sp[-1] - (m if e[1] in keep else 0.); l = [(min(hi, max(lo, s_)), q) for s_, q in l]
         for s_, q in sorted(l):
             if s_ <= sa + 5: m = v
             elif s_ >= sp[-1] - 5: m = e[1]
@@ -139,10 +139,10 @@ def tie(xy, E, new, keep=()):
             elif np.hypot(*(np.array(xy[v[k]]) - p[-k])) > .01: p = np.concatenate([p, [xy[v[1]]]]) if k else np.concatenate([[xy[v[0]]], p])
         out.append([v[0], v[1], p, c, r, 0.])
     return out
-def reach(xy, E, more, true, F, C, RF):
+def reach(xy, E, more, true, F, C, RF, keep):
     """more: roads of the neighbour that arrive at the border where this cell has no end: (edge, share, tick, class, number). Each gets one, joined to the nearest line; if that is over 100 m away, along the real road until it is near"""
     border = []; n = g.Net(); n.xy = xy; n.E = E; cut = collections.defaultdict(list); L = shapely.linestrings(np.concatenate([e[2] for e in E]), indices=np.repeat(np.arange(len(E)), [len(e[2]) for e in E])); tree = shapely.STRtree(L)
-    def tie_(v): i = int(tree.nearest(shapely.Point(xy[v]))); p = shapely.Point(xy[v]); ok = L[i].distance(p) <= 100; cut[i].append((float(shapely.line_locate_point(L[i], p)), v)) if ok else None; return ok
+    def tie_(v): i = int(tree.nearest(shapely.Point(xy[v]))); p = shapely.Point(xy[v]); ok = L[i].distance(p) <= 100; l = L[i].length; m = 40. if l > 90 else l if (E[i][0] in keep) != (E[i][1] in keep) else 0.; cut[i].append((min(l - m * (E[i][1] in keep), max(m * (E[i][0] in keep), float(shapely.line_locate_point(L[i], p)))), v)) if ok else None; return ok
     for ed, share, tick, c, r in more:
         x = (share - .5) * F[0 if ed > 1 else 1]; q = np.array([(-F[0] / 2, x), (F[0] / 2, x), (x, -F[1] / 2), (x, F[1] / 2)][ed]); xy.append(tuple(q)); v = len(xy) - 1; border.append((v, ed, tick))
         if tie_(v): continue
@@ -191,7 +191,7 @@ def do_pack(c):
     if not n or not n['E']: r = dict(main=b'', refs=[], edge=b'', side=b'', span=b'', fact=dict(c=c, n=0, km=0)); save(f, r); return r['fact']
     w, h, s = size(cy); k = n['k']; F = np.array([S * g.R * k, S * g.R]); box = net.box_of(*c); org = np.array([(box[0] + box[2]) / 2, (box[1] + box[3]) / 2]); G, C, RF = net.load(box); true = [(q - org) * [g.R * k, g.R] for q in G]; al = [every(q) for q in true]; cut = np.concatenate([[0], np.cumsum([len(q) for q in al])]); A = np.concatenate(al); Ap = shapely.points(A); raw = grid(true)
     xy, E = list(map(tuple, n['xy'])), list(n['E']); tick = dict(TT.get(c, {})); more = tick.pop('+', []); extra = 0; best = None; border = [(v, e, t) for v, (e, t) in tick.items()]
-    if more: E, b = reach(xy, E, more, true, F, C, RF); border += b
+    if more: E, b = reach(xy, E, more, true, F, C, RF, set(tick)); border += b
     for turn in range(9):
         main, refs = encode(xy, E, cy); d = regen(cy, src=main); lo = d['loose']; edge = np.zeros(len(lo) + 1, np.uint8); missed = 0
         for e in range(4):                                                       # which loose end is which crossing
