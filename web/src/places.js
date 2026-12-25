@@ -97,10 +97,16 @@ function tile(src) {
 export const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const keep = (map, k, v, max) => { map.delete(k); map.set(k, v); if (map.size > max) map.delete(map.keys().next().value); return v; };
 export class Places {
-  /** src: the file as a Blob (only the parts needed are read) or as bytes */
+  /** src: the file as a Blob (only the parts needed are read), as bytes, or its address on this site: then only the parts needed are fetched */
   static async open(src) {
-    const p = new Places(); p.read = src instanceof Uint8Array ? (a, b) => src.subarray(a, b) : async (a, b) => new Uint8Array(await src.slice(a, b).arrayBuffer());
+    const p = new Places(); p.from(src);
     const f = await p.read(0, 12), d = new DataView(f.buffer, f.byteOffset); if (d.getUint32(0, true) !== 0x31434C50) throw Error('not a places file'); const len = d.getUint32(4, true), size = d.getUint32(8, true); p.head(JSON.parse(new TextDecoder().decode(await p.read(12, 12 + len))), (await p.read(12 + len, size)).slice()); return p;
+  }
+  /** where to read from now on: a file read by its address can be taken over by the whole file once that is there */
+  from(src) {
+    if (typeof src !== 'string') { this.read = src instanceof Uint8Array ? (a, b) => src.subarray(a, b) : async (a, b) => new Uint8Array(await src.slice(a, b).arrayBuffer()); return; }
+    let front = null; const get = async (a, b) => { const r = await fetch(src, { headers: { range: `bytes=${a}-${b - 1}` } }); if (!r.ok) throw Error('HTTP ' + r.status); const u = new Uint8Array(await r.arrayBuffer()); if (r.status === 206) return u; this.from(u); return u.subarray(a, b); }; // a server that knows no ranges sends it all
+    this.read = async (a, b) => { if (b > 65536) return get(a, b); front ||= get(0, 65536); return (await front).subarray(a, b); }; // the table of contents in one go
   }
   head(j, b) {
     this.info = j; const L = [...j.letters], n = L.length + 1, u32 = new Uint32Array(b.buffer, 0, b.length >> 2); this.units = Uint16Array.from(['\n', ...L], c => c.charCodeAt(0)); let o = 0;
@@ -110,7 +116,7 @@ export class Places {
     // areas: offset, places, key area, home country, checksum; then the cuts that divide the world, depth first; then the grid
     this.areas = []; for (let i = 0; i < j.areas; i++, o += 4) this.areas.push({ from: u32[o], to: 0, n: u32[o + 1] & 0xffff, key: u32[o + 1] >>> 16, home: u32[o + 2], crc: u32[o + 3] }); this.areas.forEach((a, i) => { a.to = i + 1 < j.areas ? this.areas[i + 1].from : j.grid; });
     let k = 0; const cut = (x, y, w, h) => { const v = u32[o++]; if (v === 0xffffffff) { this.areas[k].box = [x, y, w, h]; return k++; } const ax = v >>> 31, m = v & 0x7fffffff; return ax ? { ax, m, a: cut(x, y, w, m - y), b: cut(x, m, w, y + h - m) } : { ax, m, a: cut(x, y, m - x, h), b: cut(m, y, x + w - m, h) }; }; this.tree = cut(0, 0, 262144, 131072);
-    this.tiles = u32.subarray(o, o + 2049); this.start = Int16Array.from(j.weights); this.models = new Map(); this.done = new Map(); this.lean = new Map(); this.sites = new Map(); this.grids = new Map();
+    this.tiles = u32.subarray(o, o + 2049); this.start = Int16Array.from(j.weights); this.models = new Map(); this.done = new Map(); this.lean = new Map(); this.sites = new Map(); this.grids = new Map(); this.busy = new Map();
   }
   /** number of the area a point lies in */
   find(lat, lon) { const x = Math.min(262143, Math.max(0, Math.floor((lon + 180) / UNIT))), y = Math.min(131071, Math.max(0, Math.floor((90 - lat) / UNIT))); let t = this.tree; while (typeof t === 'object') t = (t.ax ? y : x) < t.m ? t.a : t.b; return t; }
@@ -129,7 +135,8 @@ export class Places {
     if (a.names) return a; const { s, kind, n } = a, u = new Uint16Array(s.length); for (let i = 0; i < u.length; i++) u[i] = this.units[s[i]]; const t = new TextDecoder('utf-16le', { ignoreBOM: true }).decode(u).split('\n'); let e = 0; a.names = new Array(n); for (let i = 0; i < n; i++) a.names[i] = kind[i] === 15 ? '' : t[e++]; delete a.s; return a;
   }
   /** one area: n places with x, y (whole units), kind (KINDS), size (PEOPLE), state (0 as surveyed, 1 moved to the nearest buildings, 2 good to 1-2 km only), country (info.countries), names */
-  async area(i) {
+  area(i) { let p = this.busy.get(i); if (!p) { this.busy.set(i, p = this.learn(i)); const end = () => this.busy.delete(i); p.then(end, end); } return p; }
+  async learn(i) {
     const old = this.done.get(i); if (old) return this.text(keep(this.done, i, old, 24)); const q = this.areas[i], fresh = () => (this.blank ||= new Model(this.start)).copy(), read = async (k, m) => keep(this.done, k, this.decode(k, await this.read(this.areas[k].from, this.areas[k].to), m), 24);
     if (q.key === i) { const m = fresh(), a = await read(i, m); keep(this.models, i, m, 4); return this.text(a); }
     let m = this.models.get(q.key); if (!m) await read(q.key, m = fresh()); keep(this.models, q.key, m, 4); return this.text(await read(i, m.copy()));
@@ -166,14 +173,14 @@ export class Places {
   }
 }
 // The one worker that reads the file for the page and for every terrain worker: new Worker('places.js', { type: 'module', name: 'places' }).
-// Send { open: Blob } or { fail: reason } once, and { port } for each further customer; then questions with an id (Link in towns.js asks them):
-// { info }, { area, names }, { tile }, { find, lat, lon }. A search answers { more: { hits, part } } as it goes; a newer search ends it.
+// Send { open: Blob } or { fail: reason } once (or { open: address } at once and the Blob later), and { port } for each further customer; then questions with an id (Link in towns.js asks them):
+// { info }, { area, names } (with warm: no answer, only learn it when nothing else is waiting), { tile }, { find, lat, lon }. A search answers { more: { hits, part } } as it goes; a newer search ends it.
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope && self.name === 'places') {
-  let open, last = 0; const ready = new Promise((ok, no) => { open = d => d.open ? Places.open(d.open).then(ok, no) : no(Error(d.fail)); }); ready.catch(() => { /* each question hears it */ });
+  let open, last = 0, have = null; const ready = new Promise((ok, no) => { open = async d => { if (!d.open) return no(Error(d.fail)); if (have) return have.from(d.open); try { const p = await Places.open(d.open); if (have) { if (typeof d.open !== 'string') have.from(d.open); } else ok(have = p); } catch (x) { if (typeof d.open !== 'string') no(x); /* an address that fails: the file itself may still come */ } }; }); ready.catch(() => { /* each question hears it */ });
   const answer = async (d, port) => {
     const p = await ready; if (d.info) return { countries: p.info.countries, share: p.info.share, boxes: Int32Array.from(p.areas.flatMap(a => a.box)), has: Uint8Array.from({ length: 2048 }, (_, k) => p.tiles[k] === p.tiles[k + 1] ? 0 : 1) };
     if (d.tile !== undefined) return p.tile(d.tile); if (d.find !== undefined) { const me = ++last; if (d.find) await p.search(d.find, d.lat, d.lon, (hits, part) => port.postMessage({ id: d.id, more: { hits, part } }), () => me === last); return me === last; }
     const { x, y, kind, size, state, country, names } = d.names ? await p.area(d.area) : await p.site(d.area); return { x, y, kind, size, state, country, names: d.names ? names : null };
   };
-  const listen = port => { port.onmessage = async e => { const d = e.data; if (d.open || d.fail) return open(d); if (d.port) return listen(d.port); try { port.postMessage({ id: d.id, r: await answer(d, port) }); } catch (x) { port.postMessage({ id: d.id, error: String(x.message || x) }); } }; }; listen(self);
+  const listen = port => { port.onmessage = async e => { const d = e.data; if (d.open || d.fail) return open(d); if (d.port) return listen(d.port); if (d.warm) return void setTimeout(() => ready.then(p => p.area(d.area)).catch(() => { /* whoever asks for it hears it */ }), 0); try { port.postMessage({ id: d.id, r: await answer(d, port) }); } catch (x) { port.postMessage({ id: d.id, error: String(x.message || x) }); } }; }; listen(self);
 }

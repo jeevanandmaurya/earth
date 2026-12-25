@@ -11,16 +11,18 @@ export class Link {
   keep(key, q) { let p = this.kept.get(key); this.kept.delete(key); if (!p) { p = this.ask(q); p.catch(() => this.kept.delete(key)); } this.kept.set(key, p); if (this.kept.size > this.max) this.kept.delete(this.kept.keys().next().value); return p; }
   info() { return this.head ||= this.ask({ info: 1 }).catch(e => { this.head = null; throw e; }); }
   area(i, names) { return this.keep((names ? 'n' : 'a') + i, { area: i, names }); }
+  /** the names of an area will be wanted soon: the reader may learn them while the ground before that is built */
+  warm(i) { this.warmed ||= new Set(); if (this.warmed.has(i)) return; this.warmed.add(i); if (this.warmed.size > 24) this.warmed.delete(this.warmed.keys().next().value); this.port.postMessage({ area: i, names: true, warm: 1, id: 0 }); }
   /** areas that touch a circle, nearest first */
   async areas(lat, lon, km) {
     const { boxes } = await this.info(), c = Math.max(.02, Math.cos(lat * RAD)), dy = km / KM, dx = Math.min(180, dy / c), o = []; for (let i = 0; i * 4 < boxes.length; i++) { const x = boxes[i * 4] * UNIT - 180, y = 90 - boxes[i * 4 + 1] * UNIT, w = boxes[i * 4 + 2] * UNIT, h = boxes[i * 4 + 3] * UNIT; let e = 1e9; for (const t of [-360, 0, 360]) e = Math.min(e, Math.max(x + t - lon, lon - x - w - t, 0)); const n = Math.max(lat - y, y - h - lat, 0); if (e <= dx && n <= dy) o.push([i, Math.hypot(e * c, n)]); }
     return o.sort((a, b) => a[1] - b[1]).map(v => v[0]);
   }
   /** everything needed to say how built-up the ground within km of a point is */
-  async around(lat, lon, km, blobs = true, names = false) {
+  async around(lat, lon, km, blobs = true, names = false, soon = false) {
     const info = await this.info(), r = km + (blobs ? MARGIN : 6), c = Math.max(.02, Math.cos(lat * RAD)), dx = r / KM / c, dy = r / KM, tiles = new Map(), jobs = [];
     for (let b = Math.max(0, Math.floor((90 - lat - dy) / CELL) >> 8), b1 = Math.min(31, Math.floor((90 - lat + dy) / CELL) >> 8); b <= b1; b++) for (let a = Math.floor((lon - dx + 180) / CELL) >> 8, a1 = Math.floor((lon + dx + 180) / CELL) >> 8; a <= a1; a++) { const k = b * 64 + (a & 63); if (info.has[k] && !tiles.has(k)) { tiles.set(k, null); jobs.push(this.keep('t' + k, { tile: k }).then(t => tiles.set(k, t))); } }
-    const list = []; if (blobs) jobs.push(this.areas(lat, lon, r).then(async ids => { for (const a of await Promise.all(ids.map(i => this.area(i, names)))) list.push(a); })); await Promise.all(jobs); return new Ground(info.share, tiles, list, lat, lon, r);
+    const list = []; if (blobs) jobs.push(this.areas(lat, lon, r).then(async ids => { for (const a of await Promise.all(ids.map(i => this.area(i, names)))) list.push(a); if (soon) ids.forEach(i => this.warm(i)); })); await Promise.all(jobs); return new Ground(info.share, tiles, list, lat, lon, r);
   }
 }
 export class Ground {
@@ -59,6 +61,6 @@ const normals = n => { if (DONE.length < n) { NORMALS = new Float64Array(n * 3);
 /** one settlement: solid in the middle, frayed at the edge, never a circle */
 const blob = (p, d, r, n) => { const f = A / Math.max(70, r * .75), t = d / r * (1 + .55 * noise(n[0] * f, n[1] * f, n[2] * f)); return .75 * smooth(1.25, .72, t); };
 /** the ground under one chunk, or null when the file cannot be read; names only where road signs can stand */
-export async function under(link, f, l, x, y) { const S = 2 / (1 << l), n = faceDir(f, -1 + (x + .5) * S, -1 + (y + .5) * S), size = A * Math.PI / 2 / (1 << l) / 1000; return link.around(Math.asin(n[2]) * DEG, Math.atan2(n[1], n[0]) * DEG, size * .85, l >= 9, l > 14); }
+export async function under(link, f, l, x, y) { const S = 2 / (1 << l), n = faceDir(f, -1 + (x + .5) * S, -1 + (y + .5) * S), size = A * Math.PI / 2 / (1 << l) / 1000; return link.around(Math.asin(n[2]) * DEG, Math.atan2(n[1], n[0]) * DEG, size * .85, l >= 9, l > 14, l === 14); }
 /** position on the grid of a chunk, also a little outside it */
 export const finder = (f, l, x, y) => (la, lo) => { const n = normal(la, lo), F = FACES[f], m = dot(n, F[0]), S = 1 << l, g = k => Math.atan(dot(n, F[k]) / m) * 4 / Math.PI; return m < .3 ? null : [((g(1) + 1) / 2 * S - x) * 128 + 1, ((g(2) + 1) / 2 * S - y) * 128 + 1]; };
