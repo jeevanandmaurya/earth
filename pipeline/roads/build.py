@@ -153,10 +153,10 @@ def reach(xy, E, more, true, F, C, RF, keep):
         else: border.pop()
     g.attach(n, cut, L); return [e for e in n.E if len(e[2]) > 1], border
 def between(A, cut, er, bad, L):
-    """the real road between two test points, every 3 m, wherever it could be over the limit"""
+    """the real road between two test points, every half metre, wherever it could be over the limit"""
     d = np.hypot(*(A[1:] - A[:-1]).T); m = np.maximum(er[1:], er[:-1]) + d / 2 > 50.2; m[cut[1:-1] - 1] = False; i = np.flatnonzero(m)
     if not len(i): return
-    k = np.maximum(1, np.ceil(d[i] / 3)).astype(int); j = np.repeat(i, k); t = (np.arange(len(j)) - np.repeat(np.cumsum(k) - k, k) + .5) / np.repeat(k, k); e = nearest(A[j] + (A[j + 1] - A[j]) * t[:, None], L); q = j[e > 50.2]; bad[q] = True; bad[q + 1] = True
+    k = np.maximum(1, np.ceil(d[i] / .5)).astype(int); j = np.repeat(i, k); t = (np.arange(len(j)) - np.repeat(np.cumsum(k) - k, k) + .5) / np.repeat(k, k); e = nearest(A[j] + (A[j + 1] - A[j]) * t[:, None], L); q = j[e > 50.2]; bad[q] = True; bad[q + 1] = True
 def recheck(c):
     """a finished cell tested again with between(); a cell that fails is thrown away and packed anew"""
     f = P('pack', c); z = read(f); cy = c[1]
@@ -266,7 +266,7 @@ def write():
             have[fy * 16 + fx] = 1; z = gzip.compress(ln + b''.join(A), 9, mtime=0); sz[144] = len(z); note = b'(c) OpenStreetMap contributors, ODbL 1.0'; o = b'RDS1' + struct.pack('<HH', len(note), 0) + note + sz.tobytes() + b'\0' * 12 + z + b''.join(body); open(f, 'wb').write(o); tot += len(o)
             for n, x in zip(('refs', 'edge', 'side', 'span'), A): parts[n] += len(zlib.compress(x, 9))
             parts['steps'] += sum(map(len, body))
-    ix = (s >> 16).astype('<u2').tobytes() + (s & 65535).astype(np.uint8).tobytes() + b''.join(struct.pack('<II', *size(y)[:2]) for y in range(96)) + have.tobytes(); z = gzip.compress(ix, 9, mtime=0); open(OUT + '/index.bin', 'wb').write(z); print(json.dumps(dict(files=int(have.sum()), bytes=tot + len(z), parts=parts)))
+    ix = (s >> 16).astype('<u2').tobytes() + (s & 65535).astype(np.uint8).tobytes() + b''.join(struct.pack('<II', *size(y)[:2]) for y in range(96)) + have.tobytes(); z = gzip.compress(ix, 9, mtime=0); f = OUT + '/index.bin'; os.path.exists(f) and open(f, 'rb').read() == z or open(f, 'wb').write(z); print(json.dumps(dict(files=int(have.sum()), bytes=tot + len(z), parts=parts)))
 if __name__ == '__main__':
     os.makedirs(W + '/work/w/net', exist_ok=True); os.makedirs(W + '/work/w/pack', exist_ok=True)
     if not os.path.exists(SO): subprocess.run(['gcc', '-O3', '-march=native', '-shared', '-fPIC', '-w', '-o', SO, HERE + '/../pilot/roads.c', '-lm'], check=True)

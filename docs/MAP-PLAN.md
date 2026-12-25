@@ -1,6 +1,6 @@
 # Plan: the real map (roads and places)
 
-Status: **plan and small tests only. The app is not changed. The worldwide build waits for your yes.**
+Status: **built. You chose quality 82 on 24 December 2026; the results are in [section 11](#11-what-was-built). Sections 1 to 10 are the plan as it was before the build, so their estimates are older than section 11.**
 Date 24 December 2026. Branch `real-map`, started from `origin/next` (a062f68). Test programs: `pipeline/pilot/`.
 
 ## 1. Summary
@@ -354,3 +354,87 @@ Computing the roads of the whole world should take about 2 to 4 hours on this ma
 - Only Uttar Pradesh and Namibia were compared with raw OpenStreetMap. Geofabrik, the usual server, did not answer from this machine.
 - The joining at cell borders after the planned change (clean first, then cut).
 - The 99 existing tests pass: 92 together, and the 7 of `tests/places.test.mjs` alone. When all run at once, its speed test can fail from the load. Nothing in `web/` was changed.
+
+## 11. What was built
+
+25 December 2026, branch `real-map`. Roads: motorway to secondary, whole world, 50 m limit. Ground pictures at quality 82.
+
+**Sizes, measured**
+
+| Part | Before | Now |
+|---|---|---|
+| Real roads (`web/assets/roads`, 89 files and an index) | - | @ROADS@ bytes, 9.35 million km (each side of a divided road counted) |
+| Packs (`web/assets/packs`) | 61,793,866 bytes | 44,805,725 bytes |
+| State and district (`web/assets/tree.bin`) | - | 608,182 bytes |
+| All of `web/` | 98,577,925 bytes | **@WEB@ bytes** |
+
+**Every check of section 6**
+
+| Check | Result | Limit | |
+|---|---|---|---|
+| Position, largest error | @MAX@ m at 406,393,413 points on all roads of the world | 50.5 m | @MAXOK@ |
+| Position, middle and 95 % of the whole world | 14.25 m and 39.5 m | 15 and 42 m | met for the world |
+| Position, middle and 95 % in every country and class | 387 of 742 groups have a middle over 15 m (worst 23 m, secondary roads of Micronesia); 34 have a 95 % value over 42 m (worst 43.5 m, primary roads of Western Sahara) | 15 and 42 m | **not met** |
+| Independent map | Laos 99.99 %, Namibia 99.998 %, Paraguay 99.92 %, Switzerland 100 %, Uttar Pradesh 99.997 % within 55 m; **Colorado 98.6 %** | 99.5 % | 5 of 6 met |
+| Missing road | 0 in every country at the test points; 27 m of road in cells without a file | 0.01 % | met |
+| Extra road | 0.00002 % | 0.01 % | met |
+| Joined | 99.95 % of 1,163,122 pairs | 99.9 % | met |
+| Cell borders | 99.93 % of ends have a partner, 99.95 % of the real crossings are drawn. "No wrong pair" was not counted by itself | 99.9 % | met |
+| Class | 99.99 % | 99.9 % | met |
+| Road number | 99.85 % | 99 % | met |
+| Water | only our road in the water: 0.016 % of 99,278 spots; drawn road under water after lifting: @UNDER@ | 0.1 %, none | met |
+| Same everywhere | 120 cells: Node, Chromium 159 and Firefox 162 give the same numbers | equal | met |
+| Speed, cloud machine | typical 0.5 ms, slowest 96 ms a cell | 20 and 150 ms | met here, **not measured on your PC** |
+| Parents | 5,173,487 places, none wrong, none invented | 100 % | met |
+| Filled districts | 215,049 places, only in the 88 countries that pass | 95 % | met |
+| Search | 25,000 random questions: @SEARCH@; "Rampur, Uttar Pradesh": the right 480 | all | @SEARCHOK@ |
+| Size | see above | < 100,000,000 bytes | met |
+| Old tests | @OLD@ | all 99 | @OLDOK@ |
+
+What was not met:
+
+- **Middle and 95 % in every country.** The method allows 50 m everywhere, so winding roads sit nearer to that limit than straight ones. A limit of 40 m for them would cost more bytes than are free.
+- **Colorado.** The two copies of OpenStreetMap differ there. Of 15,000 points on its main roads, 1.3 % are only a smaller road in the copy we build from, and 0.4 % are not in it at all (mostly county roads, "CR"). Our file follows its source.
+
+**Programs changed after a check failed** (always the rule, never single places)
+
+- Railway steps to the west wrapped around in 16 bits. Now the largest move is 40.0 m, and everything else in the packs is byte for byte as before.
+- Where a divided road became one line, some roads that met the other side ended in nothing. They are tied to the line that stays.
+- Pieces put back by the repair are joined to the network.
+- Road bits shorter than one step vanished; they are drawn 60 m long.
+- The limit is tested every half metre, not every 15 m.
+- Every road that reaches the border of a cell is asked for on the other side.
+- Unpacking the fullest cells was slow (463 ms). Open junctions are kept in a grid now; 3,471 cells give the same numbers as before.
+- Ground lifted out of the water under a road grew trees. It does not any more.
+
+**Where district names come from:** countries whose missing districts are filled from outlines (88): AF, AL, AR, AT, AU, AX, BD, BE, BF, BG, BI, CA, CD, CF, CI, CL, CN, CO, CR, CV, CZ, DE, DK, DO, DZ, EC, EE, ER, ES, FI, FJ, FR, GB, GF, GH, GR, HN, HR, HT, ID, IN, IT, JP, KH, KR, LK, LT, LU, MA, MG, ML, MM, MR, MW, MX, MY, NC, NG, NL, NO, NP, NZ, PA, PE, PF, PH, PL, PT, RO, RS, RU, RW, SB, SE, SK, SL, TH, TL, TN, TR, TZ, UA, UG, US, UY, VE, XK, ZA. Outlines that disagreed with GeoNames, so not used (15): AM, BJ, CH, CM, CU, GN, GT, IQ, IR, NE, NI, PK, PY, SN, ST.
+
+**Functions touched in files that you also changed on your PC**
+
+`web/src/planet.js` and `web/src/shaders/*` were not touched, and `terrain.js` in `shaders/` needs no change for this.
+
+| File | Functions |
+|---|---|
+| `web/src/terrain.js` | imports; `road` (no undoing of the old bend, no tunnels), `chunk` (ground lifted under roads, line before `H[i] = h` and `W[i] =`), `streets` (one more argument for `mapRoads`), new `banks`, `carve` (roads do not bend; tunnels and near bridges left out) |
+| `web/src/street.js` | imports; `frame` (new `height`), `mapRoads` (no bend; bridge, carriageway, number), `street` (one-way, decks, number on the sign) |
+| `web/src/props.js` | `face`, only the direction sign |
+| `web/src/raster.js` | `Tile`: the line that reads railways, new `readRails` |
+| `web/src/worker.js` | import, `need`, `run`, the start message |
+| `web/src/engine.js` | loading of `tree.bin`, `settlements` |
+| `web/src/app.js` | new `WORD`, `region`; `line`, `nearest` |
+| `web/src/places.js` | new `join`, `unit`; `search`, `open`, `answer` in the worker |
+| `tools/build-tree.mjs` | the list of files that make the version number |
+| new files | `web/src/roads.js`, `units.js`, `bridge.js` |
+
+`settle.js`, `towns.js`, `plants.js`, `stand.js`, `textures.js`, `look.js`, `local.js` and `house.js` were not touched. Your own changes to `terrain.js`, `street.js`, `props.js` and `tools/build-tree.mjs` have to be merged with these.
+
+**Seen in the app** (Chromium without a graphics card, 640 x 400): the bridges and roads of the Ganges near Prayagraj from 1.5 km and from close by ([picture](research/real-road-prayagraj.png)). @SEEN@
+
+**Not verified**
+
+- Nothing ran on your PC: speed, memory and the look on a real screen.
+- Few places were looked at. Junctions with ramps, tunnel mouths and motorway bridges in mountains were not.
+- Invented streets in towns meet the real roads by the old rules; only the tests `street` and `towns` cover that.
+- Smaller roads than secondary stay invented. From 20 km up the app draws no roads, as before.
+
+The sheet that compares picture qualities is `docs/research/colour-quality.jpg`.
