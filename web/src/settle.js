@@ -1,10 +1,12 @@
 // Towns: a street plan as a pure function of latitude and longitude, shared by the ground painter and the house builder.
 import { hash, clamp, RAD, lerp } from './math.js'; import { Wave, MOST } from './wave.js';
-const M = 111320, U = (h, k) => (hash(h, k) & 0xffff) / 65536, W2 = new Float64Array(2), EAST = new Wave(6), NORTH = new Wave(6), SWAY = 62 * MOST;
+const M = 111320, U = (h, k) => (hash(h, k) & 0xffff) / 65536, EAST = new Wave(6), NORTH = new Wave(6);
+/** the answer of warp(), and the furthest it can push at full strength */
+export const W2 = new Float64Array(2), SWAY = 62 * MOST;
 /** the lot now being built on (width, depth in metres), for the yard around the house; 0 outside lots(). roads(): its share of the streets, worked out only when asked */
 export const LOT = { w: 0, d: 0, dp: 0, roads: null };
 /** the streets bend: how far (metres) the plan of a district is pushed aside at x, y. Left in W2 */
-const warp = (d, x, y) => { const o = d.s.organic; if (o < .03) { W2[0] = W2[1] = 0; return; } const s = d.key % 9973, u = x / 210, v = y / 210; W2[0] = EAST.at(u + s, v, 1.5) * 62 * o; W2[1] = NORTH.at(u, v + s, 7.5) * 62 * o; };
+export const warp = (d, x, y) => { const o = d.s.organic; if (o < .03) { W2[0] = W2[1] = 0; return; } const s = d.key % 9973, u = x / 210, v = y / 210; W2[0] = EAST.at(u + s, v, 1.5) * 62 * o; W2[1] = NORTH.at(u, v + s, 7.5) * 62 * o; };
 export class Settlement {
   constructor(tree, places, kits) { const c = tree.spheres.anthroposphere.settlement.city; this.c = c; this.kits = kits; this.S = c.district_m; this.D = new Map(); this.places = (places || []).filter(p => p[3] > 40000); this.rows = new Map(); this.blocks = new Map(); this.r0 = NaN; this.q0 = new Float64Array(3); this.n0 = new Float64Array(3); this.H = []; this.h = new Float64Array(27); this.f = new Float64Array(3); this.fd = null; this.spot = { r: 0, h: 0, d: null, fx: 0, fy: 0 }; this.bk = this.bi = this.bj = NaN; this.bh = 0; }
   /** street plan and roof colours of the country here */
