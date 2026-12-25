@@ -3,7 +3,7 @@ import { COMMON } from './common.js';
 import { AIR, SKYFN } from './air.js';
 // weather map, two layers. A: cover, top/16 km, rain, high ice cloud. B: base/8 km, layered, streets, morning fog.
 export const WEATHER_FS = COMMON + `
-in vec2 vUV;layout(location=0)out vec4 o;layout(location=1)out vec4 o2;uniform float uDay;uniform vec3 uWind;uniform vec4 uCyc[18];uniform vec4 uCyc2[18];uniform float uTwist;uniform float uCycTop;uniform sampler2D uDry;uniform sampler2D uLocA;uniform sampler2D uLocB;
+in vec2 vUV;out uvec4 oo;uniform float uDay;uniform vec3 uWind;uniform vec4 uCyc[18];uniform vec4 uCyc2[18];uniform float uTwist;uniform float uCycTop;uniform sampler2D uDry;uniform sampler2D uLocA;uniform sampler2D uLocB;
 float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p,int n){float a=.5,s=0.,t=0.;for(int i=0;i<n;i++){s+=a*vn(p);t+=a;p=p.yzx*2.07+7.3;a*=.55;}return s/t;}
@@ -31,7 +31,9 @@ void main(){
  top=base+(top-base)*mix(.55,1.1,sat(f.x*1.7-.35));
  float cir=smoothstep(.40,.82,f.y+(B.x*2.-1.)*.45+arms*.26)*.8;
  float rain=smoothstep(.62,.95,cov)*smoothstep(3.,8.,top-base)*smoothstep(.55,.95,g*.8);
- o=vec4(cov,top/16.,rain,cir);o2=vec4(base/8.,lay,B.y,B.z);}`;
+ uvec4 o=uvec4(clamp(vec4(cov,top/16.,rain,cir),0.,1.)*255.+.5),o2=uvec4(clamp(vec4(base/8.,lay,B.y,B.z),0.,1.)*255.+.5);oo=uvec4(o.x|(o.y<<8)|(o.z<<16)|(o.w<<24),o2.x|(o2.y<<8)|(o2.z<<16)|(o2.w<<24),0u,0u);}`;
+// the two layers out of one packed picture: long shaders have one output only, see terrain.js
+export const SPLIT_FS = `layout(location=0)out vec4 o;layout(location=1)out vec4 o2;uniform highp usampler2D uRaw;vec4 un(uint u){return vec4(u&255u,(u>>8)&255u,(u>>16)&255u,u>>24)/255.;}void main(){uvec4 u=texelFetch(uRaw,ivec2(gl_FragCoord.xy),0);o=un(u.x);o2=un(u.y);}`;
 // density of cloud at a point: shared by the picture of the clouds and by their shadows on the ground
 export const CLOUDFN = `
 uniform sampler2D uWeather;uniform sampler2D uWeather2;uniform sampler3D uN3;uniform vec4 uLayer;uniform float uDay;vec4 gW,gV;float gFoot;
@@ -50,7 +52,7 @@ float cloudAt(vec3 p,float h,float det,out float x){float base=gV.x*8.,th=max(gW
  float d=smoothstep(thr,thr+soft,n)*smoothstep(0.,.05,x)*smoothstep(1.,.93,x);
  return d;}`;
 export const CLOUD_FS = COMMON + AIR + CLOUDFN + `
-in vec2 vUV;layout(location=0)out vec4 o;layout(location=1)out vec4 o2;uniform sampler2D uDepth;uniform mat4 uInv;uniform vec3 uCK;uniform float uSteps;uniform float uFrame;uniform vec3 uViewZ;uniform vec2 uSlab;uniform float uFar;uniform vec3 uMoonC;uniform float uRainOn;uniform vec2 uSee; // map views: nothing may hide what the camera looks at. Distance to it (km), strength
+in vec2 vUV;out uvec4 oo;uniform sampler2D uDepth;uniform mat4 uInv;uniform vec3 uCK;uniform float uSteps;uniform float uFrame;uniform vec3 uViewZ;uniform vec2 uSlab;uniform float uFar;uniform vec3 uMoonC;uniform float uRainOn;uniform vec2 uSee; // map views: nothing may hide what the camera looks at. Distance to it (km), strength
 float see(float t){return 1.-uSee.y*(1.-smoothstep(uSee.x*.9,uSee.x*2.2,t));}
 vec3 lightOf(vec3 sl,float od,float cs){ // three orders of scattering, each softer and less directional than the last
  vec3 S=vec3(0);float a=1.,b=1.,g=1.;for(int i=0;i<3;i++){float ph=mix(phaseM(cs,-.22*g),phaseM(cs,.80*g),.62);S+=b*exp(-od*a)*(ph+(i==2?.055:.01));a*=.30;b*=.62;g*=.45;}return sl*(S*9.+1.*exp(-od*.10));} // the last term: light that has bounced so often that it comes from everywhere. A thick cloud sends back over 80 % of the sun, as snow does
@@ -85,11 +87,12 @@ void main(){vec4 v=uInv*vec4(vUV*2.-1.,-1.,1.);vec3 d=normalize(v.xyz);float z=u
  {vec2 c=ray2(uCK,d,RE+uLayer.y);bool over=r0>RE+uLayer.y;float tt=over?c.x:c.y;if(tt>0.&&tt<1e8&&tt<tg&&uFar<1.){vec3 p=uCK+d*tt;vec3 q=normalize(p);float mu=dot(q,uSun);vec4 w=wtex(uWeather,geoUV(q));vec3 m=p+vec3(uDay*300.,0,0);gFoot=tt*uPix*2.;m+=(vec3(n3r(m.zxy,700.),n3r(m.yzx+90.,700.),n3r(m+340.,700.))-.5)*400.+(vec3(n3r(m.yxz,130.),n3r(m.xzy+50.,130.),n3r(m.zyx+70.,130.))-.5)*28.;/* fibres drawn out along the high westerlies, their ends curled */ float s=n3r(m*vec3(1.,1.,2.2),210.),s1=n3r(m*vec3(1.,1.,3.)+s*40.,64.),s2=n3r(m.yxz*vec3(1.,1.,3.5)+s1*12.,19.),patchy=smoothstep(.36,.66,n3r(m.zxy,380.));float k=w.a*smoothstep(.42,.86,s*.40+s1*.36+s2*.30)*patchy*.75/max(.24,abs(dot(d,q))+.12);k=sat(k)*.72*see(tt);float qk=over?1.:T;vec3 ic=lightOf(sunLight(RE+uLayer.y,mu),.25,cs)*.55+skyAmbient(mu)*.8;C=C*(over?1.-k:1.)+qk*k*ic;T*=1.-k;ts+=k*tt*qk;tc+=k*qk;}}
  if(uFar>0.){float tt;vec4 s=sheet(d,0.,tt);vec2 c=ray2(uCK,d,RE+uLayer.y);if(c.x>0.&&c.x<1e8){vec3 q=normalize(uCK+d*c.x);float mu=dot(q,uSun);vec4 w=wtex(uWeather,geoUV(q));gFoot=c.x*uPix*1.5;vec3 m=q*RE;m+=(vec3(n3r(m.zxy,2100.),n3r(m.yzx+90.,2100.),n3r(m+340.,2100.))-.5)*800.;float fi=n3r(m*vec3(1.,1.,3.4),1100.)*.55+n3r(m.yxz*vec3(1.,1.,5.),330.)*.45,k=w.a*smoothstep(.36,.80,fi)*.72;s=vec4(s.rgb*(1.-k)+(sunLight(RE+uLayer.y,mu)*sat(mu*1.2+.1)*1.25+skyAmbient(mu))*k,s.a*(1.-k));}
   C=mix(C,s.rgb,uFar);T=mix(T,s.a,uFar);if(tt<1e8){ts=mix(ts,tt*(1.-s.a),uFar);tc=mix(tc,1.-s.a,uFar);}}
- o=vec4(C,T);o2=vec4(tc>.0005?ts/tc:65000.);}`;
+ oo=uvec4(packHalf2x16(C.rg),packHalf2x16(vec2(C.b,T)),floatBitsToUint(tc>.0005?ts/tc:65000.),0u);}`;
 // keep last frames' clouds: each frame marches at a different offset, the average is smooth
 export const CLOUDACC_FS = COMMON + `
-in vec2 vUV;layout(location=0)out vec4 o;layout(location=1)out vec4 o2;uniform sampler2D uColor;uniform sampler2D uCloudT;uniform sampler2D uHist;uniform sampler2D uHistT;uniform mat4 uInv;uniform mat4 uPrev;uniform vec3 uMove;uniform float uKeep;uniform vec2 uJit;
-void main(){ivec2 p=ivec2(gl_FragCoord.xy),n=textureSize(uColor,0)-1;vec4 c=texelFetch(uColor,p,0),m=vec4(0),m2=m;float t=texelFetch(uCloudT,p,0).r;float ta=0.,tw=0.;for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){ivec2 q=clamp(p+ivec2(i,j),ivec2(0),n);vec4 x=texelFetch(uColor,q,0);x.rgb=x.rgb/(1.+x.rgb);m+=x;m2+=x*x;float tt=texelFetch(uCloudT,q,0).r;if(tt<6e4){ta+=tt*(1.001-x.a);tw+=1.001-x.a;}}m/=9.;m2=sqrt(max(m2/9.-m*m,0.));t=tw>0.?ta/tw:65000.;
+in vec2 vUV;layout(location=0)out vec4 o;layout(location=1)out vec4 o2;uniform highp usampler2D uRaw;uniform sampler2D uHist;uniform sampler2D uHistT;vec4 un(uvec4 u){return vec4(unpackHalf2x16(u.x),unpackHalf2x16(u.y));}
+uniform mat4 uInv;uniform mat4 uPrev;uniform vec3 uMove;uniform float uKeep;uniform vec2 uJit;
+void main(){ivec2 p=ivec2(gl_FragCoord.xy),n=textureSize(uRaw,0)-1;vec4 c=un(texelFetch(uRaw,p,0)),m=vec4(0),m2=m;float t;float ta=0.,tw=0.;for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){ivec2 q=clamp(p+ivec2(i,j),ivec2(0),n);uvec4 X=texelFetch(uRaw,q,0);vec4 x=un(X);x.rgb=x.rgb/(1.+x.rgb);m+=x;m2+=x*x;float tt=uintBitsToFloat(X.z);if(tt<6e4){ta+=tt*(1.001-x.a);tw+=1.001-x.a;}}m/=9.;m2=sqrt(max(m2/9.-m*m,0.));t=tw>0.?ta/tw:65000.;
  vec4 v=uInv*vec4(vUV*2.-1.,-1.,1.);vec3 d=normalize(v.xyz);vec4 h=uPrev*vec4(d*(t<6e4?t*1000.:1e8)+uMove,1.);vec2 u=(h.xy/h.w+uJit)*.5+.5;float k=1.;c.rgb=c.rgb/(1.+c.rgb);vec4 r=c;
  if(uKeep>.5&&h.w>0.&&all(greaterThan(u,vec2(0)))&&all(lessThan(u,vec2(1)))){vec4 H=texture(uHist,u);H.rgb=H.rgb/(1.+H.rgb);float N=texture(uHistT,u).g;vec4 lo=m-m2*1.5-.012,hi=m+m2*1.5+.012,K=clamp(H,lo,hi);float off=sat(length(K-H)*4.);N=min(N*(1.-off*.7)+1.,uKeep);k=1./N;r=mix(K,c,k);o2.g=N;}else o2.g=1.;
  r.rgb=r.rgb/max(1.-r.rgb,.004);o=max(r,0.);o2.r=t;o2.ba=vec2(0);}`;

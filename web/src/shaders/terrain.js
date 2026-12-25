@@ -35,7 +35,9 @@ void main(){vec2 G=iW.xy+aGrid.xy*iW.z;ivec2 g=ivec2(min(G,63.));int L=int(iC.w+
  vP=r;vT=vec3((G*2.+.5)/129.,float(L));gl_Position=uVP*vec4(r,1.);if(uLog>.5)gl_Position=logz(gl_Position);}`;
 /* first the shape alone is drawn, then every pixel is worked out once: with triangles of a few pixels the card would work out most pixels two or three times.
  x distance along the view, y place inside the piece, z facing of the triangle, w height above water and piece + 1 */
-const OCTE = `uint pk4(vec4 v){uvec4 u=uvec4(clamp(v,0.,1.)*255.+.5);return u.x|(u.y<<8)|(u.z<<16)|(u.w<<24);}vec4 un4(uint u){return vec4(u&255u,(u>>8)&255u,(u>>16)&255u,u>>24)/255.;}vec2 octe(vec3 n){n/=abs(n.x)+abs(n.y)+abs(n.z);return n.z<0.?(1.-abs(n.yx))*vec2(n.x>=0.?1.:-1.,n.y>=0.?1.:-1.):n.xy;}`;
+/* A shader with two output pictures is compiled twice by browsers on Windows, the second time at its first use, with everything standing still. So the long shaders have one, tightly packed.
+ pk9: a colour in 32 bits, 9 for each part and one exponent */
+const OCTE = `uint pk9(vec3 c){c=clamp(c,0.,32000.);float e=max(ceil(log2(max(c.r,max(c.g,max(c.b,1e-9))))),-16.);uvec3 q=min(uvec3(c*exp2(9.-e)+.5),511u);return q.x|(q.y<<9)|(q.z<<18)|(uint(e+16.)<<27);}vec3 un9(uint u){return vec3(u&511u,(u>>9)&511u,(u>>18)&511u)*exp2(float(u>>27)-25.);}uint pk4(vec4 v){uvec4 u=uvec4(clamp(v,0.,1.)*255.+.5);return u.x|(u.y<<8)|(u.z<<16)|(u.w<<24);}vec4 un4(uint u){return vec4(u&255u,(u>>8)&255u,(u>>16)&255u,u>>24)/255.;}vec2 octe(vec3 n){n/=abs(n.x)+abs(n.y)+abs(n.z);return n.z<0.?(1.-abs(n.yx))*vec2(n.x>=0.?1.:-1.,n.y>=0.?1.:-1.):n.xy;}`;
 export const SHAPE_FS = OCTE + `in vec3 vP;in vec3 vT;in float vW;out uvec4 o;
 void main(){vec3 n=normalize(cross(dFdx(vP),dFdy(vP)));vec2 e=octe(n);o=uvec4(floatBitsToUint(1./gl_FragCoord.w),packUnorm2x16(vT.xy),packSnorm2x16(e),(packHalf2x16(vec2(vW,0.))&65535u)|(uint(vT.z+1.5)<<16));}`;
 /* where the pixel lies, for the two programs below */
@@ -50,7 +52,7 @@ uvec4 sh_;bool place(){sh_=texelFetch(uShape,ivec2(gl_FragCoord.xy),0);if(sh_.w=
  return true;}
 `;
 /* what the ground is made of: colour, facing and the rest that light needs, packed (see the end) */
-export const TERRAIN_FS = COMMON + LIGHT + PLACE + `layout(location=0)out vec4 o;layout(location=1)out uvec4 o1;uniform sampler2D uSoil;uniform sampler2D uWas;uniform highp usampler2D uWas1;uniform mat4 uPrev;uniform vec3 uMove;uniform vec2 uJit;uniform int uTurn;vec3 vF;vec4 vS;${CHART}
+export const TERRAIN_FS = COMMON + LIGHT + PLACE + `out uvec4 o;uniform sampler2D uSoil;uniform highp usampler2D uWas;uniform highp usampler2D uWas1;uniform mat4 uPrev;uniform vec3 uMove;uniform vec2 uJit;uniform int uTurn;vec3 vF;vec4 vS;${CHART}
 uniform sampler2DArray uT0;uniform sampler2DArray uT1;uniform sampler2DArray uT2;uniform sampler2DArray uMatC;uniform sampler2DArray uMatN;
 uniform sampler2D uSeaA;uniform sampler2D uSeaB;uniform sampler2D uJuly;uniform float uSeaMix;uniform sampler2D uNight;uniform sampler2D uTemp;uniform sampler2D uNoise;
 uniform vec3 uAlb[11];uniform vec4 uMatP[11];uniform vec4 uSnow;uniform float uLapse;uniform float uDT;uniform float uPeople;uniform float uTreeFar;uniform vec2 uFall;uniform vec3 uRivS;
@@ -86,7 +88,7 @@ Crag crag(vec3 Q,float alt,vec3 up,vec3 hd,float px){vec3 s=cross(up,hd);s/=max(
 vec3 lumn(vec3 c){return c/max(dot(c,vec3(.21,.72,.07)),.001);}
 void main(){if(!place())discard;
  // most of the look does not change from one frame to the next: blocks of 8x8 pixels take turns, the others fetch their place from the last picture, unless something else was there
- ivec2 bl=ivec2(gl_FragCoord.xy)>>3;if(uTurn>=0&&(((bl.x&1)|((bl.y&1)<<1))!=uTurn)){vec4 h=uPrev*vec4(vP+uMove,1.);vec2 u=((h.xy/h.w+uJit)*.5+.5)*uRes;if(h.w>0.&&all(greaterThan(u,vec2(0)))&&all(lessThan(u,uRes))){uvec4 w1=texelFetch(uWas1,ivec2(u),0);float zw=unpackHalf2x16(w1.w).x,zv=min(h.w,6e4),dz=length(vec2(dot(Px,uInv[3].xyz),dot(Py,uInv[3].xyz)));if((w1.w>>16)==(sh_.w>>16)&&abs(zw-zv)<zv*.004+dz*1.5){o=texelFetch(uWas,ivec2(u),0);o1=uvec4(w1.xyz,(w1.w&0xffff0000u)|(packHalf2x16(vec2(min(uintBitsToFloat(sh_.x),6e4),0.))&65535u));return;}}}
+ ivec2 bl=ivec2(gl_FragCoord.xy)>>3;if(uTurn>=0&&(((bl.x&1)|((bl.y&1)<<1))!=uTurn)){vec4 h=uPrev*vec4(vP+uMove,1.);vec2 u=((h.xy/h.w+uJit)*.5+.5)*uRes;if(h.w>0.&&all(greaterThan(u,vec2(0)))&&all(lessThan(u,uRes))){uvec4 w1=texelFetch(uWas1,ivec2(u),0);float zw=min(uintBitsToFloat(w1.x),6e4),zv=min(h.w,6e4),dz=length(vec2(dot(Px,uInv[3].xyz),dot(Py,uInv[3].xyz)));if((w1.w>>16)==(sh_.w>>16)&&abs(zw-zv)<zv*.004+dz*1.5){o=texelFetch(uWas,ivec2(u),0);return;}}}
  vec4 t0=textureLod(uT0,vT,0.),t1=textureLod(uT1,vec3(((vT.xy*129.-.5)*2.+.5)/257.,vT.z),0.),t2=textureLod(uT2,vT,0.);vec3 pe=uCam+vP,up=normalize(pe),n=oct(t0.xy*2.-1.),geo=n;float dist=length(vP);vec3 V=-vP/dist;
  vS=textureLod(uSoil,geoUV(up),0.);vS.rgb*=vS.rgb;vF=chart(pp,vA);vec3 E_=normalize(vec3(-up.y,up.x,1e-9)),N_=cross(up,E_);float ic_=1./max(length(up.xy),.02);vec3 jx=vec3(dot(Px,E_)*ic_,dot(Px,N_),dot(Px,up)),jy=vec3(dot(Py,E_)*ic_,dot(Py,N_),dot(Py,up));
  vec2 g=geoUV(up);float lod=max(0.,log2(max(dist*uPix,vI.x)/9800.));
@@ -275,14 +277,14 @@ col=mix(col,vec3(.27,.215,.15)*(.9+.3*n16.x),smoothstep(.46,.60,v1.g+(v0.a-.5)*.
  float wet=max(riv,pond)*(1.-sn);col=mix(col,riv>pond?uRivS*.5+min(mac,vec3(.09))*.45:col*.55,wet);
  n=normalize(n+un(dn,ax,n)*mix(1.,.35,smoothstep(0.,4000.,dist))*(1.-wet)+fn*(1.-wet)+bump*(1.-wet)*(1.-sn*(1.-.45*smoothstep(.12,.4,slope))));
  float ao=(1.-.3*cav*(1.-sn))*sat(.62+.38*smoothstep(.15,.55,t0.z))*mix(1.,.68+.32*smoothstep(.08,.55,hgt),near),wood=smoothstep(.3,.8,tree)*(1.-paved)*(1.-fcv)*(1.-live)*smoothstep(1500.,300.,dist);
- o=vec4(col,G.x);o1=uvec4(packSnorm2x16(octe(n)),pk4(vec4(ao,hgt,shd,rk)),pk4(vec4(sn,damp,wood,(floor(wet*127.+.5)+(pond>riv?128.:0.))/255.)),(packHalf2x16(vec2(min(uintBitsToFloat(sh_.x),6e4),0.))&65535u)|(sh_.w&0xffff0000u));}`;
+ uvec2 no=uvec2(clamp(octe(n)*.5+.5,0.,1.)*4095.+.5);o=uvec4(pk9(col),no.x|(no.y<<12)|(uint(clamp(G.x/1.1,0.,1.)*255.+.5)<<24),pk4(vec4(ao,hgt,shd,rk)),pk4(vec4(sn,damp,wood,(floor(wet*127.+.5)+(pond>riv?128.:0.))/255.)));}`;
 /* light on it: sun, sky, moon, lamps, and the shine of water */
-export const LIT_FS = COMMON + LIGHT + PLACE + `out vec4 o;uniform sampler2D uLook;uniform highp usampler2D uLook1;uniform sampler2DArray uT0;uniform sampler2DArray uT1;uniform sampler2D uNight;uniform sampler2D uNoise;uniform float uPeople;
+export const LIT_FS = COMMON + LIGHT + PLACE + `out vec4 o;uniform highp usampler2D uLook;uniform sampler2DArray uT0;uniform sampler2DArray uT1;uniform sampler2D uNight;uniform sampler2D uNoise;uniform float uPeople;
 float lampAt(vec2 q,float s,float w){vec2 i=floor(q/s),j=mod(i,1024.);float h=hash1(j+3.7),k=hash1(j*1.7+41.);vec2 d=q-(i+.25+.5*vec2(h,k))*s;float v=fract(h*7.3+k*3.1);return exp(-dot(d,d)/(w*w*.6))*(.04+1.6*v*v*v*v);}
 float lamps(vec2 q,float px){float L=log2(max(px*7./38.,1.)),f=fract(L),s=38.*exp2(floor(L));return mix(lampAt(q,s,px),lampAt(q,s*2.,px),smoothstep(.3,1.,f));} // as many as the eye can tell apart
 vec4 ng(vec2 u,vec2 a,vec2 b){return textureGrad(uNoise,u,a,b);}
 ${GROUND}
-void main(){if(!place())discard;ivec2 ip=ivec2(gl_FragCoord.xy);vec4 c0=texelFetch(uLook,ip,0);uvec4 c1=texelFetch(uLook1,ip,0);vec3 col=c0.rgb,n=oct(unpackSnorm2x16(c1.x)),geo=oct(textureLod(uT0,vT,0.).xy*2.-1.),pe=uCam+vP,up=normalize(pe);vec4 k1=un4(c1.y),k2=un4(c1.z);float aos=k1.x,hgt=k1.y,shd=k1.z,rk=k1.w,sn=k2.x,damp=k2.y,wood=k2.z,wet=floor(k2.w*255.+.5);bool still_=wet>127.;wet=(still_?wet-128.:wet)/127.;
+void main(){if(!place())discard;ivec2 ip=ivec2(gl_FragCoord.xy);uvec4 c1=texelFetch(uLook,ip,0);vec4 c0=vec4(un9(c1.x),float(c1.y>>24)/255.*1.1);vec3 col=c0.rgb,n=oct(vec2(c1.y&4095u,(c1.y>>12)&4095u)/4095.*2.-1.),geo=oct(textureLod(uT0,vT,0.).xy*2.-1.),pe=uCam+vP,up=normalize(pe);vec4 k1=un4(c1.z),k2=un4(c1.w);float aos=k1.x,hgt=k1.y,shd=k1.z,rk=k1.w,sn=k2.x,damp=k2.y,wood=k2.z,wet=floor(k2.w*255.+.5);bool still_=wet>127.;wet=(still_?wet-128.:wet)/127.;
  float dist=length(vP),px=dist*uPix,sinl=up.z,alt=length(pe)-6378137.*(1.-.00335281*sinl*sinl);vec3 V=-vP/dist;int ax=int(vI.z);gx=pl(Px,ax);gy=pl(Py,ax);vec2 q=pl(vO,ax),Q=pl(vB,ax);float fp=max(sqrt(length(gx)*length(gy)),1e-4),near=smoothstep(.15,.03,fp);
  float mu=dot(up,uSun),r=RE+max(alt,0.)*.001;vec3 L=sunLight(r,mu)*cloudShade(up,mu);float nl=dot(n,uSun),sh=nl>0.&&mu>-.05?shadow(vP,geo):0.;
  float ms=mix(1.,smoothstep(-.35,.45,(hgt-.42)*1.6+nl*.75),near*.62*(1.-wet)); // hollows of the material fall into shade when the sun is low
