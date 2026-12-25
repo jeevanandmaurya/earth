@@ -2,7 +2,7 @@
 import { hash, clamp, RAD, lerp } from './math.js'; import { Slice, MOST } from './wave.js';
 const M = 111320, U = (h, k) => (hash(h, k) & 0xffff) / 65536, EAST = new Slice(1.5), NORTH = new Slice(7.5);
 /** the answer of warp(), and the furthest it can push at full strength */
-const NEAR = 4e-4; // degrees, some 45 m
+const NEAR = 6e-4; // degrees, some 65 m
 export const W2 = new Float64Array(2), SWAY = 62 * MOST;
 /** the lot now being built on (width, depth in metres), for the yard around the house; 0 outside lots(). roads(): its share of the streets, worked out only when asked */
 export const LOT = { w: 0, d: 0, dp: 0, roads: null };
@@ -31,7 +31,7 @@ export class Settlement {
   gather(lat, lon) {
     const S = this.S, r0 = Math.floor(lat * M / S), t = (lon + 180) / 360, Q = this.q0, N = this.n0, h = this.h, D = this.dist; let fresh = r0 !== this.r0; if (fresh) { this.r0 = r0; for (let k = 0; k < 3; k++) N[k] = this.ring(r0 - 1 + k); }
     for (let k = 0; k < 3; k++) { const q = Math.floor(t * N[k]); if (q !== Q[k] || fresh) { Q[k] = q; for (let i = 0; i < 3; i++) { const d = this.H[k * 3 + i] = this.district(r0 - 1 + k, q - 1 + i), o = (k * 3 + i) * 3; h[o] = d.lat; h[o + 1] = d.lon; h[o + 2] = d.cl; } } }
-    let a = 1e18, b = 1e18; for (let i = 0, o = 0; i < 9; i++, o += 3) { let dl = lon - h[o + 1]; if (dl > 180) dl -= 360; if (dl < -180) dl += 360; const v = D[i] = Math.hypot(dl * M * h[o + 2], (lat - h[o]) * M); if (v < a) { b = a; a = v; } else if (v < b) b = v; }
+    let a = 1e18, b = 1e18; for (let i = 0, o = 0; i < 9; i++, o += 3) { let dl = lon - h[o + 1]; if (dl > 180) dl -= 360; if (dl < -180) dl += 360; const e = dl * M * h[o + 2], m = (lat - h[o]) * M, v = D[i] = Math.sqrt(e * e + m * m); if (v < a) { b = a; a = v; } else if (v < b) b = v; }
     // the memory holds in a small window that ends where the nine become another nine
     let l0 = Math.max(lat - NEAR, r0 * S / M + 1e-9), l1 = Math.min(lat + NEAR, (r0 + 1) * S / M - 1e-9), o0 = lon - NEAR, o1 = lon + NEAR; for (let k = 0; k < 3; k++) { o0 = Math.max(o0, Q[k] / N[k] * 360 - 180 + 1e-9); o1 = Math.min(o1, (Q[k] + 1) / N[k] * 360 - 180 - 1e-9); }
     const W = this.win; W[0] = l0; W[1] = l1; W[2] = o0; W[3] = o1; this.few = 0; for (let i = 0; i < 9; i++) if (D[i] <= b + 3 * NEAR * M) this.near9[this.few++] = i;
