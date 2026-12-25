@@ -31,10 +31,10 @@ export function townRoads(T, F, half, pad, urban, out = []) {
   const road = (key, w, rank) => ({ P: [], hw: w / 2, rank, oneway: 0, dirt: rank < 2 && (hash(key, 78) & 1023) / 1023 < unpaved, bridge: false, id: hash(key, 77), len: 1e9, tile: null, plan: true });
   for (const d of ds) { const e = (F.lon - d.lon) * M * d.cl, m = (F.lat - d.lat) * M; if (e * e + m * m > (S * 1.6) ** 2) continue; const dc = d.c, sn = d.sn, cx = e * dc + m * sn, cy = -e * sn + m * dc, k = near * 1.45 + 70, st = d.s.street_m;
     // how far the plan before bending can be from a point that counts: the bend itself, and a flat Earth's error
-    const slack = near + 15 + .03 * k, wide = slack + (d.s.organic < .03 ? 0 : SWAY * d.s.organic * 1.4143), A0 = v => Math.floor(v / 7) * 7;
+    const slack = near + 15 + .03 * k, bend = d.s.organic < .03 ? 0 : SWAY * d.s.organic * 1.4143, wide = slack + bend, A0 = v => Math.floor(v / 7) * 7;
     /** one street: along y at x = c, or along x at y = c; i, j and i2, j2: the blocks on its two sides */
     const line = (key, w, rank, upright, c, n) => { let run = null; const a = A0((upright ? cy : cx) - k), b = (upright ? cy : cx) + k; for (let s = a; s <= b; s += 7) {
-      const X = upright ? c : s, Y = upright ? s : c, rx = X - cx, ry = Y - cy, re = rx * dc - ry * sn, rn = rx * sn + ry * dc; if (re > wide || re < -wide || rn > wide || rn < -wide) { run = null; continue; }
+      const X = upright ? c : s, Y = upright ? s : c, rx = X - cx, ry = Y - cy, re = rx * dc - ry * sn, rn = rx * sn + ry * dc; if (re > wide || re < -wide || rn > wide || rn < -wide) { run = null; continue; } if (!T.mine(d, X, Y, bend)) { run = null; continue; }
       let x = X, y = Y; for (let t = 0; t < 4; t++) { warp(d, x, y); x = X - W2[0]; y = Y - W2[1]; } const la = d.lat + (x * sn + y * dc) / M, lo = d.lon + (x * dc - y * sn) / (M * d.cl); F.plane(la, lo, EN); const E = EN[0], N = EN[1]; if (Math.abs(E) > near || Math.abs(N) > near) { run = null; continue; }
       T.find(la, lo); let ok = T.fd.key === d.key && T.f[2] >= st * .5; if (ok) { const u = clamp((urban(la, lo) - .1) * 3.2, 0, 1); if (u <= 0) ok = false; else if (u <= .5) { const q = Math.floor(s / (upright ? d.by : d.bx)); ok = u > ((hash(d.key, upright ? n : q, upright ? q : n) >> 8) & 255) / 255 || u > ((hash(d.key, upright ? n - 1 : q, upright ? q : n - 1) >> 8) & 255) / 255; } }
       if (!ok) { run = null; continue; } if (!run) out.push(run = road(key, w, rank)); run.P.push([E, N, s + 5000, 1]); } };
