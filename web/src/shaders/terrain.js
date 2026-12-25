@@ -18,6 +18,17 @@ void main(){ivec2 g=ivec2(aGrid.xy);int L=int(iC.w+.5);vec4 p=texelFetch(uPos,iv
  if(iI.x<5.&&uSea<.5){float a=textureLod(uT1,vec3((vec2(g)*4.+.5)/257.,iC.w),0.).a;r-=up*smoothstep(.40,.58,a)*(1.-smoothstep(.72,.88,a))*(.08+.11*iI.x)*smoothstep(800.,600.,length(r));} // land lies a little under the road drawn on it, or its corners poke through
  r-=up*aGrid.z*iI.x*7.;
  vS=textureLod(uSoil,geoUV(up),0.);vS.rgb*=vS.rgb;vP=r;vT=vec3((aGrid.xy*2.+.5)/129.,float(L));vI=iI;gl_Position=uVP*vec4(r,1.);if(uLog>.5)gl_Position=logz(gl_Position);}`;
+/* the same land with nothing but its shape, for the picture of shapes and for shadows */
+export const SHAPE_VS = COMMON + `
+layout(location=0)in vec3 aGrid;layout(location=1)in vec4 iC;layout(location=2)in vec4 iI;
+uniform sampler2DArray uPos;uniform mat4 uVP;uniform float uLog;uniform highp sampler2DArray uT1;
+out vec3 vP;out vec3 vT;out float vW;
+void main(){ivec2 g=ivec2(aGrid.xy);int L=int(iC.w+.5);vec4 p=texelFetch(uPos,ivec3(g,L),0);
+ if(iI.y<1.){ivec2 o=g&1;if(o.x+o.y>0){vec4 q=.5*(texelFetch(uPos,ivec3(g-o,L),0)+texelFetch(uPos,ivec3(g+o,L),0));p=mix(q,p,iI.y);}}
+ vec3 r=iC.xyz+p.xyz,up=normalize(uCam+r);vW=p.w;
+ if(iI.x<5.){float a=textureLod(uT1,vec3((vec2(g)*4.+.5)/257.,iC.w),0.).a;r-=up*smoothstep(.40,.58,a)*(1.-smoothstep(.72,.88,a))*(.08+.11*iI.x)*smoothstep(800.,600.,length(r));} // land lies a little under the road drawn on it, or its corners poke through
+ r-=up*aGrid.z*iI.x*7.;
+ vP=r;vT=vec3((aGrid.xy*2.+.5)/129.,float(L));gl_Position=uVP*vec4(r,1.);if(uLog>.5)gl_Position=logz(gl_Position);}`;
 /* first the shape alone is drawn, then every pixel is worked out once: with triangles of a few pixels the card would work out most pixels two or three times.
  x distance along the view, y place inside the piece, z facing of the triangle, w height above water and piece + 1 */
 const OCTE = `uint pk4(vec4 v){uvec4 u=uvec4(clamp(v,0.,1.)*255.+.5);return u.x|(u.y<<8)|(u.z<<16)|(u.w<<24);}vec4 un4(uint u){return vec4(u&255u,(u>>8)&255u,(u>>16)&255u,u>>24)/255.;}vec2 octe(vec3 n){n/=abs(n.x)+abs(n.y)+abs(n.z);return n.z<0.?(1.-abs(n.yx))*vec2(n.x>=0.?1.:-1.,n.y>=0.?1.:-1.):n.xy;}`;
