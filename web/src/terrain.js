@@ -107,8 +107,8 @@ TI = LI ? null : new Float32Array(GB * GB * 3).fill(1), STEEP = new Uint8Array(G
         const w = riv.w[i], d = riv.d[i], half = w / 2; paint = clamp((Math.max(half, cell * .45) + cell * .5 - d) / cell, 0, 1) * clamp(w / cell * 1.8, .3, 1);
         if (cell < w * .45 && rel0 > 1) { const surf = riv.z[i] === riv.z[i] ? riv.z[i] : base - 1.2, dep = 1.5 + w * this.river, bed = surf - dep * (1 - (d / half) ** 2), t2_ = smooth(half * 1.02, half * 1.02 + w * 1.2 + 60 + Math.min(260, relief), d); if (d < half * 1.25) level = surf; h = d < half ? bed : lerp(surf + .5 + (d - half) * .02, h, t2_); }
       }
-      if (way && way.w[i] > 0 && level !== DRY && h < level + 1.5) h = lift(h, level, roadWidth(way.w[i]) / 2, way.d[i], cell); // where the map has water under a road, the road is right
-      H[i] = h; W[i] = level === DRY ? 1000 : h - level;
+      const wet = way && way.w[i] > 0 && level !== DRY && h < level; if (way && way.w[i] > 0 && level !== DRY && h < level + 1.5) h = lift(h, level, roadWidth(way.w[i]) / 2, way.d[i], cell); // where the map has water under a road, the road is right
+      H[i] = h; W[i] = level === DRY ? 1000 : wet ? Math.min(h - level, .25) : h - level; // on a road that was lifted out of the water nothing grows (flora.js: under .3)
       const pn = cell < 2500 ? noise(n[0] * 9000, n[1] * 9000, n[2] * 9000) + .5 * noise(n[0] * 41000, n[1] * 41000, n[2] * 41000) : 0;
       const ppl = this.people ? smooth(.12, .5, bilin(this.people, 720, 360, (lon + 180) * 2 - .5, (90 - lat) * 2 - .5, true) / 255) : 1; const FS = cell < 6000 && !wat ? this.farm.system(lat, lon) : null, crop = FS && !quiet ? FS.s.share * (FS.s.remote ? .75 + .25 * ppl : ppl) * smooth(70 * FS.steep, 12 * FS.steep, relief) * smooth(-.62, -.10, pn * .8 + noise(n[0] * 700, n[1] * 700, n[2] * 700) + (FS.s.share - .6) * 2.2) * (1 - urb) * (FS.dry || sand < .5 ? 1 : .2) * tree : 0;
       cov *= smooth(8.5, 11.5, b.warmest(lat, lon, h) + this.epoch.temperature_c); 
