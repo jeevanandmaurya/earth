@@ -3,8 +3,8 @@
 "ours_in_water": 0.00798767098450815,
 "real_in_water": 0.008007816434658232,
 "only_ours": 0.00016116360120066884,
-"pieces_of_ground": 0,
-"road_ground_points": 0,
+"pieces_of_ground": 1317,
+"road_ground_points": 241183,
 "still_under_water": 0,
-"were_under_water": 0
+"were_under_water": 552
 }

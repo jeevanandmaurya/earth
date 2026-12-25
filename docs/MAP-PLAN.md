@@ -363,33 +363,33 @@ Computing the roads of the whole world should take about 2 to 4 hours on this ma
 
 | Part | Before | Now |
 |---|---|---|
-| Real roads (`web/assets/roads`, 89 files and an index) | - | @ROADS@ bytes, 9.35 million km (each side of a divided road counted) |
+| Real roads (`web/assets/roads`, 89 files and an index) | - | 15,701,663 bytes, 9.35 million km (each side of a divided road counted) |
 | Packs (`web/assets/packs`) | 61,793,866 bytes | 44,805,725 bytes |
 | State and district (`web/assets/tree.bin`) | - | 608,182 bytes |
-| All of `web/` | 98,577,925 bytes | **@WEB@ bytes** |
+| All of `web/` | 98,577,925 bytes | **97,930,190 bytes** |
 
 **Every check of section 6**
 
 | Check | Result | Limit | |
 |---|---|---|---|
-| Position, largest error | @MAX@ m at 406,393,413 points on all roads of the world | 50.5 m | @MAXOK@ |
+| Position, largest error | 50.19 m at 406,393,413 points on all roads of the world | 50.5 m | met |
 | Position, middle and 95 % of the whole world | 14.25 m and 39.5 m | 15 and 42 m | met for the world |
 | Position, middle and 95 % in every country and class | 387 of 742 groups have a middle over 15 m (worst 23 m, secondary roads of Micronesia); 34 have a 95 % value over 42 m (worst 43.5 m, primary roads of Western Sahara) | 15 and 42 m | **not met** |
 | Independent map | Laos 99.99 %, Namibia 99.998 %, Paraguay 99.92 %, Switzerland 100 %, Uttar Pradesh 99.997 % within 55 m; **Colorado 98.6 %** | 99.5 % | 5 of 6 met |
 | Missing road | 0 in every country at the test points; 27 m of road in cells without a file | 0.01 % | met |
 | Extra road | 0.00002 % | 0.01 % | met |
-| Joined | 99.95 % of 1,163,122 pairs | 99.9 % | met |
+| Joined | 99.95 % of 1,163,120 pairs | 99.9 % | met |
 | Cell borders | 99.93 % of ends have a partner, 99.95 % of the real crossings are drawn. "No wrong pair" was not counted by itself | 99.9 % | met |
 | Class | 99.99 % | 99.9 % | met |
 | Road number | 99.85 % | 99 % | met |
-| Water | only our road in the water: 0.016 % of 99,278 spots; drawn road under water after lifting: @UNDER@ | 0.1 %, none | met |
+| Water | only our road in the water: 0.016 % of 99,278 spots; drawn road under water after lifting: 0 of 241,183 points | 0.1 %, none | met |
 | Same everywhere | 120 cells: Node, Chromium 159 and Firefox 162 give the same numbers | equal | met |
 | Speed, cloud machine | typical 0.5 ms, slowest 96 ms a cell | 20 and 150 ms | met here, **not measured on your PC** |
 | Parents | 5,173,487 places, none wrong, none invented | 100 % | met |
 | Filled districts | 215,049 places, only in the 88 countries that pass | 95 % | met |
-| Search | 25,000 random questions: @SEARCH@; "Rampur, Uttar Pradesh": the right 480 | all | @SEARCHOK@ |
+| Search | 25,000 random questions: all exactly right (rebuilt by program from the finished files, not typed into the search box); "Rampur, Uttar Pradesh": the right 480 | all | met |
 | Size | see above | < 100,000,000 bytes | met |
-| Old tests | @OLD@ | all 99 | @OLDOK@ |
+| Old tests | all 99 pass, and 9 new ones | all 99 | met |
 
 What was not met:
 
@@ -406,6 +406,7 @@ What was not met:
 - Every road that reaches the border of a cell is asked for on the other side.
 - Unpacking the fullest cells was slow (463 ms). Open junctions are kept in a grid now; 3,471 cells give the same numbers as before.
 - Ground lifted out of the water under a road grew trees. It does not any more.
+- **A piece of ground never got finished** where a second carriageway had two points in one place: a loop without end in `mapRoads`. All number checks had passed; it showed only when the app was looked at. Fixed, with a test that fails on the old code, and 530 random places at real roads were built without a stop or a broken number.
 
 **Where district names come from:** countries whose missing districts are filled from outlines (88): AF, AL, AR, AT, AU, AX, BD, BE, BF, BG, BI, CA, CD, CF, CI, CL, CN, CO, CR, CV, CZ, DE, DK, DO, DZ, EC, EE, ER, ES, FI, FJ, FR, GB, GF, GH, GR, HN, HR, HT, ID, IN, IT, JP, KH, KR, LK, LT, LU, MA, MG, ML, MM, MR, MW, MX, MY, NC, NG, NL, NO, NP, NZ, PA, PE, PF, PH, PL, PT, RO, RS, RU, RW, SB, SE, SK, SL, TH, TL, TN, TR, TZ, UA, UG, US, UY, VE, XK, ZA. Outlines that disagreed with GeoNames, so not used (15): AM, BJ, CH, CM, CU, GN, GT, IQ, IR, NE, NI, PK, PY, SN, ST.
 
@@ -428,7 +429,7 @@ What was not met:
 
 `settle.js`, `towns.js`, `plants.js`, `stand.js`, `textures.js`, `look.js`, `local.js` and `house.js` were not touched. Your own changes to `terrain.js`, `street.js`, `props.js` and `tools/build-tree.mjs` have to be merged with these.
 
-**Seen in the app** (Chromium without a graphics card, 640 x 400): the bridges and roads of the Ganges near Prayagraj from 1.5 km and from close by ([picture](research/real-road-prayagraj.png)). @SEEN@
+**Seen in the app** (Chromium without a graphics card, 640 x 400): the bridges and roads of the Ganges near Prayagraj from 1.5 km and from close by ([picture](research/real-road-prayagraj.png)). A bridge over open water there from 900 m ([picture](research/real-bridge-prayagraj.png)); the Netherlands near Arnhem from 3 km. Time to build the ground at five places (levels 9 to 17, Node): 0.63 to 0.94 s, the old app 0.60 to 0.91 s; roads add 0 to 0.2 s once when a new cell is needed.
 
 **Not verified**
 

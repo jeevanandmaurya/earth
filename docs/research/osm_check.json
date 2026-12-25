@@ -21,19 +21,10 @@
 "km": 12532,
 "points": 60000,
 "within_55_m": 0.9998666666666667,
-"median": 17.3,
+"median": 17.4,
 "beyond_1_km": 0.0,
 "same_class": 0.9991166666666667,
-"same_number": 0.9980045496268508
-},
-"uttar_pradesh": {
-"km": 44089,
-"points": 60000,
-"within_55_m": 0.9999666666666667,
-"median": 13.5,
-"beyond_1_km": 0.0,
-"same_class": 0.9997666666666667,
-"same_number": 0.9955990109117306
+"same_number": 0.9979845951231193
 },
 "colorado": {
 "km": 26245,
@@ -42,7 +33,16 @@
 "median": 13.5,
 "beyond_1_km": 0.01145,
 "same_class": 0.9707666666666667,
-"same_number": 0.9677426142580591
+"same_number": 0.9677636562578907
+},
+"uttar_pradesh": {
+"km": 44089,
+"points": 60000,
+"within_55_m": 0.9999666666666667,
+"median": 13.6,
+"beyond_1_km": 0.0,
+"same_class": 0.9997666666666667,
+"same_number": 0.9955536398902022
 },
 "switzerland": {
 "km": 14960,
@@ -51,6 +51,6 @@
 "median": 14.3,
 "beyond_1_km": 0.0,
 "same_class": 0.9998333333333334,
-"same_number": 0.9923860230467078
+"same_number": 0.9923115587244261
 }
 }

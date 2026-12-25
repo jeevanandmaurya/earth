@@ -2,12 +2,12 @@
 "cells": 4238,
 "km": 9347081,
 "points": 406393413,
-"max_m": 50.81,
+"max_m": 50.19,
 "worst_at": [
-39.551408489807784,
-24.328662461298887
+-77.6008310897475,
+37.19367853035403
 ],
-"over_50_5": 1,
+"over_50_5": 0,
 "median": 14.25,
 "p95": 39.5,
 "by_class": {
@@ -41,16 +41,16 @@
 "ZWE"
 ],
 "lost_km": 0.02720663959739631,
-"extra": 2.2507356459123175e-07,
+"extra": 2.2506109705469108e-07,
 "extra_max": 107.1650952847606,
-"joined": 0.9994979030574609,
-"joined_pairs": 1163122,
-"right_class": 0.9998830651857544,
-"right_number": 0.99850372229373,
-"border_ends": 108304,
-"border_ends_met": 0.9993444378785641,
+"joined": 0.9994884448724122,
+"joined_pairs": 1163120,
+"right_class": 0.9998827376372551,
+"right_number": 0.9985030491034003,
+"border_ends": 108296,
+"border_ends_met": 0.999325921548349,
 "real_crossings": 63780,
-"real_crossings_drawn": 0.9995296331138288,
+"real_crossings_drawn": 0.9995139542176231,
 "not_met": [
 [
 [
@@ -273,11 +273,11 @@
 1256.940564408177
 ]
 ],
-"ms_median": 1.2690749999965192,
+"ms_median": 1.27586799999699,
 "ms_max": 345.858945999993,
-"seconds": 2081,
+"seconds": 316,
 "met": {
-"max_m": false,
+"max_m": true,
 "median": false,
 "p95": false,
 "missing": true,
@@ -334,15 +334,15 @@
 },
 "AGO motorway": {
 "points": 4707,
-"median": 11.25,
-"p95": 34.0,
+"median": 12.5,
+"p95": 33.5,
 "over_50_5": 0,
 "missing": 0.0
 },
 "AGO trunk": {
 "points": 44470,
-"median": 14.25,
-"p95": 40.25,
+"median": 14.0,
+"p95": 40.0,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -411,22 +411,22 @@
 },
 "ARE motorway": {
 "points": 134347,
-"median": 10.25,
-"p95": 35.0,
+"median": 10.0,
+"p95": 34.75,
 "over_50_5": 0,
 "missing": 0.0
 },
 "ARE trunk": {
 "points": 117005,
-"median": 8.75,
-"p95": 32.75,
+"median": 8.5,
+"p95": 33.0,
 "over_50_5": 0,
 "missing": 0.0
 },
 "ARE primary": {
 "points": 185331,
 "median": 8.25,
-"p95": 33.25,
+"p95": 33.75,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -453,7 +453,7 @@
 },
 "ARG primary": {
 "points": 1162754,
-"median": 13.75,
+"median": 13.5,
 "p95": 38.25,
 "over_50_5": 0,
 "missing": 0.0
@@ -467,22 +467,22 @@
 },
 "ARM motorway": {
 "points": 1052,
-"median": 19.0,
-"p95": 42.25,
+"median": 18.5,
+"p95": 39.0,
 "over_50_5": 0,
 "missing": 0.0
 },
 "ARM trunk": {
 "points": 74779,
-"median": 15.5,
-"p95": 39.75,
+"median": 14.5,
+"p95": 40.0,
 "over_50_5": 0,
 "missing": 0.0
 },
 "ARM primary": {
 "points": 64044,
-"median": 16.5,
-"p95": 40.75,
+"median": 16.25,
+"p95": 40.25,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -537,7 +537,7 @@
 },
 "AUS trunk": {
 "points": 1905851,
-"median": 15.5,
+"median": 15.25,
 "p95": 39.75,
 "over_50_5": 0,
 "missing": 0.0
@@ -559,20 +559,20 @@
 "AUT motorway": {
 "points": 185681,
 "median": 12.0,
-"p95": 37.5,
+"p95": 37.25,
 "over_50_5": 0,
 "missing": 0.0
 },
 "AUT trunk": {
 "points": 26898,
-"median": 14.5,
-"p95": 38.5,
+"median": 14.25,
+"p95": 39.5,
 "over_50_5": 0,
 "missing": 0.0
 },
 "AUT primary": {
 "points": 431044,
-"median": 16.5,
+"median": 16.75,
 "p95": 41.0,
 "over_50_5": 0,
 "missing": 0.0
@@ -593,7 +593,7 @@
 },
 "AZE trunk": {
 "points": 137166,
-"median": 10.75,
+"median": 10.5,
 "p95": 36.75,
 "over_50_5": 0,
 "missing": 0.0
@@ -607,7 +607,7 @@
 },
 "AZE secondary": {
 "points": 146698,
-"median": 16.25,
+"median": 16.0,
 "p95": 39.75,
 "over_50_5": 0,
 "missing": 0.0
@@ -636,7 +636,7 @@
 "BEL motorway": {
 "points": 151884,
 "median": 9.5,
-"p95": 36.0,
+"p95": 35.5,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -649,15 +649,15 @@
 },
 "BEL primary": {
 "points": 235574,
-"median": 11.25,
+"median": 11.5,
 "p95": 36.0,
 "over_50_5": 0,
 "missing": 0.0
 },
 "BEL secondary": {
 "points": 365613,
-"median": 14.75,
-"p95": 39.25,
+"median": 14.5,
+"p95": 39.0,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -712,15 +712,15 @@
 },
 "BGD motorway": {
 "points": 16232,
-"median": 7.25,
-"p95": 30.25,
+"median": 7.75,
+"p95": 30.5,
 "over_50_5": 0,
 "missing": 0.0
 },
 "BGD trunk": {
 "points": 237571,
-"median": 13.25,
-"p95": 38.75,
+"median": 13.0,
+"p95": 38.5,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -740,7 +740,7 @@
 },
 "BGR motorway": {
 "points": 103591,
-"median": 10.75,
+"median": 11.0,
 "p95": 36.0,
 "over_50_5": 0,
 "missing": 0.0
@@ -748,7 +748,7 @@
 "BGR trunk": {
 "points": 30751,
 "median": 10.0,
-"p95": 34.75,
+"p95": 35.0,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -761,8 +761,8 @@
 },
 "BGR secondary": {
 "points": 194596,
-"median": 16.0,
-"p95": 40.0,
+"median": 16.25,
+"p95": 40.25,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -818,7 +818,7 @@
 "BIH motorway": {
 "points": 40771,
 "median": 10.5,
-"p95": 36.75,
+"p95": 36.5,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -1090,14 +1090,14 @@
 },
 "CAN primary": {
 "points": 3077989,
-"median": 16.25,
+"median": 16.0,
 "p95": 39.75,
 "over_50_5": 0,
 "missing": 0.0
 },
 "CAN secondary": {
 "points": 4507168,
-"median": 15.5,
+"median": 15.75,
 "p95": 39.25,
 "over_50_5": 0,
 "missing": 0.0
@@ -1111,8 +1111,8 @@
 },
 "CHE trunk": {
 "points": 25136,
-"median": 13.25,
-"p95": 38.25,
+"median": 12.5,
+"p95": 37.5,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -1161,7 +1161,7 @@
 "CHN motorway": {
 "points": 18910775,
 "median": 11.25,
-"p95": 37.25,
+"p95": 37.0,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -1475,7 +1475,7 @@
 },
 "CZE motorway": {
 "points": 150831,
-"median": 12.5,
+"median": 13.0,
 "p95": 38.0,
 "over_50_5": 0,
 "missing": 0.0
@@ -1483,14 +1483,14 @@
 "CZE trunk": {
 "points": 40977,
 "median": 12.0,
-"p95": 37.25,
+"p95": 36.75,
 "over_50_5": 0,
 "missing": 0.0
 },
 "CZE primary": {
 "points": 229049,
-"median": 16.75,
-"p95": 40.5,
+"median": 17.0,
+"p95": 40.75,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -1510,7 +1510,7 @@
 },
 "DEU trunk": {
 "points": 314748,
-"median": 13.0,
+"median": 13.25,
 "p95": 38.0,
 "over_50_5": 0,
 "missing": 0.0
@@ -1518,14 +1518,14 @@
 "DEU primary": {
 "points": 1651466,
 "median": 15.75,
-"p95": 40.25,
+"p95": 40.0,
 "over_50_5": 0,
 "missing": 0.0
 },
 "DEU secondary": {
 "points": 4126210,
 "median": 16.75,
-"p95": 40.5,
+"p95": 40.75,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -1623,7 +1623,7 @@
 "DZA motorway": {
 "points": 219385,
 "median": 10.0,
-"p95": 36.25,
+"p95": 36.5,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -1636,7 +1636,7 @@
 },
 "DZA primary": {
 "points": 1333189,
-"median": 15.75,
+"median": 15.5,
 "p95": 40.0,
 "over_50_5": 0,
 "missing": 0.0
@@ -1651,7 +1651,7 @@
 "ECU motorway": {
 "points": 6377,
 "median": 9.25,
-"p95": 31.25,
+"p95": 33.25,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -1672,14 +1672,14 @@
 "ECU secondary": {
 "points": 310817,
 "median": 16.75,
-"p95": 41.5,
+"p95": 41.25,
 "over_50_5": 0,
 "missing": 0.0
 },
 "EGY motorway": {
 "points": 266248,
-"median": 9.5,
-"p95": 32.0,
+"median": 9.25,
+"p95": 31.5,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -1692,7 +1692,7 @@
 },
 "EGY primary": {
 "points": 504927,
-"median": 11.25,
+"median": 11.5,
 "p95": 36.5,
 "over_50_5": 0,
 "missing": 0.0
@@ -1742,7 +1742,7 @@
 "ESP primary": {
 "points": 1089468,
 "median": 14.0,
-"p95": 39.25,
+"p95": 39.0,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -1776,8 +1776,8 @@
 },
 "ETH motorway": {
 "points": 27076,
-"median": 9.75,
-"p95": 37.25,
+"median": 9.5,
+"p95": 37.0,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -1867,15 +1867,15 @@
 },
 "FRA motorway": {
 "points": 1025749,
-"median": 12.25,
+"median": 12.0,
 "p95": 37.25,
 "over_50_5": 0,
 "missing": 0.0
 },
 "FRA trunk": {
 "points": 630488,
-"median": 11.5,
-"p95": 36.0,
+"median": 11.25,
+"p95": 36.25,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -1952,14 +1952,14 @@
 "GBR trunk": {
 "points": 1247214,
 "median": 13.25,
-"p95": 38.75,
+"p95": 38.5,
 "over_50_5": 0,
 "missing": 0.0
 },
 "GBR primary": {
 "points": 1314721,
-"median": 15.0,
-"p95": 39.5,
+"median": 15.25,
+"p95": 39.75,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -1972,15 +1972,15 @@
 },
 "GEO motorway": {
 "points": 30913,
-"median": 9.5,
-"p95": 35.75,
+"median": 9.25,
+"p95": 35.5,
 "over_50_5": 0,
 "missing": 0.0
 },
 "GEO trunk": {
 "points": 58147,
-"median": 16.75,
-"p95": 41.0,
+"median": 16.5,
+"p95": 40.75,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -1993,7 +1993,7 @@
 },
 "GEO secondary": {
 "points": 153415,
-"median": 17.0,
+"median": 17.25,
 "p95": 40.75,
 "over_50_5": 0,
 "missing": 0.0
@@ -2148,7 +2148,7 @@
 "GRC motorway": {
 "points": 216229,
 "median": 10.25,
-"p95": 36.25,
+"p95": 36.0,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -2266,29 +2266,29 @@
 },
 "HKG motorway": {
 "points": 8799,
-"median": 9.0,
-"p95": 35.25,
+"median": 8.75,
+"p95": 34.25,
 "over_50_5": 0,
 "missing": 0.0
 },
 "HKG trunk": {
 "points": 8269,
 "median": 7.75,
-"p95": 31.5,
+"p95": 30.5,
 "over_50_5": 0,
 "missing": 0.0
 },
 "HKG primary": {
 "points": 10514,
 "median": 7.25,
-"p95": 31.0,
+"p95": 30.75,
 "over_50_5": 0,
 "missing": 0.0
 },
 "HKG secondary": {
 "points": 19153,
-"median": 9.5,
-"p95": 35.0,
+"median": 9.0,
+"p95": 35.25,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -2315,15 +2315,15 @@
 },
 "HRV motorway": {
 "points": 111770,
-"median": 13.25,
+"median": 13.5,
 "p95": 38.75,
 "over_50_5": 0,
 "missing": 0.0
 },
 "HRV trunk": {
 "points": 23957,
-"median": 12.75,
-"p95": 37.75,
+"median": 13.0,
+"p95": 37.5,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -2365,7 +2365,7 @@
 "HUN trunk": {
 "points": 56237,
 "median": 12.5,
-"p95": 37.5,
+"p95": 37.25,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -2378,7 +2378,7 @@
 },
 "HUN secondary": {
 "points": 781563,
-"median": 17.0,
+"median": 17.25,
 "p95": 40.5,
 "over_50_5": 0,
 "missing": 0.0
@@ -2448,7 +2448,7 @@
 },
 "IND primary": {
 "points": 7326123,
-"median": 16.25,
+"median": 16.5,
 "p95": 40.5,
 "over_50_5": 0,
 "missing": 0.0
@@ -2491,7 +2491,7 @@
 "IRN motorway": {
 "points": 340358,
 "median": 9.75,
-"p95": 35.25,
+"p95": 35.5,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -2505,7 +2505,7 @@
 "IRN primary": {
 "points": 1515685,
 "median": 13.5,
-"p95": 38.75,
+"p95": 39.0,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -2519,7 +2519,7 @@
 "IRQ motorway": {
 "points": 144734,
 "median": 10.0,
-"p95": 37.75,
+"p95": 38.25,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -2532,21 +2532,21 @@
 },
 "IRQ primary": {
 "points": 421317,
-"median": 11.75,
+"median": 11.5,
 "p95": 37.25,
 "over_50_5": 0,
 "missing": 0.0
 },
 "IRQ secondary": {
 "points": 469720,
-"median": 12.75,
+"median": 13.0,
 "p95": 38.25,
 "over_50_5": 0,
 "missing": 0.0
 },
 "ISL trunk": {
 "points": 64671,
-"median": 16.5,
+"median": 17.0,
 "p95": 40.5,
 "over_50_5": 0,
 "missing": 0.0
@@ -2568,7 +2568,7 @@
 "ISR motorway": {
 "points": 41366,
 "median": 10.0,
-"p95": 35.0,
+"p95": 35.25,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -2581,15 +2581,15 @@
 },
 "ISR primary": {
 "points": 92616,
-"median": 12.25,
-"p95": 37.25,
+"median": 12.5,
+"p95": 37.0,
 "over_50_5": 0,
 "missing": 0.0
 },
 "ISR secondary": {
 "points": 139919,
 "median": 11.0,
-"p95": 37.0,
+"p95": 36.75,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -2610,7 +2610,7 @@
 "ITA primary": {
 "points": 1392299,
 "median": 14.75,
-"p95": 39.75,
+"p95": 39.5,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -2651,8 +2651,8 @@
 },
 "JOR motorway": {
 "points": 18744,
-"median": 11.75,
-"p95": 37.0,
+"median": 11.25,
+"p95": 35.5,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -2665,21 +2665,21 @@
 },
 "JOR primary": {
 "points": 60939,
-"median": 11.75,
+"median": 12.0,
 "p95": 37.75,
 "over_50_5": 0,
 "missing": 0.0
 },
 "JOR secondary": {
 "points": 73782,
-"median": 13.5,
+"median": 13.75,
 "p95": 39.25,
 "over_50_5": 0,
 "missing": 0.0
 },
 "JPN motorway": {
 "points": 1266998,
-"median": 11.75,
+"median": 12.0,
 "p95": 37.5,
 "over_50_5": 0,
 "missing": 0.0
@@ -2735,14 +2735,14 @@
 },
 "KEN motorway": {
 "points": 2178,
-"median": 5.75,
-"p95": 21.5,
+"median": 6.25,
+"p95": 19.0,
 "over_50_5": 0,
 "missing": 0.0
 },
 "KEN trunk": {
 "points": 478876,
-"median": 17.5,
+"median": 17.25,
 "p95": 41.25,
 "over_50_5": 0,
 "missing": 0.0
@@ -2799,7 +2799,7 @@
 "KHM trunk": {
 "points": 130394,
 "median": 12.75,
-"p95": 38.25,
+"p95": 38.5,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -2812,7 +2812,7 @@
 },
 "KHM secondary": {
 "points": 296048,
-"median": 17.25,
+"median": 17.0,
 "p95": 40.75,
 "over_50_5": 0,
 "missing": 0.0
@@ -2847,7 +2847,7 @@
 },
 "KOR motorway": {
 "points": 446154,
-"median": 10.75,
+"median": 10.5,
 "p95": 36.75,
 "over_50_5": 0,
 "missing": 0.0
@@ -2861,8 +2861,8 @@
 },
 "KOR primary": {
 "points": 634190,
-"median": 13.0,
-"p95": 38.5,
+"median": 12.75,
+"p95": 38.25,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -2904,21 +2904,21 @@
 "KWT motorway": {
 "points": 65341,
 "median": 9.75,
-"p95": 34.75,
+"p95": 34.25,
 "over_50_5": 0,
 "missing": 0.0
 },
 "KWT trunk": {
 "points": 12316,
-"median": 5.5,
-"p95": 28.25,
+"median": 6.0,
+"p95": 28.75,
 "over_50_5": 0,
 "missing": 0.0
 },
 "KWT primary": {
 "points": 36718,
-"median": 8.25,
-"p95": 32.0,
+"median": 8.0,
+"p95": 31.5,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -2931,7 +2931,7 @@
 },
 "LAO motorway": {
 "points": 10326,
-"median": 12.5,
+"median": 12.25,
 "p95": 37.5,
 "over_50_5": 0,
 "missing": 0.0
@@ -2959,15 +2959,15 @@
 },
 "LBN motorway": {
 "points": 22952,
-"median": 9.25,
+"median": 9.5,
 "p95": 34.25,
 "over_50_5": 0,
 "missing": 0.0
 },
 "LBN trunk": {
 "points": 38516,
-"median": 11.75,
-"p95": 37.0,
+"median": 11.5,
+"p95": 36.75,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -2980,7 +2980,7 @@
 },
 "LBN secondary": {
 "points": 95250,
-"median": 16.25,
+"median": 16.75,
 "p95": 40.75,
 "over_50_5": 0,
 "missing": 0.0
@@ -3057,15 +3057,15 @@
 },
 "LIE primary": {
 "points": 2834,
-"median": 16.25,
+"median": 15.0,
 "p95": 41.75,
 "over_50_5": 0,
 "missing": 0.0
 },
 "LIE secondary": {
 "points": 3145,
-"median": 16.25,
-"p95": 39.75,
+"median": 14.75,
+"p95": 38.5,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -3176,22 +3176,22 @@
 },
 "LVA motorway": {
 "points": 887,
-"median": 9.5,
-"p95": 28.75,
+"median": 12.0,
+"p95": 28.5,
 "over_50_5": 0,
 "missing": 0.0
 },
 "LVA trunk": {
 "points": 84694,
-"median": 15.5,
-"p95": 39.5,
+"median": 15.25,
+"p95": 39.25,
 "over_50_5": 0,
 "missing": 0.0
 },
 "LVA primary": {
 "points": 248140,
 "median": 17.25,
-"p95": 40.75,
+"p95": 40.5,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -3204,29 +3204,29 @@
 },
 "MAC motorway": {
 "points": 6430,
-"median": 9.5,
-"p95": 34.5,
+"median": 8.75,
+"p95": 31.75,
 "over_50_5": 0,
 "missing": 0.0
 },
 "MAC trunk": {
 "points": 6489,
 "median": 7.0,
-"p95": 29.25,
+"p95": 32.25,
 "over_50_5": 0,
 "missing": 0.0
 },
 "MAC primary": {
 "points": 21277,
-"median": 7.25,
-"p95": 29.5,
+"median": 7.0,
+"p95": 29.25,
 "over_50_5": 0,
 "missing": 0.0
 },
 "MAC secondary": {
 "points": 20163,
-"median": 8.0,
-"p95": 30.5,
+"median": 8.25,
+"p95": 30.0,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -3260,22 +3260,22 @@
 },
 "MCO motorway": {
 "points": 2750,
-"median": 8.75,
-"p95": 34.0,
+"median": 9.5,
+"p95": 36.5,
 "over_50_5": 0,
 "missing": 0.0
 },
 "MCO primary": {
 "points": 3591,
-"median": 11.75,
-"p95": 37.0,
+"median": 13.25,
+"p95": 35.75,
 "over_50_5": 0,
 "missing": 0.0
 },
 "MCO secondary": {
 "points": 3512,
-"median": 14.25,
-"p95": 39.25,
+"median": 15.0,
+"p95": 38.75,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -3345,7 +3345,7 @@
 "MEX trunk": {
 "points": 959712,
 "median": 10.75,
-"p95": 36.5,
+"p95": 36.25,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -3715,7 +3715,7 @@
 },
 "NGA motorway": {
 "points": 84522,
-"median": 11.5,
+"median": 11.75,
 "p95": 36.75,
 "over_50_5": 0,
 "missing": 0.0
@@ -3736,7 +3736,7 @@
 },
 "NGA secondary": {
 "points": 1089744,
-"median": 16.75,
+"median": 17.0,
 "p95": 41.0,
 "over_50_5": 0,
 "missing": 0.0
@@ -3785,29 +3785,29 @@
 },
 "NLD motorway": {
 "points": 226770,
-"median": 9.75,
-"p95": 35.5,
+"median": 9.5,
+"p95": 35.25,
 "over_50_5": 0,
 "missing": 0.0
 },
 "NLD trunk": {
 "points": 85375,
 "median": 10.75,
-"p95": 35.25,
+"p95": 36.25,
 "over_50_5": 0,
 "missing": 0.0
 },
 "NLD primary": {
 "points": 283666,
-"median": 9.75,
-"p95": 34.25,
+"median": 10.0,
+"p95": 34.5,
 "over_50_5": 0,
 "missing": 0.0
 },
 "NLD secondary": {
 "points": 381411,
-"median": 11.0,
-"p95": 35.75,
+"median": 11.25,
+"p95": 35.5,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -3925,15 +3925,15 @@
 },
 "PAK motorway": {
 "points": 207900,
-"median": 11.0,
-"p95": 36.25,
+"median": 10.75,
+"p95": 36.5,
 "over_50_5": 0,
 "missing": 0.0
 },
 "PAK trunk": {
 "points": 891660,
-"median": 13.25,
-"p95": 38.5,
+"median": 13.0,
+"p95": 38.25,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -4002,7 +4002,7 @@
 },
 "PER secondary": {
 "points": 907944,
-"median": 16.5,
+"median": 16.75,
 "p95": 41.0,
 "over_50_5": 0,
 "missing": 0.0
@@ -4128,15 +4128,15 @@
 },
 "PRK motorway": {
 "points": 17651,
-"median": 10.5,
-"p95": 34.0,
+"median": 9.75,
+"p95": 35.75,
 "over_50_5": 0,
 "missing": 0.0
 },
 "PRK trunk": {
 "points": 25346,
-"median": 15.5,
-"p95": 39.75,
+"median": 15.0,
+"p95": 40.0,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -4150,7 +4150,7 @@
 "PRK secondary": {
 "points": 45162,
 "median": 16.75,
-"p95": 40.5,
+"p95": 41.0,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -4163,7 +4163,7 @@
 },
 "PRT trunk": {
 "points": 115026,
-"median": 12.0,
+"median": 11.75,
 "p95": 36.5,
 "over_50_5": 0,
 "missing": 0.0
@@ -4212,29 +4212,29 @@
 },
 "PSX motorway": {
 "points": 1439,
-"median": 8.75,
-"p95": 32.0,
+"median": 9.0,
+"p95": 32.25,
 "over_50_5": 0,
 "missing": 0.0
 },
 "PSX trunk": {
 "points": 25976,
-"median": 13.0,
-"p95": 38.0,
+"median": 12.75,
+"p95": 38.25,
 "over_50_5": 0,
 "missing": 0.0
 },
 "PSX primary": {
 "points": 30405,
-"median": 15.25,
+"median": 15.5,
 "p95": 40.5,
 "over_50_5": 0,
 "missing": 0.0
 },
 "PSX secondary": {
 "points": 55614,
-"median": 13.75,
-"p95": 39.0,
+"median": 13.5,
+"p95": 38.75,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -4317,8 +4317,8 @@
 },
 "RUS motorway": {
 "points": 183830,
-"median": 9.75,
-"p95": 36.0,
+"median": 10.0,
+"p95": 36.25,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -4388,7 +4388,7 @@
 "SAU trunk": {
 "points": 1206380,
 "median": 9.75,
-"p95": 35.5,
+"p95": 35.25,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -4403,7 +4403,7 @@
 "points": 2504862,
 "median": 12.5,
 "p95": 38.25,
-"over_50_5": 1,
+"over_50_5": 0,
 "missing": 0.0
 },
 "SDN trunk": {
@@ -4569,15 +4569,15 @@
 },
 "SMR primary": {
 "points": 1850,
-"median": 12.75,
-"p95": 36.25,
+"median": 11.75,
+"p95": 34.0,
 "over_50_5": 0,
 "missing": 0.0
 },
 "SMR secondary": {
 "points": 1169,
 "median": 16.75,
-"p95": 42.0,
+"p95": 41.75,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -4625,14 +4625,14 @@
 },
 "SRB trunk": {
 "points": 24972,
-"median": 11.0,
+"median": 11.25,
 "p95": 36.25,
 "over_50_5": 0,
 "missing": 0.0
 },
 "SRB primary": {
 "points": 172110,
-"median": 16.75,
+"median": 17.0,
 "p95": 41.0,
 "over_50_5": 0,
 "missing": 0.0
@@ -4702,22 +4702,22 @@
 },
 "SVN motorway": {
 "points": 47947,
-"median": 13.5,
-"p95": 37.5,
+"median": 14.0,
+"p95": 38.5,
 "over_50_5": 0,
 "missing": 0.0
 },
 "SVN trunk": {
 "points": 9158,
-"median": 13.0,
-"p95": 38.0,
+"median": 14.0,
+"p95": 38.5,
 "over_50_5": 0,
 "missing": 0.0
 },
 "SVN primary": {
 "points": 53460,
-"median": 16.25,
-"p95": 40.25,
+"median": 16.0,
+"p95": 41.0,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -4737,7 +4737,7 @@
 },
 "SWE trunk": {
 "points": 390335,
-"median": 14.5,
+"median": 14.75,
 "p95": 38.75,
 "over_50_5": 0,
 "missing": 0.0
@@ -4801,27 +4801,27 @@
 "SYR motorway": {
 "points": 76677,
 "median": 9.5,
-"p95": 35.5,
+"p95": 36.0,
 "over_50_5": 0,
 "missing": 0.0
 },
 "SYR trunk": {
 "points": 122912,
-"median": 12.5,
+"median": 12.0,
 "p95": 36.75,
 "over_50_5": 0,
 "missing": 0.0
 },
 "SYR primary": {
 "points": 298949,
-"median": 13.5,
+"median": 13.25,
 "p95": 38.5,
 "over_50_5": 0,
 "missing": 0.0
 },
 "SYR secondary": {
 "points": 384921,
-"median": 15.25,
+"median": 15.5,
 "p95": 39.75,
 "over_50_5": 0,
 "missing": 0.0
@@ -4885,7 +4885,7 @@
 "THA motorway": {
 "points": 75175,
 "median": 7.75,
-"p95": 32.0,
+"p95": 31.75,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -4905,7 +4905,7 @@
 },
 "THA secondary": {
 "points": 1799688,
-"median": 15.0,
+"median": 15.25,
 "p95": 40.0,
 "over_50_5": 0,
 "missing": 0.0
@@ -5060,7 +5060,7 @@
 "TUR motorway": {
 "points": 323233,
 "median": 10.0,
-"p95": 38.0,
+"p95": 38.25,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -5073,7 +5073,7 @@
 },
 "TUR primary": {
 "points": 767970,
-"median": 12.25,
+"median": 12.0,
 "p95": 38.25,
 "over_50_5": 0,
 "missing": 0.0
@@ -5270,7 +5270,7 @@
 "UZB secondary": {
 "points": 452584,
 "median": 15.5,
-"p95": 39.25,
+"p95": 39.0,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -5298,7 +5298,7 @@
 "VEN trunk": {
 "points": 488695,
 "median": 15.25,
-"p95": 40.0,
+"p95": 39.75,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -5339,8 +5339,8 @@
 },
 "VNM motorway": {
 "points": 422528,
-"median": 9.75,
-"p95": 35.5,
+"median": 9.5,
+"p95": 35.75,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -5361,7 +5361,7 @@
 "VNM secondary": {
 "points": 1426328,
 "median": 15.5,
-"p95": 40.25,
+"p95": 40.0,
 "over_50_5": 0,
 "missing": 0.0
 },
@@ -5416,7 +5416,7 @@
 },
 "ZAF motorway": {
 "points": 199508,
-"median": 9.25,
+"median": 9.5,
 "p95": 34.25,
 "over_50_5": 0,
 "missing": 0.0

@@ -1,4 +1,4 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { Roads, decode, finish, loose } from '../web/src/roads.js'; import { sum } from '../pipeline/roads/sum.mjs';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { Roads, decode, finish, loose } from '../web/src/roads.js'; import { sum } from '../pipeline/roads/sum.mjs'; import { Worker } from 'node:worker_threads';
 // tests/roads.json holds random points of the real map, taken from the raw data by pipeline/roads/test_data.py, not from the packed files
 const J = JSON.parse(readFileSync(new URL('roads.json', import.meta.url))), R = new Roads(async n => new Uint8Array(readFileSync(new URL('../web/assets/roads/' + n, import.meta.url)))), ix = await R.index(), S = 1.875, M = 111195.0797343687;
 const raw = async (cx, cy) => (await R.file(cx / 12 | 0, cy / 12 | 0))[(cy % 12) * 12 + cx % 12];
@@ -17,3 +17,12 @@ test('roads meet at the borders of cells', async t => {
   t.diagnostic(`${met} of ${ends} ends have a partner`); assert.ok(met / ends >= .995);
 });
 test('a cell unpacks fast', async t => { const T = []; for (const { c: [cx, cy] } of J.cells) { const f = await raw(cx, cy), [W, H] = ix.size[cy]; let b = 1e9; for (let k = 0; k < 3; k++) { const t = performance.now(); finish(decode(f.main, ix.start, W, H), W, H, 90 - cy * S, f); b = Math.min(b, performance.now() - t); } T.push(b); } T.sort((a, b) => a - b); t.diagnostic(`typical ${T[60].toFixed(1)} ms, slowest ${T.at(-1).toFixed(1)} ms`); assert.ok(T[60] < 50); assert.ok(T.at(-1) < 300); });
+test('ground, plants and streets get built at real roads', async t => {
+  const P = [[25.44, 81.86], [51.985, 5.93], ...J.cells.filter((_, i) => i % 5 === 0).map(c => [c.p[0][1], c.p[0][0]])], got = []; let last = null;
+  await new Promise((ok, no) => { const w = new Worker(new URL('ground.roads.mjs', import.meta.url), { workerData: P }); let c; const wait = () => { clearTimeout(c); c = setTimeout(() => { w.terminate(); no(new Error(`no end after ${last}`)); }, 40000); }; wait(); w.on('message', m => { got.push(m); last = m; wait(); if (got.length === P.length) { clearTimeout(c); w.terminate(); ok(); } }); w.on('error', e => { clearTimeout(c); no(e); }); });
+  assert.deepEqual(got.filter(g => g[2]), []); t.diagnostic(`${got.length} places, ${got.reduce((s, g) => s + g[3], 0)} pieces with streets`);
+});
+test('a road with two points in one place ends, and is drawn once', async () => {
+  const code = `const { mapRoads } = await import(${JSON.stringify(new URL('../web/src/street.js', import.meta.url).href)}), { dirFace, normal } = await import(${JSON.stringify(new URL('../web/src/math.js', import.meta.url).href)}), { parentPort } = await import('node:worker_threads'); const lat = 26.2, lon = 82, x = (lon + 180) / 7.5, y = (90 - lat) / 7.5, tx = Math.floor(x), ty = Math.floor(y), u = x - tx, v = y - ty, m = 111195, F = { lat, lon, fromLL: (a, b) => [(b - lon) * m * Math.cos(lat * Math.PI / 180), (a - lat) * m] }; const out = mapRoads({ tx, ty, roads: [{ p: [u - .001, v, u, v, u, v, u + .001, v], w: 7 }] }, F, dirFace(normal(lat, lon))[0], 150, 20); parentPort.postMessage(out.map(r => r.P.every(q => q.every(Number.isFinite)) ? r.P.length : -1));`;
+  const n = await new Promise((ok, no) => { const w = new Worker('(async () => {' + code + '})()', { eval: true }), c = setTimeout(() => { w.terminate(); no(new Error('no end')); }, 8000); w.on('message', m => { clearTimeout(c); w.terminate(); ok(m); }); w.on('error', e => { clearTimeout(c); no(e); }); }); assert.ok(n.length && n.every(k => k > 1), n.join());
+});
