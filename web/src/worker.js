@@ -2,15 +2,15 @@
 import { Base, Tile, unpack, gunzip } from './raster.js';
 import { Terrain } from './terrain.js';
 import { faceDir, DEG, clamp } from './math.js';
-import { Link, under } from './towns.js'; import { Roads } from './roads.js'; import { Store } from './store.js'; import { Ground, record, facts } from './ground.js';
-let gpu = null, towns, roads, terrain, making, make, root, have, store, ground, build = ''; const tiles = new Map(), packs = new Map(), queue = []; let busy = 0;
+import { Link, under } from './towns.js'; import { Roads } from './roads.js'; import { Store } from './store.js'; import { Ground, record, facts } from './ground.js'; import { Land } from './land.js'; import { files } from './globe.js';
+let gpu = null, land, towns, roads, terrain, making, make, root, have, store, ground, build = ''; const tiles = new Map(), packs = new Map(), queue = []; let busy = 0;
 async function loadPack(k) { const r = await store.get(`${root}packs/${k}.bin?v=${build}`, 60000); const out = new Map(); for (const e of unpack(new Uint8Array(await r.arrayBuffer()))) out.set(e.tx + '_' + e.ty, e); return out; }
 async function tile(tx, ty) {
   if (have[ty * 48 + tx] !== '1') return null; const k = tx + '_' + ty; let t = tiles.get(k); if (t) { tiles.delete(k); tiles.set(k, t); return t; }
   t = (async () => {
     const pk = (tx / 3 | 0) + '_' + (ty / 3 | 0); if (!packs.has(pk)) packs.set(pk, loadPack(pk).catch(e => { packs.delete(pk); throw e; })); if (packs.size > 6) packs.delete(packs.keys().next().value);
     const e = (await packs.get(pk)).get(k), o = new Tile(tx, ty, e.wave, await gunzip(e.rest), terrain.base, e.fine);
-    try { const im = await createImageBitmap(new Blob([e.webp], { type: 'image/webp' })), c = new OffscreenCanvas(452, 452).getContext('2d', { willReadFrequently: true }); c.drawImage(im, 0, 0); o.color = c.getImageData(0, 0, 452, 452).data; } catch { /* no OffscreenCanvas: global colour is used instead */ }
+    o.color = (await (land ||= files(store, root, build).then(f => new Land(...f)))).tile(tx, ty, e.cover);
     return o;
   })(); tiles.set(k, t); if (tiles.size > 24) tiles.delete(tiles.keys().next().value); t.catch(() => tiles.delete(k)); return t;
 }

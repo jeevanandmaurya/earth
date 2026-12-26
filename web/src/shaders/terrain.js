@@ -79,8 +79,8 @@ const HERE = ` vec4 t0=textureLod(uT0,vT,0.),t1=textureLod(uT1,vec3(((vT.xy*129.
  vS=textureLod(uSoil,geoUV(up),0.);vS.rgb*=vS.rgb;vF=chart(pp,vA);vec3 E_=normalize(vec3(-up.y,up.x,1e-9)),N_=cross(up,E_);float ic_=1./max(length(up.xy),.02);vec3 jx=vec3(dot(Px,E_)*ic_,dot(Px,N_),dot(Px,up)),jy=vec3(dot(Py,E_)*ic_,dot(Py,N_),dot(Py,up));
  vec2 g=geoUV(up);float lod=max(0.,log2(max(dist*uPix,vI.x)/9800.));
  vec3 sea=mix(textureLod(uSeaA,g,lod).rgb,textureLod(uSeaB,g,lod).rgb,uSeaMix),mac=sea;float urb0=t2.a;
- vec3 geol=vec3(1);float hi=step(.2,t1.a),live=step(1.5,vI.w),paved=smoothstep(.40,.58,t1.a)*(1.-smoothstep(.72,.88,t1.a));if(hi>.5){vec3 J=textureLod(uJuly,g,1.2).rgb,h=lin(t1.rgb);if(live<.5&&paved<.01){geol=clamp((h+.01)/(J+.01),.6,1.45);geol=mix(geol,vec3(dot(geol,vec3(.33))),.25);}vec3 S2=h;if(live>.5){vec3 rt=clamp((sea+.01)/(J+.01),.55,1.7);mac=pow(S2,vec3(1.06))*.80*mix(vec3(1),rt,.7*(1.-paved));}else mac=paved>.5?sea:mix(sea,sea*pow(clamp((h+.012)/(J+.012),.3,2.8),vec3(1.3)),smoothstep(60000.,6000.,vI.x));}
- mac=live>.5?mac:pow(mac,vec3(.93))*mix(1.45,1.2,smoothstep(3e5,3e6,dist));int ax=int(vI.z);gx=pl(Px,ax);gy=pl(Py,ax);vec2 q=pl(vO,ax),Q=pl(vB,ax);float px=dist*uPix;
+ vec3 geol=vec3(1);float hi=step(.2,t1.a),live=step(1.5,vI.w),paved=smoothstep(.40,.58,t1.a)*(1.-smoothstep(.72,.88,t1.a));if(hi>.5){vec3 J=textureLod(uJuly,g,1.2).rgb,h=lin(t1.rgb);if(live<.5&&paved<.01){geol=clamp((h+.01)/(J+.01),.6,1.45);geol=mix(geol,vec3(dot(geol,vec3(.33))),.25);}vec3 S2=h;if(live>.5){vec3 rt=clamp((sea+.01)/(J+.01),.55,1.7);mac=S2*mix(vec3(1),rt,.7*(1.-paved));}else mac=paved>.5?sea:mix(sea,sea*pow(clamp((h+.012)/(J+.012),.3,2.8),vec3(1.3)),smoothstep(60000.,6000.,vI.x));}
+ mac=live>.5?mac:mac;int ax=int(vI.z);gx=pl(Px,ax);gy=pl(Py,ax);vec2 q=pl(vO,ax),Q=pl(vB,ax);float px=dist*uPix;
  float sinl=up.z,alt=length(pe)-6378137.*(1.-.00335281*sinl*sinl),slope=1.-dot(n,up);
  vec4 tm=textureLod(uTemp,g,0.);float T=tm.r*128.-64.+uDT-uLapse*max(alt,0.)*.001;
  float Tw=g.y<.87?tm.b*128.-64.+uDT-uLapse*max(alt,0.)*.001:20.; // warmest month: below about 5 C nothing green grows on a slope
@@ -271,7 +271,7 @@ export const TERRAIN_FS = LOOK + `uniform highp usampler2D uCrag;uniform highp u
     col=mix(col,col*vec3(.78,.74,.70),smoothstep(.30,.55,-n16.x+(v0.a-.5))*(1.-smoothstep(.55,.85,sand))*smoothstep(5.,1.5,px)*open*.7);}}}
  // dunes carry smaller dunes: sharp little crests, lit on one side
  if(sand>.2&&live<.5&&paved<.5&&rk<.5){ /* sand takes its colour from the iron on its grains: red in old inland ergs, pale by the sea */
-   col=mix(col,dot(col,vec3(.21,.72,.07))*.85*lumn(pow(max(vS.rgb,vec3(.004)),vec3(1.35))),smoothstep(.15,.45,sand)*.85*(1.-rk));
+   col=mix(col,dot(col,vec3(.21,.72,.07))*.85*lumn(pow(max(vS.rgb,vec3(.004)),vec3(1.35))),0.);
    if(dist<60000.){vec2 P=Q;vec4 w0=ng(P/1024.+.6,gx/1024.,gy/1024.);float on=sat((sand-.3)*2.)*(1.-rk);
     for(int q_=0;q_<2;q_++){float c=q_==0?256.:64.,A=(q_==0?14.:2.6)*smoothstep(c/5.,c/20.,px)*on;if(A<.01)continue;vec3 n=lump(vec2(P.x+P.y*.5+(w0.b-.5)*c,P.y*.25+(w0.g-.5)*c*.5),c,51+q_);float m=max(1.-abs(n.x)*1.6,0.);
      vec2 gr=-4.8*m*m*sign(n.x)*vec2(n.y,n.y*.5+n.z*.25)*A;bump-=un(gr,ax,geo);col*=1.+.14*(m*m*m-.2)*on*smoothstep(c/5.,c/20.,px);}}}

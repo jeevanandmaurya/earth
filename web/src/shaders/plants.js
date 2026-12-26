@@ -124,7 +124,7 @@ uniform float uWindK;uniform float uReach;uniform float uSnowT;uniform vec3 uLea
 out vec3 vP;out vec3 vN;out vec3 vC;out float vA;out float vT;
 vec3 unpack(float v){return lin(vec3(floor(v/65536.),mod(floor(v/256.),256.),mod(v,256.))/255.);}
 vec3 groundColour(vec3 up,vec3 h,vec3 mean){vec2 g=geoUV(up);vec3 sea=mix(textureLod(uSeaA,g,0.).rgb,textureLod(uSeaB,g,0.).rgb,uSeaMix),J=textureLod(uJuly,g,1.2).rgb,mac;
- mac=uLiveMap>.5?pow(h,vec3(1.06))*.80*mix(vec3(1),clamp((sea+.01)/(J+.01),.55,1.7),.7):pow(sea*pow(clamp((h+.012)/(J+.012),.3,2.8),vec3(1.3)),vec3(.93))*1.45;
+ mac=uLiveMap>.5?h*mix(vec3(1),clamp((sea+.01)/(J+.01),.55,1.7),.7):sea*pow(clamp((h+.012)/(J+.012),.3,2.8),vec3(1.3));
  float ml=dot(mac,vec3(.3,.6,.1));return mix(mac,mean*mix(1.,clamp(ml/max(dot(mean,vec3(.3,.6,.1)),.02),.8,1.5),.6),uLiveMap>.5?.5:.62);}
 void main(){vec3 b=uBase+iP.xyz;float H=iP.w,dist=length(b),far=dist/uReach,keep=clamp(1.15-far*1.1,.30,1.),out_=1.-smoothstep(.55+.40*fract(iR.x*5.),1.,far);
  vec3 gc=groundColour(normalize(uCam+b),unpack(iR.y),unpack(iR.z));float dry=sat(iR.w),rnd=fract(iR.x*13.7);
