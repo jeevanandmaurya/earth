@@ -26,14 +26,16 @@ def srgb_to_linear(v): v = v / 255.; return np.where(v <= .04045, v / 12.92, ((v
 L = np.array([.2126, .7152, .0722])
 if __name__ == '__main__':
     KI = climate_image(); land, inland = land_grid(); la = 90 - (np.arange(1800) + .5) / 10; lo = -180 + (np.arange(3600) + .5) / 10; kg = climate_at(KI, la[:, None], lo[None]); gi = np.array([0] + [list(GROUP).index(GROUP_OF[c]) for c in KG] + [0])[kg]
-    area = np.broadcast_to(np.cos(np.radians(la))[:, None], kg.shape); size = 0; info = {}
-    for m in range(1, 13):
+    area = np.broadcast_to(np.cos(np.radians(la))[:, None], kg.shape); info = {}
+    def one(m):
         t = target(m)
-        if t is None: continue
+        if t is None: return
         rgb, snow, w = t; ok = np.isfinite(rgb).all(-1) & land; q = np.where(ok[..., None], pack(np.nan_to_num(rgb)), 65535).astype(np.uint16)
-        fn = os.path.join(OUT, f'target_{m:02d}.npz'); save(fn, rgb=q, snow=np.where(ok, np.round(np.nan_to_num(snow) * 100), 255).astype(np.uint8), scale=np.array(SCALE)); size += os.path.getsize(fn)
+        fn = os.path.join(OUT, f'target_{m:02d}.npz'); save(fn, rgb=q, snow=np.where(ok, np.round(np.nan_to_num(snow) * 100), 255).astype(np.uint8), scale=np.array(SCALE))
         info[m] = {'cells': int(ok.sum()), 'land_cells_without_data_north_of_60S': int((land & ~ok)[:1500].sum()), 'negative_red_green_blue_set_to_0_pct': [round(float((rgb[ok][:, i] < 0).mean() * 100), 2) for i in range(3)], 'MB': round(os.path.getsize(fn) / 1e6, 2)}; log(m, info[m])
-    log('MB', size / 1e6)
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(3) as ex: list(ex.map(one, range(1, 13)))
+    info = dict(sorted(info.items())); log('MB', sum(v['MB'] for v in info.values()))
     # Blue Marble: season_0 = bm_Winter, 1 = bm_Spring, 2 = bm_Summer (July), 3 = bm_Fall (build_rasters.py)
     out = {'target': info, 'scale': SCALE, 'blue_marble': {}}
     for s, m in ((0, 1), (1, 4), (2, 7), (3, 10)):

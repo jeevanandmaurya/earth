@@ -1,122 +1,122 @@
 {
  "bare, deserts": {
-  "readings": 3465,
+  "readings": 5337,
   "sentinel_median_rgb": [
-   0.2796,
-   0.1894,
-   0.1141
+   0.2799,
+   0.1902,
+   0.1154
   ],
   "modis_median_rgb": [
    0.256,
    0.1696,
-   0.096
+   0.0976
   ],
   "median_ratio_sentinel_over_modis_rgb": [
-   1.037,
-   1.067,
-   1.136
+   1.038,
+   1.071,
+   1.148
   ],
-  "median_abs_brightness_difference_pct": 10.8,
-  "correlation_brightness": 0.782
+  "median_abs_brightness_difference_pct": 10.7,
+  "correlation_brightness": 0.79
  },
  "tree, Af Am": {
-  "readings": 862,
+  "readings": 1440,
   "sentinel_median_rgb": [
-   0.0384,
-   0.0423,
-   0.0185
+   0.0383,
+   0.0425,
+   0.0186
   ],
   "modis_median_rgb": [
-   0.0448,
-   0.0472,
-   0.0176
+   0.044,
+   0.0464,
+   0.017
   ],
   "median_ratio_sentinel_over_modis_rgb": [
-   0.861,
-   0.898,
-   1.059
+   0.873,
+   0.907,
+   1.084
   ],
-  "median_abs_brightness_difference_pct": 19.3,
-  "correlation_brightness": 0.416
+  "median_abs_brightness_difference_pct": 18.8,
+  "correlation_brightness": 0.413
  },
  "tree, boreal, no snow": {
-  "readings": 625,
+  "readings": 1836,
   "sentinel_median_rgb": [
-   0.0378,
-   0.0366,
-   0.0156
+   0.041,
+   0.037,
+   0.0146
   ],
   "modis_median_rgb": [
-   0.0456,
-   0.0408,
-   0.0168
+   0.0488,
+   0.0424,
+   0.0178
   ],
   "median_ratio_sentinel_over_modis_rgb": [
-   0.827,
-   0.86,
-   0.835
+   0.829,
+   0.848,
+   0.756
   ],
-  "median_abs_brightness_difference_pct": 23.3,
-  "correlation_brightness": 0.344
+  "median_abs_brightness_difference_pct": 22.1,
+  "correlation_brightness": 0.369
  },
  "snow, EF": {
-  "readings": 302,
+  "readings": 743,
   "sentinel_median_rgb": [
-   0.9099,
-   0.9232,
-   0.9354
+   0.9148,
+   0.9305,
+   0.9396
   ],
   "modis_median_rgb": [
-   0.7552,
-   0.7936,
-   0.7936
+   0.7808,
+   0.8064,
+   0.8192
   ],
   "median_ratio_sentinel_over_modis_rgb": [
-   1.143,
-   1.124,
-   1.112
+   1.125,
+   1.104,
+   1.101
   ],
-  "median_abs_brightness_difference_pct": 14.3,
-  "correlation_brightness": 0.18
+  "median_abs_brightness_difference_pct": 12.8,
+  "correlation_brightness": 0.274
  },
  "crop": {
-  "readings": 5384,
+  "readings": 8925,
   "sentinel_median_rgb": [
-   0.116,
-   0.0844,
-   0.0496
-  ],
-  "modis_median_rgb": [
-   0.104,
-   0.0784,
-   0.0416
-  ],
-  "median_ratio_sentinel_over_modis_rgb": [
-   1.082,
-   1.061,
-   1.177
-  ],
-  "median_abs_brightness_difference_pct": 24.2,
-  "correlation_brightness": 0.601
- },
- "grass": {
-  "readings": 4000,
-  "sentinel_median_rgb": [
-   0.1084,
-   0.0815,
-   0.0496
+   0.1139,
+   0.0841,
+   0.0495
   ],
   "modis_median_rgb": [
    0.1008,
-   0.076,
-   0.0408
+   0.0768,
+   0.04
+  ],
+  "median_ratio_sentinel_over_modis_rgb": [
+   1.089,
+   1.069,
+   1.198
+  ],
+  "median_abs_brightness_difference_pct": 23.9,
+  "correlation_brightness": 0.615
+ },
+ "grass": {
+  "readings": 7205,
+  "sentinel_median_rgb": [
+   0.1037,
+   0.0796,
+   0.048
+  ],
+  "modis_median_rgb": [
+   0.096,
+   0.0728,
+   0.0384
   ],
   "median_ratio_sentinel_over_modis_rgb": [
    1.075,
-   1.066,
-   1.208
+   1.068,
+   1.209
   ],
-  "median_abs_brightness_difference_pct": 17.2,
+  "median_abs_brightness_difference_pct": 17.6,
   "correlation_brightness": 0.808
  }
 }
