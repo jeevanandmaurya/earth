@@ -1,6 +1,6 @@
 // Reader for the fine cover map. No libraries. The format is described in README.md; the encoder is pipeline/cover_fine/codec.c.
 export const CLASSES = ['tree', 'shrub', 'grass', 'crop', 'built', 'bare', 'snow_ice', 'water', 'wetland', 'mangrove', 'moss_lichen'], N = 452, ONE = 16384;
-const K = 11, NF = 504, MC = NF + 168, EC = MC + 112, TINY = 64, NC = EC + 32, lg = v => 32 - Math.clz32(v);
+const K = 11, NF = 504, MC = NF + 168, EC = MC + 112, TINY = 32, NC = EC + 32, lg = v => 32 - Math.clz32(v);
 /** the tiles in one file packs/X_Y.bin: [{ tx, ty, step, data }]; tile tx, ty covers 7.5 degrees from 180 W + 7.5 tx and 90 N - 7.5 ty */
 export function tiles(file) { const d = new DataView(file.buffer, file.byteOffset, file.byteLength), out = []; for (let i = 0, p = 4; i < d.getUint32(0, true); i++, p += 12) { const o = d.getUint32(p + 4, true); out.push({ tx: d.getUint8(p), ty: d.getUint8(p + 1), step: d.getUint16(p + 2, true), data: file.subarray(o, o + d.getUint32(p + 8, true)) }); } return out; }
 /** tile: one entry of tiles(); start: the 816 bytes of start.bin. Gives Uint16Array(452 * 452 * 11): shares of the 11 classes, cell after cell, row 0 north; each cell sums to ONE.
@@ -22,7 +22,7 @@ export function decode({ step, data }, start) {
       let na = 0; for (let h = H[y * m + x]; h; h &= h - 1) { const k = 31 - Math.clz32(h & -h), v = L[p + k]; let j = na++; while (j && L[p + act[j - 1]] < v) { act[j] = act[j - 1]; j--; } act[j] = k; }      // classes here, largest first
       if (na === 1) { for (let c = 0; c < 4; c++) { O[at[c] * K + act[0]] = ONE; M[at[c]] = 1 << act[0]; } continue; }
       const W = x ? p - K : p, Ea = x + 1 < m ? p + K : p, U = y ? p - up : p, D = y + 1 < m ? p + up : p; let g = 0;
-      for (let i = 0; i < na; i++) { const k = act[i], v = L[p + k]; G[k] = (L[W + k] - L[Ea + k]) * 5 / 64 | 0; G[K + k] = (L[U + k] - L[D + k]) * 5 / 64 | 0; R[k] = R[K + k] = R[2 * K + k] = 0; g += v * (ONE - v) >> 14; }
+      for (let i = 0; i < na; i++) { const k = act[i], v = L[p + k]; G[k] = X ? (L[W + k] - L[Ea + k]) * 5 / 64 | 0 : 0; G[K + k] = Y ? (L[U + k] - L[D + k]) * 5 / 64 | 0 : 0; R[k] = R[K + k] = R[2 * K + k] = 0; g += v * (ONE - v) >> 14; }
       const e = (y + 1) * (m + 2) + x, nb = E[e] + E[e - m - 1] + (E[e - m] + 1 >> 1), gb = Math.min(13, lg((g * 64 / st | 0) * 4));
       if (bit((f * 14 + gb) * 9 + (nb > 7 ? 8 : nb > 5 ? 7 : nb > 4 ? 6 : nb))) {
         const a2 = nb > 5 ? 2 : nb > 1 ? 1 : 0; let sum = 0;

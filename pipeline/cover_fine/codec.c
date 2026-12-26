@@ -13,7 +13,7 @@
 #define K 11
 #define ONE 16384
 #define ALPHA 5                                /* how far the slope between the neighbours is followed: 8 = fully */
-#define TINY 64                                /* a share below this (0.4 %) is given to the largest class: keeps the reader fast */
+#define TINY 32                                /* a share below this (0.2 %) is given to the largest class: keeps the reader fast */
 #define FL 4                                   /* contexts look at the 4 finest levels apart, all coarser ones together with the 4th */
 #define NF (FL*14*9)
 #define NZ (FL*14*3)
@@ -48,12 +48,12 @@ static void level(S*s,int m,int nn,const int*L,const int*T,int*O,int lev,int st)
     if(na==1){ for(int c=0;c<4;c++)o[c][act[0]]=ONE; continue; }
     for(int i=1;i<na;i++){int a=act[i],j=i;while(j&&p[act[j-1]]<p[a]){act[j]=act[j-1];j--;}act[j]=a;}      /* largest share first */
     const int*w=x?p-K:p,*e=x+1<need?p+K:p,*u=y?p-m*K:p,*d=y+1<need?p+m*K:p; int g[2][K],r[3][K]; uint32_t gini=0;
-    for(int i=0;i<na;i++){int k=act[i]; g[0][k]=(w[k]-e[k])*ALPHA/64; g[1][k]=(u[k]-d[k])*ALPHA/64; r[0][k]=r[1][k]=r[2][k]=0; gini+=((uint32_t)p[k]*(uint32_t)(ONE-p[k]))>>14;}
+    for(int i=0;i<na;i++){int k=act[i]; g[0][k]=(w[k]-e[k])*ALPHA/64; g[1][k]=(u[k]-d[k])*ALPHA/64; if(2*x+1>=nn)g[0][k]=0; if(2*y+1>=nn)g[1][k]=0; r[0][k]=r[1][k]=r[2][k]=0; gini+=((uint32_t)p[k]*(uint32_t)(ONE-p[k]))>>14;}
     int e1=E[(y+1)*(m+2)+x],e2=E[y*(m+2)+x+1],e3=E[y*(m+2)+x+2]; int nb=e1+e2+(e3+1)/2; uint32_t rel=(gini*64)/st*4; int gb=clampi(lg(rel),0,13); int nq=nb>7?8:nb>5?7:nb>4?6:nb; int fc=(f*14+gb)*9+nq;
     int q[3][K]; int any=0; memset(q,0,sizeof q); int act2=nb>5?2:nb>1?1:0; int zc[K]; int rem=ONE,mc[K];
     for(int i=0;i<na;i++){int k=act[i]; uint32_t v=(uint32_t)((double)p[k]*(rem-p[k])/rem); int b=clampi(lg(v*64/st*4),0,13); zc[k]=ZC+(f*14+b)*3+act2; mc[k]=MC+b*8; rem-=p[k];}
-    if(!s->dec){ /* choose */ double J1=bc(s,fc,1),J0=bc(s,fc,0); const int*t[4]; int have[4]; for(int c=0;c<4;c++){have[c]=2*y+(c>>1)<nn&&2*x+(c&1)<nn; t[c]=T+((size_t)(2*y+(c>>1))*M2+2*x+(c&1))*K;}
-      int H[3][K]; for(int i=0;i<na;i++){int k=act[i],a[4]; for(int c=0;c<4;c++)a[c]=have[c]?t[c][k]:p[k]+(c&1?-g[0][k]:g[0][k])+(c&2?-g[1][k]:g[1][k]); H[0][k]=a[0]+a[2]-a[1]-a[3]; H[1][k]=a[0]+a[1]-a[2]-a[3]; H[2][k]=a[0]+a[3]-a[1]-a[2];}
+    if(!s->dec){ /* choose */ double J1=bc(s,fc,1),J0=bc(s,fc,0); const int*t[4]; for(int c=0;c<4;c++){int cy=2*y+(c>>1),cx=2*x+(c&1); if(cy>=nn)cy--; if(cx>=nn)cx--; t[c]=T+((size_t)cy*M2+cx)*K;}   /* a child outside the grid counts like its neighbour */
+      int H[3][K]; for(int i=0;i<na;i++){int k=act[i],a[4]; for(int c=0;c<4;c++)a[c]=t[c][k]; H[0][k]=a[0]+a[2]-a[1]-a[3]; H[1][k]=a[0]+a[1]-a[2]-a[3]; H[2][k]=a[0]+a[3]-a[1]-a[2];}
       for(int j=0;j<3;j++){ long sum=0; int rm=ONE; for(int i=0;i<na;i++){int k=act[i]; double tr=H[j][k]/4.-(j<2?g[j][k]:0); J0+=s->wt[k]*tr*tr/((double)st*st)/s->lam; int mean=rm?(int)(-(double)p[k]*sum/rm):0; rm-=p[k];
           if(i==na-1){ double er=(-sum-tr)/st; J1+=s->wt[k]*er*er/s->lam; r[j][k]=-sum; break; }
           double z=(tr-mean)/st; int q1=(int)floor(fabs(z)+.5); double bj=1e30; int bq=0; for(int c=q1;c>=0&&c>=q1-1;c--){int qq=z<0?-c:c; double er=(mean+qq*st-tr)/st; double jj=s->wt[k]*er*er/s->lam*(1.+(double)p[k]/ONE)+ncost(s,zc[k],mc[k],qq); if(jj<bj){bj=jj;bq=qq;}}
@@ -74,7 +74,7 @@ size_t encode(const int16_t*X,int n,int st,double lam,const float*wt,const uint1
   init_cost(); S*s=calloc(1,sizeof(S)); setup(s,init); s->cnt=cnt; s->lam=lam; s->wt=wt; s->w=(RC){0,0xFFFFFFFFu,0,1,out,0}; int l=levels(n); int*T[16]; int nn[16];
   T[0]=calloc((size_t)K<<(2*l),4); nn[0]=n; for(int y=0;y<n;y++)for(int x=0;x<n;x++)for(int k=0;k<K;k++)T[0][(((size_t)y<<l)+x)*K+k]=X[((size_t)y*n+x)*K+k];
   float*W=calloc((size_t)1<<(2*l),4); for(int y=0;y<n;y++)for(int x=0;x<n;x++)W[((size_t)y<<l)+x]=1;
-  for(int i=1;i<=l;i++){int m=1<<(l-i); T[i]=calloc((size_t)m*m*K,4); nn[i]=(nn[i-1]+1)/2; for(int y=0;y<m;y++)for(int x=0;x<m;x++){ int a=2*y*2*m+2*x,ii[4]={a,a+1,a+2*m,a+2*m+1}; float w=0; for(int c=0;c<4;c++)w+=W[ii[c]]; if(w){ int left=ONE,big=0; int*t=T[i]+((size_t)y*m+x)*K; for(int k=0;k<K;k++){double v=0;for(int c=0;c<4;c++)v+=(double)W[ii[c]]*T[i-1][(size_t)ii[c]*K+k]; t[k]=(int)(v/w+.5); left-=t[k]; if(t[k]>t[big])big=k;} t[big]+=left; } W[(size_t)y*m+x]=w; } }
+  for(int i=1;i<=l;i++){int m=1<<(l-i); T[i]=calloc((size_t)m*m*K,4); nn[i]=(nn[i-1]+1)/2; for(int y=0;y<m;y++)for(int x=0;x<m;x++){ int a=2*y*2*m+2*x,ii[4]={a,a+1,a+2*m,a+2*m+1}; float w=0; for(int c=0;c<4;c++)w+=W[ii[c]]; if(w){ int left=ONE,big=0; int*t=T[i]+((size_t)y*m+x)*K; for(int k=0;k<K;k++){double v=0;for(int c=0;c<4;c++)v+=(double)W[ii[c]]*T[i-1][(size_t)ii[c]*K+k]; t[k]=(int)(v/w+.5); left-=t[k]; if(t[k]>t[big])big=k;} t[big]+=left; } W[(size_t)y*m+x]=w>0; }        /* the mean of the children that exist, each counted once: so the decoder's sums fit */ }
   int*C=calloc(K,4); for(int k=0;k<K;k++){for(int i=14;i>=0;i--)bit(s,EC+16,(T[l][k]>>i)&1); C[k]=T[l][k];}
   for(int i=l-1;i>=0;i--){int m=1<<(l-1-i); int*O=calloc((size_t)4*m*m*K,4); level(s,m,nn[i],C,T[i],O,i,stepof(st,i)); free(C); C=O;}
   s->w.low=(s->w.low+0xFFFFFF)&~(uint64_t)0xFFFFFF; for(int i=0;i<5;i++)shl(&s->w);      /* a number inside the last interval that ends in zeros, which are not stored */

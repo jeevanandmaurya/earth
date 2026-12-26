@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Other ways to store the shares, on every 14th tile: size against error.
+"""Other ways to store the shares, on every 14th tile (coarse: on all): size against error.
 
     python3 pipeline/cover_fine/compare.py WORK DEFINITIONS METHOD      # METHOD: coarse main layers wavelet diff pyramid; under a minute each
 
@@ -11,7 +11,7 @@ import sys, os, json, ctypes, subprocess
 import numpy as np
 from concurrent.futures import ThreadPoolExecutor
 from codec import *
-W, DEF, METHOD = sys.argv[1:4]; C = class_colours(DEF); T = sorted(os.listdir(W + '/tiles'))[::14]; L = len(T); IN = slice(1, 451)
+W, DEF, METHOD = sys.argv[1:4]; C = class_colours(DEF); T = sorted(os.listdir(W + '/tiles'))[::1 if METHOD == 'coarse' else 14]; L = len(T); IN = slice(1, 451)
 def load(f): return np.load(f'{W}/tiles/{f}')
 def lat(f, sub=1): ty = int(f[:-4].split('_')[1]); return np.cos(np.radians(90 - (np.arange(450) + .5) / 60 - ty * 7.5))[:, None]
 def middle(f): return float(np.cos(np.radians(86.25 - 7.5 * int(f[:-4].split('_')[1]))))
