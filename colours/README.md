@@ -101,7 +101,7 @@ Brightness of the pictures divided by true brightness, land without snow in eith
 | desert cold | 1.28 | 1.22 | 1.20 | 1.22 | 1.43, 1.34 | 0.61, 0.55 |
 | desert hot | 1.32 | 1.34 | 1.35 | 1.37 | 1.68, 1.51 | 0.51, 0.53 |
 
-- **The contrast is stretched.** Averaged over the world the pictures are only 5 to 10 % too bright, but that hides two opposite errors: forest is about **half** as bright as it should be, hot desert about **a third too bright**. No single factor mends that.
+- **The contrast is stretched.** Averaged over the world the pictures are only 5 to 10 % too bright, but that hides two opposite errors: rainforest climates are about **half** as bright as they should be, the other green climates about two thirds to three quarters (July), hot desert is about **a third too bright**. No single factor mends that.
 - **The tint is wrong too**: less red against green everywhere (rainforest 0.53 instead of 0.95) and less blue in all green climates, so forests are far too green and too saturated.
 - **The pattern is good in deserts** (correlation 0.97; divide by 1.35 and the typical cell is right within 7 %), fair in forests, weak in autumn in the boreal zone (0.29), where the snow of one year decides.
 - Snow is about right (0.96 to 1.09 over all). 0.5 to 2.4 % of the snow-free cells show snow in the pictures, from 2004.
@@ -141,6 +141,7 @@ A season is the local one (the southern half moved by six months); in the tropic
 - **Months are uneven**: January, April, June, July, September and October are well filled, February, March, November and December hardly. The seasons are safe, single months are not.
 - **Far north**: rarely four months without snow and with the sun above 15 degrees, hence the short count for moss. **Antarctica** has no sample points (WorldCover ends at 60 S) but is in the target.
 - Sentinel-2 looks in mid-morning and is not corrected to noon. Slopes are corrected by Sen2Cor, not perfectly.
+- Snow can read above 1, because it does not scatter light evenly and slopes face the sun: 217 of 2,405 snow readings above 1.05, and at most 0.05 % of the target cells above 1, all polar. Clip at 1 for a picture.
 - MODIS beside coasts and gaps is taken from less certain averages, used only where nothing better exists.
 - The soil facts are themselves modelled, partly from satellite pictures, at 5 km. The rock class is the project's own coarse, hand-made map.
 
