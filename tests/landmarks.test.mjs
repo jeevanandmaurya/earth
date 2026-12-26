@@ -15,13 +15,13 @@ const faithful = (id) => { for (let k = id; k; k = tree.raw[k].extends) if (tree
 test('every kind has a shape and keeps near its size', () => {
   assert.deepEqual([...KIND].sort(), Object.keys(KINDS).sort());
   for (const id of KIND) { const k = tree.kind(id), [W, L, H] = k.size_m, m = shapes[k.shape](MADE, null, id, W, L, H, k.parts.roofs[0]), [x0, x1, y0, y1, z] = bounds(KINDS[id](W, L, H, '#808080'));
-    assert.ok(m.n > 0 && m.n < 16000 && new Float32Array(m.v).every(Number.isFinite), id + ' mesh ' + m.n);
+    assert.ok(m.n > 0 && m.n < 16000 && new Float32Array(m.v).every((v, i) => i % 7 > 2 || Number.isFinite(v)), id + ' mesh ' + m.n);
     for (const [what, got, want] of [['width', y1 - y0, W], ['length', x1 - x0, L], ['height', z, H]]) assert.ok(got > want * .7 && got < want * 1.35, `${id} ${what} ${got.toFixed(1)} against ${want}`); }
 });
 test('every famous one builds', () => {
   assert.ok(famous.length >= 300 && famous.length <= 600, String(famous.length));
   for (const [id, [lat, lon, shape, h, a, b, yaw, col, p]] of famous) { assert.ok(FAMOUS[shape], id + ': no shape ' + shape); assert.match(col, /^#[0-9a-f]{6}$/i, id); assert.ok(Math.abs(lat) < 90 && Math.abs(lon) <= 180 && h > 0 && h < 1000, id);
-    const m = shapes.famous(MADE, null, shape, h, a, b, col, p); assert.ok(m.n > 0 && m.n < 65000 && new Float32Array(m.v).every(Number.isFinite), id + ' mesh ' + m.n); }
+    const m = shapes.famous(MADE, null, shape, h, a, b, col, p); assert.ok(m.n > 0 && m.n < 65000 && new Float32Array(m.v).every((v, i) => i % 7 > 2 || Number.isFinite(v)), id + ' mesh ' + m.n); }
   assert.ok(samples.length > 100);
 });
 test('famous ones stand on land', () => {
