@@ -22,7 +22,7 @@ void main(){float dep=-vW;if(dep<=0.)discard;{vec3 face=cross(dFdx(vP),dFdy(vP))
  // what is in the water: optical type of this sea, greener and murkier towards the shore
  float ty=loc.r*6.,near=smoothstep(45.,2.,dep);ty=max(ty,min(4.8,ty+near*smoothstep(1.2,4.5,ty)*1.4));int k0=int(min(ty,5.));float kf=ty-float(k0);vec3 kd=mix(uKd[k0],uKd[k0+1],kf),glow=mix(uGlow[k0],uGlow[k0+1],kf);
  kd=mix(kd,uRivA,rv);glow=mix(glow,uRivS*1.1,rv);
- float T=textureLod(uTemp,g,0.).r*128.-64.+uDT;vec3 sand=mix(uBed,uCoral,smoothstep(uBedT.x,uBedT.y,T));float pat=texture(uNoise,q/90.).r*.6+texture(uNoise,Q/900.).g*.5;float inl=max(rv,smoothstep(2.,9.,length(pe)-6378137.*(1.-.00335281*up.z*up.z)));sand=mix(sand,uRivS*1.6,inl);sand*=mix(1.,.28,smoothstep(.50,.66,pat)*smoothstep(1.,5.,dep)*.8); // weed, coral heads
+ vec2 T2=textureLod(uTemp,g,0.).ra*128.-64.+uDT;float T=T2.x;vec3 sand=mix(uBed,uCoral,smoothstep(uBedT.x,uBedT.y,T2.y)); /* coral sand lies where the coldest month is warm, not wherever it is summer */float pat=texture(uNoise,q/90.).r*.6+texture(uNoise,Q/900.).g*.5;float inl=max(rv,smoothstep(2.,9.,length(pe)-6378137.*(1.-.00335281*up.z*up.z)));sand=mix(sand,uRivS*1.6,inl);sand*=mix(1.,.28,smoothstep(.50,.66,pat)*smoothstep(1.,5.,dep)*.8); // weed, coral heads
  vec3 bot=hi>.5?lin(t1.rgb):sand;bot=mix(sand,bot*1.1,.35)*(.8+.4*texture(uNoise,q/23.).r);
  float path=dep*(1.+.85/max(.4,nv));vec3 tr=exp(-kd*path);float cau=1.+(texture(uWave,q/9.+uTime*.05).b-.5)*1.1*smoothstep(8.,1.,dep)*f3;
  vec3 irr=L*max(mu,0.)*3.1+skyAmbient(mu)*3.1;vec3 body=glow*(1.-exp(-kd*path))+bot*tr*cau;
