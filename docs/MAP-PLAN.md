@@ -451,4 +451,8 @@ The sheet that compares picture qualities is `docs/research/colour-quality.jpg`.
 - **No cut corners between pieces of a road.** Distances along a road were counted in two ways, and points were lost where pieces met. This was also wrong for the mountain roads before.
 - Ground built on the graphics card lifts roads out of the water like ground built by the processor.
 
-Not done: cars, lamps and poles on bridges; cables and towers of famous bridges; streets in towns are still invented and do not follow the real roads.
+- **Roads end exactly at the rim of their piece of ground** (`rim` in `web/src/street.js`), so no grass shows in a line across the road where two pieces meet.
+- **Nothing stands in water, on a real road or between its carriageways** (`put` in `web/src/street.js`, `fits` in `web/src/terrain.js`): the whole outline of a house is looked at, not one corner, and its yard too. Bollards, rails, signs and lamps may stand between carriageways.
+- **Bridges carry traffic**, and lamps where both banks are town.
+
+Not done: cables and towers of famous bridges; streets in towns are still invented and do not follow the real roads.

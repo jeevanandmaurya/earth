@@ -93,7 +93,7 @@ export class Builder {
             if (!shed) { this.ink(trim, 255); this.sty(6, seed, rust, 0); X(8, A * s, 0); for (let t = 1; t > -2; t -= 2) { X(7, A * s, W * t); const c = this.v(7, zE - .16, 0, 0); this.v(8, T - .16, 1, 0); this.v(8, T + .02, 1, 1); this.v(7, zE + .02, 0, 1); this.quad(c, c + 1, c + 2, c + 3); } } } } } } // gable wall and barge boards
     else { const F = [], hs2 = []; for (const q of R) F.push(q[0], q[1]); for (const r of holes) { hs2.push(F.length / 2); for (const q of r) F.push(q[0], q[1]); } const tr = earcut(F, hs2.length ? hs2 : null), b0 = this.n, mt = shed && !tall ? 3 : 5, fc = shed ? rc : srgb(vary(calm(this.s.flat[hash(sd, 26) % this.s.flat.length], .1), .45, 4)); this.nor(0, 0, 1); this.ink(fc, 255); this.sty(mt, seed, rust, 0); for (let i = 0; i < F.length; i += 2) { if (i < n * 2) for (let c = 0; c < 4; c++) Q[c] = C[i * 2 + c]; else this.spot(0, F[i], F[i + 1]); this.v(0, eave, F[i], F[i + 1]); } for (let i = 0; i < tr.length; i += 3) this.tri(b0 + tr[i], b0 + tr[i + 2], b0 + tr[i + 1]); }
     if (!shed && !tall && !m) this.extend({ R, holes, form, pitched, eave, top, floors, rn, sd, wc, rc, front, fi, fac, seed, bay, st, area });
-    if (LOT.w && front && !m) this.yard({ R, rn, sd, wc, core, front, fac, seed, bay, tall });
+    if (LOT.w && front && !m) this.yard({ R, rn, sd, wc, core, front, fac, seed, bay, tall, free: o.free });
     this.count++; if (!shed && this.props) this.trims({ R, parts, form, pitched, eave, para, floors, st: 2.2 + st * .1, m, tall, area, front1, bay, shop, rn, sd, wc, cx, cy, slope, rise, stilt, fi, core, front });
   }
   /** what grows out of the box: a room on the flat roof, a lean-to veranda along the front */
@@ -126,6 +126,7 @@ export class Builder {
     const sm = (s0 + s1) / 2, F1 = f1 + Math.max(0, front.d - 2), F0 = Math.min(f0, F1 - LOT.d), S0 = sm - LOT.w / 2, S1 = sm + LOT.w / 2, on = (i, s, f) => this.soil(i, sx * s + fx * f, sy * s + fy * f);
     const green = clamp(Y.grass + (rn(100) - .5) * .7, 0, 1), paved = rn(101) < Y.paved * (.6 + core), ground = paved ? times(flat[hash(sd, 102) % flat.length], .7) : times(this.s.earth, .62), gc = srgb(times(ground, .75 + .5 * rn(103)));
     { const f = F1 - LOT.dp / 2; this.streetside(sx * sm + fx * f, sy * sm + fy * f, seed); }
+    if (q.free && !q.free([[S0, F0], [S1, F0], [S1, F1], [S0, F1]].map(([s, f]) => [sx * s + fx * f, sy * s + fy * f]))) return; // a real road or water cuts through the lot: the house stays, its walls and shed would stand in the way
     let lo = 1e9, hi = -1e9; for (let i = 0; i < 4; i++) { on([0, 6, 2, 8][i], i < 2 ? S0 : S1, i & 1 ? F1 : F0); const z = S[0] * U[0] + S[1] * U[1] + S[2] * U[2]; lo = Math.min(lo, z); hi = Math.max(hi, z); } const steep = hi - lo > 1.6; /* on a hillside a long flat wall would stand on air */
     if (!steep) { const ym = (F0 + F1) / 2, g = this.n; on(1, sm, F0); on(3, S0, ym); on(4, sm, ym); on(5, S1, ym); on(7, sm, F1); this.nor(0, 0, 1); this.ink(gc, 255); this.sty(7, seed, paved ? 1 : 0, Math.round(green * 255)); for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) this.v(j * 3 + i, .09, i ? i > 1 ? S1 : sm : S0, j ? j > 1 ? F1 : ym : F0); for (let i = 0; i < 4; i++) { const o = g + (i >> 1) * 3 + (i & 1); this.quad(o, o + 1, o + 4, o + 3); } }
     // compound wall round the back and sides
