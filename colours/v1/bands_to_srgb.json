@@ -1,0 +1,137 @@
+{
+ "input_order": [
+  "blue",
+  "green",
+  "red"
+ ],
+ "use": "linear sRGB = matrix x (blue, green, red) reflectance; same reflectance in all bands gives r = g = b",
+ "spectra": {
+  "V": 241,
+  "S": 174,
+  "A": 32,
+  "L": 23
+ },
+ "minerals_for_test_only": 885,
+ "sentinel2": {
+  "matrix": [
+   [
+    -0.2861,
+    0.5827,
+    0.7034
+   ],
+   [
+    0.2625,
+    0.7707,
+    -0.0332
+   ],
+   [
+    1.4172,
+    -0.388,
+    -0.0292
+   ]
+  ],
+  "left_out": {
+   "dE76_median": 1.8,
+   "dE76_p95": 7.53,
+   "luminance_error_median_pct": 0.26,
+   "luminance_error_p95_pct": 2.97
+  },
+  "left_out_plants": {
+   "dE76_median": 1.66,
+   "dE76_p95": 7.58,
+   "luminance_error_median_pct": 0.32,
+   "luminance_error_p95_pct": 3.46
+  },
+  "left_out_soils": {
+   "dE76_median": 1.99,
+   "dE76_p95": 7.28,
+   "luminance_error_median_pct": 0.21,
+   "luminance_error_p95_pct": 1.62
+  },
+  "left_out_building": {
+   "dE76_median": 1.52,
+   "dE76_p95": 6.6,
+   "luminance_error_median_pct": 0.27,
+   "luminance_error_p95_pct": 4.85
+  },
+  "minerals": {
+   "dE76_median": 2.19,
+   "dE76_p95": 9.63,
+   "luminance_error_median_pct": 0.23,
+   "luminance_error_p95_pct": 1.66
+  },
+  "naive_red_green_blue_without_matrix": {
+   "dE76_median": 3.81,
+   "dE76_p95": 11.05,
+   "luminance_error_median_pct": 5.05,
+   "luminance_error_p95_pct": 11.43
+  },
+  "naive_plants": {
+   "dE76_median": 4.78,
+   "dE76_p95": 12.1,
+   "luminance_error_median_pct": 5.97,
+   "luminance_error_p95_pct": 11.46
+  }
+ },
+ "modis": {
+  "matrix": [
+   [
+    -0.2082,
+    0.3399,
+    0.8684
+   ],
+   [
+    0.2098,
+    0.7773,
+    0.0129
+   ],
+   [
+    1.1818,
+    -0.1397,
+    -0.0421
+   ]
+  ],
+  "left_out": {
+   "dE76_median": 1.21,
+   "dE76_p95": 4.49,
+   "luminance_error_median_pct": 0.61,
+   "luminance_error_p95_pct": 4.79
+  },
+  "left_out_plants": {
+   "dE76_median": 1.04,
+   "dE76_p95": 4.73,
+   "luminance_error_median_pct": 0.61,
+   "luminance_error_p95_pct": 6.26
+  },
+  "left_out_soils": {
+   "dE76_median": 1.36,
+   "dE76_p95": 4.42,
+   "luminance_error_median_pct": 0.68,
+   "luminance_error_p95_pct": 2.9
+  },
+  "left_out_building": {
+   "dE76_median": 0.93,
+   "dE76_p95": 4.1,
+   "luminance_error_median_pct": 0.51,
+   "luminance_error_p95_pct": 3.06
+  },
+  "minerals": {
+   "dE76_median": 1.42,
+   "dE76_p95": 5.58,
+   "luminance_error_median_pct": 0.77,
+   "luminance_error_p95_pct": 3.4
+  },
+  "naive_red_green_blue_without_matrix": {
+   "dE76_median": 2.29,
+   "dE76_p95": 7.83,
+   "luminance_error_median_pct": 3.3,
+   "luminance_error_p95_pct": 11.37
+  },
+  "naive_plants": {
+   "dE76_median": 2.95,
+   "dE76_p95": 9.12,
+   "luminance_error_median_pct": 4.41,
+   "luminance_error_p95_pct": 12.05
+  }
+ }
+}

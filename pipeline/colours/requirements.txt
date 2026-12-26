@@ -1,0 +1,13 @@
+numpy
+pandas
+scipy
+scikit-learn
+rasterio
+pyproj
+requests
+pillow
+matplotlib
+pyyaml
+kgcpy==1.1.8
+Py6S==1.9.2
+colour-science==0.4.7
