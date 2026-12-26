@@ -33,13 +33,13 @@ def means(K=256,KB=128):
     u=np.load(W+'/sq_i.npy');w=np.where(np.load(W+'/sq_ok.npy')==1,np.load(W+'/sq_w.npy'),0);t=u>>16;x=(t&63)*256+(u&255);y=(t>>6)*256+((u>>8)&255);w=np.where(fifth(x*2,y*2),0,w);b=np.load(f'{W}/htypes_{KB}.npy')[near(mean(country(90-(y+.5)*360/16384,(x+.5)*360/16384-180),w,np.load(W+'/sq_B.npy',mmap_mode='r')),z['qb'])];np.savez(f,a=a,b=b);return a,b
 def files(N): return pick(N)
 if __name__=='__main__':
-    path,part,parts=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]);N=int(sys.argv[4]) if len(sys.argv)>4 else 1000;t0=time.time();name=os.path.basename(path).split('.')[0];T,R,s,_=pick(N);I=np.array_split(np.arange(N),parts)[part];T=[T[i] for i in I];a,b=means();cen=np.array([[(r>>8)*128+(y0+y1)/2,(r&255)*128+(x0+x1)/2] for r,x0,y0,x1,y1 in T]);co=country(90-cen[:,0]*360/32768,cen[:,1]*360/32768-180);k=np.load(W+'/street_k.npy');bv=np.load(W+'/bld_v.npy',mmap_mode='r');rb=np.zeros((len(I),9,48));rs=np.zeros((len(I),9,112));sv=np.load(W+'/street_v.npy',mmap_mode='r');th=np.random.default_rng(7).uniform(0,np.pi,N)[I]
+    path,part,parts=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]);TAG=os.environ.get('TAG',str(parts));N=int(sys.argv[4]) if len(sys.argv)>4 else 1000;t0=time.time();name=os.path.basename(path).split('.')[0];T,R,s,_=pick(N);I=np.array_split(np.arange(N),parts)[part];T=[T[i] for i in I];a,b=means();cen=np.array([[(r>>8)*128+(y0+y1)/2,(r&255)*128+(x0+x1)/2] for r,x0,y0,x1,y1 in T]);co=country(90-cen[:,0]*360/32768,cen[:,1]*360/32768-180);k=np.load(W+'/street_k.npy');bv=np.load(W+'/bld_v.npy',mmap_mode='r');rb=np.zeros((len(I),9,48));rs=np.zeros((len(I),9,112));sv=np.load(W+'/street_v.npy',mmap_mode='r');th=np.random.default_rng(7).uniform(0,np.pi,N)[I]
     for i,(r,x0,y0,x1,y1) in enumerate(T):
         q=np.array([r*16384+y*128+x for y in range(y0,y1) for x in range(x0,x1)]);j=np.minimum(np.searchsorted(k,q),len(k)-1);f=k[j]==q;rb[i][f]=bv[j[f]];rs[i][f]=sv[j[f]]
     out=dict(I=I,T=np.array(T),co=co,rs=rs,rb=rb,x=s['x'][I],y=s['y'][I],size=s['s'][I]);out['ri']=np.stack([image(records(w[0]),*w) for w in T]);J=int(os.environ.get('JOBS','1'))
     C=np.array([(((r>>8)*128+y)*32768+(r&255)*128+x,co[i],th[i],1.,co[i]) for i,(r,x0,y0,x1,y1) in enumerate(T) for y in range(max(0,y0-2),min(128,y1+2)) for x in range(max(0,x0-2),min(128,x1+2))])
     for nm,kw in dict(own=dict(cells=[],types=[],houses=[],file=path),country=dict(cells=C,types=a,houses=b[:,:9]),settle=dict(cells=C[:1],types=a,houses=b[:1,:9],plan='settle')).items():
-        if nm!='own' and os.path.exists(f'{W}/t_base_{part}_{parts}.npz'): continue
+        if nm!='own' and os.path.exists(f'{W}/t_base_{part}_{TAG}.npz'): continue
         (O,K),B,ms,hms=grow(T,kw['types'],kw['cells'],houses=kw['houses'],file=kw.get('file'),plan=kw.get('plan','grow'),jobs=J,keep=True);out[nm+'_s']=np.stack([o.reshape(9,-1) for o in O]);out[nm+'_b']=np.stack([o.reshape(9,-1) for o in B]);out[nm+'_i']=np.stack([image(q,*w) for q,w in zip(K,T)]);out[nm+'_ms']=np.array([ms,hms]);print(nm,'ms per km2',round(ms,1),round(hms,1),round(time.time()-t0),flush=True)
-    if 'settle_s' in out: np.savez_compressed(f'{W}/t_base_{part}_{parts}.npz',**{q:v for q,v in out.items() if q[:3]!='own'})
-    np.savez_compressed(f'{W}/t_{name}_{part}_{parts}.npz',**{q:v for q,v in out.items() if q[:3]=='own' or q=='I'})
+    if 'settle_s' in out: np.savez_compressed(f'{W}/t_base_{part}_{TAG}.npz',**{q:v for q,v in out.items() if q[:3]!='own'})
+    np.savez_compressed(f'{W}/t_{name}_{part}_{TAG}.npz',**{q:v for q,v in out.items() if q[:3]=='own' or q=='I'})
