@@ -22,7 +22,7 @@ export class Globe {
     await new Promise((ok, no) => W.forEach((k, j) => { const more = () => { const ty = rows.shift(); if (ty !== undefined) k.postMessage({ ty }); }; k.onerror = e => no(Error(e.message || 'globe')); k.onmessage = ({ data: d }) => { if (d.error) return no(Error(d.error));
       if (d.rows) { d.rows.forEach((a, i) => { gl.bindTexture(gl.TEXTURE_2D, T[i].tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, d.y, w, a.length / w / 4, gl.RGBA, gl.UNSIGNED_BYTE, a); W[i % n].postMessage({ save: i, a, y: d.y }, [a.buffer]); }); if (!--left) return ok(); }
       more(); }; if (j) k.postMessage(init); else more(); }));
-    for (const t of T) { gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.generateMipmap(gl.TEXTURE_2D); } W.forEach(k => { k.onmessage = () => k.terminate(); k.postMessage({ end: this.names }); }); this.better(T);
+    for (const t of T) { gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.generateMipmap(gl.TEXTURE_2D); } W.forEach(k => { k.onmessage = () => k.terminate(); k.postMessage({ end: this.names }); }); this.better(T); this.fined = true;
   }
 }
 /** the three files behind the colour of land */

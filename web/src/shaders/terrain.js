@@ -208,7 +208,7 @@ export const SOIL_FS = LOOK + `uniform highp usampler2D uField;uniform int uFarm
   float ml=dot(mac,vec3(.3,.6,.1)),k=live>.5?.45*smoothstep(2.,14.,mag)*(1.-paved):mix(.18,.62,fine)*(1.-.35*sand);vec3 tint=mac*mix(vec3(1),clamp(mc/max(mean,vec3(.01)),.3,2.4),live>.5?rel*.8:smoothstep(30000.,6000.,dist)*(1.-paved*.8));dn*=rel;
   col=mix(tint,mc*mix(1.,clamp(ml/max(dot(mean,vec3(.3,.6,.1)),.02),live>.5?.4:.8,live>.5?3.:1.5),live>.5?.95:.6),k);
   if(live<.5)col*=mix(1.,.72+.56*nb.r,.55)*mix(1.,.86+.28*nc.g,.8);else if(paved>.01){col=mix(col,mac*(.86+.28*nz.a)*(.92+.16*textureGrad(uMatC,vec3(q/2.,6.),gx/2.,gy/2.).a),paved);dn*=1.-.85*paved;}
-  if(live<.5)col=mix(col,mix(col,vec3(.23,.215,.2)*(.7+.6*nz.r),.55),rock*(1.-fine)*.7);
+  if(live<.5)col*=1.-.12*rock*(1.-fine);
   col*=1.-(1.-smoothstep(.2,.5,t0.z))*.25; // hollows hold moisture
  }
  if(live<.5&&dist<600000.){float md=smoothstep(600000.,150000.,dist)*smoothstep(2500.,9000.,dist+3000.);vec4 nd=ng(Q.yx/11000.+.2,gx.yx/11000.,gy.yx/11000.);float pa=smoothstep(.35,.65,nb.r*.5+nd.g*.5);float veg=sat((mac.g-mac.r)*12.+.5)*(1.-sand)*(1.-crop);col*=mix(1.,mix(.86+.28*nd.r,mix(1.28,.66,pa),.35+.5*veg),md);col=mix(col,col*mix(vec3(1.12,1.,.86),vec3(.88,1.04,.92),nb.g),md*.8*(1.-.7*crop));}

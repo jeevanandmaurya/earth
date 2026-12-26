@@ -24,10 +24,10 @@ export class Land {
   seasons(tx, ty, { s, n, d }, months, every = 1) {
     const L = this.L, q = L.step * every, c = d / 60, o = (d / 2 - 1) / 60, x0 = tx * 7.5 + o, y0 = ty * 7.5 + o, half = .5, SNOW = L.rules.snow.colour, u0 = x0 / q - half, v0 = y0 / q - half, du = c / q, c0 = Math.floor(u0), r0 = Math.floor(v0), cols = Math.ceil(u0 + du * n) - c0 + 2, rows = Math.ceil(v0 + du * n) - r0 + 2;
     let has = 0; for (let i = 0; i < s.length; i++) if (s[i]) has |= 1 << i % K; if (has === 1 << WATER) has = 1 << TREE | 1 << GRASS; const R = K * 3, all = L.seasons(r0, c0, rows, cols, months, has, every), row = new Float32Array(cols * R), fr = new Float32Array(cols * 2);
-    return months.map((month, q) => { const S = all[q], F = L.snow(r0, c0, rows, cols, month, new Float32Array(rows * cols * 2), every), C = new Float32Array(n * n * 3), W = new Float32Array(n * n); let any = false;
-    for (let y = 0; y < n; y++) {
+    const real = Math.ceil(N / d); /* a coarse level can have a spare row and column */ return months.map((month, q) => { const S = all[q], F = L.snow(r0, c0, rows, cols, month, new Float32Array(rows * cols * 2), every), C = new Float32Array(n * n * 3), W = new Float32Array(n * n); let any = false;
+    for (let y = 0; y < real; y++) {
       const v = v0 + y * du - r0, j = v | 0, g = v - j, a = j * cols; for (let i = 0; i < row.length; i++) row[i] = S[a * R + i] * (1 - g) + S[(a + cols) * R + i] * g; for (let i = 0; i < fr.length; i++) fr[i] = F[a * 2 + i] * (1 - g) + F[(a + cols) * 2 + i] * g;
-      for (let x = 0; x < n; x++) {
+      for (let x = 0; x < real; x++) {
         const i = y * n + x, p = i * K, land = ONE - s[p + WATER]; if (land < 200) continue; any = true; const u = u0 + x * du - c0, b = u | 0, f = u - b, e = b * R; let r = 0, gr = 0, bl = 0;
         for (let k = 0; k < K; k++) { const z = s[p + k]; if (!z || k === WATER) continue; const o0 = e + k * 3, o1 = o0 + R; r += z * (row[o0] * (1 - f) + row[o1] * f); gr += z * (row[o0 + 1] * (1 - f) + row[o1 + 1] * f); bl += z * (row[o0 + 2] * (1 - f) + row[o1 + 2] * f); }
         const sn = fr[b * 2] * (1 - f) + fr[b * 2 + 2] * f, hide = fr[b * 2 + 1] * (1 - f) + fr[b * 2 + 3] * f, w = sn > 0 ? sn * (1 - Math.min(1, hide * (s[p + TREE] + s[p + MANGROVE]) / land)) : 0, m = (1 - w) / land; C[i * 3] = r * m + SNOW[0] * w; C[i * 3 + 1] = gr * m + SNOW[1] * w; C[i * 3 + 2] = bl * m + SNOW[2] * w; W[i] = Math.min(1, land / ONE * 2);
@@ -41,7 +41,7 @@ export class Land {
   /** one row of tiles of a picture of the whole world, w x h, in some months: { y: its first line, rows: rgba for each month }. tiles: '1' for every tile with land */
   row(ty, months, w, h, tiles, level = COARSE, every = 1) {
     const y0 = Math.ceil(ty / 24 * h - .5), y1 = Math.ceil((ty + 1) / 24 * h - .5), rows = months.map(() => { const a = new Uint8Array(w * (y1 - y0) * 4), z = ty > 19 ? ICY : SEA; for (let i = 0; i < a.length; i += 4) { a[i] = z[0]; a[i + 1] = z[1]; a[i + 2] = z[2]; a[i + 3] = 255; } return a; });
-    for (let tx = 0; tx < 48; tx++) { if (tiles[ty * 48 + tx] !== '1' || ty > 19 && !this.at.has(tx + '_' + ty)) continue; const S = this.shares(tx, ty, null, level), n = S.n, d = S.d, x0 = Math.ceil(tx / 48 * w - .5), x1 = Math.ceil((tx + 1) / 48 * w - .5), put = (v, s) => Math.max(0, Math.min(n - 1.001, (v * 450 + 1) / s - .5));
+    for (let tx = 0; tx < 48; tx++) { if (tiles[ty * 48 + tx] !== '1' || ty > 19 && !this.at.has(tx + '_' + ty)) continue; const S = this.shares(tx, ty, null, level), n = S.n, d = S.d, x0 = Math.ceil(tx / 48 * w - .5), x1 = Math.ceil((tx + 1) / 48 * w - .5), put = (v, s) => Math.max(0, Math.min(Math.ceil(N / d) - 1.001, (v * 450 + 1) / s - .5));
       this.seasons(tx, ty, S, months, every).forEach((C, q) => { const a = rows[q];
         for (let y = y0; y < y1; y++) { const v = put((y + .5) / h * 24 - ty, d), j = v | 0, g = v - j;
           for (let x = x0; x < x1; x++) { const u = put((x + .5) / w * 48 - tx, d), i = u | 0, f = u - i, p = (j * n + i) * 3, t = p + n * 3, o = ((y - y0) * w + x) * 4; for (let k = 0; k < 3; k++) a[o + k] = SRGB[Math.min(4096, ((C[p + k] * (1 - f) + C[p + 3 + k] * f) * (1 - g) + (C[t + k] * (1 - f) + C[t + 3 + k] * f) * g) * 4096 + .5 | 0)]; } } }); }
