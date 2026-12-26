@@ -9,3 +9,5 @@ World grids for the colour generator. They say what is on the land; they hold no
 ## Files (being filled, one push per file)
 
 - `v1/cover.npz`: `share[11]` / 250 = share of each ESA WorldCover 2021 v200 class (names in `classes`) among the mapped pixels of the cell; `mapped` / 250 = part of the cell WorldCover maps at all. Counted from all 10 m pixels. Antarctica is not mapped (255).
+- `v1/rain.npz`: `rain[12]`, monthly rain and snow in mm of water, mean of 1981-2010, CHELSA V2.1. mm = (v / 4)^2.
+- `v1/rock.npz`: `share[16]` / 250 = share of each GLiM rock class (names in `classes`), `rock` = number of the leading class.
