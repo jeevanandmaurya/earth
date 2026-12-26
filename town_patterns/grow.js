@@ -36,12 +36,18 @@ export class Town {
     }
     return S;
   }
+  /** how far around a box the plans have to be known, so that nothing in it depends on the box: pad for streets (two blocks and a bit), wide for the seeds of districts */
+  reach(B, box) {
+    const cw = B.W / CELLS, ch = B.H / CELLS; let D = SEED, A = 80; for (let y = Math.floor((box[1] - 1500) / ch); y <= Math.floor((box[3] + 1500) / ch); y++) for (let x = Math.floor((box[0] - 1500) / cw); x <= Math.floor((box[2] + 1500) / cw); x++) { if (x < 0 || y < 0 || x > 127 || y > 127) continue; const c = this.cell(B, (x + .5) * cw, (y + .5) * ch); if (!c) continue; D = Math.max(D, c.t.d * c.sc); A = Math.max(A, c.t.a * c.sc, c.t.b * c.sc); }
+    return { pad: Math.min(1300, 2 * A + 90), wide: D * 1.05 + 60 };
+  }
   /** all seeds that matter for a box, sorted into squares of 250 m */
-  gather(B, X0, Y0, X1, Y1) {
-    const cw = B.W / CELLS, ch = B.H / CELLS, R = 1100, G = 250, L = [], x0 = X0 - R, y0 = Y0 - R, w = Math.ceil((X1 - X0 + 2 * R) / G), h = Math.ceil((Y1 - Y0 + 2 * R) / G), Q = Array.from({ length: w * h }, () => []);
+  gather(B, X0, Y0, X1, Y1, R) {
+    const cw = B.W / CELLS, ch = B.H / CELLS, G = 250, L = [], x0 = X0 - R, y0 = Y0 - R, w = Math.ceil((X1 - X0 + 2 * R) / G), h = Math.ceil((Y1 - Y0 + 2 * R) / G), Q = Array.from({ length: w * h }, () => []);
     for (let b = Math.max(0, Math.floor(y0 / ch)); b <= Math.min(127, Math.floor((Y1 + R) / ch)); b++) for (let a = Math.max(0, Math.floor(x0 / cw)); a <= Math.min(127, Math.floor((X1 + R) / cw)); a++) for (const s of this.seeds(B, a, b)) { const i = Math.floor((s.x - x0) / G), j = Math.floor((s.y - y0) / G); if (i < 0 || j < 0 || i >= w || j >= h) continue; L.push(s); Q[j * w + i].push(s); }
     const near = (x, y) => { const i = Math.floor((x - x0) / G), j = Math.floor((y - y0) / G); let best = 1e18, r = null; for (let n = 0; n < 8; n++) { if (n && best <= ((n - 1) * G + Math.min(x - x0 - i * G, x0 + (i + 1) * G - x, y - y0 - j * G, y0 + (j + 1) * G - y)) ** 2) break; for (let v = Math.max(0, j - n); v <= Math.min(h - 1, j + n); v++) for (let u = i - n; u <= i + n; u += v === j - n || v === j + n ? 1 : 2 * n || 1) { if (u < 0 || u >= w) continue; for (const s of Q[v * w + u]) { const d = (s.x - x) ** 2 + (s.y - y) ** 2; if (d < best || d === best && s.k < r.k) { best = d; r = s; } } } } return r; };
-    return { L, near };
+    const around = (x, y, n) => { const i = Math.floor((x - x0) / G), j = Math.floor((y - y0) / G), o = []; for (let v = Math.max(0, j - n); v <= Math.min(h - 1, j + n); v++) for (let u = Math.max(0, i - n); u <= Math.min(w - 1, i + n); u++) o.push(Q[v * w + u]); return o; };
+    return { L, near, around };
   }
   /** bending of the whole plan at a point, fading to nothing at the border of the block */
   bend(B, x, y) {
@@ -53,23 +59,26 @@ export class Town {
   /** Streets whose middle lies in the box [x0, y0, x1, y1] of block (bx, by): { lines: [{ p: [x, y, ...], cl, a, b }] }. cl 5 = between districts, 6 = street, 8 = service lane; a, b: names of the end junctions.
    *  Main roads come back cut at their new junctions with cl 0..3. all: also what lies around the box (up to 300 m, not all of it final) */
   streets(bx, by, box, all = false) {
-    const B = this.block(bx, by), pad = 300, X0 = Math.max(0, box[0] - pad), Y0 = Math.max(0, box[1] - pad), X1 = Math.min(B.W, box[2] + pad), Y1 = Math.min(B.H, box[3] + pad), inside = (x, y) => x >= X0 && y >= Y0 && x < X1 && y < Y1;
-    const { L: S, near } = this.gather(B, X0, Y0, X1, Y1), patches = new Set(), L = []; for (const s of S) if (s.q && s.x > X0 - 700 && s.y > Y0 - 700 && s.x < X1 + 700 && s.y < Y1 + 700) patches.add(s.q);
+    const B = this.block(bx, by), { pad, wide } = this.reach(B, box), X0 = Math.max(0, box[0] - pad), Y0 = Math.max(0, box[1] - pad), X1 = Math.min(B.W, box[2] + pad), Y1 = Math.min(B.H, box[3] + pad), inside = (x, y) => x >= X0 && y >= Y0 && x < X1 && y < Y1;
+    const { L: S, near, around } = this.gather(B, X0, Y0, X1, Y1, wide * 2), patches = new Set(), L = []; for (const s of S) if (s.q && s.x > X0 - wide && s.y > Y0 - wide && s.x < X1 + wide && s.y < Y1 + wide) patches.add(s.q);
     const urban = (x, y) => { const [la, lo] = this.geo(B, x, y); return this.town(la, lo); };
     // 1. streets between districts: edges of the seeds' cells where the plan changes
-    const borders = [], put = (p, cl, a, b) => L.push({ p, cl, a, b });
+    const borders = [], reach = new Map(), put = (p, cl, a, b) => L.push({ p, cl, a, b });
     for (const s of S) {
-      if (s.x < X0 - 700 || s.y < Y0 - 700 || s.x > X1 + 700 || s.y > Y1 + 700) continue; const around = S.filter(o => o !== s && Math.abs(o.x - s.x) < 1300 && Math.abs(o.y - s.y) < 1300).map(o => [(o.x - s.x) ** 2 + (o.y - s.y) ** 2, o]).sort((a, b) => a[0] - b[0] || a[1].k - b[1].k), edge = s.x < 900 || s.y < 900 || s.x > B.W - 900 || s.y > B.H - 900;
-      let P = [[s.x - 900, s.y - 900, null], [s.x + 900, s.y - 900, null], [s.x + 900, s.y + 900, null], [s.x - 900, s.y + 900, null]];   // corner, name of the edge that starts there
+      if (s.x < X0 - wide || s.y < Y0 - wide || s.x > X1 + wide || s.y > Y1 + wide) continue; const edge = s.x < 900 || s.y < 900 || s.x > B.W - 900 || s.y > B.H - 900, others = r => { const o = []; for (const c of (r < 1300 ? around(s.x, s.y, 2) : [S])) for (const z of c) if (z !== s && Math.abs(z.x - s.x) < r && Math.abs(z.y - s.y) < r) o.push([(z.x - s.x) ** 2 + (z.y - s.y) ** 2, z]); return o.sort((a, b) => a[0] - b[0] || a[1].k - b[1].k); };
+      const all4 = () => [[s.x - 900, s.y - 900, null], [s.x + 900, s.y - 900, null], [s.x + 900, s.y + 900, null], [s.x - 900, s.y + 900, null]]; let P = all4();   // corner, name of the edge that starts there
       const cut = (nx, ny, c, tag) => { const o = [], n = P.length; for (let a = 0; a < n; a++) { const p = P[a], q = P[(a + 1) % n], d = p[0] * nx + p[1] * ny - c, e = q[0] * nx + q[1] * ny - c; if (d <= 0) o.push(p); if (d < 0 && e > 0 || d > 0 && e < 0) { const t = d / (d - e); o.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, d < 0 ? tag : p[2]]); } else if (d === 0 && e > 0) o[o.length - 1] = [p[0], p[1], tag]; } P = o; };
-      let far = 1e9; for (const [d2, o] of around) { if (d2 > 4 * far) break; cut(o.x - s.x, o.y - s.y, (o.x * o.x + o.y * o.y - s.x * s.x - s.y * s.y) / 2, o); far = 0; for (const p of P) far = Math.max(far, (p[0] - s.x) ** 2 + (p[1] - s.y) ** 2); }
+      for (const r of [500, 1300]) {   // the near seeds are nearly always enough
+        let far = 1e9; for (const [d2, o] of others(r)) { if (d2 > 4 * far) break; cut(o.x - s.x, o.y - s.y, (o.x * o.x + o.y * o.y - s.x * s.x - s.y * s.y) / 2, o); far = 0; for (const p of P) far = Math.max(far, (p[0] - s.x) ** 2 + (p[1] - s.y) ** 2); } if (r > 500 || far * 4 < r * r) break; P = all4();
+      }
+      if (s.q) { let e = reach.get(s.q); if (!e) reach.set(s.q, e = [1e9, 1e9, -1e9, -1e9]); for (const p of P) { e[0] = Math.min(e[0], p[0]); e[1] = Math.min(e[1], p[1]); e[2] = Math.max(e[2], p[0]); e[3] = Math.max(e[3], p[1]); } }
       if (edge) { cut(-1, 0, 0, 'W'); cut(0, -1, 0, 'N'); cut(1, 0, B.W, 'E'); cut(0, 1, B.H, 'S'); }
       for (let a = 0; a < P.length; a++) { const o = P[a][2], p = P[a], q = P[(a + 1) % P.length]; if (o === null || typeof o === 'object' && (o.q === s.q || o.k < s.k)) continue; if (p[0] === q[0] && p[1] === q[1]) continue; borders.push({ x: p[0], y: p[1], X: q[0], Y: q[1], q1: s.q, q2: o.q, hit: [] }); }
     }
     // 2. the plan of every patch
     const one = patches.size < 2 && X0 > 0 && Y0 > 0 && X1 < B.W && Y1 < B.H && S.every(s => s.q); const owns = (q, x, y) => { if (one) return true; if (x < 0 || y < 0 || x >= B.W || y >= B.H) return false; return near(x, y)?.q === q; };
     for (const q of patches) {
-      if (q.empty) continue; const t = q.t, { a, b, c, s, h } = q, cu = (X0 + X1) / 2, cv = (Y0 + Y1) / 2, hw = (X1 - X0) / 2, hh = (Y1 - Y0) / 2, uc = cu * c + cv * s, vc = -cu * s + cv * c, ru = hw * Math.abs(c) + hh * Math.abs(s), rv = hw * Math.abs(s) + hh * Math.abs(c);
+      if (q.empty) continue; const t = q.t, { a, b, c, s, h } = q, E = reach.get(q), ex0 = Math.max(X0, E[0]), ey0 = Math.max(Y0, E[1]), ex1 = Math.min(X1, E[2]), ey1 = Math.min(Y1, E[3]); if (ex0 >= ex1 || ey0 >= ey1) continue; const cu = (ex0 + ex1) / 2, cv = (ey0 + ey1) / 2, hw = (ex1 - ex0) / 2, hh = (ey1 - ey0) / 2, uc = cu * c + cv * s, vc = -cu * s + cv * c, ru = hw * Math.abs(c) + hh * Math.abs(s), rv = hw * Math.abs(s) + hh * Math.abs(c);
       const i0 = Math.floor((uc - ru) / a) - 1, i1 = Math.floor((uc + ru) / a) + 1, j0 = Math.floor((vc - rv) / b) - 1, j1 = Math.floor((vc + rv) / b) + 1, n = i1 - i0 + 1, m = j1 - j0 + 1; if (n * m > 60000) continue; const nx = new Float64Array(n * m), ny = new Float64Array(n * m), ok = new Uint8Array(n * m);
       const mine = borders.filter(e => e.q1 === q || e.q2 === q);
       for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const o = j * n + i, r = hash(i + i0, j + j0, h, 1), u = (i + i0 + (U(r) - .5) * t.j) * a, v = (j + j0 + (U(mix(r, 1)) - .5) * t.j) * b, x = nx[o] = u * c - v * s, y = ny[o] = u * s + v * c; if (inside(x, y) && owns(q, x, y)) ok[o] = urban(x, y) > .1 + .25 * U(mix(r, 2)) ? 1 : 3; }   // 1 town, 3 fields, 0 not of this patch
@@ -91,7 +100,12 @@ export class Town {
         }
       }
     }
-    for (const e of borders) { const mx = (e.x + e.X) / 2, my = (e.y + e.Y) / 2; if (!inside(mx, my) || urban(mx, my) < .2) continue; const H = [[0, nm(e.x, e.y), e.x, e.y], ...e.hit.sort((p, q) => p[0] - q[0]), [1, nm(e.X, e.Y), e.X, e.Y]]; for (let i = 1; i < H.length; i++) put([H[i - 1][2], H[i - 1][3], H[i][2], H[i][3]], 5, H[i - 1][1], H[i][1]); }
+    const pair = (a, b) => a < b ? a + ' ' + b : b + ' ' + a, linked = new Set(L.map(l => pair(l.a, l.b))), touches = (x, y, X, Y) => Math.max(x, X) >= X0 && Math.min(x, X) < X1 && Math.max(y, Y) >= Y0 && Math.min(y, Y) < Y1;
+    for (const e of borders) {
+      const mx = (e.x + e.X) / 2, my = (e.y + e.Y) / 2; if (!touches(e.x, e.y, e.X, e.Y) || urban(mx, my) < .2) continue; const H = [[0, nm(e.x, e.y), e.x, e.y], ...e.hit.sort((p, q) => p[0] - q[0] || (p[1] < q[1] ? -1 : 1)), [1, nm(e.X, e.Y), e.X, e.Y]];
+      const m = Math.ceil(Math.hypot(e.X - e.x, e.Y - e.y) / 120), id = nm(e.x, e.y) + nm(e.X, e.Y);
+      for (let i = 1; i < H.length; i++) { const p = H[i - 1], q = H[i], k = pair(p[1], q[1]); if (p[1] === q[1] || linked.has(k)) continue; linked.add(k); let o = p; for (let n = Math.floor(p[0] * m) + 1; o !== q; n++) { const z = n / m, w = z < q[0] ? [z, 'f' + id + n, e.x + (e.X - e.x) * z, e.y + (e.Y - e.y) * z] : q; if (touches(o[2], o[3], w[2], w[3])) put([o[2], o[3], w[2], w[3]], 5, o[1], w[1]); o = w; } }
+    }
     // 3. bend
     const done = new Map(), bend = (x, y, k) => { let p = k && done.get(k); if (!p) { p = this.bend(B, x, y); if (k) done.set(k, p); } return p; };
     for (const l of L) { const p = l.p, n = p.length, X = p[n - 2] - p[0], Y = p[n - 1] - p[1], d = Math.hypot(X, Y), k = Math.min(12, Math.ceil(d / 45)), o = [...bend(p[0], p[1], l.a)]; for (let i = 1; i < k; i++) o.push(...this.bend(B, p[0] + X * i / k, p[1] + Y * i / k)); o.push(...bend(p[2], p[3], l.b)); let str = 0; for (let i = 2; i < o.length - 2; i += 2) { const t = i / (o.length - 2); str = Math.max(str, Math.abs(o[i] - o[0] - (o[o.length - 2] - o[0]) * t) + Math.abs(o[i + 1] - o[1] - (o[o.length - 1] - o[1]) * t)); } l.p = str < .5 ? [o[0], o[1], o[o.length - 2], o[o.length - 1]] : o; }
@@ -100,22 +114,22 @@ export class Town {
   /** joins the grown streets to the real main roads */
   join(B, L, X0, Y0, X1, Y1) {
     const R = B.main ||= this.roads(B.bx, B.by), G = 60, W = Math.ceil((X1 - X0) / G) + 1, H = Math.ceil((Y1 - Y0) / G) + 1, grid = new Map(), seg = [];
-    R.forEach((r, ri) => { const p = r.p; for (let i = 0; i + 3 < p.length; i += 2) { const ax = p[i], ay = p[i + 1], bx = p[i + 2], by = p[i + 3]; if (Math.max(ax, bx) < X0 || Math.max(ay, by) < Y0 || Math.min(ax, bx) > X1 || Math.min(ay, by) > Y1) continue; const s = { r: ri, i: i / 2, ax, ay, bx, by, cl: r.cl, hit: [] }; seg.push(s);
+    R.forEach((r, ri) => { const p = r.p; if (!r.box) { const b = r.box = [1e9, 1e9, -1e9, -1e9]; for (let i = 0; i < p.length; i += 2) { b[0] = Math.min(b[0], p[i]); b[1] = Math.min(b[1], p[i + 1]); b[2] = Math.max(b[2], p[i]); b[3] = Math.max(b[3], p[i + 1]); } } if (r.box[0] > X1 || r.box[1] > Y1 || r.box[2] < X0 || r.box[3] < Y0) return; for (let i = 0; i + 3 < p.length; i += 2) { const ax = p[i], ay = p[i + 1], bx = p[i + 2], by = p[i + 3]; if (Math.max(ax, bx) < X0 || Math.max(ay, by) < Y0 || Math.min(ax, bx) > X1 || Math.min(ay, by) > Y1) continue; const s = { r: ri, i: i / 2, ax, ay, bx, by, cl: r.cl, hit: [] }; seg.push(s);
       const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 30) + 1; let last = -1; for (let k = 0; k <= n; k++) { const u = Math.floor((ax + (bx - ax) * k / n - X0) / G), v = Math.floor((ay + (by - ay) * k / n - Y0) / G); if (u < -1 || v < -1 || u > W || v > H) continue; const q = v * 4096 + u; if (q === last) continue; last = q; let g = grid.get(q); if (!g) grid.set(q, g = []); g.push(s); } } });
     if (!seg.length) return trim(L);
     const around = (x, y, f) => { const u = Math.floor((x - X0) / G), v = Math.floor((y - Y0) / G); for (let j = v - 1; j <= v + 1; j++) for (let i = u - 1; i <= u + 1; i++) { const g = grid.get(j * 4096 + i); if (g) for (const s of g) f(s); } };
-    const SN = 24, snap = new Map(), find = (k, x, y) => { let r = snap.get(k); if (r !== undefined) return r; let d = SN * SN; r = null; around(x, y, s => { const ex = s.bx - s.ax, ey = s.by - s.ay, t = Math.min(1, Math.max(0, ((x - s.ax) * ex + (y - s.ay) * ey) / (ex * ex + ey * ey || 1))), qx = s.ax + ex * t, qy = s.ay + ey * t, e = (qx - x) ** 2 + (qy - y) ** 2; if (e < d) { d = e; r = { s, t, x: qx, y: qy }; } }); if (r && !r.s.cl) r = { gone: true }; if (r && !r.gone) r.s.hit.push([r.t, r.x, r.y, k]); snap.set(k, r); return r; };
+    const SN = 24, snap = new Map(), find = (k, x, y) => { let r = k[0] === 'f' ? null : snap.get(k); if (r !== undefined) return r; let d = SN * SN; r = null; around(x, y, s => { const ex = s.bx - s.ax, ey = s.by - s.ay, t = Math.min(1, Math.max(0, ((x - s.ax) * ex + (y - s.ay) * ey) / (ex * ex + ey * ey || 1))), qx = s.ax + ex * t, qy = s.ay + ey * t, e = (qx - x) ** 2 + (qy - y) ** 2; if (e < d) { d = e; r = { s, t, x: qx, y: qy }; } }); if (r && !r.s.cl) r = { gone: true }; if (r && !r.gone) r.s.hit.push([r.t, r.x, r.y, k]); snap.set(k, r); return r; };
     const O = [];
     for (const l of L) {
       const n = l.p.length, a = find(l.a, l.p[0], l.p[1]), b = find(l.b, l.p[n - 2], l.p[n - 1]); if (a && b || a?.gone || b?.gone) continue; if (a) { l.p[0] = a.x; l.p[1] = a.y; } if (b) { l.p[n - 2] = b.x; l.p[n - 1] = b.y; }
       let cur = [l.p[0], l.p[1]], from = l.a, dead = false;
       for (let i = 0; i + 3 < n && !dead; i += 2) { const x = l.p[i], y = l.p[i + 1], dx = l.p[i + 2] - x, dy = l.p[i + 3] - y, len = Math.hypot(dx, dy); if (!len) continue; const hits = [], seen = new Set(), look = s => { if (seen.has(s) || a?.s === s && i === 0 || b?.s === s && i + 4 >= n) return; seen.add(s); const ex = s.bx - s.ax, ey = s.by - s.ay, D = dx * ey - dy * ex; if (!D) return; const t = ((s.ax - x) * ey - (s.ay - y) * ex) / D, z = ((s.ax - x) * dy - (s.ay - y) * dx) / D; if (t > 0 && t < 1 && z >= 0 && z < 1) hits.push([t, s, z]); };
         for (let k = 0, m = Math.ceil(len / 80); k <= m; k++) around(x + dx * k / m, y + dy * k / m, look); hits.sort((p, q) => p[0] - q[0]);
-        for (const [t, s, z] of hits) { const X = x + dx * t, Y = y + dy * t; if (!s.cl) { if (U(hash(Math.round(X * 8), Math.round(Y * 8), 9)) < .3) continue; const u = t - 25 / len; if (u > 0) cur.push(x + dx * u, y + dy * u); dead = true; break; } const k = 'm' + s.r + '_' + s.i + '_' + Math.round(z * 1e4); cur.push(X, Y); if (Math.hypot(X - cur[0], Y - cur[1]) > 8 || cur.length > 6) O.push({ ...l, p: cur, a: from, b: k }); s.hit.push([z, X, Y, k]); cur = [X, Y]; from = k; }
+        for (const [t, s, z] of hits) { let X = x + dx * t, Y = y + dy * t; if (!s.cl) { if (U(hash(Math.round(X * 8), Math.round(Y * 8), 9)) < .3) continue; const u = t - 25 / len; if (u > 0) cur.push(x + dx * u, y + dy * u); dead = true; break; } const r4 = Math.round(z * 1e4), k = 'm' + s.r + '_' + s.i + '_' + r4; X = s.ax + (s.bx - s.ax) * r4 / 1e4; Y = s.ay + (s.by - s.ay) * r4 / 1e4; cur.push(X, Y); if (from[0] === 'f' || Math.hypot(X - cur[0], Y - cur[1]) > 8 || cur.length > 6) O.push({ ...l, p: cur, a: from, b: k }); s.hit.push([r4 / 1e4, X, Y, k]); cur = [X, Y]; from = k; }
         if (!dead) cur.push(l.p[i + 2], l.p[i + 3]); }
-      if (dead) { const z = cur.length; if (z > 2 && Math.hypot(cur[z - 2] - cur[0], cur[z - 1] - cur[1]) > 30) O.push({ ...l, p: cur, a: from, b: 'e' + l.a + l.b }); } else if (cur.length > 2) { const z = cur.length; if (z > 4 || Math.hypot(cur[z - 2] - cur[0], cur[z - 1] - cur[1]) > (b || !from.startsWith('m') ? 0 : 8)) O.push({ ...l, p: cur, a: from, b: l.b }); }
+      if (dead) { const z = cur.length; if (z > 2 && Math.hypot(cur[z - 2] - cur[0], cur[z - 1] - cur[1]) > 30) O.push({ ...l, p: cur, a: from, b: 'e' + l.a + l.b }); } else if (cur.length > 2) { const z = cur.length; if (z > 4 || Math.hypot(cur[z - 2] - cur[0], cur[z - 1] - cur[1]) > (b || from[0] !== 'm' || l.b[0] === 'f' ? 0 : 8)) O.push({ ...l, p: cur, a: from, b: l.b }); }
     }
-    const T = trim(O); for (const s of seg) { const H = [[0, s.ax, s.ay, nm(s.ax, s.ay)], ...s.hit.sort((p, q) => p[0] - q[0]), [1, s.bx, s.by, nm(s.bx, s.by)]]; for (let i = 1; i < H.length; i++) T.push({ p: [H[i - 1][1], H[i - 1][2], H[i][1], H[i][2]], cl: s.cl, a: H[i - 1][3], b: H[i][3], road: s.r }); }
+    const T = trim(O); for (const s of seg) { /* long pieces also get fixed joints every 120 m, so that what comes back never depends on the piece asked for */ const m = Math.ceil(Math.hypot(s.bx - s.ax, s.by - s.ay) / 120); for (let k = 1; k < m; k++) s.hit.push([k / m, s.ax + (s.bx - s.ax) * k / m, s.ay + (s.by - s.ay) * k / m, 'f' + s.r + '_' + s.i + '_' + k]); const H = [[0, s.ax, s.ay, nm(s.ax, s.ay)], ...s.hit.sort((p, q) => p[0] - q[0] || (p[3] < q[3] ? -1 : 1)), [1, s.bx, s.by, nm(s.bx, s.by)]]; for (let i = 1; i < H.length; i++) if (H[i - 1][3] !== H[i][3]) T.push({ p: [H[i - 1][1], H[i - 1][2], H[i][1], H[i][2]], cl: s.cl, a: H[i - 1][3], b: H[i][3], road: s.r }); }
     return T;
   }
 }
@@ -137,7 +151,7 @@ export function plots(town, style, bx, by, box, lines) {
     const l = L[li]; if (l.cl === 0) continue; const p = l.p; let a0 = 1e9, b0 = 1e9, a1 = -1e9, b1 = -1e9; for (let i = 0; i < p.length; i += 2) { a0 = Math.min(a0, p[i]); a1 = Math.max(a1, p[i]); b0 = Math.min(b0, p[i + 1]); b1 = Math.max(b1, p[i + 1]); } if (a1 < X0 - 90 || b1 < Y0 - 90 || a0 > X1 + 90 || b0 > Y1 + 90) continue;
     const [mx, my] = middle(p), t = at(mx, my); if (!t) continue; const id = text(l.a < l.b ? l.a + l.b : l.b + l.a), D = [0]; for (let i = 2; i < p.length; i += 2) D.push(D[D.length - 1] + Math.sqrt((p[i] - p[i - 2]) ** 2 + (p[i + 1] - p[i - 1]) ** 2)); const len = D[D.length - 1], sb = t.s + (l.cl < 4 ? 4 : 0);
     for (let side = -1; side < 2; side += 2) for (let row = 0; row < Math.min(5, Math.ceil(t.r) + 1); row++) {
-      if (row && U(hash(id, side, row, 3)) > t.r - row + 1) continue; let s = t.s * .7 + U(hash(id, side, row, 4)) * Math.min(t.w, 60) * .5, i = 0, n = 0; const end = len - t.s * .7;
+      if (row && U(hash(id, side, row, 3)) > t.r - row + 1) continue; let s = (l.a[0] === 'f' ? 0 : t.s * .7) + U(hash(id, side, row, 4)) * Math.min(t.w, 60) * .5, i = 0, n = 0; const end = l.b[0] === 'f' ? len : len - t.s * .7;
       while (s < end && n < 400) {
         const h = hash(id, side * 7 + row, n++, 5), e = Math.exp(t.z * (U(h) + U(mix(h, 1)) + U(mix(h, 2)) - 1.5) * 2), w = Math.min(90, Math.max(2.5, t.w * e)), d = Math.min(60, Math.max(2.5, t.d * (.4 + .6 * e) * (1 + t.z * .5 * (U(mix(h, 3)) - .5)))), m = s + w / 2; s += w + (U(mix(h, 4)) < t.t ? 0 : t.g * (.4 + 1.2 * U(mix(h, 5)))); if (m + w * .3 > len) break; if (U(mix(h, 6)) >= t.u) continue;
         while (i < D.length - 2 && D[i + 1] < m) i++; const f = (m - D[i]) / (D[i + 1] - D[i] || 1), ex = p[i * 2 + 2] - p[i * 2], ey = p[i * 2 + 3] - p[i * 2 + 1], el = Math.sqrt(ex * ex + ey * ey) || 1, off = (sb + d / 2 + row * (t.d + Math.max(1.5, t.g))) * side, cx = p[i * 2] + ex * f - ey / el * off, cy = p[i * 2 + 1] + ey * f + ex / el * off; if (cx < X0 || cy < Y0 || cx >= X1 || cy >= Y1) continue;
@@ -146,9 +160,10 @@ export function plots(town, style, bx, by, box, lines) {
     }
   }
   // where two want the same ground, the front row wins, then the lower random number; three rounds, so the outcome never depends on the piece asked for
-  const first = (p, q) => p.row !== q.row ? p.row < q.row : p.h !== q.h ? p.h < q.h : p.x < q.x, apart = (p, q, X, Y) => { const k = Math.abs(p.c * q.c + p.n * q.n), z = Math.abs(p.c * q.n - p.n * q.c); return Math.abs(X * p.c + Y * p.n) > (p.w + q.w * k + q.d * z) / 2 - .3 || Math.abs(Y * p.c - X * p.n) > (p.d + q.w * z + q.d * k) / 2 - .3; };
-  let most = 0; for (const p of H) most = Math.max(most, p.r);
-  for (const p of H) { const gx = Math.floor((p.x - X0) / G), gy = Math.floor((p.y - Y0) / G), rr = Math.ceil((p.r + most) / G); for (let v = Math.max(0, gy - rr); v <= Math.min(gh - 1, gy + rr); v++) for (let u = Math.max(0, gx - rr); u <= Math.min(gw - 1, gx + rr); u++) { const g = HG[v * gw + u]; if (g) for (let i = 0; i < g.length; i++) { const q = g[i], X = q.x - p.x, Y = q.y - p.y, R = p.r + q.r; if (X * X + Y * Y >= R * R || q === p || !first(q, p) || apart(p, q, X, Y) || apart(q, p, X, Y)) continue; (p.foes ||= []).push(q); } } if (!p.foes) p.s = 1; }
+  const first = (p, q) => p.row !== q.row ? p.row < q.row : p.h !== q.h ? p.h < q.h : p.x !== q.x ? p.x < q.x : p.cl < q.cl, apart = (p, q, X, Y) => { const k = Math.abs(p.c * q.c + p.n * q.n), z = Math.abs(p.c * q.n - p.n * q.c); return Math.abs(X * p.c + Y * p.n) > (p.w + q.w * k + q.d * z) / 2 - .3 || Math.abs(Y * p.c - X * p.n) > (p.d + q.w * z + q.d * k) / 2 - .3; };
+  // every pair is looked at once, from the larger house
+  H.forEach((p, i) => { p.i = i; }); for (const p of H) { const gx = Math.floor((p.x - X0) / G), gy = Math.floor((p.y - Y0) / G), rr = Math.ceil(2 * p.r / G); for (let v = Math.max(0, gy - rr); v <= Math.min(gh - 1, gy + rr); v++) for (let u = Math.max(0, gx - rr); u <= Math.min(gw - 1, gx + rr); u++) { const g = HG[v * gw + u]; if (g) for (let i = 0; i < g.length; i++) { const q = g[i]; if (q.r > p.r || q.r === p.r && q.i <= p.i) continue; const X = q.x - p.x, Y = q.y - p.y, R = p.r + q.r; if (X * X + Y * Y >= R * R || apart(p, q, X, Y) || apart(q, p, X, Y)) continue; if (first(q, p)) (p.foes ||= []).push(q); else (q.foes ||= []).push(p); } } }
+  for (const p of H) if (!p.foes) p.s = 1;
   let wait = H.filter(p => !p.s); for (let r = 0; r < 3; r++) { const set = []; for (const p of wait) { let live = false, dead = true; for (const q of p.foes) { if (q.s === 1) { live = true; break; } if (q.s !== 2) dead = false; } if (live) set.push(p, 2); else if (dead) set.push(p, 1); } for (let i = 0; i < set.length; i += 2) set[i].s = set[i + 1]; wait = wait.filter(p => !p.s); }
   const out = []; for (const p of H) if (p.s === 1 && p.x >= box[0] && p.y >= box[1] && p.x < box[2] && p.y < box[3]) out.push({ x: p.x, y: p.y, a: p.a, w: p.w, d: p.d, h: p.h, row: p.row, cl: p.cl }); return out;
 }

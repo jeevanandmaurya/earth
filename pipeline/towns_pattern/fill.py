@@ -5,15 +5,16 @@ import sys,time
 import lightgbm as lgb
 from scipy.ndimage import uniform_filter
 from arrays import *; from country import *; from hfeatures import *; from emulate import W8
+OWN=[0,1,8,9,10,12,13,14]   # numbers of the buildings that do not need any street: the others are worthless where streets are missing
 J=int(os.environ.get('JOBS','4'))
 class Know:
     def __init__(s,houses=True):
         G=np.fromfile(W+'/share.bin','u1').reshape(8192,16384);g=np.array([0,.01,.02,.035,.05,.075,.1,.14,.19,.25,.32,.4,.5,.62,.75,.9],'f4')[np.minimum(G,15)];s.g=[G]+[uniform_filter(g,n,mode='wrap') for n in (3,9,31)];s.high=np.fromfile(W+'/high.bin','u1').reshape(8192,16384);s.k=np.load(W+'/street_k.npy');s.v=np.load(W+'/street_v.npy',mmap_mode='r');s.land=np.load(W+'/land.npz');s.b=np.load(W+'/bld_v.npy',mmap_mode='r') if houses else None
-    def names(s): return ['country','lat','lon','class','near3','near9','near31','high','relief','height','climate','built','town','main']+(HN[:15] if s.b is not None else [])
+    def names(s): return ['country','lat','lon','class','near3','near9','near31','high','relief','height','climate','built','town','main']+([HN[j] for j in OWN]+['order of the buildings'] if s.b is not None else [])
     def __call__(s,i):
         gx,gy=gxy(s.k[i]);v=np.array(s.v[i][:,[0,1,104]]);lat=90-(gy+.5)*360/32768;lon=(gx+.5)*360/32768-180;h,r,c=(s.land[q] for q in 'hrc');ly=np.minimum((gy*h.shape[0]//16384),h.shape[0]-1);lx=gx*h.shape[1]//32768;sy,sx=gy>>1,gx>>1
         X=[country(lat,lon),lat,lon]+[a[sy,sx] for a in s.g]+[s.high[sy,sx],r[ly,lx],h[ly,lx],c[ly,lx],v[:,2]/(v[:,0]+1),v[:,0]/1e6,v[:,1]/1e3]
-        if s.b is not None: B=hshape(np.array(s.b[i]),v[:,0],np.full(len(i),5.));few=np.array(s.b[i][:,0])<5;B=B[:,:15];B[few]=np.nan;X+=list(B.T)
+        if s.b is not None: b=np.array(s.b[i]);B=np.column_stack([hshape(b,v[:,0],np.full(len(i),5.))[:,OWN],np.hypot(b[:,31],b[:,32])/(b[:,0]+3)]);B[b[:,0]<5]=np.nan;X+=list(B.T)
         return np.column_stack(X).astype('f4')
 P_=dict(objective='l2',num_leaves=95,learning_rate=.08,min_data_in_leaf=60,feature_fraction=.7,bagging_fraction=.7,bagging_freq=1,verbose=-1,num_threads=1,cat_smooth=30,max_cat_threshold=64)
 def train(X,Y,w,rounds=220):

@@ -1,4 +1,4 @@
-"""Step 12. Packs the world. python write.py K LAMBDA KB LAMBDA_B [out.bin]: K street types, KB building types, LAMBDA: error (squared, in spreads) one bit has to save."""
+"""Step 13b. Packs the world. python write.py K KB LAMBDA LAMBDA_B OUT.bin: K street types, KB building types, LAMBDA: error (squared, in spreads) one bit has to save. (sizes.py: table of size against error)"""
 import sys,struct,gzip,time
 from emulate import *
 from concurrent.futures import ThreadPoolExecutor
@@ -48,3 +48,7 @@ def quantised(X,log):
     X=X.copy();X[:,log]=np.log(X[:,log]);lo,hi=X.min(0),X.max(0);hi=np.where(hi>lo,hi,lo+1);X=lo+np.round((X-lo)/(hi-lo)*255)*(hi-lo)/255;X[:,log]=np.exp(X[:,log]);return X
 def save(path,p,lev,hp,p0,n0,lim,O):
     h=header(p,lev,hp,p0,n0,lim,O);b=b'TWP1'+struct.pack('<I',len(h))+h+b''.join(O[t] for t in sorted(O));open(path,'wb').write(b);return len(b)
+if __name__=='__main__':
+    K,KB,lam,lamb,out=int(sys.argv[1]),int(sys.argv[2]),float(sys.argv[3]),float(sys.argv[4]),sys.argv[5];A=World(True,'cell_F2.npy','cell_w2.npy','cell_C2.npy');p,q,lev=streets(K);QB=np.load(f'{W}/htypesF_{KB}.npy');hp=np.load(f'{W}/htypes_{KB}.npy');p0,n0=start()
+    for it in range(4): O,st,cn,_=A.run(q,lev,QB,lam,lamb,p0,n0,jobs=int(os.environ.get('JOBS','3'))) ; a=(p0,n0);p0,n0=start(cn)
+    n=save(out,p,lev,hp,*a,60,O);print(f'{out}: {n} bytes; header {n-sum(map(len,O.values()))}, streets {st[6]/8:.0f}, buildings {st[7]/8:.0f}; error streets {st[0]/st[1]:.3f} buildings {st[8]/st[9]:.3f}; squares guessed {st[2]:.0f} one pattern {st[3]:.0f} four {st[4]:.0f} filled {st[5]:.0f}; largest tile {max(map(len,O.values()))}')

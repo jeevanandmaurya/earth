@@ -22,8 +22,9 @@ def _one(a):
         return O,K,R['ms'],R['km2'],BO,R.get('hms',0)
 def grow(wins,types,cells,roads=True,plan='grow',cut=13,snap=12,masks=None,jobs=4,keep=False,houses=None,file=None):
     """cells: array of (global cell, type, direction, scale) as f8"""
-    so('measure');so('buildings',['-ffast-math']);houses=None if houses is None else [[float(x) for x in t] for t in houses];c=np.zeros(len(cells),[('k','<i4'),('t','<i4'),('th','<f4'),('s','<f4'),('h','<i4')]);q=np.asarray(cells,'f8').reshape(len(cells),-1).T
-    if len(cells): c['k'],c['t'],c['th'],c['s']=q[:4];c['h']=q[4] if len(q)>4 else -1;types=[[float(x) for x in t] for t in types];n=max(1,-(-len(wins)//(jobs*3)));P_=[(i,wins[i:i+n]) for i in range(0,len(wins),n)]
+    so('measure');so('buildings',['-ffast-math']);houses=None if houses is None else [[float(x) for x in t] for t in houses];c=np.zeros(len(cells),[('k','<i4'),('t','<i4'),('th','<f4'),('s','<f4'),('h','<i4')]);types=[[float(x) for x in t] for t in types]
+    if len(cells): q=np.asarray(cells,'f8').reshape(len(cells),-1).T;c['k'],c['t'],c['th'],c['s']=q[:4];c['h']=q[4] if len(q)>4 else -1
+    n=max(1,-(-len(wins)//(jobs*3)));P_=[(i,wins[i:i+n]) for i in range(0,len(wins),n)]
     with ThreadPoolExecutor(jobs) as T: R=list(T.map(lambda q:_one((q[1],types,c,roads,plan,cut,snap,None if masks is None else masks[q[0]:q[0]+n],keep,houses,file)),P_))
     if houses is not None: return ([o for r in R for o in r[0]],[k for r in R for k in r[1]]) if keep else [o for r in R for o in r[0]],[o for r in R for o in r[4]],sum(r[2] for r in R)/sum(r[3] for r in R),sum(r[5] for r in R)/sum(r[3] for r in R)
     O=[o for r in R for o in r[0]];K=[k for r in R for k in r[1]];ms=sum(r[2] for r in R);km=sum(r[3] for r in R);return (O,K,ms/km) if keep else (O,ms/km)

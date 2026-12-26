@@ -15,7 +15,9 @@ def paint(rec,I,cx,cy,kx):
         if not (4<=c<=7 or c==16 or c==9 or (c==8 and k!=3 and k!=4)): continue
         for q in range(m-1):
             dx=np.int64(np.int16(np.uint16(rec[j])|np.uint16(rec[j+1])<<8));dy=np.int64(np.int16(np.uint16(rec[j+2])|np.uint16(rec[j+3])<<8));j+=4;L=np.hypot(dx*kx,dy*.111195);s=int(L/6)+1
-            for u in range(s): X=int(((x+dx*u/s-cx)*kx+H)//PX);Y=int((H-(y+dy*u/s-cy)*.111195)//PX);(I.__setitem__((Y,X),1.) if 0<=X<S_ and 0<=Y<S_ else None)
+            for u in range(s):
+                X=int(((x+dx*u/s-cx)*kx+H)//PX);Y=int((H-(y+dy*u/s-cy)*.111195)//PX)
+                if 0<=X<S_ and 0<=Y<S_: I[Y,X]=1.
             x+=dx;y+=dy
 WIN=np.outer(np.hanning(S_),np.hanning(S_))
 def spectrum(I):
