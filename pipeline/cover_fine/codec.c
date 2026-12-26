@@ -13,6 +13,7 @@
 #define K 11
 #define ONE 16384
 #define ALPHA 5                                /* how far the slope between the neighbours is followed: 8 = fully */
+#define TINY 64                                /* a share below this (0.4 %) is given to the largest class: keeps the reader fast */
 #define FL 4                                   /* contexts look at the 4 finest levels apart, all coarser ones together with the 4th */
 #define NF (FL*14*9)
 #define NZ (FL*14*3)
@@ -61,8 +62,8 @@ static void level(S*s,int m,int nn,const int*L,const int*T,int*O,int lev,int st)
       if(!any)for(int j=0;j<3;j++)for(int i=0;i<na;i++)r[j][act[i]]=q[j][act[i]]=0; }
     any=bit(s,fc,any); 
     if(any){ int tot=0; for(int j=0;j<3;j++){ int sum=0,rm=ONE; for(int i=0;i<na-1;i++){int k=act[i]; q[j][k]=num(s,zc[k],mc[k],q[j][k]); tot+=abs(q[j][k]); int mean=(int)(-(double)p[k]*sum/rm); rm-=p[k]; r[j][k]=mean+q[j][k]*st; sum+=r[j][k];} r[j][act[na-1]]=-sum; } E[(y+1)*(m+2)+x+1]=tot>3?4:tot+1>4?4:tot+1; }
-    int sum[4]={0,0,0,0}; for(int i=0;i<na;i++){int k=act[i],h=g[0][k]+r[0][k],v=g[1][k]+r[1][k],dd=r[2][k]; int c[4]={p[k]+h+v+dd,p[k]-h+v-dd,p[k]+h-v-dd,p[k]-h-v+dd}; for(int j=0;j<4;j++){if(c[j]<0)c[j]=0; o[j][k]=c[j]; sum[j]+=c[j];}}
-    for(int j=0;j<4;j++)if(abs(sum[j]-ONE)<=64&&o[j][act[0]]>=64)o[j][act[0]]+=ONE-sum[j]; else { int left=ONE; for(int i=1;i<na;i++){int k=act[i]; o[j][k]=(int)((double)o[j][k]*ONE/sum[j]); left-=o[j][k];} o[j][act[0]]=left; } }
+    int sum[4]={0,0,0,0}; for(int i=0;i<na;i++){int k=act[i],h=g[0][k]+r[0][k],v=g[1][k]+r[1][k],dd=r[2][k]; int c[4]={p[k]+h+v+dd,p[k]-h+v-dd,p[k]+h-v-dd,p[k]-h-v+dd}; for(int j=0;j<4;j++){if(c[j]<TINY)c[j]=0; o[j][k]=c[j]; sum[j]+=c[j];}}
+    for(int j=0;j<4;j++)if(abs(sum[j]-ONE)<=256&&o[j][act[0]]>=256)o[j][act[0]]+=ONE-sum[j]; else { int left=ONE; for(int i=1;i<na;i++){int k=act[i]; o[j][k]=(int)((double)o[j][k]*ONE/sum[j]); left-=o[j][k];} o[j][act[0]]=left; } }
   free(E); }
 static int levels(int n){int l=0;while((1<<l)<n)l++;return l;}
 static void setup(S*s,const uint16_t*init){ for(int i=0;i<NC;i++)s->a[i]=s->b[i]=init?init[i]:32768; }
