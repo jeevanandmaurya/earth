@@ -22,13 +22,15 @@ def paint(rec,I,cx,cy,kx):
 WIN=np.outer(np.hanning(S_),np.hanning(S_))
 def spectrum(I):
     J=(I-I.mean())*WIN;f=np.fft.fftshift(np.abs(np.fft.fft2(J))**2);f=f[S_//2-64:S_//2+64,S_//2:S_//2+64];return np.log(f.reshape(32,4,16,4).mean((1,3))+.5).astype('f4')
-def means(K=256):
-    """one average pattern per country: the parameter set nearest to the mean of the training cells of the country, the same for the buildings"""
-    f=f'{W}/means.npz'
+def means(K=256,KB=128):
+    """the strongest 'one average pattern per country': of the 256 street and 128 building types, whose numbers were measured where they are used (calibrate.py), the one nearest to the mean of the training cells of the country"""
+    f=f'{W}/means2.npz'
     if os.path.exists(f): z=np.load(f);return z['a'],z['b']
-    from emulate import predict,joblib,W8; from table import pool; from scipy.spatial import cKDTree; from houses import hpredict,HWU; from sample_houses import hparams
-    k=np.load(W+'/street_k.npy');F=np.load(W+'/cell_F.npy');w=np.load(W+'/cell_w.npy');gx,gy=gxy(k);w=np.where(fifth(gx,gy)|(np.load(W+'/poor.npy')[gy>>1,gx>>1]>0),0,w);co=country(90-(gy+.5)*360/32768,(gx+.5)*360/32768-180);n=len(CODES);cw=np.bincount(co,w,n);m=np.stack([np.bincount(co,w*F[:,j],n) for j in range(13)],1);al=m.sum(0)/cw.sum();m=np.where(cw[:,None]>30,m/np.maximum(cw,1)[:,None],al);p,q=pool(joblib.load(W+'/em.pkl'),200000);a=p[cKDTree(q*W8).query(m*W8)[1]]
-    u=np.load(W+'/sq_i.npy');B=np.load(W+'/sq_B.npy');w=np.where(np.load(W+'/sq_ok.npy')==1,np.load(W+'/sq_w.npy'),0);t=u>>16;x=(t&63)*256+(u&255);y=(t>>6)*256+((u>>8)&255);w=np.where(fifth(x*2,y*2),0,w);co=country(90-(y+.5)*360/16384,(x+.5)*360/16384-180);cw=np.bincount(co,w,n);m=np.stack([np.bincount(co,w*B[:,j],n) for j in range(15)],1);al=m.sum(0)/cw.sum();m=np.where(cw[:,None]>30,m/np.maximum(cw,1)[:,None],al);sd=np.load(W+'/hnorm.npy')[1];sc=HWU/sd;pp=hparams(np.random.default_rng(3),100000);pq=hpredict(pp)*sc[:14];b=np.column_stack([pp[cKDTree(pq).query(m[:,:14])[1]],np.exp(m[:,14]/sc[14])]);np.savez(f,a=a,b=b);return a,b
+    from write import streets,W8
+    n=len(CODES);z=np.load(f'{W}/seen_{K}_{KB}.npz');near=lambda m,q:((m[:,None]-q[None])**2).sum(2).argmin(1)
+    def mean(co,w,X): cw=np.bincount(co,w,n);m=np.stack([np.bincount(co,w*X[:,j],n) for j in range(X.shape[1])],1);return np.where(cw[:,None]>30,m/np.maximum(cw,1)[:,None],m.sum(0)/cw.sum())
+    k=np.load(W+'/street_k.npy');w=np.load(W+'/cell_w.npy');gx,gy=gxy(k);w=np.where(fifth(gx,gy)|(np.load(W+'/poor.npy')[gy>>1,gx>>1]>0),0,w);a=streets(K)[0][near(mean(country(90-(gy+.5)*360/32768,(gx+.5)*360/32768-180),w,np.load(W+'/cell_F.npy',mmap_mode='r'))*W8,z['q'])]
+    u=np.load(W+'/sq_i.npy');w=np.where(np.load(W+'/sq_ok.npy')==1,np.load(W+'/sq_w.npy'),0);t=u>>16;x=(t&63)*256+(u&255);y=(t>>6)*256+((u>>8)&255);w=np.where(fifth(x*2,y*2),0,w);b=np.load(f'{W}/htypes_{KB}.npy')[near(mean(country(90-(y+.5)*360/16384,(x+.5)*360/16384-180),w,np.load(W+'/sq_B.npy',mmap_mode='r')),z['qb'])];np.savez(f,a=a,b=b);return a,b
 def files(N): return pick(N)
 if __name__=='__main__':
     path,part,parts=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]);N=int(sys.argv[4]) if len(sys.argv)>4 else 1000;t0=time.time();name=os.path.basename(path).split('.')[0];T,R,s,_=pick(N);I=np.array_split(np.arange(N),parts)[part];T=[T[i] for i in I];a,b=means();cen=np.array([[(r>>8)*128+(y0+y1)/2,(r&255)*128+(x0+x1)/2] for r,x0,y0,x1,y1 in T]);co=country(90-cen[:,0]*360/32768,cen[:,1]*360/32768-180);k=np.load(W+'/street_k.npy');bv=np.load(W+'/bld_v.npy',mmap_mode='r');rb=np.zeros((len(I),9,48));rs=np.zeros((len(I),9,112));sv=np.load(W+'/street_v.npy',mmap_mode='r');th=np.random.default_rng(7).uniform(0,np.pi,N)[I]

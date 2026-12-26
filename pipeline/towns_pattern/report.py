@@ -6,7 +6,7 @@ KIND=[('own','from the packed file'),('country','one pattern per country'),('set
 def load(name,parts):
     A=[dict(np.load(f'{W}/t_base_{p}_{parts}.npz'))|dict(np.load(f'{W}/t_{name}_{p}_{parts}.npz')) for p in range(parts)];return {k:np.concatenate([a[k] for a in A]) for k in A[0] if not k.endswith('_ms')}
 def ring(a,b,q): d=np.abs(a-b)%q;return np.minimum(d,q-d)
-def recognise(D,own,real,co,rng,n=10,same=False,rounds=20):
+def recognise(D,own,real,co,rng,n=10,same=False,rounds=8):
     """for each grown town: n real maps, one of them its own; how often is it the nearest? D: distances grown x real"""
     N=len(D);hit=0;c=0;tot=0
     for q in range(rounds):
@@ -17,7 +17,7 @@ def recognise(D,own,real,co,rng,n=10,same=False,rounds=20):
             else: p=np.delete(np.arange(N),i)
             o=np.append(rng.choice(p,n-1,replace=False),i);b=o[np.argmin(D[i,o])];hit+=b==i;c+=co[b]==co[i];tot+=1
     return hit/tot,c/tot
-def land(D,co,rng,rounds=20):
+def land(D,co,rng,rounds=8):
     """ten real maps of OTHER towns out of ten countries, one of them the right country"""
     N=len(D);cs,cn=np.unique(co,return_counts=True);big=set(cs[cn>=2]);hit=tot=0;by={c:np.flatnonzero(co==c) for c in cs}
     for q in range(rounds):

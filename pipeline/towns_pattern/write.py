@@ -48,7 +48,18 @@ def quantised(X,log):
     X=X.copy();X[:,log]=np.log(X[:,log]);lo,hi=X.min(0),X.max(0);hi=np.where(hi>lo,hi,lo+1);X=lo+np.round((X-lo)/(hi-lo)*255)*(hi-lo)/255;X[:,log]=np.exp(X[:,log]);return X
 def save(path,p,lev,hp,p0,n0,lim,O):
     h=header(p,lev,hp,p0,n0,lim,O);b=b'TWP1'+struct.pack('<I',len(h))+h+b''.join(O[t] for t in sorted(O));open(path,'wb').write(b);return len(b)
+def cells(A,R):
+    """what the packer chose, in the order of street_k.npy and sq_i.npy"""
+    T=np.zeros(len(A.k),'u1');B=np.zeros(len(A.bi),'u1')
+    for t in R:
+        X=t&63;Y=t>>6;a,b=np.searchsorted(A.bi,[t*65536,(t+1)*65536]);B[a:b]=R[t][3][A.bi[a:b]-t*65536]
+        for ry in range(4):
+            for rx in range(4): r=(Y*4+ry)*256+X*4+rx;a,b=np.searchsorted(A.k,[r*16384,(r+1)*16384]);c=A.k[a:b]-r*16384;T[a:b]=R[t][0][(ry*128+c//128)*512+rx*128+c%128]
+    return T,B
 if __name__=='__main__':
     K,KB,lam,lamb,out=int(sys.argv[1]),int(sys.argv[2]),float(sys.argv[3]),float(sys.argv[4]),sys.argv[5];A=World(True,'cell_F2.npy','cell_w2.npy','cell_C2.npy');p,q,lev=streets(K);QB=np.load(f'{W}/htypesF_{KB}.npy');hp=np.load(f'{W}/htypes_{KB}.npy');p0,n0=start()
-    for it in range(4): O,st,cn,_=A.run(q,lev,QB,lam,lamb,p0,n0,jobs=int(os.environ.get('JOBS','3'))) ; a=(p0,n0);p0,n0=start(cn)
+    f=f'{W}/seen_{K}_{KB}.npz'   # calibrate.py: what the types really give
+    if os.path.exists(f): z=np.load(f);q=z['q'];QB=z['qb']
+    for it in range(4): O,st,cn,R=A.run(q,lev,QB,lam,lamb,p0,n0,jobs=int(os.environ.get('JOBS','3')),want=it==3) ; a=(p0,n0);p0,n0=start(cn)
+    T,B=cells(A,R);np.savez(out.replace('.bin','_types.npz'),T=T,B=B)
     n=save(out,p,lev,hp,*a,60,O);print(f'{out}: {n} bytes; header {n-sum(map(len,O.values()))}, streets {st[6]/8:.0f}, buildings {st[7]/8:.0f}; error streets {st[0]/st[1]:.3f} buildings {st[8]/st[9]:.3f}; squares guessed {st[2]:.0f} one pattern {st[3]:.0f} four {st[4]:.0f} filled {st[5]:.0f}; largest tile {max(map(len,O.values()))}')
