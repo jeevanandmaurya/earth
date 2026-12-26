@@ -1,22 +1,25 @@
 // Everything on Earth that is not ground, water or air: one file a family in things/, and this calls them. What a kind of thing is, where it stands and how it
 // looks is written in data/objects/*.yaml (read by objects.js); a family only holds the few shapes its kinds share and the rules that place them. docs/OBJECTS.md
-import { DEG, RAD } from './math.js'; import { Thin } from './thin.js'; import { frame } from './street.js';
+import { Thin } from './thin.js'; import { frame } from './street.js';
 import * as houses from './things/houses.js'; import * as towers from './things/towers.js'; import * as landmarks from './things/landmarks.js'; import * as woods from './things/woods.js'; import * as vehicles from './things/vehicles.js';
 import * as people from './things/people.js'; import * as animals from './things/animals.js'; import * as water from './things/water.js'; import * as energy from './things/energy.js'; import * as farm from './things/farm.js'; import * as street from './things/street.js';
 /** A family may export, all of it optional:
  *  far(c)     thin versions for a piece of ground of level 10 to 14 (9.8 km to 610 m wide): c.thin.put(...)
  *  piece(c)   things standing on a piece of level 14, seen for some kilometres: c.props.put(...)
  *  road(c)    things along one road of a piece of level 15 or more: c.put(...), called by street.js
- *  shapes     { name: arguments => Mesh } for props.js; reach: { name: metres at which it is a pixel or two wide } */
-export const FAMILIES = { houses, towers, landmarks, woods, vehicles, people, animals, water, energy, farm, street };
+ *  shapes     { name: (MADE, face, ...arguments) => Mesh } for props.js; reach: { name: metres at which it is a pixel or two wide }; hours: { name: 24 numbers 0..1, the part that is there at each hour }
+ *  check(raw, need)  its own rules for data/objects/<family>.yaml. c.tree: Objects of objects.js, c.where: the Place of the piece */
+export const FAMILIES = { landmarks, towers, houses, woods, vehicles, people, animals, water, energy, farm, street };
 const each = (what, c) => { for (const k in FAMILIES) FAMILIES[k][what]?.(c); };
 const GB = 131, LIN = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2);
 /** one piece of ground as the families see it. grid: the arrays of terrain.js, 131 x 131 with a border of one: LA, LO, H height, W height above water, URBF 0..1 town, VEG 4 numbers (trees, dry, sand, crop), T1S colour of the ground (129 x 129, gamma) */
 export class Piece {
-  constructor(T, c, pos, ctr, grid, biome) {
-    this.T = T; this.f = c.f; this.l = c.l; this.x = Math.round((c.u0 + 1) / c.S); this.y = Math.round((c.v0 + 1) / c.S); this.cell = c.cell; this.size = c.cell * 128; this.grid = grid; this.biome = biome; const F = this.F = frame(c.cd, ctr, pos); this.lat = F.lat; this.lon = F.lon; this.thin = new Thin(F); this.lived = T.lived; this.city = c.city; this.people = T.epoch.people;
-    this.kit = T.kits.at(F.lat, F.lon); this.style = T.towns.style(F.lat, F.lon); this.cities = this.people > 0 ? T.towns.near(F.lat, F.lon) : []; this.land = c.maxH > -.5 && grid.W[GB * 65 + 65] > -400;
+  constructor(T, c, pos, ctr, grid, biome, climate) {
+    this.T = T; this.f = c.f; this.l = c.l; this.x = Math.round((c.u0 + 1) / c.S); this.y = Math.round((c.v0 + 1) / c.S); this.cell = c.cell; this.size = c.cell * 128; this.grid = grid; this.biome = biome; const F = this.F = frame(c.cd, ctr, pos); this.lat = F.lat; this.lon = F.lon; this.thin = new Thin(F); this.lived = T.lived; this.city = c.city; this.people = T.epoch.people; this.held = [];
+    this.tree = T.objects; this.where = T.objects?.place(F.lat, F.lon, climate, biome); this.kit = T.kits.at(F.lat, F.lon); this.style = T.towns.style(F.lat, F.lon); this.cities = this.people > 0 ? T.towns.near(F.lat, F.lon) : []; this.land = c.maxH > -.5 && grid.W[GB * 65 + 65] > -400;
   }
+  /** keep houses off an outline */
+  hold(R) { this.held.push(R); }
   /** index in the grid of a point: steps of a cell from the corner of the piece, 0..128 */
   at(gx, gy) { return (Math.round(gy) + 1) * GB + Math.round(gx) + 1; }
   /** the same from metres east and north of the middle */
@@ -28,8 +31,11 @@ export class Piece {
   /** 0..1, how much the middle of a large city this is */
   core(lat, lon) { return this.cities.length ? this.T.towns.core(this.cities, lat, lon) : 0; }
 }
+/** does an outline touch one of those already taken? Both are corners [east, north]; judged by boxes turned like the outlines */
+export const meets = (held, R) => held.some(H => apart(H, R) === false);
+const apart = (A, B) => { for (const P of [A, B]) for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], x = q[1] - p[1], y = p[0] - q[0]; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const v of A) { const d = v[0] * x + v[1] * y; a0 = Math.min(a0, d); a1 = Math.max(a1, d); } for (const v of B) { const d = v[0] * x + v[1] * y; b0 = Math.min(b0, d); b1 = Math.max(b1, d); } if (a1 < b0 || b1 < a0) return true; } return false; };
 /** the thin things of a piece, or null */
-export function far(T, c, pos, ctr, grid, biome) { const p = new Piece(T, c, pos, ctr, grid, biome); each('far', p); return p.thin.done(); }
+export function far(T, c, pos, ctr, grid, biome, climate) { const p = new Piece(T, c, pos, ctr, grid, biome, climate); each('far', p); return p.thin.done(); }
 export const piece = c => each('piece', c), road = c => each('road', c);
 /** name -> shape and reach of every family, for props.js */
-export const SHAPES = Object.assign({}, ...Object.values(FAMILIES).map(m => m.shapes || {})), REACH = Object.assign({}, ...Object.values(FAMILIES).map(m => m.reach || {}));
+export const SHAPES = Object.assign({}, ...Object.values(FAMILIES).map(m => m.shapes || {})), REACH = Object.assign({}, ...Object.values(FAMILIES).map(m => m.reach || {})), HOURS = Object.assign({}, ...Object.values(FAMILIES).map(m => m.hours || {}));

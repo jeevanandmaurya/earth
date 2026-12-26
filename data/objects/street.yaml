@@ -1,0 +1,3 @@
+# Things of the street that are not vehicles, poles or signs (those are still in the country kits).
+street_thing: { group: true, what: Things that stand in streets, far: { as: none }, priority: 2 }
+stall: { extends: street_thing, what: Market stall with a cloth roof, size_m: [2.2, 1.6, 2.3], far: { as: box, until_m: 900 }, sure: estimated }

@@ -1,0 +1,8 @@
+# Vehicles. Format and rules: docs/OBJECTS.md. A share is what part of its group a kind has at a place.
+vehicle: { group: true, what: Anything on wheels, far: { as: box, until_m: 2500 }, priority: 3 }
+two_wheeler: { extends: vehicle, group: true, what: Motorbikes and bicycles, share: { default: 6, IND: 55, VNM: 80, north_america: 1 }, far: { as: dot, until_m: 700 } }
+motorcycle: { extends: two_wheeler, what: Light motorcycle with one rider, size_m: [0.74, 1.98, 1.1], share: { default: 7, NLD DNK: 1 }, vary: { paint: { '#1c1d20': 5, '#8a1f1f': 2, '#2b4d86': 1 }, riders: { one: 6, two: 3, three: 1 } }, sure: estimated }
+bicycle: { extends: two_wheeler, what: City bicycle, size_m: [0.6, 1.8, 1.05], share: { default: 3, NLD DNK: 9 }, vary: { paint: { '#1c1d20': 5, '#2b4d86': 1, '#8f9396': 2 } }, sure: estimated }
+car: { extends: vehicle, group: true, what: Passenger cars, share: { default: 80, IND: 22, VNM: 9 }, vary: { long: [0.95, 1.06], dirt: { default: [0.05, 0.3], south_asia: [0.2, 0.6] } } }
+hatchback: { extends: car, what: Small car with a rear door, size_m: [1.76, 4.07, 1.49], share: { default: 40, north_america: 12 }, sure: estimated }
+sedan: { extends: car, what: Car with a boot, size_m: [1.8, 4.68, 1.44], share: { default: 30, north_america: 35 }, sure: estimated }

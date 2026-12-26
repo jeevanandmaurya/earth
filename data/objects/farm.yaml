@@ -1,0 +1,3 @@
+# What stands on fields and farmyards.
+farm_thing: { group: true, what: Things of the field and the farmyard, far: { as: box, until_m: 4000 }, priority: 4 }
+round_bale: { extends: farm_thing, what: Round straw bale, size_m: [1.4, 1.2, 1.4], far: { as: dot, until_m: 1500 }, sure: estimated }

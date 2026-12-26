@@ -1,0 +1,3 @@
+# Houses people live in, up to about eight floors. Today house.js builds them from the country kits (data/anthroposphere/countries.yaml); kinds that need another ground plan or shape come here.
+dwelling: { group: true, what: Buildings people live in, far: { as: gable, until_m: 14000 }, priority: 5 }
+family_house: { extends: dwelling, what: House for one family, size_m: [9, 11, 7], sure: estimated }

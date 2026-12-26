@@ -1,0 +1,3 @@
+# Boats, ships and what stands at the water.
+craft: { group: true, what: Things that float, far: { as: box, until_m: 15000 }, priority: 5 }
+rowing_boat: { extends: craft, what: Small open wooden boat, size_m: [1.4, 5, 0.6], far: { until_m: 2500 }, sure: estimated }

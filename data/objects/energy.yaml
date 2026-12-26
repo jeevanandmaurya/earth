@@ -1,0 +1,3 @@
+# Power lines, wind turbines, masts, chimneys, tanks.
+plant: { group: true, what: Works and lines of power and water, far: { as: line, until_m: 12000 }, priority: 7 }
+lattice_pylon: { extends: plant, what: Steel lattice tower of a high voltage line, size_m: [14, 8, 42], sure: estimated }

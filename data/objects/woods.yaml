@@ -1,0 +1,3 @@
+# Trees as the eye groups them from afar. The species themselves are in data/biosphere/plants.yaml and communities.yaml.
+stand: { group: true, what: Groups of trees seen from afar, far: { as: round, until_m: 22000 }, priority: 4 }
+closed_wood: { extends: stand, what: Closed roof of crowns, size_m: [25, 25, 20], sure: estimated }

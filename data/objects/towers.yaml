@@ -1,0 +1,4 @@
+# Buildings that stand out of the town around them. Where they stand is one plan a city, the same from every distance.
+tower: { group: true, what: Buildings of more than about twelve floors, far: { as: box, until_m: 60000 }, priority: 9 }
+office_tower: { extends: tower, what: Office tower with a glass front, size_m: [40, 40, 150], share: 3, sure: estimated }
+flat_tower: { extends: tower, what: Tower of flats with balconies, size_m: [28, 24, 75], share: 6, sure: estimated }

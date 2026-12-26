@@ -1,7 +1,7 @@
 // Compile data/**/*.yaml into build/earth.json (plain, for tests and tools) and web/assets/earth.bin (the same, packed, for the app): resolve inheritance, check every reference.
 import { fileURLToPath } from 'node:url'; import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, mkdirSync } from 'node:fs'; import { gzipSync, gunzipSync } from 'node:zlib';
 import yaml from 'js-yaml'; import { createHash } from 'node:crypto';
-import { checkFlora } from './check-flora.mjs';
+import { checkFlora } from './check-flora.mjs'; import { checkObjects } from './check-objects.mjs';
 const D = fileURLToPath(new URL('../data/', import.meta.url)), OUT = fileURLToPath(new URL('../build/', import.meta.url));
 const read = f => yaml.load(readFileSync(f, 'utf8'));import { merge, WALLS, FACADES } from '../web/src/kit.js';
 
@@ -20,7 +20,7 @@ function branch(sphere, name) {
   for (const k in raw) get(k); return Object.fromEntries(Object.keys(raw).map(k => [k, out[k]])); // file order: 'first that fits' depends on it
 }
 const root = read(D + 'earth.yaml'), tree = { name: root.name, figure: root.figure, spheres: {} };
-for (const [s, v] of Object.entries(root.spheres)) { tree.spheres[s] = { title: v.title }; for (const b of v.branches) tree.spheres[s][b] = branch(s, b); }
+for (const [s, v] of Object.entries(root.spheres)) { tree.spheres[s] = { title: v.title }; for (const b of v.branches) tree.spheres[s][b] = s === 'objects' ? read(`${D}objects/${b}.yaml`) /* shipped as differences: web/src/objects.js resolves them */ : branch(s, b); }
 const { biomes, plants } = tree.spheres.biosphere, mats = tree.spheres.geosphere.materials;
 const KG = 'Af Am As Aw BSh BSk BWh BWk Cfa Cfb Cfc Csa Csb Csc Cwa Cwb Cwc Dfa Dfb Dfc Dfd Dsa Dsb Dsc Dsd Dwa Dwb Dwc Dwd EF ET'.split(' ');
 const byKG = {};
@@ -74,6 +74,7 @@ for (const [id, f] of Object.entries(soc.facades)) need(WALLS.includes(f.wall) &
   for (const [p, rows] of Object.entries(soc.clues)) { const path = p.split('.'), seen = {}; for (const [v, list] of rows) { check(`clues/${p}`, path.reduceRight((o, k) => ({ [k]: o }), v), WORLD, ''); for (const c of list.split(' ')) { need(home[c] !== undefined, `clues/${p}: ${c} is no country`); need(!seen[c], `clues/${p}: ${c} twice`); seen[c] = 1; need(!home[c] || path.reduce((o, k) => o?.[k], rawKits[home[c]]) === undefined, `clues/${p}: ${c} has a value in countries.yaml too`); } } }
   const X = soc.writing, langs = s => s.split(' ').filter((_, i) => !(i % 2)).flatMap(b => b.split('+')); for (const [c, s] of [...Object.entries(X.boards), ...Object.entries(X.regions).map(([k, r]) => [k, r.boards])]) for (const l of langs(s)) need(X.words[l]?.split('|').length === X.words.en.split('|').length, `writing/${c}: no words for ${l}`);
   for (const [k, s] of Object.entries(X.look)) { need(home[k] !== undefined, `writing/look: ${k}`); need(X.looks[s.split(' ')[0]]?.every(c => hex.test(c)), `writing/look: ${k} ${s}`); } for (const [k, r] of Object.entries(X.regions)) need(home[r.iso] !== undefined && r.at.length % 2 === 0 && r.km > 0, `writing/regions: ${k}`); }
+checkObjects(tree.spheres.objects, rawKits, KG, biomes, need);
 soc.countries = rawKits; // shipped as differences; web/src/kit.js resolves them
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 const as = fileURLToPath(new URL('../web/assets/', import.meta.url)); tree.build = createHash('sha1').update(['base.bin', 'people.bin', 'countries.bin', 'places.bin', 'patterns.bin', 'tree.bin', '../../data/index.json', 'night.webp', 'facts.bin', 'rules.json', 'cover.bin', 'globe_0.webp', 'globe_1.webp', 'globe_2.webp', 'globe_3.webp', ...readdirSync(as + 'packs').sort().map(f => 'packs/' + f), ...readdirSync(as + 'roads').sort().map(f => 'roads/' + f)].map(f => createHash('sha1').update(readFileSync(as + f)).digest('hex')).join()).digest('hex').slice(0, 10);
