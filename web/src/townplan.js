@@ -166,7 +166,7 @@ export class Town {
   }
 }
 /** a piece of street. hw and t come later (city.js): half its width, the building type along it if it is not that of the pattern; bb: its box in metres, key: a number from the names of its ends */
-const line = (p, cl, a, b, r, u, w) => ({ p, cl, a, b, r, u, w, road: undefined, hw: undefined, t: undefined, bb: null, key: 0, fa: 0, fb: 0 });
+const line = (p, cl, a, b, r, u, w) => ({ p, cl, a, b, r, u, w, road: undefined, hw: undefined, t: undefined, id: 0, bb: null, key: 0, fa: 0, fb: 0 });
 // Junctions are numbers while a town grows; their names (which decide draws, and from which the numbers of the houses follow) are only written out for what is handed over.
 const NODE = 1, CUT = 2, END = 3, LANE = 4, CORNER = 5, FIX = 6, MEET = 7, ROAD = 8, STOP = 9, FREE = new Uint8Array(10); FREE[END] = FREE[LANE] = FREE[MEET] = FREE[STOP] = 1;   // FREE: a street may end there alone
 class Names {
