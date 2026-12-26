@@ -10,9 +10,31 @@ async function tile(tx, ty) {
   t = (async () => {
     const pk = (tx / 3 | 0) + '_' + (ty / 3 | 0); if (!packs.has(pk)) packs.set(pk, loadPack(pk).catch(e => { packs.delete(pk); throw e; })); if (packs.size > 6) packs.delete(packs.keys().next().value);
     const e = (await packs.get(pk)).get(k), o = new Tile(tx, ty, e.wave, await gunzip(e.rest), terrain.base, e.fine);
-    o.color = (await (land ||= files(store, root, build).then(f => new Land(...f)))).tile(tx, ty, e.cover);
+    o.color = await colours(k, tx, ty, e.cover);
     return o;
   })(); tiles.set(k, t); if (tiles.size > 24) tiles.delete(tiles.keys().next().value); t.catch(() => tiles.delete(k)); return t;
+}
+// The colours of a map tile take 50 to 100 ms to work out and every worker needs the same ones after a jump. So they are shared: whoever begins one says so, the others take another, and what is ready goes to all.
+let talk = null, me = 0, drawing = false, heard = null; const wants = new Map(), begun = new Map(), spare = new Map();
+function share(i, name) {
+  me = i || 0; if (!globalThis.BroadcastChannel) return; talk = new BroadcastChannel('earth-land-' + name);
+  talk.onmessage = ({ data: [k, c] }) => { if (!c) { begun.set(k, performance.now()); return; } begun.delete(k); const w = wants.get(k); if (w) { wants.delete(k); w.done(c); } else { spare.delete(k); spare.set(k, c); if (spare.size > 8) spare.delete(spare.keys().next().value); } heard?.(); };
+}
+function colours(k, tx, ty, cover) {
+  const c = spare.get(k); if (c) { spare.delete(k); return c; } let w = wants.get(k); if (w) return w.p;
+  w = { tx, ty, cover }; w.p = new Promise((a, b) => { w.done = a; w.fail = b; }); wants.set(k, w); draw(); return w.p;
+}
+async function draw() {
+  if (drawing) return; drawing = true;
+  try {
+    const L = await (land ||= files(store, root, build).then(f => new Land(...f)));
+    while (wants.size) {
+      await turn(); const now = performance.now(), free = [...wants.keys()].filter(k => !(now - begun.get(k) < 700)); /* one begun long ago may never come */
+      if (!free.length) { if (wants.size) await new Promise(r => { heard = r; setTimeout(r, 100); }); heard = null; continue; }
+      const k = free[me % free.length], w = wants.get(k); talk?.postMessage([k]); let c; try { c = L.tile(w.tx, w.ty, w.cover); } catch (e) { wants.delete(k); w.fail(e); continue; } wants.delete(k); w.done(c); talk?.postMessage([k, c]);
+    }
+  } catch (e) { land = null; for (const w of wants.values()) w.fail(e); wants.clear(); }
+  drawing = false; if (wants.size) draw();
 }
 const EDGE = .03; // degrees
 function around(m, jobs, lat, lon) { const e = EDGE / Math.max(.05, Math.cos(lat / DEG)); for (const a of [-EDGE, EDGE]) for (const b of [-e, e]) { const tx = (Math.floor((lon + b + 180) / 7.5) + 48) % 48, ty = clamp((90 - lat - a) / 7.5 | 0, 0, 23), k = tx + '_' + ty; if (!m.has(k)) { m.set(k, null); jobs.push(tile(tx, ty).then(t => m.set(k, t))); } } }
@@ -35,8 +57,8 @@ const bills = []; async function keep(id, r) { bills.push([record(id, r), facts(
 async function pump() { while (busy < 8 && queue.length) { const k = queue.findIndex(q => !q.query && ground.at.has([q.f, q.l, q.x, q.y].join('/'))), q = queue.splice(Math.max(k, 0), 1)[0]; /* what only has to be read goes first */ busy++; run(q).finally(() => { busy--; pump(); }); } }
 onmessage = async e => {
   const d = e.data;
-  if (d.gpu >= 0) { gpu = d.gpu ? (await import('./gpukit.js')).give : null; return; } if (d.init) { if (d.towns) towns = new Link(d.towns, 10); root = d.root; roads = new Roads(async n => new Uint8Array(await (await store.get(`${root}roads/${n}?v=${build}`, 60000)).arrayBuffer())); have = d.tiles; build = d.build; store = new Store(); ground = new Ground();
+  if (d.gpu >= 0) { gpu = d.gpu ? (await import('./gpukit.js')).give : null; return; } if (d.init) { if (d.towns) towns = new Link(d.towns, 10); root = d.root; roads = new Roads(async n => new Uint8Array(await (await store.get(`${root}roads/${n}?v=${build}`, 60000)).arrayBuffer())); have = d.tiles; build = d.build; share(d.i, build); store = new Store(); ground = new Ground();
     make = async () => { const [base, people, countries] = await Promise.all([d.base, d.people, d.countries].map(gunzip)); terrain = new Terrain(d.tree, new Base(base), d.places, countries); terrain.people = people; Object.assign(terrain.epoch, d.epoch); }; // what was built before only has to be read: that needs none of the maps
     const take = g => { if (bye) return g.close(); ground = g; postMessage({ keys: g.facts }); g.facts = null; }, a = [d.version && `${d.version}-${d.epochId}`, d.i, d.n], g = await Ground.open(...a); if (g) take(g); else Ground.when(take, ...a); postMessage({ ready: 1 }); if (d.card && !d.i) { await (making ||= make()); postMessage({ chunk: { gpu: 1, tables: (await import('./gpukit.js')).tables(terrain) } }); } return; }
-  if (d.make) { making ||= make(); return; } if (d.bye) { bye = true; queue.length = 0; ground.close(); return; } d.t = performance.now() + performance.timeOrigin; queue.push(d); pump();
+  if (d.make) { making ||= make(); return; } if (d.bye) { bye = true; talk?.close(); talk = null; queue.length = 0; ground.close(); return; } d.t = performance.now() + performance.timeOrigin; queue.push(d); pump();
 };
