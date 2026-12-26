@@ -8,6 +8,7 @@ const DO = {
   mat: ({ mats, n, only }) => { const m = Tex.materials(mats, n, only); return [m.color, m.normal]; }, noise: () => Tex.noiseTile(), wave: () => Tex.waveTile(), cloud: () => Tex.cloudNoise(),
   async climate({ tree, base }) { const b = new Base(await gunzip(base)), farm = new Farm(tree, b), local = new Local(tree, b), o = { temp: b.temp.slice(), land: Uint8Array.from(b.v, v => v > 0 ? 1 : 0), dry: dry(tree, b), farm: { ...farm }, local: { ...local } }; for (const k of ['crops', 'plants', 'codes']) delete o.farm[k]; delete o.local.tree; return o; }
 };
+export const jobs = DO; // for tests
 /** the parts of the climate the page itself needs, as working objects again */
 export const wake = (o, tree) => { const climate = Object.assign(Object.create(Base.prototype), { temp: o.temp, h: o.land }), farm = Object.assign(Object.create(Farm.prototype), o.farm, { crops: tree.spheres.anthroposphere.crops, plants: tree.spheres.biosphere.plants, codes: tree.climate_index.codes }); for (const P of farm.sys) for (const s of P.slots) s.crop = farm.crops[s.id]; return { climate, farm, local: Object.assign(Object.create(Local.prototype), o.local, { tree }) }; };
 /** everything, painted by a few workers, the parts the first picture needs first. Each part is a promise: climate, noise, cloud, wave, rock ({ color, normal }: all materials one after another) */
