@@ -150,7 +150,7 @@ export const FARM_FS = LOOK + `uniform highp usampler2D uCrag;` + FILL + HERE + 
    vec2 ov=sat3(vec3((hz-abs(hd))/fm+.5,0.)).xy;float roof=ov.x*ov.y*hr*smoothstep(uTreeFar*.7,uTreeFar,dist);yc=mix(yc,rf,roof);fc=mix(fc,yc,smoothstep(.2,.6,F.yard));open*=1.-F.yard;fn*=1.-F.yard;on=max(on,smoothstep(.25,.4,crop)*smoothstep(.2,.6,F.yard));yard=F.yard*on;}
   float bv=hu(F.bh,15),vb=1.-smoothstep(.3,1.2,fm/150.);fc=mix(mean*(1.+.16*(bv-.5)*vb),fc,vis); // too small to see: the exact average of the crop mix, with a whisper of block tone
   on*=(1.-rock)*(1.-.9*smoothstep(.45,.8,tree))*smoothstep(240000.,90000.,dist)*(1.-paved);
-  {float ab=.30+.58*smoothstep(60000.,2500.,dist);float lm=max(dot(mean,vec3(.3,.6,.1)),.02),ml2=dot(mac,vec3(.3,.6,.1));vec3 nr=fc*clamp(ml2/lm,.8,1.25),far=mix(mac*pow(clamp(dot(fc,vec3(.3,.6,.1))/lm,.35,2.4),mix(.45,1.,smoothstep(90000.,9000.,dist))),nr,.45); /* by brightness only: a ratio per channel turned bare squares pink */col=mix(far,nr,ab);pond=open*on*vis;fcv=on;rock*=1.-on*.6;}
+  {float ab=.88*smoothstep(60000.,2500.,dist),hue=.45*smoothstep(150000.,20000.,dist); /* from high up the land's own colour holds the crops already: fields add light and dark, or each township would stand out as a square */float lm=max(dot(mean,vec3(.3,.6,.1)),.02),ml2=dot(mac,vec3(.3,.6,.1));vec3 nr=fc*clamp(ml2/lm,.8,1.25),far=mix(mac*pow(clamp(dot(fc,vec3(.3,.6,.1))/lm,.35,2.4),mix(.45,1.,smoothstep(90000.,9000.,dist))),nr,hue); /* by brightness only: a ratio per channel turned bare squares pink */col=mix(far,nr,ab);pond=open*on*vis;fcv=on;rock*=1.-on*.6;}
   fn*=on;
  }
  uvec3 a=uvec3(clamp(fn/6.+.5,0.,1.)*2047.+.5);uvec2 b=uvec2(clamp(dn/8.+.5,0.,1.)*2047.+.5);uvec4 c=uvec4(clamp(vec4(fcv,pond,hgt,G.x/1.1),0.,1.)*255.+.5);
