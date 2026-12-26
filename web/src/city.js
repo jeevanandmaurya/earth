@@ -10,12 +10,12 @@ const DENSE = .2, LONG = 210, WIDE = 62, OFF = 720000;                          
 const text = s => { let h = 7; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return h; };
 const keep = (map, k, v, max) => { map.set(k, v); if (map.size > max) map.delete(map.keys().next().value); return v; }, again = (map, k) => { const v = map.get(k); if (v !== undefined) { map.delete(k); map.set(k, v); } return v; };
 export class City {
-  /** get() -> bytes of patterns.bin; roads: Roads of roads.js; style(lat, lon) -> town numbers of the country (Settlement.style) */
+  /** get(again) -> bytes of patterns.bin (again: they could not be read last time); roads: Roads of roads.js; style(lat, lon) -> town numbers of the country (Settlement.style) */
   constructor(get, roads, style) {
     this.get = get; this.real = roads; this.style = style; this.tiles = new Map(); this.streets = new Map(); this.houses = new Map(); this.now = null; this.fits = new Map(); this.small = new Map(); this.grown = new Map(); const at = Patterns.at({ get streets() { return at.P.streets; }, get houses() { return at.P.houses; } }, i => this.now.tiles.get(i)), raw = this.raw = at.house; at.house = (cx, cy) => { const t = raw(cx, cy); return t && this.fit(t, cx, cy); }; const plan = at.street; at.street = (cx, cy) => { const c = plan(cx, cy); return c && c.t.o > 0 && this.now.lived.roofs(90 - (cy + .5) * BLOCK / 128, (cx + .5) * BLOCK / 128 - 180) > .25 ? { ...c, id: c.id + 8192, t: this.full(c.t) } : c; }; this.at = at;
     this.town = new Town(at.street, (la, lo) => this.now.lived.town(la, lo) ? 1 : 0); this.town.main = (B, x0, y0, x1, y1) => this.main(B, x0, y0, x1, y1);
   }
-  open() { return this.opened ||= this.get().then(b => Patterns.open(b)).then(P => this.at.P = this.P = P).catch(e => { this.opened = null; throw e; }); }
+  open() { return this.opened ||= this.get(this.broken).then(b => Patterns.open(b)).then(P => this.at.P = this.P = P).catch(e => { this.opened = null; this.broken = true; throw e; }); }
   /** a street plan for places full of roofs: there is no room for as many districts without streets */
   full(t) { return this.fits.get(t) || this.fits.set(t, { ...t, o: t.o * .4 }).get(t); }
   /** the building type of a pattern cell made to fit two other facts: how much ground the satellites see under roofs here (places.bin), and how wide the country builds its streets.

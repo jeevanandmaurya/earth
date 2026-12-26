@@ -2,10 +2,10 @@
 const NAME = 'earth-maps-1';
 export class Store {
   constructor() { this.box = typeof caches === 'undefined' ? Promise.resolve(null) : caches.open(NAME).catch(() => null); }
-  /** cache-first fetch of a file on this site; throws when it is missing */
-  async get(url, ms = 60000) {
-    const c = await this.box; if (c) { const r = await c.match(url).catch(() => null); if (r) return r; }
-    const r = await fetch(url, { signal: AbortSignal.timeout(ms), mode: 'same-origin' }); if (!r.ok) throw Object.assign(Error('HTTP ' + r.status), { status: r.status });
+  /** cache-first fetch of a file on this site; throws when it is missing. fresh: what was kept proved to be unreadable, throw it away and fetch again */
+  async get(url, ms = 60000, fresh = false) {
+    const c = await this.box; if (c && fresh) await c.delete(url).catch(() => false); else if (c) { const r = await c.match(url).catch(() => null); if (r) return r; }
+    const r = await fetch(url, { signal: AbortSignal.timeout(ms), mode: 'same-origin', ...(fresh ? { cache: 'reload' } : {}) }); if (!r.ok) throw Object.assign(Error('HTTP ' + r.status), { status: r.status });
     if (c) c.put(url, r.clone()).catch(() => { /* full or private mode */ }); return r;
   }
 }
