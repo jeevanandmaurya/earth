@@ -80,7 +80,7 @@ export function arcs(p, kx, ky, cut = 50) {
   o.push(p[n - 2], p[n - 1]); return o;
 }
 const vary = (b, o) => { let v = 0, s = 1, c; do { c = b[o.i++]; v += (c & 127) * s; s *= 128; } while (c > 127); return v; };
-/** the finished lines of a cell, in units: [{ i, cl, ref, twin, bridge, tunnel, s, p }]. twin: the other carriageway is on the left (1), right (-1) or there is none (0). s: units along the whole line */
+/** the finished lines of a cell, in units: [{ i, cl, ref, twin, apart, bridge, tunnel, s, p }]. twin: the other carriageway is on the left (1), right (-1) or there is none (0), apart: metres between their middles. s: units along the whole line */
 export function finish(c, W, H, north, aux) {
   const E = aux && aux.edge, out = [], at = new Map(), add = (v, l) => { let a = at.get(v); if (!a) at.set(v, a = []); a.push(l); };
   if (E) loose(c, W, H, north).forEach(([i, e, t, k], q) => { const v = E[q >> 1] >> (q & 1) * 4 & 15; if (!v) return; const f = Math.min(t, Math.max(0, k + v - 8)) / t; c.x[i] = e < 2 ? e * W : f * W; c.y[i] = e < 2 ? f * H : (e - 2) * H; for (const l of c.lines) { const p = l.p; if (l.a === i) { p[0] = c.x[i]; p[1] = c.y[i]; } if (l.b === i) { p[p.length - 2] = c.x[i]; p[p.length - 1] = c.y[i]; } } });
@@ -89,7 +89,7 @@ export function finish(c, W, H, north, aux) {
   for (const l of c.lines) {
     if (l.p.length < 4) continue; const D = [0]; for (let i = 2; i < l.p.length; i += 2) { const x = l.p[i] - l.p[i - 2], y = l.p[i + 1] - l.p[i - 1]; D.push(D[D.length - 1] + Math.sqrt(x * x + y * y)); } const len = D[D.length - 1], twin = l.gap ? aux && aux.side ? (aux.side[g >> 3] >> (g++ & 7) & 1 ? 1 : -1) : 1 : 0, cuts = [];
     while (from * 4 < base + len) { const a = from * 4 - base, b = till * 4 - base; cuts.push([a < 8 ? 0 : a, b > len - 8 ? len : b, kind]); next(); }
-    const put = (p, tw, id) => { const say = (p, s, kind) => out.push({ i: id, cl: l.cl, ref: l.ref, twin: tw, bridge: kind === 0, tunnel: kind === 1, s, p }); if (!cuts.length) return say(p, 0); // pieces share their end points
+    const put = (p, tw, id) => { const say = (p, s, kind) => out.push({ i: id, cl: l.cl, ref: l.ref, twin: tw, apart: tw ? APART[l.gap] : 0, bridge: kind === 0, tunnel: kind === 1, s, p }); if (!cuts.length) return say(p, 0); // pieces share their end points
       const E = [0]; for (let i = 2; i < p.length; i += 2) { const x = p[i] - p[i - 2], y = p[i + 1] - p[i - 1]; E.push(E[E.length - 1] + Math.sqrt(x * x + y * y)); } const L = E[E.length - 1], k = L / len, point = s => { let i = 1; while (i < E.length - 1 && E[i] < s) i++; const t = E[i] > E[i - 1] ? (s - E[i - 1]) / (E[i] - E[i - 1]) : 0; return [p[i * 2 - 2] + (p[i * 2] - p[i * 2 - 2]) * t, p[i * 2 - 1] + (p[i * 2 + 1] - p[i * 2 - 1]) * t]; };
       const piece = (a, b, kind) => { if (b - a < 1e-6) return; const q = point(a); for (let i = 0; i < E.length; i++) if (E[i] > a && E[i] < b) q.push(p[i * 2], p[i * 2 + 1]); q.push(...point(b)); say(q, a, kind); }; let s = 0; for (const [a, b, kind] of cuts) { piece(s, a * k); piece(a * k, b * k, kind); s = b * k; } piece(s, L); };
     put(l.p, twin, l.i * 2); if (twin) put(beside(l.p, APART[l.gap] * m * twin, goes(l, l.a, 0), goes(l, l.b, 1)), -twin, l.i * 2 + 1); base += len;
@@ -114,7 +114,7 @@ export class Roads {
     c = (async () => { const ix = await this.index(), fx = cx / 12 | 0, fy = cy / 12 | 0; if (!ix.have[fy * 16 + fx]) return []; const f = (await this.file(fx, fy))[(cy % 12) * 12 + cx % 12]; if (!f) return []; const [W, H] = ix.size[cy], X = (cx & 3) / 4, Y = (cy & 3) / 4, m = H / (SIZE * METRE), kx = SIZE * METRE * Math.cos((90 - (cy + .5) * SIZE) * Math.PI / 180) / W;
       return finish(decode(f.main, ix.start, W, H), W, H, 90 - cy * SIZE, f).map(l => { l.p = arcs(l.p, kx, 1 / m); const p = new Float64Array(l.p.length); let a = 9, b = 9, c = -9, d = -9; for (let i = 0; i < p.length; i += 2) { const x = p[i] = X + l.p[i] / W / 4, y = p[i + 1] = Y + (1 - l.p[i + 1] / H) / 4; a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); }
         const at = (x, y) => normal(90 - ((cy >> 2) + y) * 7.5, ((cx >> 2) + x) * 7.5 - 180), n = at((a + c) / 2, (b + d) / 2); let r = 0; for (const [x, y] of [[a, b], [c, b], [a, d], [c, d]]) { const e = at(x, y); r = Math.max(r, Math.hypot(e[0] - n[0], e[1] - n[1], e[2] - n[2]) * A); }
-        return { p, w: l.twin && !l.cl ? 14 : WIDTH[l.cl], cl: l.cl, ref: l.ref ? f.refs[l.ref - 1] : '', id: k * 65536 + l.i, twin: l.twin, bridge: l.bridge, tunnel: l.tunnel, s: l.s / m, n, r, real: true, rail: false }; }); })();
+        return { p, w: l.twin && !l.cl ? 14 : WIDTH[l.cl], cl: l.cl, ref: l.ref ? f.refs[l.ref - 1] : '', id: k * 65536 + l.i, twin: l.twin, apart: l.apart, bridge: l.bridge, tunnel: l.tunnel, s: l.s / m, n, r, real: true, rail: false }; }); })();
     this.done.set(k, c); c.catch(() => this.done.delete(k)); if (this.done.size > 40) this.done.delete(this.done.keys().next().value); return c;
   }
   /** makes sure tile t knows its roads within `pad` degrees of a point; always in the same order, whatever was loaded before */
