@@ -1,6 +1,6 @@
 # Land colours, version 1: INTERIM
 
-**Not finished.** At this commit `samples.csv.gz` holds 3969 points, 21746 readings of 9,369 chosen points; it and `definitions.csv`, `bare_ground.csv`, `explained.json`, `patches.png`, `sensors_check.json` come from that part and will be replaced. Do not fit to them yet.
+**Samples and first definitions are final: 9,291 points, 50,965 readings.** The target still lacks eight months, and the full README follows.
 
 Ready to use: `v1/target_01`, `_04`, `_07`, `_10.npz` (true land colour), `v1/blue_marble_check.json`, `v1/test_blocks.csv` (blocks marked `test` must never be used for fitting), `v1/bands_to_srgb.json`.
 
