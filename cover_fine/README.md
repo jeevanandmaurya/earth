@@ -1,12 +1,12 @@
 # Fine plant cover, version 1
 
-What grows or lies on the land, in cells of 1/60 degree (1.85 km), packed for the app. **Recommended and pushed: 5.1 MB for the world.** 9.4 % of the land ends up in a wrong class, the colour that follows from it is off by 0.50 Lab in the middle and 3.1 at worst (95 %). The 0.1 degree map alone has 14.5 %, 0.67 and 5.1.
+What grows or lies on the land, in cells of 1/60 degree (1.85 km), packed for the app. **Size in use: 9.3 MB for the world**, chosen by the user; 5.1 MB was the recommendation (see the table). 7.2 % of the land ends up in a wrong class, the colour that follows from it is off by 0.40 Lab in the middle and 2.4 at worst (95 %). The 0.1 degree map alone has 14.5 %, 0.67 and 5.1.
 
 ![overview](overview.png)
 
 | File | What it is |
 |---|---|
-| `v1/packs/X_Y.bin` | the map: 96 files, 560 tiles, 5,107,760 bytes |
+| `v1/packs/X_Y.bin` | the map: 96 files, 560 tiles, 9,294,336 bytes |
 | `v1/start.bin` | 816 bytes, start values the reader needs once |
 | `reader.js` | the reader, plain JavaScript, no libraries |
 | `test/` | the Node test, exact shares of six tiles, a checksum of every tile |
@@ -26,7 +26,7 @@ const tree = share[(row * N + column) * 11 + 0] / ONE;   // CLASSES[0] = 'tree'
 - Tile `tx, ty` starts at 180 W + 7.5 tx and 90 N - 7.5 ty, as in the app's packs. It is 452 x 452: 450 cells and a rim of one cell from the neighbours, row 0 north. The neighbour packs its own copy of these cells, so the two can differ a little along the seam.
 - **`water` also means "not mapped"**: open sea, Antarctica, and land north of about 83 N. For land colour, leave water out and divide by the rest.
 - A tile that is missing has no land in WorldCover. Antarctica is missing altogether.
-- Speed in Node on one 2.1 GHz cloud processor: middle 9 ms per tile, 95 % 22 ms, slowest 28 ms; 9 of 10 tiles take less than 20 ms. The very first tile takes about 45 ms, because the browser has not yet optimised the code. Not tried in a browser or on a phone.
+- Speed in Node on one 2.1 GHz cloud processor: middle 10 ms per tile, 95 % 27 ms, slowest 34 ms; 4 of 5 tiles take less than 20 ms. At 5.1 MB it was 9, 22 and 28 ms, and 9 of 10. The very first tile takes about 45 ms, because the browser has not yet optimised the code. Not tried in a browser or on a phone.
 
 ## Format
 
@@ -43,29 +43,29 @@ The whole world, every cell weighted by its land area. *Misplaced*: part of the 
 | 0.1 degree map (`cover.npz`, 6.6 MB) | | 14.5 % | 84.9 % | 0.67 | 5.05 | 0 % |
 | 4500 | 1.3 | 13.4 % | 87.9 % | 0.70 | 4.55 | 12 % |
 | 3000 | 2.8 | 11.3 % | 90.3 % | 0.59 | 3.81 | 17 % |
-| **2200** | **5.1** | **9.4 %** | **92.7 %** | **0.50** | **3.14** | **21 %** |
-| 1500 | 9.3 | 7.2 % | 95.1 % | 0.40 | 2.39 | 25 % |
+| 2200 | 5.1 | 9.4 % | 92.7 % | 0.50 | 3.14 | 21 % |
+| **1500, in use** | **9.3** | **7.2 %** | **95.1 %** | **0.40** | **2.39** | **25 %** |
 | 1100 | 13.4 | 5.8 % | 96.6 % | 0.32 | 1.92 | not computed |
 | 750 | 19.4 | 4.4 % | 97.8 % | 0.25 | 1.48 | 28 % |
 | exact | | 0 | 100 % | 0 | 0 | 32 % |
 
-**There is no sharp knee.** Each step costs about 1.8 times the bytes and takes off about a fifth of the error. 5.1 MB is recommended because it holds two thirds of the real detail that cover can give at all; another 4.2 MB would add 4 points. If the budget allows 9.3 MB, that is a good second choice: `pack.py WORK DEFINITIONS 1500 write`.
+**There is no sharp knee.** Each step costs about 1.8 times the bytes and takes off about a fifth of the error. 5.1 MB holds two thirds of the real detail that cover can give at all, 9.3 MB four fifths; that is why 5.1 MB was recommended. The user chose 9.3 MB for the sharper map. To go back: `pack.py WORK DEFINITIONS 2200 write`.
 
 Error of each share, mean / 95 %, in per cent of the cell:
 
-| class | 0.1 degree | 2.8 MB | **5.1 MB** | 9.3 MB |
+| class | 0.1 degree | 2.8 MB | 5.1 MB | **9.3 MB** |
 |---|---|---|---|---|
-| tree | 7.3 / 31.6 | 5.3 / 21.4 | **4.3 / 17.2** | 3.2 / 12.3 |
-| shrub | 2.6 / 15.8 | 2.2 / 12.2 | **1.8 / 10.3** | 1.4 / 8.0 |
-| grass | 8.1 / 30.3 | 6.1 / 21.4 | **5.1 / 17.3** | 3.8 / 12.8 |
-| crop | 3.8 / 23.3 | 2.9 / 16.2 | **2.3 / 12.9** | 1.7 / 9.3 |
-| built | 0.65 / 2.7 | 0.69 / 3.3 | **0.63 / 3.1** | 0.56 / 2.9 |
-| bare | 2.2 / 14.1 | 1.8 / 10.3 | **1.5 / 8.8** | 1.2 / 7.0 |
-| snow and ice | 0.28 / 0 | 0.23 / 0 | **0.19 / 0** | 0.14 / 0 |
-| water | 2.0 / 10.8 | 1.6 / 8.6 | **1.4 / 7.6** | 1.2 / 6.5 |
-| wetland | 0.90 / 4.0 | 0.80 / 4.1 | **0.69 / 3.6** | 0.56 / 3.1 |
-| mangrove | 0.08 / 0 | 0.07 / 0 | **0.06 / 0** | 0.04 / 0 |
-| moss and lichen | 1.1 / 6.6 | 0.94 / 6.0 | **0.82 / 5.3** | 0.65 / 4.3 |
+| tree | 7.3 / 31.6 | 5.3 / 21.4 | 4.3 / 17.2 | **3.2 / 12.3** |
+| shrub | 2.6 / 15.8 | 2.2 / 12.2 | 1.8 / 10.3 | **1.4 / 8.0** |
+| grass | 8.1 / 30.3 | 6.1 / 21.4 | 5.1 / 17.3 | **3.8 / 12.8** |
+| crop | 3.8 / 23.3 | 2.9 / 16.2 | 2.3 / 12.9 | **1.7 / 9.3** |
+| built | 0.65 / 2.7 | 0.69 / 3.3 | 0.63 / 3.1 | **0.56 / 2.9** |
+| bare | 2.2 / 14.1 | 1.8 / 10.3 | 1.5 / 8.8 | **1.2 / 7.0** |
+| snow and ice | 0.28 / 0 | 0.23 / 0 | 0.19 / 0 | **0.14 / 0** |
+| water | 2.0 / 10.8 | 1.6 / 8.6 | 1.4 / 7.6 | **1.2 / 6.5** |
+| wetland | 0.90 / 4.0 | 0.80 / 4.1 | 0.69 / 3.6 | **0.56 / 3.1** |
+| mangrove | 0.08 / 0 | 0.07 / 0 | 0.06 / 0 | **0.04 / 0** |
+| moss and lichen | 1.1 / 6.6 | 0.94 / 6.0 | 0.82 / 5.3 | **0.65 / 4.3** |
 
 (95 % is 0 where a class is absent from more than 95 % of the land.)
 
@@ -90,7 +90,7 @@ The first six are shown better than they would be: their size is a computed lowe
 
 The examiner says so. In 40 areas the exact cover, turned into colour by one mean colour per class, lands best on the true brightness without any shift in 32 of the 33 areas where the match is clear. For the detail inside 0.1 degree cells (104 areas and months without snow; detail minus the mean of its cell):
 
-- the true detail has a spread of 2.2 Lab; **exact cover explains 32 % of it** (correlation of brightness 0.65), the packed map 21 % (0.54), 9.3 MB 25 % (0.58), the 0.1 degree map nothing by definition;
+- the true detail has a spread of 2.2 Lab; **exact cover explains 32 % of it** (correlation of brightness 0.65), the packed map 25 % (0.58), the one of 5.1 MB 21 % (0.54), the 0.1 degree map nothing by definition;
 - so **two thirds of the fine detail in true colour is not cover** as seen by one colour per class. It is soil, rock, moisture, slopes, the state of fields. A generator that also uses rock, soil and heights can win more there than a bigger cover map can.
 
 ## Examiner
@@ -115,8 +115,8 @@ Made like the 0.1 degree target of branch `colours` (MODIS MCD43A4, days 8 and 2
 
 - All 2,651 map tiles were counted, 40,000 pixels in every cell. Summed to 0.1 degree, **not one share or mapped value differs from `facts/v1/cover.npz`**.
 - `node --test cover_fine/test/reader.test.mjs`: every one of the 560 tiles gives exactly the encoder's numbers; on six tiles the shares are close to the exact ones and the mean of each class over the tile is right within 0.2 % (limit 0.5 %).
-- The pushed files summed to 0.1 degree: 3.2 % of the land misplaced. World areas are right within 1 % (built 3 %). So this map can also stand in for `cover.npz` in the app.
-- The first version failed the test on the class means. The cause was a real fault (cells at the edge of a tile weighted wrongly on the coarse levels); mending it took the error from 11.2 to 9.4 % at the same size. All figures here are from after that. After mending, the test on means was also changed to weigh all cells alike, because weighing by land makes every coast look wrong.
+- The pushed files summed to 0.1 degree: 2.4 % of the land misplaced. World areas are right within 1 % (built 3 %). So this map can also stand in for `cover.npz` in the app.
+- The first version failed the test on the class means. The cause was a real fault (cells at the edge of a tile weighted wrongly on the coarse levels); mending it took the error of the 5 MB map from 11.2 to 9.4 % at the same size. All figures here are from after that. After mending, the test on means was also changed to weigh all cells alike, because weighing by land makes every coast look wrong.
 
 ## Doubtful, wrong or not done
 
@@ -147,7 +147,7 @@ The map is changed from the source: averaged to shares and packed with loss. CC 
 |---|---|
 | `count.py WORK`, then `count.py WORK check` | 30 min on 4 processors, reads 124 GB; can be stopped and started again |
 | `tiles.py WORK` | 1 min |
-| `pack.py WORK DEFS 2200 write` | 1 min; other sizes without `write` |
+| `pack.py WORK DEFS 1500 write` | 1 min; other sizes without `write` |
 | `compare.py WORK DEFS METHOD` | under 1 min each |
 | `examiner.py COLOURS WORK areas`, then without `areas`, then `pack` | 10 min |
 | `truth.py WORK DEFS 4500 3000 2200 1500 750` | 1 min, needs `pack.py` for each step first |
