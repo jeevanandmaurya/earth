@@ -1,3 +1,18 @@
-# Trees as the eye groups them from afar. The species themselves are in data/biosphere/plants.yaml and communities.yaml.
-stand: { group: true, what: Groups of trees seen from afar, far: { as: round, until_m: 22000 }, priority: 4 }
-closed_wood: { extends: stand, what: Closed roof of crowns, size_m: [25, 25, 20], sure: estimated }
+# Trees as the eye groups them from afar (web/src/things/woods.js). The species, their height, crown, colour and calendar are in data/biosphere/plants.yaml, how many
+# stand in a hectare in communities.yaml, rows and distances of planted ones in data/anthroposphere (farmland, crops). Here: how a square of 25 m full of them is drawn as one crown.
+# size_m: a usual group. tall: where in the height range of its species a tree of the stand lies, 0..1. swell: widest crown a square may get, in widths of the square
+# (over 1: crowns close up). as: outline of a group; a single tree keeps the outline of its species.
+stand: { group: true, what: Groups of trees seen from afar, size_m: [25, 25, 18], vary: { tall: [0.16, 0.84] }, parts: { swell: 1.3 }, far: { as: round, until_m: 22000 }, priority: 4 }
+wild_stand: { extends: stand, group: true, what: Trees that came by themselves }
+planted_stand: { extends: stand, group: true, what: Trees set out by people }
+closed_wood: { extends: wild_stand, what: Closed roof of broad crowns, parts: { swell: 1.4 }, sure: observed }
+conifer_wood: { extends: wild_stand, what: Closed wood of spruce or pine with a jagged top, size_m: [25, 25, 24], parts: { swell: 1.15 }, far: { as: cone, until_m: 22000 }, sure: observed }
+open_wood: { extends: wild_stand, what: Wood with gaps where the ground shows, size_m: [18, 18, 15], parts: { swell: 1.1 }, sure: observed }
+savanna: { extends: wild_stand, what: Single trees in grass, size_m: [9, 9, 9], parts: { swell: 0.9 }, far: { as: umbrella, until_m: 22000 }, sure: observed }
+palm_stand: { extends: wild_stand, what: Palms growing wild, size_m: [12, 12, 14], parts: { swell: 1 }, far: { as: umbrella, until_m: 22000 }, sure: estimated }
+woodlot: { extends: planted_stand, what: Small wood between fields, vary: { tall: [0, 1] }, parts: { swell: 1.4 }, sure: observed }
+orchard: { extends: planted_stand, what: Fruit trees and other tree crops in rows; crown and distance from the crop, size_m: [18, 18, 4], vary: { tall: [0.35, 0.55] }, parts: { swell: 1.1 }, sure: observed }
+palm_grove: { extends: planted_stand, what: Oil palms and coconuts in rows, size_m: [25, 25, 12], vary: { tall: [0.35, 0.55] }, parts: { swell: 1.2 }, far: { as: round, until_m: 22000 }, sure: observed }
+hedge: { extends: planted_stand, what: Trees along the edge of a field in hedges and belts, size_m: [16, 16, 14], vary: { tall: [0.2, 1] }, parts: { swell: 1.2 }, sure: observed }
+field_tree: { extends: planted_stand, what: Single tree in a field or by a farmhouse, size_m: [10, 10, 11], vary: { tall: [0.3, 1] }, parts: { swell: 1 }, sure: observed }
+street_trees: { extends: planted_stand, what: Trees of streets and gardens in towns, size_m: [12, 12, 11], vary: { tall: [0, 0.75] }, parts: { swell: 1 }, sure: observed }

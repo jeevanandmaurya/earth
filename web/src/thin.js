@@ -7,6 +7,10 @@ export const SHAPE = { box: 0, gable: 1, hip: 2, round: 3, cone: 4, umbrella: 5,
 export const FROM = [0, 150, 250, 420, 700, 950, 1600], TREE = 7;
 /** how it takes the light: 0 plain, 1 smooth (glass, metal, paint) */
 export const LOOK = { plain: 0, smooth: 1 };
+/** crowns: how the year treats their leaves. 0: a = colour of the leaf, b = colour of the ground there, which carries the season. Else a = leaf, b = leaf in autumn, and the shader knows the day */
+export const SEASON = { evergreen: 1, cold_deciduous: 2, dry_deciduous: 3, brief_dry_deciduous: 4 };
+/** records a piece: beyond it the last in rank are left out and those that stay grow wider, so as much ground is covered as before */
+export const MOST = 2600;
 export const RECORD = 4, WIDE = 500, HIGH = 1000; // words a record; the largest width and height in metres
 const up5 = v => Math.round(clamp(v, 0, 1) ** (1 / 2.2) * 31), up6 = v => Math.round(clamp(v, 0, 1) ** (1 / 2.2) * 63);
 /** linear [r, g, b] -> 5, 6, 5 bits */
@@ -18,14 +22,16 @@ export class Thin {
   /** F: plane of the piece (frame() in street.js) */
   constructor(F) { this.F = F; this.half = F.size * .8; this.a = []; this.n = 0; }
   /** p: place on the ground, relative to the centre of the piece, as F.at() gives it. yaw: of its width, from east to north. w, d, h: metres. a: colour of roof or leaf, b: of wall, trunk or (trees) the ground there; linear or packed.
-   *  o: { lift: metres above the ground, from: number in FROM, look, rank: 0 (first to be kept) .. 1, seed } */
+   *  o: { lift: metres above the ground, from: number in FROM, look, rank: 0 (first to be kept) .. 1, seed, season: crowns only, SEASON } */
   put(shape, p, yaw, w, d, h, a, b, o = NONE) {
     const { e, n, up } = this.F, E = p[0] * e[0] + p[1] * e[1], N = p[0] * n[0] + p[1] * n[1] + p[2] * n[2]; if (Math.abs(E) > this.half || Math.abs(N) > this.half) return;
-    this.a.push(o.rank ?? .5, E, N, p[0] * up[0] + p[1] * up[1] + p[2] * up[2] + (o.lift || 0), shape | (o.from || 0) << 5, yaw, w, d, h, a.length ? pack565(a) : a, b.length ? pack565(b) : b, (o.look || 0) | (o.seed || 0) << 1 & 255); this.n++;
+    this.a.push(o.rank ?? .5, E, N, p[0] * up[0] + p[1] * up[1] + p[2] * up[2] + (o.lift || 0), shape | (o.from || 0) << 5, shape > 2 && shape < 6 ? (o.season || 0) / 256 * 6.283185307 : yaw, w, d, h, a.length ? pack565(a) : a, b.length ? pack565(b) : b, (o.look || 0) | (o.seed || 0) << 1 & 255); this.n++;
   }
   done() {
-    const { n, a: A, half, F } = this; if (!n) return null; const K = 12, order = new Uint32Array(n).map((_, i) => i).sort((x, y) => A[x * K] - A[y * K] || x - y), data = new Uint32Array(n * RECORD); let lo = 1e9, hi = -1e9; for (let i = 0; i < n; i++) { const z = A[i * K + 3]; if (z < lo) lo = z; if (z > hi) hi = z; } const span = Math.max(1, hi - lo), at = v => clamp(Math.round((v / half + 1) / 2 * 65535), 0, 65535);
-    for (let i = 0; i < n; i++) { const q = order[i] * K, o = i * RECORD; data[o] = at(A[q + 1]) | at(A[q + 2]) << 16; data[o + 1] = Math.round((A[q + 3] - lo) / span * 65535) | (A[q + 4] & 255) << 16 | (Math.round(A[q + 5] / 6.283185307 * 256) & 255) << 24; data[o + 2] = root(A[q + 6], WIDE) | root(A[q + 7], WIDE) << 8 | root(A[q + 8], HIGH) << 16 | A[q + 11] << 24; data[o + 3] = A[q + 9] | A[q + 10] << 16; }
+    const { a: A, half, F } = this; let n = this.n; if (!n) return null; const K = 12, order = new Uint32Array(n).map((_, i) => i).sort((x, y) => A[x * K] - A[y * K] || x - y), wider = [1, 1], kind = q => A[q + 8] > 40 ? 2 : (A[q + 4] & 31) > 2 ? 1 : 0; /* houses, crowns, and high things that are never made wider */
+    if (n > MOST) { const all = [0, 0, 0], kept = [0, 0, 0]; for (let i = 0; i < n; i++) { const q = order[i] * K, k = kind(q), s = A[q + 6] * A[q + 7]; all[k] += s; if (i < MOST) kept[k] += s; } for (let k = 0; k < 2; k++) if (kept[k] > 0) wider[k] = Math.min(1.6, Math.sqrt(all[k] / kept[k])); n = MOST; }
+    const data = new Uint32Array(n * RECORD); let lo = 1e9, hi = -1e9; for (let i = 0; i < n; i++) { const z = A[order[i] * K + 3]; if (z < lo) lo = z; if (z > hi) hi = z; } const span = Math.max(1, hi - lo), at = v => clamp(Math.round((v / half + 1) / 2 * 65535), 0, 65535);
+    for (let i = 0; i < n; i++) { const q = order[i] * K, o = i * RECORD, g = wider[kind(q)] || 1; data[o] = at(A[q + 1]) | at(A[q + 2]) << 16; data[o + 1] = Math.round((A[q + 3] - lo) / span * 65535) | (A[q + 4] & 255) << 16 | (Math.round(A[q + 5] / 6.283185307 * 256) & 255) << 24; data[o + 2] = root(A[q + 6] * g, WIDE) | root(A[q + 7] * g, WIDE) << 8 | root(A[q + 8], HIGH) << 16 | A[q + 11] << 24; data[o + 3] = A[q + 9] | A[q + 10] << 16; }
     const g = F.inv(0, 0), x = F.inv(1, 0), y = F.inv(0, 1); // east, north -> steps of the piece's grid, for a piece that stands in for a quarter of itself
     return { data, basis: Float32Array.from([...F.e, ...F.n, ...F.up]), grid: Float32Array.from([x[0] - g[0], y[0] - g[0], x[1] - g[1], y[1] - g[1], g[0], g[1]]), box: Float32Array.from([half, lo, span]) };
   }
