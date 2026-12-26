@@ -249,5 +249,5 @@ st = [[round(f['geometry']['coordinates'][0], 2), round(f['geometry']['coordinat
 pl = [[q['properties']['name'], round(q['geometry']['coordinates'][1], 4), round(q['geometry']['coordinates'][0], 4), int(q['properties'].get('pop_max') or 0)] for q in json.load(open(p('ne_10m_populated_places_simple.geojson')))['features']]
 pl.sort(key=lambda a: -a[3])
 pk = [[q['properties']['name'], round(q['geometry']['coordinates'][1], 4), round(q['geometry']['coordinates'][0], 4), int(q['properties']['elevation'])] if q['properties']['name'] not in FIX else [q['properties']['name'], FIX[q['properties']['name']][1], FIX[q['properties']['name']][0], FIX[q['properties']['name']][2]] for q in json.load(open(p('peaks.geojson')))['features'] if q['properties'].get('name') and (q['properties'].get('elevation') or 0) > 0]
-json.dump({'tiles': ''.join(map(str, have)), 'stars': st, 'places': pl, 'peaks': pk}, open(OUT + '/index.json', 'w'), separators=(',', ':'), ensure_ascii=False)
+json.dump({'tiles': ''.join(map(str, have)), 'stars': st, 'places': pl, 'peaks': pk}, open(OUT + '/../../data/index.json', 'w'), separators=(',', ':'), ensure_ascii=False)
 np.save('/tmp/h.npy', h[::6, ::6]); log('done')

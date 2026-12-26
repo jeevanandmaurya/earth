@@ -2,7 +2,7 @@
 // Baseline 1: today's settle.js as lines. Its plan is a distance function; the same lattice, districts and bending are drawn here as centre lines (same formulas, read from the class itself).
 import { readFileSync } from 'node:fs'; import zlib from 'node:zlib'; import { Settlement } from '../../web/src/settle.js'; import { Kits } from '../../web/src/kit.js'; import { M } from '../../town_patterns/grow.js'; import { hash } from '../../web/src/math.js';
 export async function plan() {
-  const A = f => readFileSync(new URL('../../web/assets/' + f, import.meta.url)), z = b => b[0] === 31 ? zlib.gunzipSync(b) : b, tree = JSON.parse(z(A('earth.json'))), S = new Settlement(tree, [], new Kits(tree.spheres.anthroposphere, new Uint8Array(z(A('countries.bin')))));
+  const A = f => readFileSync(new URL('../../web/assets/' + f, import.meta.url)), z = b => b[0] === 31 ? zlib.gunzipSync(b) : b, tree = JSON.parse(z(A('../../build/earth.json'))), S = new Settlement(tree, [], new Kits(tree.spheres.anthroposphere, new Uint8Array(z(A('countries.bin')))));
   // houses of today's terrain.js (`houses`), away from city centres: same lots, same rules, plain rectangles. urban(lat, lon): 0..1
   const houses = (B, box, urban) => { const out = [], R_ = [B.lon0 + box[0] / (M * B.cl), B.lat0 - box[3] / M, B.lon0 + box[2] / (M * B.cl), B.lat0 - box[1] / M], clamp = (x, a, b) => Math.min(b, Math.max(a, x));
     S.lots(R_, (la, lo, th, w, dp, h, bh, d, row) => { const R = k => (hash(h, k) & 0xffff) / 65536, s = d.s, seed = clamp((urban(la, lo) - .1) * 3.2, 0, 1); if (seed <= ((bh >> 8) & 255) / 255 || ((bh >> 16) & 31) === 0 || R(1) > .72 + .28 * s.fill || S.street(la, lo).r < 1) return;

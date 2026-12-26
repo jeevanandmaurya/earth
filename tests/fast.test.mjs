@@ -2,7 +2,7 @@
 // landform.js works on rows and adds up in another order than the kernels, so the two differ in the 16th digit or so (NEAR); a wrong constant shows up a million times larger.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { open } from '../web/src/fast/fast.js'; import { noise, value } from '../web/src/noise.js'; import { faceDir, rng, A, } from '../web/src/math.js'; import { Base, Tile } from '../web/src/raster.js'; import { Landforms, P as NUM, L0, L1, OCT, LAM, ROW, SS, QS, RU, RM, RS, RB, RW, RO, RQ } from '../web/src/landform.js';
-const bytes = readFileSync(new URL('../web/src/fast/kernels.wasm', import.meta.url)), tree = JSON.parse(readFileSync(new URL('../web/assets/earth.json', import.meta.url))), GB = 131, NN = GB * GB;
+const bytes = readFileSync(new URL('../web/src/fast/kernels.wasm', import.meta.url)), tree = JSON.parse(readFileSync(new URL('../build/earth.json', import.meta.url))), GB = 131, NN = GB * GB;
 const land = new Landforms(tree, { rock: null }), D = open(bytes), S = open(bytes, true); for (const f of [D, S]) { f.forms(land); f.nodes(land.size); }
 const same = (a, b, what) => { if (!Object.is(a, b) && !(a === 0 && b === 0)) assert.fail(`${what}: ${a} is not ${b}`); };
 const NEAR = 1e-8, close = (a, b, what) => { if (!(Math.abs(a - b) <= NEAR * Math.max(1, Math.abs(b))) && !(a !== a && b !== b)) assert.fail(`${what}: ${a} is not ${b}`); };

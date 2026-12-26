@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { arrange, visible, seen, runs, Horizon, Ranges, CELL } from '../web/src/cells.js'; import { Kits } from '../web/src/kit.js'; import { Builder, Props } from '../web/src/house.js'; import { Mesh } from '../web/src/props.js';
-const tree = JSON.parse(readFileSync(new URL('../web/assets/earth.json', import.meta.url))), kits = new Kits(tree.spheres.anthroposphere), up = [0, 0, 1];
+const tree = JSON.parse(readFileSync(new URL('../build/earth.json', import.meta.url))), kits = new Kits(tree.spheres.anthroposphere), up = [0, 0, 1];
 const town = () => { const kit = kits.get('united_kingdom'), b = new Builder([[1, 0, 0], [0, 1, 0], up], (e, n) => [e, n, 0, 5], kit, new Props()); b.bays = kit.bays; for (let i = 0; i < 20; i++) for (let j = 0; j < 20; j++) { const x = i * 30 - 300, y = j * 30 - 300; b.add({ R: [[x, y], [x + 9, y], [x + 9, y + 8], [x, y + 8]], sd: i * 977 + j * 13 }); if (i & j & 1) b.clump([x + 15, y + 15], 3, 2, 1.5, [60, 90, 40], i); } return b.done(); };
 const sum = R => { let t = 0; for (let i = 0; i < R.n; i++) t += R.c[i] / 3; return t; }, list = () => ({ c: [], o: [], n: 0, add(a, b) { this.c[this.n] = b - a; this.o[this.n++] = a; } });
 test('cells keep every triangle of a town, inside the bounds of its cell', () => {

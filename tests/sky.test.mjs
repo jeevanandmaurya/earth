@@ -1,7 +1,7 @@
 // Air, clouds and sea by place and month: the lookup must say what the measurements say.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib';
 import { Base } from '../web/src/raster.js'; import { Local, coverOf, inSeason, whitecaps, LW, LH } from '../web/src/local.js';
-const A = new URL('../web/assets/', import.meta.url), tree = JSON.parse(readFileSync(new URL('earth.json', A))), base = new Base(new Uint8Array(gunzipSync(readFileSync(new URL('base.bin', A)))));
+const A = new URL('../web/assets/', import.meta.url), tree = JSON.parse(readFileSync(new URL('../../build/earth.json', A))), base = new Base(new Uint8Array(gunzipSync(readFileSync(new URL('base.bin', A)))));
 const t0 = performance.now(), L = new Local(tree, base), t1 = performance.now(), at = (lat, lon, month) => { if (L.month !== month) L.fill(month); return L.at(lat, lon); };
 test('lookup is fast enough to follow the clock', () => { const t = performance.now(); L.fill(5.5); const ms = performance.now() - t; console.log(`  build ${(t1 - t0).toFixed(0)} ms, month ${ms.toFixed(0)} ms`); assert.ok(ms < 400); });
 test('optical depth is within a third of the AERONET means', () => { // Holben et al. 2001, 500 nm; month 0 = January

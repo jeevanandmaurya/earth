@@ -5,7 +5,7 @@ import { valueRow } from './noise.js';
 import { BW, BH, TH, T, DRY, bilin, bilinRow, cubic } from './raster.js';
 import { Settlement, LOT } from './settle.js'; import { tint, share } from './city.js'; import { Flora } from './flora.js';
 import { FACES } from './math.js'; import { Farm, peopleRow } from './farm.js'; import { Kits } from './kit.js'; import { Builder, Props } from './house.js'; import { buildings, outlines } from './mapdata.js';
-import { finder } from './towns.js'; import { ways, bent, unstep } from './routes.js'; import { street, frame, tileRoads, mapRoads, roadWidth, Grid } from './street.js'; import { lift, hidden } from './bridge.js';
+import { finder } from './towns.js'; import { far as distantThings } from './things.js'; import { ways, bent, unstep } from './routes.js'; import { street, frame, tileRoads, mapRoads, roadWidth, Grid } from './street.js'; import { lift, hidden } from './bridge.js';
 
 import { Landforms, under, P as NUM, L0, L1, OCT, LAM, ROW, SS, QS, RU, RM, RS, RB, RW, RO, RQ } from './landform.js';
 const G1 = 129, GB = 131, N1 = 257, GG = GB * GB; // samples per chunk edge; with border
@@ -131,6 +131,7 @@ export class Terrain {
     if (l === SCATTER) out.scatter = this.scatter(f, l, x, y, ctr, pos, t0, t2, LA, LO, cell, this.biomes[(list[WHO[GB * 65 + 65]] ? sampleKG(list[WHO[GB * 65 + 65]], LA[GB * 65 + 65], LO[GB * 65 + 65]) : b.kg[b.idx(LA[GB * 65 + 65], LO[GB * 65 + 65])]) - 1].id, URB, bare, !!LI, cd, seen.keys()); if (out.scatter?.town) { out.build = out.scatter.town.build; out.props = out.scatter.town.props; delete out.scatter.town; }
 
     if (l === SCATTER && LV?.length && LV[0]) this.footprints(LV, ctr, cd, pos, out);
+    if (l >= 10 && l <= SCATTER && !live) { const r = distantThings(this, c, pos, ctr, { LA, LO, H, W, URBF, VEG, T1S }, this.biomes[(list[WHO[GB * 65 + 65]] ? sampleKG(list[WHO[GB * 65 + 65]], LA[GB * 65 + 65], LO[GB * 65 + 65]) : b.kg[b.idx(LA[GB * 65 + 65], LO[GB * 65 + 65])]) - 1].id); if (r) out.far = r; } // thin versions of what stands here
     if (l > SCATTER && !(live?.wait && !LV)) out.street = this.streets(LV?.length && LV[0] ? LV : null, seen.keys(), f, l, x, y, ctr, cd, pos, URB, LI);
     return out;
   }

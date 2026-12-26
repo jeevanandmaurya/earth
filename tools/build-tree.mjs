@@ -1,8 +1,8 @@
-// Compile data/**/*.yaml into web/assets/earth.json: resolve inheritance, check every reference.
-import { fileURLToPath } from 'node:url'; import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+// Compile data/**/*.yaml into build/earth.json (plain, for tests and tools) and web/assets/earth.bin (the same, packed, for the app): resolve inheritance, check every reference.
+import { fileURLToPath } from 'node:url'; import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, mkdirSync } from 'node:fs'; import { gzipSync, gunzipSync } from 'node:zlib';
 import yaml from 'js-yaml'; import { createHash } from 'node:crypto';
 import { checkFlora } from './check-flora.mjs';
-const D = fileURLToPath(new URL('../data/', import.meta.url)), OUT = fileURLToPath(new URL('../web/assets/earth.json', import.meta.url));
+const D = fileURLToPath(new URL('../data/', import.meta.url)), OUT = fileURLToPath(new URL('../build/', import.meta.url));
 const read = f => yaml.load(readFileSync(f, 'utf8'));import { merge, WALLS, FACADES } from '../web/src/kit.js';
 
 const errors = [], need = (ok, msg) => { if (!ok) errors.push(msg); return !!ok; };
@@ -76,11 +76,11 @@ for (const [id, f] of Object.entries(soc.facades)) need(WALLS.includes(f.wall) &
   for (const [k, s] of Object.entries(X.look)) { need(home[k] !== undefined, `writing/look: ${k}`); need(X.looks[s.split(' ')[0]]?.every(c => hex.test(c)), `writing/look: ${k} ${s}`); } for (const [k, r] of Object.entries(X.regions)) need(home[r.iso] !== undefined && r.at.length % 2 === 0 && r.km > 0, `writing/regions: ${k}`); }
 soc.countries = rawKits; // shipped as differences; web/src/kit.js resolves them
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
-const as = fileURLToPath(new URL('../web/assets/', import.meta.url)); tree.build = createHash('sha1').update(['base.bin', 'people.bin', 'countries.bin', 'places.bin', 'patterns.bin', 'tree.bin', 'index.json', 'night.webp', 'facts.bin', 'rules.json', 'cover.bin', 'globe_0.webp', 'globe_1.webp', 'globe_2.webp', 'globe_3.webp', ...readdirSync(as + 'packs').sort().map(f => 'packs/' + f), ...readdirSync(as + 'roads').sort().map(f => 'roads/' + f)].map(f => createHash('sha1').update(readFileSync(as + f)).digest('hex')).join()).digest('hex').slice(0, 10);
+const as = fileURLToPath(new URL('../web/assets/', import.meta.url)); tree.build = createHash('sha1').update(['base.bin', 'people.bin', 'countries.bin', 'places.bin', 'patterns.bin', 'tree.bin', '../../data/index.json', 'night.webp', 'facts.bin', 'rules.json', 'cover.bin', 'globe_0.webp', 'globe_1.webp', 'globe_2.webp', 'globe_3.webp', ...readdirSync(as + 'packs').sort().map(f => 'packs/' + f), ...readdirSync(as + 'roads').sort().map(f => 'roads/' + f)].map(f => createHash('sha1').update(readFileSync(as + f)).digest('hex')).join()).digest('hex').slice(0, 10);
 tree.climate_index = { codes: KG, biome: KG.map(c => byKG[c]) };
-writeFileSync(OUT, JSON.stringify(tree));
+const plain = JSON.stringify(tree), pack = (name, text) => { const f = as + name, b = gzipSync(text, { level: 9 }); b[9] = 255; /* not which system packed it */ if (!existsSync(f) || gunzipSync(readFileSync(f)).toString() !== text) writeFileSync(f, b); }; mkdirSync(OUT, { recursive: true }); writeFileSync(OUT + 'earth.json', plain); pack('earth.bin', plain); pack('index.bin', readFileSync(D + 'index.json', 'utf8'));
 let n = 0; for (const s of Object.values(tree.spheres)) for (const b of Object.values(s)) if (typeof b === 'object') n += Object.keys(b).length;
-console.log(`earth.json: ${Object.keys(tree.spheres).length} spheres, ${n} nodes, ${(JSON.stringify(tree).length / 1024).toFixed(1)} KB`);
+console.log(`earth.json: ${Object.keys(tree.spheres).length} spheres, ${n} nodes, ${(plain.length / 1024).toFixed(1)} KB, packed ${(statSync(as + 'earth.bin').size / 1024).toFixed(1)} KB`);
 // one id for the whole program, so a browser can tell that an update has arrived (index.html)
-const W = fileURLToPath(new URL('../web/', import.meta.url)), files = ['src/app.css', 'assets/earth.json', ...['src', 'src/shaders'].flatMap(d => readdirSync(W + d).filter(f => f.endsWith('.js')).sort().map(f => `${d}/${f}`))], hash = createHash('sha1'); for (const f of files) hash.update(readFileSync(W + f, 'utf8').replaceAll('\r\n', '\n')); // the same id on Windows and Linux
+const W = fileURLToPath(new URL('../web/', import.meta.url)), files = ['src/app.css', 'assets/earth.bin', ...['src', 'src/shaders', 'src/things'].flatMap(d => readdirSync(W + d).filter(f => f.endsWith('.js')).sort().map(f => `${d}/${f}`))], hash = createHash('sha1'); for (const f of files) hash.update(f === 'assets/earth.bin' ? plain : readFileSync(W + f, 'utf8').replaceAll('\r\n', '\n')); // the same id on Windows and Linux
 writeFileSync(W + 'version.json', JSON.stringify({ id: hash.digest('hex').slice(0, 12), files }));

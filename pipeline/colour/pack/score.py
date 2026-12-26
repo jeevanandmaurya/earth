@@ -2,7 +2,7 @@
 import sys,os,numpy as np; sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')); import examine as e,bands
 L=lambda k:np.load(f'raw/{k}.npy',mmap_mode='r'); q=np.nonzero(L('test'))[0]; r,c=L('row')[q].astype('f4'),L('col')[q].astype('f4'); sh=np.stack([L('share')[k][q] for k in range(11)],1).astype('f4')
 if len(sys.argv)>1: np.stack([r,c],1).tofile('work/ev_rc.f32'); sh.tofile('work/ev_share.f32'); sys.exit()
-ar=np.cos(np.radians(89.95-r*.1)); kg=L('kg')[q].astype(int); codes=__import__('json').load(open(os.path.join(e.facts.ROOT,'web/assets/earth.json'),encoding='utf8'))['climate_index']['codes']; grp=np.array([codes[min(max(k-1,0),len(codes)-1)][0] for k in kg]); TB={}
+ar=np.cos(np.radians(89.95-r*.1)); kg=L('kg')[q].astype(int); codes=__import__('json').load(open(os.path.join(e.facts.ROOT,'build/earth.json'),encoding='utf8'))['climate_index']['codes']; grp=np.array([codes[min(max(k-1,0),len(codes)-1)][0] for k in kg]); TB={}
 for m in (1,4,7,10):
     t=bands.modis(np.array(L(f't{m}')[q])); g=np.fromfile(f'work/made_{m}.f32','<f4').reshape(-1,3); ok=~np.isnan(t[:,0]); d=np.full(len(q),np.nan); d[ok]=np.sqrt(((e.lab(np.clip(g[ok],0,1))-e.lab(np.clip(t[ok],0,1)))**2).sum(1)); sn=np.array(L('snow')[m-1][q])>.05; W=lambda s:'%.2f'%e.wmed(d[s&ok],ar[s&ok]) if (s&ok).sum()>200 else '-'
     TB[m]=[W(ok),W(~sn&(L(f's{m}')[q]<5)),W(sn)]+[W(grp==x) for x in 'ABCDE']+['%.0f %%'%(100*ar[ok&(d>10)].sum()/ar[ok].sum())]

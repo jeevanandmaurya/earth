@@ -1,7 +1,7 @@
 // PILOT. Format (c): can the app's own terrain foretell a road? Least-cost path between the two true ends of a line over the app's heights (whole-number costs, 8 directions, so it is the same everywhere),
 // then: how much of the real road lies within the error limit of that path, and how much closer is the path than the straight line?  node path.mjs lines.json grid_m limit
 import { readFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { Base, Tile, unpack } from '../../web/src/raster.js'; import { clamp } from '../../web/src/math.js';
-const A = new URL('../../web/assets/', import.meta.url), index = JSON.parse(readFileSync(new URL('index.json', A))), base = new Base(new Uint8Array(gunzipSync(readFileSync(new URL('base.bin', A))))), cache = {};
+const A = new URL('../../web/assets/', import.meta.url), index = JSON.parse(readFileSync(new URL('../../data/index.json', A))), base = new Base(new Uint8Array(gunzipSync(readFileSync(new URL('base.bin', A))))), cache = {};
 const tile = (tx, ty) => { const k = tx + '_' + ty; if (k in cache) return cache[k]; if (index.tiles[ty * 48 + tx] !== '1') return cache[k] = null; const e = unpack(new Uint8Array(readFileSync(new URL(`packs/${tx / 3 | 0}_${ty / 3 | 0}.bin`, A)))).find(e => e.tx === tx && e.ty === ty); const t = cache[k] = new Tile(tx, ty, e.wave, new Uint8Array(gunzipSync(e.rest)), base, e.fine); t.look = tile; return t; };
 const high = (lat, lon) => tile(clamp((lon + 180) / 7.5 | 0, 0, 47), clamp((90 - lat) / 7.5 | 0, 0, 23))?.height(lat, lon) ?? 0;
 const [file, grid, limit] = process.argv.slice(2), L = JSON.parse(readFileSync(file)), g = +grid, lim = +limit, D = [[1, 0, 10], [1, 1, 14], [0, 1, 10], [-1, 1, 14], [-1, 0, 10], [-1, -1, 14], [0, -1, 10], [1, -1, 14]];

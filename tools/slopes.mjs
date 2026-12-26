@@ -5,7 +5,7 @@
 //            the drainage density seen at 30 m (km per km2)
 // Valleys come out closer together than in the 30 m model, which smooths small ones away: read that column beside docs/research/landforms.md
 import { readFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { Base, Tile, unpack } from '../web/src/raster.js'; import { Terrain } from '../web/src/terrain.js';
-const A = new URL('../web/assets/', import.meta.url), T = new Terrain(JSON.parse(readFileSync(new URL('earth.json', A))), new Base(new Uint8Array(gunzipSync(readFileSync(new URL('base.bin', A)))))), C = {};
+const A = new URL('../web/assets/', import.meta.url), T = new Terrain(JSON.parse(readFileSync(new URL('../../build/earth.json', A))), new Base(new Uint8Array(gunzipSync(readFileSync(new URL('base.bin', A)))))), C = {};
 const tile = (tx, ty) => C[tx + '_' + ty] ??= (() => { const e = unpack(new Uint8Array(readFileSync(new URL(`packs/${tx / 3 | 0}_${ty / 3 | 0}.bin`, A)))).find(e => e.tx === tx && e.ty === ty); return Object.assign(new Tile(tx, ty, e.wave, new Uint8Array(gunzipSync(e.rest)), T.base, e.fine), { look: tile }); })();
 const PLACES = [ // name, lat, lon, mean slope and valley spacing of the real ground there: measured the same way on Copernicus GLO-30 heights
   ['High Himalaya', 27.9, 86.7, 27.6, 1241], ['Swiss Alps', 46.5, 8.0, 19.2, 2000], ['Colorado Rockies', 39.2, -106.6, 21.8, 1200], ['Appalachians', 35.6, -83.5, 19.8, 692], ['Provence hills', 43.9, 5.6, 9.0, 1241],

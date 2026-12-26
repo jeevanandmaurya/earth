@@ -40,6 +40,12 @@ const KITS = new WeakMap(); function shared(k) { let o = KITS.get(k); if (o) ret
 let ROOM = null;
 /** the compact form of form.js, when it is switched on: a class to build with, and small street vertices */
 export const FORM = { build: null, street: false };
+/** the same house as Builder.add() makes, from far away: its shape in thin.js, height to the top, colours (linear) of roof and wall */
+export function distant({ sd, floors, area, wide, tower }, k) {
+  const H = k.house, L = k.lin, rn = i => (hash(sd, i) & 0xffff) / 65536, vary = (c, a, s) => times(c, 1 - a / 2 + a * rn(s)), tall = floors > 4, flat = tall || area > 460 || tower, form = flat ? 'flat' : choose(H.roofs, rn(5)), h = floors * 3 + (floors > 4 ? 1 : 0);
+  const wall = vary(calm(tall && rn(15) < .4 ? tone(TOWERS[hash(sd, 27) % TOWERS.length]) : L.walls[hash(sd, 21) % L.walls.length], tall ? .7 : .28), .3, 2), roof = form === 'flat' ? vary(calm(shared(k).flat[hash(sd, 26) % shared(k).flat.length], .1), .45, 4) : vary(calm(rn(14) < H.odd_roofs ? tone(ODD[hash(sd, 25) % ODD.length]) : L.roofs[hash(sd, 22) % L.roofs.length], .3 + .42 * rn(13)), .5, 3);
+  return { shape: form === 'flat' ? 0 : form === 'hip' ? 2 : 1, h: form === 'flat' ? h + .6 : h + Math.min(wide / 2 * Math.tan(H.pitch * Math.PI / 180), 6.5), roof, wall: times(wall, .78) /* with its windows */ };
+}
 export class Builder {
   /** basis [east, north, up]; at(e, n) -> ground position relative to the chunk; kit from kit.js */
   constructor(basis, at, kit, props) {

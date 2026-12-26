@@ -113,7 +113,7 @@ features:
     clue: 1
     status: wrong
     now: pipeline/build_rasters.py raises the 1.85 km map to the peak; web/src/landform.js then adds up to 600 m of ridged noise
-    check: 'for all peaks in web/assets/index.json: |highest point within 1.5 km - listed height| < 25 m, or a higher listed peak is that near'
+    check: 'for all peaks in data/index.json: |highest point within 1.5 km - listed height| < 25 m, or a higher listed peak is that near'
     sure: estimated
     sources: []
   - id: horn_peak

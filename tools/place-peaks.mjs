@@ -1,8 +1,8 @@
-// Moves the mountain labels of web/assets/index.json onto the surveyed summits in the packs.  node tools/place-peaks.mjs
+// Moves the mountain labels of data/index.json onto the surveyed summits in the packs.  node tools/place-peaks.mjs
 // Natural Earth sets its labels by eye: the Matterhorn's stood 7 km away. A label moves to the nearest summit of the same height
 // (within 15 m, or 30 m when it is less than 1.5 km away), at most 10 km. Run it after pipeline/build_tops.py; running it again changes nothing.
 import { readFileSync, writeFileSync } from 'node:fs'; import { unpack, TF } from '../web/src/raster.js';
-const A = new URL('../web/assets/', import.meta.url), F = new URL('index.json', A), ix = JSON.parse(readFileSync(F)), S = [];
+const A = new URL('../web/assets/', import.meta.url), F = new URL('../../data/index.json', A), ix = JSON.parse(readFileSync(F)), S = [];
 for (let y = 0; y < 24; y++) for (let x = 0; x < 48; x++) {
   if (ix.tiles[y * 48 + x] !== '1') continue; const f = unpack(new Uint8Array(readFileSync(new URL(`packs/${x / 3 | 0}_${y / 3 | 0}.bin`, A)))).find(e => e.tx === x && e.ty === y)?.fine; if (!f?.length) continue;
   const d = new DataView(f.buffer, f.byteOffset); for (let i = 0, p = 4; i < d.getUint16(2, true); i++, p += 8) S.push([90 - (y + d.getInt16(p + 2, true) / 8 / TF) * 7.5, (x + d.getInt16(p, true) / 8 / TF) * 7.5 - 180, d.getInt16(p + 4, true)]);

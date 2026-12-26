@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync, readdirSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import yaml from 'js-yaml';
 import { check, ISO } from '../tools/check-features.mjs'; import { Kits, resolve } from '../web/src/kit.js';
 const D = {}, dir = new URL('../docs/features/', import.meta.url), A = new URL('../web/assets/', import.meta.url), E = Object.entries, K = Object.keys; for (const f of readdirSync(dir).filter(f => f.endsWith('.yaml'))) D[f.slice(0, -5)] = yaml.load(readFileSync(new URL(f, dir), 'utf8'));
-const soc = JSON.parse(readFileSync(new URL('earth.json', A))).spheres.anthroposphere, kits = new Kits(soc, new Uint8Array(gunzipSync(readFileSync(new URL('countries.bin', A))))), isoOf = {}; for (const id in soc.countries) isoOf[id] = [].concat(soc.countries[id].iso || []);
+const soc = JSON.parse(readFileSync(new URL('../../build/earth.json', A))).spheres.anthroposphere, kits = new Kits(soc, new Uint8Array(gunzipSync(readFileSync(new URL('countries.bin', A))))), isoOf = {}; for (const id in soc.countries) isoOf[id] = [].concat(soc.countries[id].iso || []);
 const none = (bad, what) => assert.equal(bad.length, 0, `${bad.length} ${what}: ${bad.slice(0, 25).join('; ')}`), T = (f, t) => D[f].tables[t];
 /** ISO codes on the map within r degrees of a point */
 const near = (lon, lat, r = .15) => { const s = new Set(); for (const a of [-r, 0, r]) for (const b of [-r, 0, r]) for (const c of isoOf[kits.country(lat + a, lon + b)] || []) s.add(c); return s; };

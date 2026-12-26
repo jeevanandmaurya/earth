@@ -17,7 +17,7 @@ export function frame(cd, c, pos) {
   /** metres east and north of the centre, left in r */
   const plane = (la, lo, r) => { const co = Math.cos(la * RAD), x0 = co * Math.cos(lo * RAD), y0 = co * Math.sin(lo * RAD), z0 = Math.sin(la * RAD), w = 1 / Math.sqrt(A2 * (x0 * x0 + y0 * y0) + B2 * z0 * z0), x = x0 * (A2 * w) - cx, y = y0 * (A2 * w) - cy, z = z0 * (B2 * w) - cz; r[0] = x * e0 + y * e1; r[1] = x * n0 + y * n1 + z * n2; }, fromLL = (la, lo) => { plane(la, lo, S4); return [S4[0], S4[1]]; };
   const X = [a0, b[0], d[0], b[0] + d[0] - a0], Y = [a1, b[1], d[1], b[1] + d[1] - a1], box = [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)]; // nothing beyond it is this piece's own
-  return { lat, lon, e, n, up, at, height: q => toGeo([c[0] + q[0], c[1] + q[1], c[2] + q[2]]).h, into, plane, box, inv, fromLL, toLL, own: (E, N) => { const p = E - a0, q = N - a1, x = (p * vy - q * vx) / det, y = (q * ux - p * uy) / det; return x >= 0 && y >= 0 && x < 64 && y < 64; }, step: Math.hypot(ux, uy), size: Math.hypot(ux, uy) * 64 };
+  return { lat, lon, e, n, up, at, toEN: (gx, gy) => [a0 + ux * gx + vx * gy, a1 + uy * gx + vy * gy], height: q => toGeo([c[0] + q[0], c[1] + q[1], c[2] + q[2]]).h, into, plane, box, inv, fromLL, toLL, own: (E, N) => { const p = E - a0, q = N - a1, x = (p * vy - q * vx) / det, y = (q * ux - p * uy) / det; return x >= 0 && y >= 0 && x < 64 && y < 64; }, step: Math.hypot(ux, uy), size: Math.hypot(ux, uy) * 64 };
 }
 /** real roads of some tiles, in the chunk's plane, cut to what passes within `pad` metres */
 export function tileRoads(tiles, toEN, half, pad, wide, out = []) {

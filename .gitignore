@@ -3,3 +3,4 @@ web/assets/tiles/
 *.so
 __pycache__/
 /test/
+/build/

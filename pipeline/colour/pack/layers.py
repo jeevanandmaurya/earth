@@ -1,7 +1,7 @@
 """Kept facts as whole numbers on coarse grids -> work/layers.bin + work/layers.json for encode.mjs. Run in the data folder."""
 import numpy as np,json; import grids as L
 D=np.load('sample.npz'); tr=D['tr']; X=np.load('raw/X.npy',mmap_mode='r'); NM=[str(x) for x in np.load('raw/names.npy')]; R=lambda k:np.load(f'raw/{k}.npy',mmap_mode='r')
-LAPSE=__import__('json').load(open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'../../../web/assets/earth.json'),encoding='utf8'))['spheres']['cryosphere']['ice']['lapse_c_per_km']
+LAPSE=__import__('json').load(open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'../../../build/earth.json'),encoding='utf8'))['spheres']['cryosphere']['ice']['lapse_c_per_km']
 out=open('work/layers.bin','wb'); H=dict(step=.2,rows=900,cols=1800,lapse=LAPSE,basis={},layers=[]); off=0
 def put(name,v,k,step):
     global off

@@ -19,7 +19,7 @@ def seat(G, lat, lon, h, fame=0):
     if not -60 < h - t < much or abs(h - est) > max(60, off): return None
     la, lo = 84 - (y - 2 + j + .5) / 240, (x - rx + i + .5) / 240 - 180; far = np.hypot((la - lat) * 111.3, (lo - lon) * 111.3 * np.cos(np.radians(lat))); return (lat, lon) if far < .5 else (la, lo)
 def main(names, gmted, assets):
-    G = np.load(gmted, mmap_mode='r'); P = [(99, p[3], p[1], p[2], p[0]) for p in json.load(open(assets + '/index.json'))['peaks']]
+    G = np.load(gmted, mmap_mode='r'); P = [(99, p[3], p[1], p[2], p[0]) for p in json.load(open(assets + '/../../data/index.json'))['peaks']]
     for l in open(names, encoding='utf8'):
         f = l.split('\t')
         if f[6] == 'T' and f[7] in ('PK', 'MT', 'VLC') and f[15] and int(f[15]) >= 150: P.append((f[3].count(',') + 1 if f[3] else 0, int(f[15]), float(f[4]), float(f[5]), f[1]))

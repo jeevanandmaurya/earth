@@ -117,6 +117,9 @@ export class View {
     const lot = o.lot = Math.max(6, t.w + t.g * (1 - t.t)), step = t.d + Math.max(1.5, t.g), rows = 1 + t.r, deep = t.s + rows * step, row = Math.max(0, Math.floor((d - t.s) / step)); o.h = hash(l.id, Math.floor(S[i] / lot), D[i] < 0 ? 1 : 0, row); o.pm = 1 - smooth(deep + 6, deep + 26, d) * (1 - smooth(14, 0, R[i]));
     o.roof = clamp((d - t.s + 1) / 3, 0, 1) * clamp((deep - d) / 4, 0, 1) * t.u * Math.min(1, t.w / lot) * Math.min(1, t.d / step * 1.15) * STANDS; o.back = d > t.s + t.d && d < deep + 8 ? 1 : 0; return o;
   }
+  /** which line of L is the street beside point i of the grid, and how it runs there: radians from east to north */
+  line(i) { return N[i]; }
+  along(i) { const { w, ux, uy, vx, vy, det } = this.g, a = N[i], f = q => N[q] === a ? D[q] : NaN, dx = f(i + 1) - f(i - 1), dy = f(i + w) - f(i - w); if (!(Math.abs(dx) + Math.abs(dy) > 1e-3)) return 0; /* the way D does not change */ const gx = (dx * vy - dy * uy) / det, gy = (dy * ux - dx * vx) / det; return Math.atan2(gx, -gy); }
   /** free(polygon) for the roads of roads(): does a yard keep off every street? */
   clear(R) {
     const G = 24, Q = new Map(), key = (a, b) => a * 4096 + b; for (const r of R) for (let i = 1; i < r.P.length; i++) { const a = r.P[i - 1], b = r.P[i], s = [a[0], a[1], b[0] - a[0], b[1] - a[1], (r.hw + .3) ** 2], e = r.hw + 1; for (let v = Math.floor((Math.min(a[1], b[1]) - e) / G); v <= Math.floor((Math.max(a[1], b[1]) + e) / G); v++) for (let u = Math.floor((Math.min(a[0], b[0]) - e) / G); u <= Math.floor((Math.max(a[0], b[0]) + e) / G); u++) { const k = key(u, v); let l = Q.get(k); if (!l) Q.set(k, l = []); l.push(s); } }
