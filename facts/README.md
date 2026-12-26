@@ -11,3 +11,6 @@ World grids for the colour generator. They say what is on the land; they hold no
 - `v1/cover.npz`: `share[11]` / 250 = share of each ESA WorldCover 2021 v200 class (names in `classes`) among the mapped pixels of the cell; `mapped` / 250 = part of the cell WorldCover maps at all. Counted from all 10 m pixels. Antarctica is not mapped (255).
 - `v1/rain.npz`: `rain[12]`, monthly rain and snow in mm of water, mean of 1981-2010, CHELSA V2.1. mm = (v / 4)^2.
 - `v1/rock.npz`: `share[16]` / 250 = share of each GLiM rock class (names in `classes`), `rock` = number of the leading class.
+- `v1/snow.npz`: `snow[12]` / 250 = share of the days of the month with snow on the ground, mean of 2015-2024 (north of the equator, IMS daily chart) or 2009-2018 (south, ESA Snow CCI).
+- `v1/soil.npz`: 0-5 cm, SoilGrids 2.0: `carbon` g/kg = (v / 10)^2, `clay` `sand` `stones` % = v / 2, `ph` = v / 25, `wrb` = number of the most probable soil class (`classes`), `wrb_share` / 250. Iron oxides, rough table per soil unit: `hematite_clay` % = v / 20, `goethite_clay` % = v / 5, `hematite_silt` % = v / 20.
+- `v1/salt_sand.npz`: `share[10]` / 250 = share of dunes, other blown sand, loess, salt, playa, peat, river ground, glacial ground, lake and sea ground, volcanic ash; `mapped` / 250 = part of the cell where the source maps any loose ground.

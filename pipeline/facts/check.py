@@ -103,6 +103,9 @@ def _(z):
     if RAW and os.path.exists(RAW + '/modis_snow.npy'):
         f = np.load(RAW + '/modis_snow.npy')      # made by second.py
         for m, x in zip((1, 3, 10), f): q = np.isfinite(x) & np.isfinite(s[m]) & own; q[900:] = False; print(f'NASA MODIS snow (MOD10A1, 16 days of 2015-2018, 13 tiles), month {m + 1}, {q.sum()} cells: mean {s[m][q].mean():.3f} here, {x[q].mean():.3f} there, correlation {corr(s[m], x, q):.3f}')
+    if RAW and os.path.exists(RAW + '/snow/cci.npy'):
+        c = np.load(RAW + '/snow/cci.npy', mmap_mode='r')      # made by snow.py
+        for m in (0, 3, 6, 10): x = np.array(c[m]); q = np.isfinite(x) & np.isfinite(s[m]) & own; q[900:] = False; print(f'ESA Snow CCI, northern half, month {m + 1}, {q.sum()} cells: mean {s[m][q].mean():.3f} here, {x[q].mean():.3f} there, correlation {corr(s[m], x, q):.3f}')
     W2 = [(196, 170, 130), (225, 225, 230), (120, 160, 220), (250, 250, 255)]; a, b = (ramp(s[m], W2, (90, 110, 140)) for m in (1, 6)); picture('snow_february_july', grid2(a[:1500], b[:1500]))
 @report('soil')
 def _(z):
