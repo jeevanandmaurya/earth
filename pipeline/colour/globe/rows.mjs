@@ -1,0 +1,6 @@
+// node pipeline/colour/globe/rows.mjs OUT   the whole Earth in January, April, July and October from the land facts, 4096 x 2048: OUT/0..3.rgba. globe.py packs them
+import { readFileSync, writeFileSync } from 'node:fs'; import { Land } from '../../../web/src/land.js';
+const A = new URL('../../../web/assets/', import.meta.url), f = n => new Uint8Array(readFileSync(new URL(n, A))), L = new Land(f('facts.bin'), f('rules.json'), f('cover.bin')), { tiles } = JSON.parse(readFileSync(new URL('index.json', A))), W = 4096, H = 2048, P = [0, 1, 2, 3].map(() => Buffer.alloc(W * H * 4));
+for (let ty = 0; ty < 24; ty++) { const { y, rows } = L.row(ty, [0, 3, 6, 9], W, H, tiles); rows.forEach((a, i) => P[i].set(a, y * W * 4)); } P.forEach((p, i) => writeFileSync(`${process.argv[2]}/${i}.rgba`, p));
+// a few hundred points, so that the test can tell whether the shipped globe still belongs to the facts
+const at = []; for (const ty of [4, 10, 15]) for (let x = 7; x < W; x += 41) at.push([x, Math.ceil(ty / 24 * H - .5) + 40, ...P.flatMap(p => { const i = ((Math.ceil(ty / 24 * H - .5) + 40) * W + x) * 4; return [p[i], p[i + 1], p[i + 2]]; })]); writeFileSync(new URL('points.json', import.meta.url), JSON.stringify(at) + '\n');

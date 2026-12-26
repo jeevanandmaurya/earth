@@ -21,10 +21,10 @@ export class Land {
   /** linear r, g, b of every cell of a tile in a month (0 .. 11) */
   colours(tx, ty, S, month) { return this.seasons(tx, ty, S, [month])[0]; }
   /** the same for several months */
-  seasons(tx, ty, { s, n, d }, months, every = 1) {
-    const L = this.L, q = L.step * every, c = d / 60, o = (d / 2 - 1) / 60, x0 = tx * 7.5 + o, y0 = ty * 7.5 + o, half = .5, SNOW = L.rules.snow.colour, u0 = x0 / q - half, v0 = y0 / q - half, du = c / q, c0 = Math.floor(u0), r0 = Math.floor(v0), cols = Math.ceil(u0 + du * n) - c0 + 2, rows = Math.ceil(v0 + du * n) - r0 + 2;
-    let has = 0; for (let i = 0; i < s.length; i++) if (s[i]) has |= 1 << i % K; if (has === 1 << WATER) has = 1 << TREE | 1 << GRASS; const R = K * 3, all = L.seasons(r0, c0, rows, cols, months, has, every), row = new Float32Array(cols * R), fr = new Float32Array(cols * 2);
-    const real = Math.ceil(N / d); /* a coarse level can have a spare row and column */ return months.map((month, q) => { const S = all[q], F = L.snow(r0, c0, rows, cols, month, new Float32Array(rows * cols * 2), every), C = new Float32Array(n * n * 3), W = new Float32Array(n * n); let any = false;
+  seasons(tx, ty, { s, n, d }, months) {
+    const L = this.L, q = L.step, c = d / 60, o = (d / 2 - 1) / 60, x0 = tx * 7.5 + o, y0 = ty * 7.5 + o, half = .5, SNOW = L.rules.snow.colour, u0 = x0 / q - half, v0 = y0 / q - half, du = c / q, c0 = Math.floor(u0), r0 = Math.floor(v0), cols = Math.ceil(u0 + du * n) - c0 + 2, rows = Math.ceil(v0 + du * n) - r0 + 2;
+    let has = 0; for (let i = 0; i < s.length; i++) if (s[i]) has |= 1 << i % K; if (has === 1 << WATER) has = 1 << TREE | 1 << GRASS; const R = K * 3, all = L.seasons(r0, c0, rows, cols, months, has), row = new Float32Array(cols * R), fr = new Float32Array(cols * 2);
+    const real = Math.ceil(N / d); /* a coarse level can have a spare row and column */ return months.map((month, q) => { const S = all[q], F = L.snow(r0, c0, rows, cols, month, new Float32Array(rows * cols * 2)), C = new Float32Array(n * n * 3), W = new Float32Array(n * n); let any = false;
     for (let y = 0; y < real; y++) {
       const v = v0 + y * du - r0, j = v | 0, g = v - j, a = j * cols; for (let i = 0; i < row.length; i++) row[i] = S[a * R + i] * (1 - g) + S[(a + cols) * R + i] * g; for (let i = 0; i < fr.length; i++) fr[i] = F[a * 2 + i] * (1 - g) + F[(a + cols) * 2 + i] * g;
       for (let x = 0; x < real; x++) {
@@ -39,12 +39,14 @@ export class Land {
   /** July colour of a tile for the ground close by: 452 x 452 x rgba */
   tile(tx, ty, rest) { const C = this.colours(tx, ty, this.shares(tx, ty, rest), 6), o = new Uint8ClampedArray(N * N * 4); for (let i = 0, j = 0; i < o.length; i += 4) { for (let k = 0; k < 3; k++) o[i + k] = SRGB[Math.min(4096, C[j++] * 4096 + .5 | 0)]; o[i + 3] = 255; } return o; }
   /** one row of tiles of a picture of the whole world, w x h, in some months: { y: its first line, rows: rgba for each month }. tiles: '1' for every tile with land */
-  row(ty, months, w, h, tiles, level = COARSE, every = 1) {
+  row(ty, months, w, h, tiles) {
     const y0 = Math.ceil(ty / 24 * h - .5), y1 = Math.ceil((ty + 1) / 24 * h - .5), rows = months.map(() => { const a = new Uint8Array(w * (y1 - y0) * 4), z = ty > 19 ? ICY : SEA; for (let i = 0; i < a.length; i += 4) { a[i] = z[0]; a[i + 1] = z[1]; a[i + 2] = z[2]; a[i + 3] = 255; } return a; });
-    for (let tx = 0; tx < 48; tx++) { if (tiles[ty * 48 + tx] !== '1' || ty > 19 && !this.at.has(tx + '_' + ty)) continue; const S = this.shares(tx, ty, null, level), n = S.n, d = S.d, x0 = Math.ceil(tx / 48 * w - .5), x1 = Math.ceil((tx + 1) / 48 * w - .5), put = (v, s) => Math.max(0, Math.min(Math.ceil(N / d) - 1.001, (v * 450 + 1) / s - .5));
-      this.seasons(tx, ty, S, months, every).forEach((C, q) => { const a = rows[q];
+    for (let tx = 0; tx < 48; tx++) { if (tiles[ty * 48 + tx] !== '1' || ty > 19 && !this.at.has(tx + '_' + ty)) continue; const S = this.shares(tx, ty), n = S.n, d = S.d, x0 = Math.ceil(tx / 48 * w - .5), x1 = Math.ceil((tx + 1) / 48 * w - .5), put = (v, s) => Math.max(0, Math.min(Math.ceil(N / d) - 1.001, (v * 450 + 1) / s - .5));
+      this.seasons(tx, ty, S, months).forEach((C, q) => { const a = rows[q];
         for (let y = y0; y < y1; y++) { const v = put((y + .5) / h * 24 - ty, d), j = v | 0, g = v - j;
           for (let x = x0; x < x1; x++) { const u = put((x + .5) / w * 48 - tx, d), i = u | 0, f = u - i, p = (j * n + i) * 3, t = p + n * 3, o = ((y - y0) * w + x) * 4; for (let k = 0; k < 3; k++) a[o + k] = SRGB[Math.min(4096, ((C[p + k] * (1 - f) + C[p + 3 + k] * f) * (1 - g) + (C[t + k] * (1 - f) + C[t + 3 + k] * f) * g) * 4096 + .5 | 0)]; } } }); }
     return { y: y0, rows };
   }
 }
+/** the three files behind the colour of land */
+export const files = async (store, root, build) => { const f = async n => new Uint8Array(await (await store.get(`${root}${n}?v=${build}`, 120000)).arrayBuffer()); return Promise.all([f('facts.bin'), f('rules.json'), f('cover.bin')]); };

@@ -2,7 +2,7 @@
 import { Base, Tile, unpack, gunzip } from './raster.js';
 import { Terrain } from './terrain.js';
 import { faceDir, DEG, clamp } from './math.js';
-import { Link, under } from './towns.js'; import { Roads } from './roads.js'; import { Store } from './store.js'; import { Ground, record, facts } from './ground.js'; import { Land } from './land.js'; import { files } from './globe.js';
+import { Link, under } from './towns.js'; import { Roads } from './roads.js'; import { Store } from './store.js'; import { Ground, record, facts } from './ground.js'; import { Land, files } from './land.js';
 let gpu = null, land, towns, roads, terrain, making, make, root, have, store, ground, build = ''; const tiles = new Map(), packs = new Map(), queue = []; let busy = 0;
 async function loadPack(k) { const r = await store.get(`${root}packs/${k}.bin?v=${build}`, 60000); const out = new Map(); for (const e of unpack(new Uint8Array(await r.arrayBuffer()))) out.set(e.tx + '_' + e.ty, e); return out; }
 async function tile(tx, ty) {
