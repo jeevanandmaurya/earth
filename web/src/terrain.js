@@ -5,7 +5,7 @@ import { valueRow } from './noise.js';
 import { BW, BH, TH, T, DRY, bilin, bilinRow, cubic } from './raster.js';
 import { Settlement, LOT } from './settle.js'; import { tint, share } from './city.js'; import { Flora } from './flora.js';
 import { FACES } from './math.js'; import { Farm, peopleRow } from './farm.js'; import { Kits } from './kit.js'; import { Builder, Props } from './house.js'; import { buildings, outlines } from './mapdata.js';
-import { finder } from './towns.js'; import { far as distantThings, piece as place_, meets } from './things.js'; import { Objects } from './objects.js'; import { ways, bent, unstep } from './routes.js'; import { street, frame, tileRoads, mapRoads, roadWidth, Grid } from './street.js'; import { lift, hidden } from './bridge.js';
+import { finder } from './towns.js'; import { far as distantThings, piece as place_, meets } from './things.js'; import { Objects } from './objects.js'; import { Skyline } from './skyline.js'; import { ways, bent, unstep } from './routes.js'; import { street, frame, tileRoads, mapRoads, roadWidth, Grid } from './street.js'; import { lift, hidden } from './bridge.js';
 
 import { Landforms, under, P as NUM, L0, L1, OCT, LAM, ROW, SS, QS, RU, RM, RS, RB, RW, RO, RQ } from './landform.js';
 const G1 = 129, GB = 131, N1 = 257, GG = GB * GB; // samples per chunk edge; with border
@@ -46,7 +46,7 @@ const cr = t => [t * (-.5 + t * (1 - .5 * t)), 1 + t * t * (1.5 * t - 2.5), t * 
 
 export class Terrain {
   constructor(tree, base, places, countries = null) {
-    this.kits = new Kits(tree.spheres.anthroposphere, countries); this.towns = new Settlement(tree, places, this.kits); this.objects = tree.spheres.objects ? new Objects(tree.spheres.objects, this.kits) : null; this.farm = base ? new Farm(tree, base) : null; this.flora = new Flora(tree); this.tree = tree; this.base = base; const lf = tree.spheres.geosphere.landforms, bio = tree.spheres.biosphere.biomes;
+    this.kits = new Kits(tree.spheres.anthroposphere, countries); this.towns = new Settlement(tree, places, this.kits); this.objects = tree.spheres.objects ? new Objects(tree.spheres.objects, this.kits) : null; this.skyline = this.objects && new Skyline(this.objects, tree.spheres.anthroposphere.skylines, places); this.farm = base ? new Farm(tree, base) : null; this.flora = new Flora(tree); this.tree = tree; this.base = base; const lf = tree.spheres.geosphere.landforms, bio = tree.spheres.biosphere.biomes;
     this.lf = lf; this.land = new Landforms(tree, base);
     this.biomes = tree.climate_index.biome.map(id => { const b = bio[id], g = b.ground; return { id, cover: b.trees.cover, farm: b.farm, sand: g.sand || 0, dry: (g.dry_grass || 0) + (g.soil || 0) * .8 + (g.gravel || 0) * .6 + (g.sand || 0), ice: id === 'ice_cap' ? 1 : 0, gravel: g.gravel || 0 }; });
     this.cover = new Float64Array(256); this.sandy = new Float64Array(256); this.arid = new Float64Array(256); this.biomes.forEach((B, i) => { this.cover[i + 1] = B.cover; this.sandy[i + 1] = B.sand; this.arid[i + 1] = B.dry; }); // by climate code
@@ -291,12 +291,12 @@ export class Terrain {
   }
   /** height of the ground (or the water) at both ends of a bridge */
   banks(r, t) { const at = (x, y) => { const lat = 90 - (y + t.ty) * 7.5, q = this.point(lat, (x + t.tx) * 7.5 - 180, x >= 0 && y >= 0 && x < 1 && y < 1 ? t : t.look?.(((t.tx + Math.floor(x)) % 48 + 48) % 48, t.ty + Math.floor(y)) || t); return Math.max(q.height, q.level === null ? -1e9 : q.level + 1.5); }, n = r.p.length; if (r.ends) return r.ends; const e = r.ends = [at(r.p[0], r.p[1]), at(r.p[n - 2], r.p[n - 1])], town = (x, y) => bilin(t.urban, TH, TH, t.hx((x + t.tx) * 7.5 - 180), t.hy(90 - (y + t.ty) * 7.5), false) > 60; e.town = town(r.p[0], r.p[1]) && town(r.p[n - 2], r.p[n - 1]); /* lamps stand along bridges inside a town */ return e; }
-  /** the houses of the town within pad metres of a piece: put({R outline, floors, sd, front, core, lot}) in the chunk's plane. Their ground plan, place and usual height come from the town patterns, towers from the size of the city */
+  /** the houses of the town within pad metres of a piece: put({R outline, floors, sd, front, core, lot}) in the chunk's plane. Their ground plan, place and usual height come from the town patterns; tall buildings are things of their own (skyline.js) */
   houses(F, half, pad, put) {
     const T = this.towns, near = T.near(F.lat, F.lon), s = T.style(F.lat, F.lon), H = s.kit.house, st = H.storeys, many = this.epoch.people; this.lived.city.homes(F, half, pad, (o, e, n) => {
-      const h = o.h, R = k => (hash(h, k) & 0xffff) / 65536; if (many < 1 && R(1) > many) return; const core = near.length ? T.core(near, o.lat, o.lon) : 0, small = Math.min(o.w, o.d), tower = core > .3 && small > 9 && R(4) < (core - .2) * s.towers * 1.6; let fl = o.t.high / 3.1 * (.65 + .8 * R(2)); if (core > .25) fl = Math.max(fl, lerp(st[0], st[1], clamp(core * 1.6 + (R(2) - .5) * .8, 0, 1))); fl = Math.min(fl, Math.max(2, small * .8)); if (tower) fl = lerp(st[1], s.high, core * (.35 + .65 * R(5))) * (R(8) < .12 ? 1.7 : 1); fl = Math.max(1, Math.round(fl));
-      const c = Math.cos(o.a) * o.side, sn = -Math.sin(o.a) * o.side, W = o.w / 2, D = o.d / 2, X = (a, b) => [e + a * c - b * sn, n + a * sn + b * c]; let O = [X(-W, -D), X(W, -D), X(W, D), X(-W, D)]; if (!tower && fl < 4 && W > 4.2 && D > 4.2 && R(9) < .45) { const a = W * (.1 + .3 * R(10)), b = D * (.1 + .3 * R(11)); O = [X(-W, -D), X(W, -D), X(W, D), X(a, D), X(a, b), X(-W, b)]; }
-      put({ R: O, e, n, floors: fl, sd: h, core, tower, lot: o, front: { x: -sn, y: c, d: o.row ? 20 : Math.max(.3, o.sb - s.street_m / 2) + 2, rank: core > .25 ? 2 : 1 } }); });
+      const h = o.h, R = k => (hash(h, k) & 0xffff) / 65536; if (many < 1 && R(1) > many) return; const core = near.length ? T.core(near, o.lat, o.lon) : 0, small = Math.min(o.w, o.d); let fl = o.t.high / 3.1 * (.65 + .8 * R(2)); if (core > .25) fl = Math.max(fl, lerp(st[0], st[1], clamp(core * 1.6 + (R(2) - .5) * .8, 0, 1))); fl = Math.min(fl, Math.max(2, small * .8)); fl = Math.max(1, Math.round(fl));
+      const c = Math.cos(o.a) * o.side, sn = -Math.sin(o.a) * o.side, W = o.w / 2, D = o.d / 2, X = (a, b) => [e + a * c - b * sn, n + a * sn + b * c]; let O = [X(-W, -D), X(W, -D), X(W, D), X(-W, D)]; if (fl < 4 && W > 4.2 && D > 4.2 && R(9) < .45) { const a = W * (.1 + .3 * R(10)), b = D * (.1 + .3 * R(11)); O = [X(-W, -D), X(W, -D), X(W, D), X(a, D), X(a, b), X(-W, b)]; }
+      put({ R: O, e, n, floors: fl, sd: h, core, lot: o, front: { x: -sn, y: c, d: o.row ? 20 : Math.max(.3, o.sb - s.street_m / 2) + 2, rank: core > .25 ? 2 : 1 } }); });
   }
   /** What stands on a level-14 chunk (~610 m): trees and boulders by species, houses on the street grid. Same seed, same forest. */
   scatter(f, l, x, y, c, pos, t0, t2, LA, LO, cell, biome, URB, bare, live, cd, packs) {
