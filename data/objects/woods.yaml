@@ -6,7 +6,7 @@ stand: { group: true, what: Groups of trees seen from afar, size_m: [25, 25, 18]
 wild_stand: { extends: stand, group: true, what: Trees that came by themselves }
 planted_stand: { extends: stand, group: true, what: Trees set out by people }
 closed_wood: { extends: wild_stand, what: Closed roof of broad crowns, parts: { swell: 1.4 }, sure: observed }
-conifer_wood: { extends: wild_stand, what: Closed wood of spruce or pine with a jagged top, size_m: [25, 25, 24], parts: { swell: 1.15 }, far: { as: cone, until_m: 22000 }, sure: observed }
+conifer_wood: { extends: wild_stand, what: Closed wood of spruce or pine; a single one is a cone, 25 m of them close up like any wood, size_m: [25, 25, 24], parts: { swell: 1.4 }, sure: observed }
 open_wood: { extends: wild_stand, what: Wood with gaps where the ground shows, size_m: [18, 18, 15], parts: { swell: 1.1 }, sure: observed }
 savanna: { extends: wild_stand, what: Single trees in grass, size_m: [9, 9, 9], parts: { swell: 0.9 }, far: { as: umbrella, until_m: 22000 }, sure: observed }
 palm_stand: { extends: wild_stand, what: Palms growing wild, size_m: [12, 12, 14], parts: { swell: 1 }, far: { as: umbrella, until_m: 22000 }, sure: estimated }

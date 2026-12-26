@@ -11,7 +11,7 @@ import { Landforms, under, P as NUM, L0, L1, OCT, LAM, ROW, SS, QS, RU, RM, RS, 
 const G1 = 129, GB = 131, N1 = 257, GG = GB * GB; // samples per chunk edge; with border
 // ---- working memory, used again for every piece of ground: a piece is built in one go, nothing here outlives chunk()
 const P = new Float64Array(GG * 3), LA = new Float64Array(GG), LO = new Float64Array(GG), BS = new Float32Array(GG), PK = new Float32Array(GG), CAP = new Float32Array(GG), H = new Float32Array(GG), W = new Float32Array(GG), H0 = new Float32Array(GG); // direction, latitude, longitude, map height, summits and their caps, height, height above water
-const SMEAR = { h: 0x808000, r: 1e6, roof: 0, back: 0, lot: 1, pm: 1 }, STAND = .9; // a spot of town without a street of its own; roofs of the grown towns over those of the map (tests/far.test.mjs)
+const SMEAR = { h: 0x808000, r: 1e6, roof: 0, back: 0, lot: 1, pm: 1 }, STAND = .9, SHADE = .86; /* walls and shadows between the houses, which finer levels really have */ // a spot of town without a street of its own; roofs of the grown towns over those of the map (tests/far.test.mjs)
 const WHO = new Uint8Array(GG), URB = new Uint8Array(GG), STEEP = new Uint8Array(GG), VEG = new Float32Array(GG * 4), TINT = new Float32Array(GG * 3), URBF = new Float64Array(GG), INK = new Float64Array(GG), PCOL = new Float64Array(GG * 3), PMIX = new Float64Array(GG), PSET = new Uint8Array(GG), T1S = new Uint8Array(G1 * G1 * 4), T1W = new Uint32Array(T1S.buffer); // number of the tile, town, farmland that is too steep, cover, tint, then what is painted on: towns, water, colour and how much of it
 const KEPT = new Float64Array(GG * 4), TINTED = new Float64Array(4); const [COV, SND, DRYC, SAND, PN, PN2, NS, NC, REL, WRM, WOOD, WRK, WAT, PAVE, WOODS, TA, WOODY, CROP, MIX, LEV, LAKE] = Array.from({ length: 21 }, () => new Float64Array(ROW)), COL = new Float64Array(ROW * 3), SYS = new Int16Array(ROW), U3 = [0, 0, 0];
 /** a buffer that grows as needed */
@@ -223,9 +223,9 @@ export class Terrain {
   }
   /** further out no house stands any more and the ground carries the town: the mean colour of its roofs, yards, streets and gardens, as much roof as the map has there */
   smearRow(c, j) {
-    const { cell, town, l } = c, q = SMEAR, some = l === 9 ? .7 : 1; for (let k = 0, i = j * GB; k < GB; k++, i++) {
-      const urb = URBF[i]; if (urb < .18 || !(MIX[k] < .3 && H[i] > LEV[k] + .5)) continue; const roofs = c.lived.roofs(LA[i], LO[i]), road = clamp(town.street_m / 75, .04, .2); q.roof = clamp(roofs * STAND + .02, .02, .6); const pm = Math.max(MIX[k], smooth(.18, .27, urb)) * some;
-      tint(q, town, urb, PN[k], cell, true, TINTED); const p = k * 3; COL[p] = lerp(TINTED[0], .085, road); COL[p + 1] = lerp(TINTED[1], .085, road); COL[p + 2] = lerp(TINTED[2], .088, road); WOODY[k] = lerp(WOODY[k], WOODY[k] * TINTED[3], pm); MIX[k] = pm; PSET[i] = 1; }
+    const { cell, town, l } = c, q = SMEAR, X0 = Math.round((c.u0 + 1) / c.st), Y0 = Math.round((c.v0 + 1) / c.st) + j, shade = SHADE, some = l === 9 ? .7 : 1; for (let k = 0, i = j * GB; k < GB; k++, i++) {
+      const urb = URBF[i]; if (urb < .18 || !(MIX[k] < .3 && H[i] > LEV[k] + .5)) continue; const h = hash(c.f, X0 + k, Y0, 91), one = (h & 255) / 255, two = (h >>> 8 & 255) / 255, roofs = c.lived.roofs(LA[i], LO[i]) * (.55 + .9 * one), road = clamp(town.street_m / 75, .04, .2); q.roof = clamp(roofs * STAND + .02, .02, .6); const pm = Math.max(MIX[k], smooth(.18, .27, urb)) * some;
+      tint(q, town, urb, PN[k], cell, true, TINTED); const p = k * 3, lit = shade * (.8 + .4 * two); /* one block is lighter than the next */ COL[p] = lerp(TINTED[0], .085, road) * lit; COL[p + 1] = lerp(TINTED[1], .085, road) * lit; COL[p + 2] = lerp(TINTED[2], .088, road) * lit; WOODY[k] = lerp(WOODY[k], WOODY[k] * TINTED[3], pm); MIX[k] = pm; PSET[i] = 1; }
   }
   /** nothing grows on a road or beside it; the row goes into the arrays the textures are made of */
   keepRow(c, j) {
