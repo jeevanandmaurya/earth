@@ -11,7 +11,7 @@ from common import *
 import gzip, json, warnings, io
 import pandas as pd, rasterio
 from pyproj import Transformer
-from sklearn.ensemble import HistGradientBoostingRegressor as GB, RandomForestRegressor as RF
+from sklearn.ensemble import HistGradientBoostingRegressor as GB
 warnings.filterwarnings('ignore'); C = ['r', 'g', 'b']; L = np.array([.2126, .7152, .0722]); SEAS = ['winter', 'spring', 'summer', 'autumn']; SOIL = ['soc', 'clay', 'sand', 'cfvo', 'phh2o']
 d = pd.read_csv(os.path.join(OUT, 'samples.csv.gz'), keep_default_na=False)
 d['group'] = d.climate.map(GROUP_OF); d['mon'] = d.month.str[5:].astype(int); d['lm'] = np.where(d.lat < 0, (d.mon + 5) % 12 + 1, d.mon); d['season'] = np.array(SEAS)[(d.lm % 12) // 3]
@@ -57,7 +57,7 @@ def boost(tr, te, num, cat):
     A, B = tr[num].astype(float).copy(), te[num].astype(float).copy()
     for c in cat: u = {v: i for i, v in enumerate(sorted(tr[c].unique()))}; A[c], B[c] = tr[c].map(u).astype(float), te[c].map(u).astype(float)
     mask = [c in cat for c in A.columns]; f = lambda y: np.log(np.maximum(y, .002)); out = []
-    for c in C: m = GB(max_iter=250, learning_rate=.05, min_samples_leaf=25, l2_regularization=1, categorical_features=mask, random_state=1).fit(A, f(tr[c])); r = tr[c].values / np.exp(m.predict(A)); out.append(np.exp(m.predict(B)) * r.mean())
+    for c in C: m = GB(max_iter=120, learning_rate=.08, max_leaf_nodes=15, min_samples_leaf=25, l2_regularization=1, categorical_features=mask, random_state=1).fit(A, f(tr[c])); r = tr[c].values / np.exp(m.predict(A)); out.append(np.exp(m.predict(B)) * r.mean())
     return np.stack(out, 1)
 E = {}
 for nm, k in (('all', ps.cover != ''), ('without_snow_class', ps.cover != 'snow')):

@@ -1,0 +1,122 @@
+{
+ "bare, deserts": {
+  "readings": 1528,
+  "sentinel_median_rgb": [
+   0.2795,
+   0.1887,
+   0.1147
+  ],
+  "modis_median_rgb": [
+   0.256,
+   0.1696,
+   0.0976
+  ],
+  "median_ratio_sentinel_over_modis_rgb": [
+   1.038,
+   1.066,
+   1.136
+  ],
+  "median_abs_brightness_difference_pct": 10.3,
+  "correlation_brightness": 0.807
+ },
+ "tree, Af Am": {
+  "readings": 414,
+  "sentinel_median_rgb": [
+   0.0396,
+   0.0432,
+   0.0188
+  ],
+  "modis_median_rgb": [
+   0.0456,
+   0.048,
+   0.018
+  ],
+  "median_ratio_sentinel_over_modis_rgb": [
+   0.867,
+   0.897,
+   1.059
+  ],
+  "median_abs_brightness_difference_pct": 19.5,
+  "correlation_brightness": 0.383
+ },
+ "tree, boreal, no snow": {
+  "readings": 303,
+  "sentinel_median_rgb": [
+   0.0368,
+   0.0359,
+   0.0158
+  ],
+  "modis_median_rgb": [
+   0.0448,
+   0.0408,
+   0.017
+  ],
+  "median_ratio_sentinel_over_modis_rgb": [
+   0.81,
+   0.857,
+   0.807
+  ],
+  "median_abs_brightness_difference_pct": 22.5,
+  "correlation_brightness": 0.376
+ },
+ "snow, EF": {
+  "readings": 129,
+  "sentinel_median_rgb": [
+   0.9009,
+   0.9212,
+   0.9285
+  ],
+  "modis_median_rgb": [
+   0.7552,
+   0.7808,
+   0.7808
+  ],
+  "median_ratio_sentinel_over_modis_rgb": [
+   1.129,
+   1.124,
+   1.113
+  ],
+  "median_abs_brightness_difference_pct": 13.6,
+  "correlation_brightness": 0.174
+ },
+ "crop": {
+  "readings": 2240,
+  "sentinel_median_rgb": [
+   0.1174,
+   0.085,
+   0.0498
+  ],
+  "modis_median_rgb": [
+   0.1024,
+   0.076,
+   0.0408
+  ],
+  "median_ratio_sentinel_over_modis_rgb": [
+   1.106,
+   1.082,
+   1.196
+  ],
+  "median_abs_brightness_difference_pct": 23.8,
+  "correlation_brightness": 0.626
+ },
+ "grass": {
+  "readings": 1685,
+  "sentinel_median_rgb": [
+   0.1072,
+   0.0812,
+   0.0496
+  ],
+  "modis_median_rgb": [
+   0.1008,
+   0.076,
+   0.0408
+  ],
+  "median_ratio_sentinel_over_modis_rgb": [
+   1.07,
+   1.065,
+   1.209
+  ],
+  "median_abs_brightness_difference_pct": 16.8,
+  "correlation_brightness": 0.82
+ }
+}

@@ -3,7 +3,8 @@
 
     python3 pipeline/colours/build_target.py        # 1 min, writes colours/v1/target_MM.npz, blue_marble_check.json
 
-target_MM.npz: rgb uint16 1800 x 3600 x 3, linear sRGB surface reflectance x SCALE, 65535 = no data; snow uint8, share of readings with snow in per cent,
+target_MM.npz: rgb uint16 1800 x 3600 x 3, linear sRGB surface reflectance x SCALE, 65535 = no data
+(sea, polar night, always cloudy); values are rounded to 1 % of themselves, finer means nothing and would double the files; snow uint8, share of readings with snow in per cent,
 255 = no data. Same grid as base.bin: row 0 northernmost, column 0 westernmost. The files are ordinary npz (LZMA inside, numpy opens them as usual).
 """
 from common import *
@@ -19,17 +20,19 @@ def target(m):
     f = os.path.join(WORK, f'modis_{m:02d}.npz')
     if not os.path.exists(f): return None
     d = np.load(f); rgb = np.stack([d['blue'], d['green'], d['red']], -1) @ M.T.astype(np.float32); return rgb, d['snow'], d['weight']
+def pack(rgb):
+    q = np.clip(np.round(rgb * SCALE), 0, 65534).astype(int); s = 1 << np.clip(np.floor(np.log2(np.maximum(q, 1) / 48)), 0, None).astype(int); return (q + s // 2) // s * s
 def srgb_to_linear(v): v = v / 255.; return np.where(v <= .04045, v / 12.92, ((v + .055) / 1.055) ** 2.4)
 L = np.array([.2126, .7152, .0722])
 if __name__ == '__main__':
-    KI = climate_image(); la = 90 - (np.arange(1800) + .5) / 10; lo = -180 + (np.arange(3600) + .5) / 10; kg = climate_at(KI, la[:, None], lo[None]); gi = np.array([0] + [list(GROUP).index(GROUP_OF[c]) for c in KG] + [0])[kg]
+    KI = climate_image(); land, inland = land_grid(); la = 90 - (np.arange(1800) + .5) / 10; lo = -180 + (np.arange(3600) + .5) / 10; kg = climate_at(KI, la[:, None], lo[None]); gi = np.array([0] + [list(GROUP).index(GROUP_OF[c]) for c in KG] + [0])[kg]
     area = np.broadcast_to(np.cos(np.radians(la))[:, None], kg.shape); size = 0; info = {}
     for m in range(1, 13):
         t = target(m)
         if t is None: continue
-        rgb, snow, w = t; ok = np.isfinite(rgb).all(-1); q = np.where(ok[..., None], np.clip(np.round(rgb * SCALE), 0, 65534), 65535).astype(np.uint16)
+        rgb, snow, w = t; ok = np.isfinite(rgb).all(-1) & land; q = np.where(ok[..., None], pack(np.nan_to_num(rgb)), 65535).astype(np.uint16)
         fn = os.path.join(OUT, f'target_{m:02d}.npz'); save(fn, rgb=q, snow=np.where(ok, np.round(np.nan_to_num(snow) * 100), 255).astype(np.uint8), scale=np.array(SCALE)); size += os.path.getsize(fn)
-        info[m] = {'cells': int(ok.sum()), 'negative_red_green_blue_set_to_0_pct': [round(float((rgb[ok][:, i] < 0).mean() * 100), 2) for i in range(3)], 'MB': round(os.path.getsize(fn) / 1e6, 2)}; log(m, info[m])
+        info[m] = {'cells': int(ok.sum()), 'land_cells_without_data_north_of_60S': int((land & ~ok)[:1500].sum()), 'negative_red_green_blue_set_to_0_pct': [round(float((rgb[ok][:, i] < 0).mean() * 100), 2) for i in range(3)], 'MB': round(os.path.getsize(fn) / 1e6, 2)}; log(m, info[m])
     log('MB', size / 1e6)
     # Blue Marble: season_0 = bm_Winter, 1 = bm_Spring, 2 = bm_Summer (July), 3 = bm_Fall (build_rasters.py)
     out = {'target': info, 'scale': SCALE, 'blue_marble': {}}
@@ -38,8 +41,9 @@ if __name__ == '__main__':
         if t is None: continue
         rgb, snow, w = t; b = srgb_to_linear(np.asarray(Image.open(os.path.join(ROOT, f'web/assets/season_{s}.webp')).convert('RGB'), np.float32)).astype(np.float32)
         b = np.stack([np.asarray(Image.fromarray(b[..., i]).resize((3600, 1800), Image.BOX)) for i in range(3)], -1)
-        ok = np.isfinite(rgb).all(-1) & (w > 1); res = {}
-        for kind, sel in (('no_snow', ok & (snow < .05)), ('snow', ok & (snow > .95))):
+        ok = np.isfinite(rgb).all(-1) & (w > 1) & inland; res = {}; bs = (b[..., 2] > .2) & (b[..., 2] > .75 * b[..., 0])      # the picture shows the snow of 2004
+        res['picture_has_snow_where_2019_2022_has_none'] = round(float((area * (bs & ok & (snow < .05))).sum() / (area * (ok & (snow < .05))).sum()), 4)
+        for kind, sel in (('no_snow', ok & (snow < .05) & ~bs), ('snow', ok & (snow > .95))):
             for g, name in [(-1, 'all')] + list(enumerate(GROUP)):
                 z = sel & ((gi == g) | (g < 0))
                 if z.sum() < 200: continue

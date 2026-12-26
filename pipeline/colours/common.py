@@ -55,3 +55,12 @@ def sign(container):
                     time.sleep(2 ** i)
             t = _tok[container] = (r.json()['token'], time.time() + 1500)
         return t[0]
+
+def land_grid():
+    """from the app's base.bin: land (above the sea or inland water), and inland = land with only land around it and no lake in it"""
+    import gzip
+    from scipy import ndimage
+    b = np.frombuffer(gzip.open(os.path.join(ROOT, 'web/assets/base.bin')).read(), np.uint8); N = 1800 * 3600
+    d = lambda x: np.cumsum((x[:N].astype(np.uint16) | x[N:2 * N].astype(np.uint16) << 8).reshape(1800, 3600), 1, dtype=np.uint16).astype(np.int16)
+    h, level = d(b[:2 * N]), d(b[4 * N:6 * N]); land = (h > 0) | (level != 0); dry = land & ((level == 0) | (level == -32000))
+    return land, ndimage.minimum_filter(dry, 3, mode=('nearest', 'wrap'))
