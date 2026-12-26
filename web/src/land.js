@@ -1,6 +1,6 @@
 // The colour of land, worked out from what is there: plant cover (cover.js), soil, rock, climate and greenness (landcolor.js), then snow. No picture is stored.
 import { decode, N, ONE } from './cover.js'; import { open } from './landcolor.js';
-const K = 11, TREE = 0, ICE = 6, WATER = 7, SRGB = new Uint8Array(4097).map((_, i) => { const v = i / 4096; return Math.round(255 * (v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055)); });
+const K = 11, TREE = 0, GRASS = 2, ICE = 6, WATER = 7, SRGB = new Uint8Array(4097).map((_, i) => { const v = i / 4096; return Math.round(255 * (v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055)); });
 export const COARSE = 2, MANGROVE = 9, SEA = [22, 38, 62], ICY = [235, 237, 240];
 /** head: start of every tile, enough for cells of 1/15 degree. u32 count, 816 bytes of start values, count x { u8 tx, u8 ty, u16 step, u32 bytes }, then the bytes */
 export function heads(b) { const d = new DataView(b.buffer, b.byteOffset, b.byteLength), n = d.getUint32(0, true), at = new Map(); let p = 820 + 8 * n; for (let i = 0; i < n; i++) { const o = 820 + 8 * i, m = d.getUint32(o + 4, true); at.set(b[o] + '_' + b[o + 1], { tx: b[o], ty: b[o + 1], step: d.getUint16(o + 2, true), data: b.subarray(p, p + m) }); p += m; } return { start: b.subarray(4, 820), at }; }
@@ -14,32 +14,35 @@ function spread(C, W, n) {
 export class Land {
   constructor(facts, rules, head) { this.L = open(facts, rules); const h = heads(head); this.at = h.at; this.start = h.start; }
   /** shares of the classes in a tile; rest: the bytes that follow the head (none: coarse). Tiles the map does not have are ice in the far south, sea elsewhere */
-  shares(tx, ty, rest) {
-    const h = this.at.get(tx + '_' + ty), info = { wide: rest ? N : (N >> COARSE) + 1 }; if (!h) { const n = info.wide, s = new Uint16Array(n * n * K); for (let i = ty > 19 ? ICE : WATER; i < s.length; i += K) s[i] = ONE; return { s, n, d: rest ? 1 : 1 << COARSE }; }
-    let data = h.data; if (rest) { data = new Uint8Array(h.data.length + rest.length); data.set(h.data); data.set(rest, h.data.length); } const s = decode({ step: h.step, data }, this.start, rest ? 0 : COARSE, info); return { s, n: info.wide, d: rest ? 1 : 1 << COARSE };
+  shares(tx, ty, rest, level = rest ? 0 : COARSE) {
+    const h = this.at.get(tx + '_' + ty), info = { wide: level ? (N >> level) + 1 : N }; if (!h) { const n = info.wide, s = new Uint16Array(n * n * K); for (let i = ty > 19 ? ICE : WATER; i < s.length; i += K) s[i] = ONE; return { s, n, d: 1 << level }; }
+    let data = h.data; if (rest) { data = new Uint8Array(h.data.length + rest.length); data.set(h.data); data.set(rest, h.data.length); } const s = decode({ step: h.step, data }, this.start, level, info); return { s, n: info.wide, d: 1 << level };
   }
   /** linear r, g, b of every cell of a tile in a month (0 .. 11) */
-  colours(tx, ty, { s, n, d }, month) {
-    const L = this.L, q = L.step, c = d / 60, o = (d / 2 - 1) / 60, x0 = tx * 7.5 + o, y0 = ty * 7.5 + o, half = .5, SNOW = L.rules.snow.colour, u0 = x0 / q - half, v0 = y0 / q - half, du = c / q, c0 = Math.floor(u0), r0 = Math.floor(v0), cols = Math.ceil(u0 + du * n) - c0 + 2, rows = Math.ceil(v0 + du * n) - r0 + 2;
-    const S = L.surfaces(r0, c0, rows, cols, month, new Float32Array(rows * cols * K * 3)), F = L.snow(r0, c0, rows, cols, month, new Float32Array(rows * cols * 2)), C = new Float32Array(n * n * 3), W = new Float32Array(n * n), R = K * 3, row = new Float32Array(cols * R), fr = new Float32Array(cols * 2);
+  colours(tx, ty, S, month) { return this.seasons(tx, ty, S, [month])[0]; }
+  /** the same for several months */
+  seasons(tx, ty, { s, n, d }, months, every = 1) {
+    const L = this.L, q = L.step * every, c = d / 60, o = (d / 2 - 1) / 60, x0 = tx * 7.5 + o, y0 = ty * 7.5 + o, half = .5, SNOW = L.rules.snow.colour, u0 = x0 / q - half, v0 = y0 / q - half, du = c / q, c0 = Math.floor(u0), r0 = Math.floor(v0), cols = Math.ceil(u0 + du * n) - c0 + 2, rows = Math.ceil(v0 + du * n) - r0 + 2;
+    let has = 0; for (let i = 0; i < s.length; i++) if (s[i]) has |= 1 << i % K; if (has === 1 << WATER) has = 1 << TREE | 1 << GRASS; const R = K * 3, all = L.seasons(r0, c0, rows, cols, months, has, every), row = new Float32Array(cols * R), fr = new Float32Array(cols * 2);
+    return months.map((month, q) => { const S = all[q], F = L.snow(r0, c0, rows, cols, month, new Float32Array(rows * cols * 2), every), C = new Float32Array(n * n * 3), W = new Float32Array(n * n); let any = false;
     for (let y = 0; y < n; y++) {
       const v = v0 + y * du - r0, j = v | 0, g = v - j, a = j * cols; for (let i = 0; i < row.length; i++) row[i] = S[a * R + i] * (1 - g) + S[(a + cols) * R + i] * g; for (let i = 0; i < fr.length; i++) fr[i] = F[a * 2 + i] * (1 - g) + F[(a + cols) * 2 + i] * g;
       for (let x = 0; x < n; x++) {
-        const i = y * n + x, p = i * K, wet = s[p + WATER], land = ONE - wet; if (land < 200) continue; const u = u0 + x * du - c0, b = u | 0, f = u - b, e = b * R; let r = 0, gr = 0, bl = 0;
+        const i = y * n + x, p = i * K, land = ONE - s[p + WATER]; if (land < 200) continue; any = true; const u = u0 + x * du - c0, b = u | 0, f = u - b, e = b * R; let r = 0, gr = 0, bl = 0;
         for (let k = 0; k < K; k++) { const z = s[p + k]; if (!z || k === WATER) continue; const o0 = e + k * 3, o1 = o0 + R; r += z * (row[o0] * (1 - f) + row[o1] * f); gr += z * (row[o0 + 1] * (1 - f) + row[o1 + 1] * f); bl += z * (row[o0 + 2] * (1 - f) + row[o1 + 2] * f); }
         const sn = fr[b * 2] * (1 - f) + fr[b * 2 + 2] * f, hide = fr[b * 2 + 1] * (1 - f) + fr[b * 2 + 3] * f, w = sn > 0 ? sn * (1 - Math.min(1, hide * (s[p + TREE] + s[p + MANGROVE]) / land)) : 0, m = (1 - w) / land; C[i * 3] = r * m + SNOW[0] * w; C[i * 3 + 1] = gr * m + SNOW[1] * w; C[i * 3 + 2] = bl * m + SNOW[2] * w; W[i] = Math.min(1, land / ONE * 2);
       }
     }
-    let any = false; for (let i = 0; i < W.length && !any; i++) any = W[i] > 0; if (!any) for (let i = 0, m = ((rows >> 1) * cols + (cols >> 1)) * R; i < C.length; i++) C[i] = (S[m + i % 3] + S[m + 6 + i % 3]) / 2; /* islets too small for the map: trees and grass */
-    else spread(C, W, n); return C;
+    if (any) spread(C, W, n); else for (let i = 0, m = ((rows >> 1) * cols + (cols >> 1)) * R; i < C.length; i++) C[i] = (S[m + i % 3] + S[m + 6 + i % 3]) / 2; /* islets too small for the map: trees and grass */
+    return C; });
   }
   /** July colour of a tile for the ground close by: 452 x 452 x rgba */
   tile(tx, ty, rest) { const C = this.colours(tx, ty, this.shares(tx, ty, rest), 6), o = new Uint8ClampedArray(N * N * 4); for (let i = 0, j = 0; i < o.length; i += 4) { for (let k = 0; k < 3; k++) o[i + k] = SRGB[Math.min(4096, C[j++] * 4096 + .5 | 0)]; o[i + 3] = 255; } return o; }
   /** one row of tiles of a picture of the whole world, w x h, in some months: { y: its first line, rows: rgba for each month }. tiles: '1' for every tile with land */
-  row(ty, months, w, h, tiles) {
+  row(ty, months, w, h, tiles, level = COARSE, every = 1) {
     const y0 = Math.ceil(ty / 24 * h - .5), y1 = Math.ceil((ty + 1) / 24 * h - .5), rows = months.map(() => { const a = new Uint8Array(w * (y1 - y0) * 4), z = ty > 19 ? ICY : SEA; for (let i = 0; i < a.length; i += 4) { a[i] = z[0]; a[i + 1] = z[1]; a[i + 2] = z[2]; a[i + 3] = 255; } return a; });
-    for (let tx = 0; tx < 48; tx++) { if (tiles[ty * 48 + tx] !== '1' || ty > 19 && !this.at.has(tx + '_' + ty)) continue; const S = this.shares(tx, ty), n = S.n, d = S.d, x0 = Math.ceil(tx / 48 * w - .5), x1 = Math.ceil((tx + 1) / 48 * w - .5), put = (v, s) => Math.max(0, Math.min(n - 1.001, (v * 450 + 1) / s - .5));
-      months.forEach((m, q) => { const C = this.colours(tx, ty, S, m), a = rows[q];
+    for (let tx = 0; tx < 48; tx++) { if (tiles[ty * 48 + tx] !== '1' || ty > 19 && !this.at.has(tx + '_' + ty)) continue; const S = this.shares(tx, ty, null, level), n = S.n, d = S.d, x0 = Math.ceil(tx / 48 * w - .5), x1 = Math.ceil((tx + 1) / 48 * w - .5), put = (v, s) => Math.max(0, Math.min(n - 1.001, (v * 450 + 1) / s - .5));
+      this.seasons(tx, ty, S, months, every).forEach((C, q) => { const a = rows[q];
         for (let y = y0; y < y1; y++) { const v = put((y + .5) / h * 24 - ty, d), j = v | 0, g = v - j;
           for (let x = x0; x < x1; x++) { const u = put((x + .5) / w * 48 - tx, d), i = u | 0, f = u - i, p = (j * n + i) * 3, t = p + n * 3, o = ((y - y0) * w + x) * 4; for (let k = 0; k < 3; k++) a[o + k] = SRGB[Math.min(4096, ((C[p + k] * (1 - f) + C[p + 3 + k] * f) * (1 - g) + (C[t + k] * (1 - f) + C[t + 3 + k] * f) * g) * 4096 + .5 | 0)]; } } }); }
     return { y: y0, rows };
