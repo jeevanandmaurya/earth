@@ -2,7 +2,7 @@
 
 World grids for the colour generator. They say what is on the land. They hold no colours. The makers of `cover`, `green`, `forest` and `soil` did look at satellite images to find out what stands where, but no colour value is passed on: only classes, shares and a plant index.
 
-All files are in `facts/v1/`, together 38.2 MB without `green.npz`. The programs are in `pipeline/facts/`, one small picture of each grid is in `facts/pictures/`.
+All files are in `facts/v1/`, together 51.2 MB. The programs are in `pipeline/facts/`, one small picture of each grid is in `facts/pictures/`.
 
 ## The grid
 
@@ -66,7 +66,7 @@ The project's map has 2,149,804 land cells. 606,371 of them are Antarctica.
 |---|---|---|
 | cover | 608,038 | Antarctica; 1,665 cells north of 82.9 N (north Greenland, Ellesmere); 2 small southern islands |
 | rain | 0 | |
-| green | not known yet | `green.npz` is still being computed and is not here yet |
+| green | 674,703 in every month; without Antarctica 541,124 more in January, few in July | Antarctica; ice (of the other empty cells 93 % is snow and ice). In winter all snowy land of the north |
 | snow | 10,266 (0.5 %) | cells the snow chart calls water: coasts and big lakes, small islands |
 | soil | 676,156 (carbon), 670,611 (soil class), 713,362 (iron) | Antarctica; Greenland and other ice; big lakes. North of 60 S the empty cells are 86 % ice and 10 % water |
 | rock | 613,148 | Antarctica; 6,053 cells north of 60 N, among them a hole inside the Greenland ice |
@@ -92,9 +92,13 @@ Nothing was filled in or guessed.
 - Against rain gauges (GPCC, same years): the pattern agrees well (correlation 0.92 for the year), the amount does not. Land without Antarctica gets 915 mm here and 782 mm there.
 - **Too wet, or gauges too dry, in mountains and cold lands.** Himalaya and Tibet 976 against 655 mm, Andes 1858 against 1440, Siberia 573 against 397, Congo 1766 against 1417, Amazon 2498 against 2371. The Sahara is the other way: 21 against 44 mm. Gauges are known to lose snow, so part of the gap is theirs.
 
-### green: not here yet
+### green: 11 of 12 places
 
-`green.npz` is still being computed. The program is `pipeline/facts/green.py`.
+- "Wrong": the Amazon at 4 S, 63 W is 0.63 to 0.69, expected above 0.7. That cell is 32 % river. Closed forest at 5 S, 65 W is never below 0.83. **Water inside a cell lowers the value**; divide it out with `cover.npz` if the green of the plants alone is wanted.
+- Against another satellite (NOAA VIIRS, 2019 only): correlation 0.95 to 0.98 in January, April, July and October, middle difference 0.02.
+- Made from ten years of 16-day pictures, only views the maker calls good or marginal, averaged from 1.85 km pixels.
+- **In winter the north is empty.** Of the land cells without a value in January, 99 % have snow on more than 80 % of days. Around the edge of the snow, the mean comes from the few snow-free views, so it speaks for the snow-free ground and not for the whole month.
+- The sensor's own limits: dense forest stops rising near 0.9, and bare desert reads about 0.1, not 0.
 
 ### snow: 12 of 12 places
 
