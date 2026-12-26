@@ -73,10 +73,21 @@ const famedNear = c => famous(c.T).filter(f => Math.abs(f.lat - c.F.lat) < .05 &
 const famousId = f => `famous|${f.shape}|${f.h}|${f.a}|${f.b}|${f.col}${f.p ? '|' + f.p : ''}`;
 const famousParts = f => FAMOUS[f.shape](f.h, f.a, f.b, f.col, f.p || undefined);
 const covers = (near, e, n) => near.some(f => !OPEN.has(f.shape) && Math.hypot(e - f.e, n - f.n) < Math.min(250, Math.max(f.a, f.b) / 2) + 25);
+/** A town is more than its named middle: every square of 450 m of built ground with no settlement of its own close by is a neighbourhood with its own houses of faith and
+ *  schools. The squares are fixed to the world, so all pieces and levels see the same ones */
+const SQUARE = 450 / M;
+function neighbourhoods(c, half) {
+  const o = [], L = c.lived; if (!L.town) return o; const cl = Math.cos(c.F.lat * RAD), j0 = Math.floor((c.F.lat - half / M) / SQUARE), j1 = Math.floor((c.F.lat + half / M) / SQUARE);
+  for (let j = j0; j <= j1; j++) { const step = SQUARE / Math.max(.15, Math.cos((j + .5) * SQUARE * RAD)), x = half / M / cl; for (let i = Math.floor((c.F.lon - x) / step); i <= Math.floor((c.F.lon + x) / step); i++) {
+    const h = hash(j, i, 4131), lat = (j + .25 + (h & 255) / 512) * SQUARE, lon = (i + .25 + (h >>> 8 & 255) / 512) * step, k = Math.cos(lat * RAD);
+    if (!L.list.some(s => s.kind !== 1 && Math.hypot(s.lat - lat, (s.lon - lon) * k) * M < (s.size < 6 ? Math.max(400, (s.r || 0) * 1.5) : 300)) && L.town(lat, lon)) o.push({ lat, lon, size: 4, kind: 2 });
+  } }
+  return o;
+}
 /** every building that may touch this piece, its middle in the piece's frame: f(b, e, n, box) */
 function around(c, size, margin, f, want) {
   if (!c.lived?.list || !c.tree) return; const half = size / 2 + margin;
-  for (const s of c.lived.list) { const [e, n] = c.F.fromLL(s.lat, s.lon); if (Math.abs(e) > half + 450 || Math.abs(n) > half + 450) continue; const list = plan(c.tree, s); if (!list.some(want)) continue;
+  for (const s of [...c.lived.list, ...neighbourhoods(c, half + 450)]) { const [e, n] = c.F.fromLL(s.lat, s.lon); if (Math.abs(e) > half + 450 || Math.abs(n) > half + 450) continue; const list = plan(c.tree, s); if (!list.some(want)) continue;
     for (const b of sites(c.city, s, list)) if (want(b) && Math.abs(e + b.e) < half && Math.abs(n + b.n) < half) f(b, e + b.e, n + b.n, b.box.map(([x, y]) => [e + x, n + y])); }
 }
 export function piece(c) {
