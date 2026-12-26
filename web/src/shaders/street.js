@@ -8,7 +8,7 @@ layout(location=0)in vec3 aPos;layout(location=1)in vec2 aUV;layout(location=2)i
 void main(){vP=uBase+aPos+uUp*.015;vS=textureLod(uSoil,geoUV(normalize(uCam+vP)),0.).rgb;vS*=vS;vUV=aUV;vA=aA;vJ=aA.yz/8.;vSeed=aB.x;gl_Position=uVP*vec4(vP,1.);float w=gl_Position.w;gl_Position.z=(log2(max(1e-6,1.+w*.988-.10))*FC-1.)*w;}`; // pulled a little towards the eye: the surface lies on terrain of the same shape
 export const ROAD_FS = COMMON + LIGHT + GROUND + `
 in vec3 vP;in vec3 vS;in vec2 vUV;in vec2 vJ;flat in vec4 vA;flat in float vSeed;out vec4 o;uniform vec3 uUp;uniform float uSnowT;uniform sampler2D uNoise;
-uniform vec3 uTone;uniform vec3 uDirt;uniform vec3 uPave;uniform vec3 uKerb[2];uniform vec4 uRoad;uniform vec4 uLine;uniform vec4 uLine2;uniform vec3 uCentre;uniform vec3 uEdge;uniform vec4 uLamp;uniform vec3 uLampC;uniform vec4 uKind;uniform float uDeck; // road: wear, concrete, shoulder m, shoulder kind; line: dash, gap, solid share, width; line2: edge dash, gap, minor share, worn; lamp: spacing, height, on; kind: pavement surface, left, double, centre on (0) edge on (.5)
+uniform vec3 uTone;uniform vec3 uDirt;uniform vec3 uPave;uniform vec3 uKerb[2];uniform vec4 uRoad;uniform vec4 uLine;uniform vec4 uLine2;uniform vec3 uCentre;uniform vec3 uEdge;uniform vec4 uLamp;uniform vec3 uLampC;uniform vec4 uKind;uniform float uDeck;uniform vec4 uStay; /* solid line: colour, narrowest half width with a centre line */ // road: wear, concrete, shoulder m, shoulder kind; line: dash, gap, solid share, width; line2: edge dash, gap, minor share, worn; lamp: spacing, height, on; kind: pavement surface, left, double, centre on (0) edge on (.5)
 float band(float d,float w,float a){return smoothstep(w+a,w-a,abs(d))*min(1.,w/a*.9);}
 float dash(float v,float on,float off,float a){if(off<.01)return 1.;float P=on+off,x=mod(v,P);return mix(smoothstep(-a,a,x)*smoothstep(on+a,on-a,x)+smoothstep(P-a,P+a,x),on/P,smoothstep(on*.4,on*1.2,a));}
 void main(){float dist=length(vP),fade=uDeck>.5?1.:smoothstep(860.,560.,dist);if(fade<=0.)discard;float px=dist*uPix;vec3 V=-vP/dist;float gr=max(dot(V,uUp),.02);float a=max(fwidth(vUV.x),1e-4)*.7,al=max(fwidth(vUV.y),1e-4)*.7;
@@ -25,7 +25,7 @@ void main(){float dist=length(vP),fade=uDeck>.5?1.:smoothstep(860.,560.,dist);if
   float jS=vJ.x,jA=vJ.y,open=smoothstep(.0,.25,jA),W=uLine.w*.5,wr=1.-uLine2.w*smoothstep(.30,.62,n1.b*.6+n2.r*.4)*(.6+.4*near);wr*=1.-.35*uLine2.w;float mine=rank>1.5||fract(vSeed*.7548)<uLine2.z?1.:0.;vec3 paint=vec3(0);float m=0.;
   bool wide=one<.5&&hw>5.9&&rank>2.5;float zeb=town*step(1.5,rank)*step(.35,fract(vSeed*.31+floor(v/90.)*.37)),cz=step(.8,jA)*step(jA,3.8)*zeb;
   if(mine>.5){float run=hash1(vec2(floor(v/110.),vSeed)),solid=step(run,uLine.z);float cl=0.;
-   if(uKind.w>.5&&one<.5&&hw>2.4){float dd=uKind.z>.5||wide?band(abs(u)-.13,W,a):band(u,W,a);cl=mix(band(u,W,a)*dash(v,uLine.x,uLine.y,al),dd,max(solid,wide?1.:0.));cl=mix(cl,uKind.z>.5?dd:band(u,W,a),smoothstep(22.,20.,jS));}m=max(m,cl);paint=mix(paint,uCentre,cl);
+   if(uKind.w>.5&&one<.5&&hw>max(2.4,uStay.w)){float dd=uKind.z>.5||wide?band(abs(u)-.13,W,a):band(u,W,a);cl=mix(band(u,W,a)*dash(v,uLine.x,uLine.y,al),dd,max(solid,wide?1.:0.));cl=mix(cl,uKind.z>.5?dd:band(u,W,a),smoothstep(22.,20.,jS));}m=max(m,cl);paint=mix(paint,mix(uCentre,uStay.rgb,max(solid,smoothstep(22.,20.,jS))),cl);
    float ll=0.;if(one>.5&&lanes>1.5){float x=(u+hw)/lw,k=floor(x+.5);if(k>.5&&k<lanes-.5)ll=band((x-k)*lw,W,a)*dash(v,uLine.x,uLine.y,al);}else if(wide)ll=band(abs(u)-hw*.52,W,a)*dash(v,uLine.x,uLine.y,al);m=max(m,ll);paint=mix(paint,vec3(.78),ll);
    if(uKind.w>1.5||(uKind.w<1.&&uKind.w>.4)){float eo=town>.5&&rank<2.5?0.:1.,e=band(abs(u)-(hw-.28),W,a)*dash(v,uLine2.x,uLine2.y,al)*eo;m=max(m,e);paint=mix(paint,uEdge,e);}}
   m*=open*(1.-cz);float z=cz*smoothstep(.25+a,.25-a,abs(mod(u,1.)-.5))*step(abs(u),hw-.35);z=mix(z,cz*.5,smoothstep(.3,1.,a));paint=mix(paint,vec3(.80),z);m=max(m,z);
@@ -51,7 +51,7 @@ uniform mat4 uVP;uniform float uLog;uniform vec3 uUp;uniform vec3 uEast;uniform 
 void main(){float c=cos(iP.w),s=sin(iP.w);vec3 q=aPos*iS.xyz,m=aNor/iS.xyz;vec3 p=vec3(q.x*c-q.y*s,q.x*s+q.y*c,q.z),n=vec3(m.x*c-m.y*s,m.x*s+m.y*c,m.z);vP=uBase+iP.xyz+uEast*p.x+uNorth*p.y+uUp*p.z;vN=normalize(uEast*n.x+uNorth*n.y+uUp*n.z);vC=aCol;vUV=aUV;vL=q;float k=iS.w;vT=lin(vec3(floor(k/65536.),mod(floor(k/256.),256.),mod(k,256.))/255.);vR=hash1(iP.xy*.37+iP.w);gl_Position=uVP*vec4(vP,1.);if(uLog>.5)gl_Position=logz(gl_Position);if(length(uBase+iP.xyz)<uNear)gl_Position=vec4(9.,9.,9.,1.);}`; // nobody stands inside a car
 export const PROP_FS = COMMON + LIGHT + `
 in vec3 vP;in vec3 vN;in vec4 vC;in vec2 vUV;in vec3 vL;flat in vec3 vT;flat in float vR;out vec4 o;uniform float uDepthOnly;uniform vec3 uUp;uniform float uSnowT;uniform sampler2D uNoise;uniform sampler2D uAtlas;
-void main(){int m=int(vC.a*255./10.+.5);vec4 tx=vec4(1);if(m==9){tx=texture(uAtlas,vUV);if(tx.a<.5)discard;}
+void main(){int m=int(vC.a*255./10.+.5);vec4 tx=vec4(1);if(m==9||m>12)tx=texture(uAtlas,vUV);if(m==9&&tx.a<.5)discard;
 #ifdef DEPTH
  o=vec4(1);}
 #else
@@ -65,10 +65,12 @@ void main(){int m=int(vC.a*255./10.+.5);vec4 tx=vec4(1);if(m==9){tx=texture(uAtl
  else if(m==6){glow=c*1.2;}                                  // tail light
  else if(m==7){vec4 l=texture(uNoise,(vL.xz+vL.yx)*1.7+vR),l2=texture(uNoise,(vL.xz+vL.yy)*.45);c*=(.45+1.1*l.r*(.6+.8*l2.g));n=normalize(n+(l.rgb-.5)*1.3);thin=.4;} // hedge
  else if(m==8){float a=px*.7,y=vL.z,x=vL.x+vL.y;vec2 b=vec2(x/.4,y/.2);b.x+=mod(floor(b.y),2.)*.5;float g=max(smoothstep(.012+a,.012-a,abs(fract(b.y-.5)-.5)*.2),smoothstep(.012+a,.012-a,abs(fract(b.x-.5)-.5)*.4))*sat(.08/a-.4);c*=(.88+.24*nz.g)*mix(1.,.86+.28*hash1(floor(b)),sat(.15/a-.4))*(1.-.35*g);} // concrete blocks
- else if(m==9){if(gl_FrontFacing){c=lin(tx.rgb);gloss=.12;}else c=vec3(.28,.29,.29);} // sign face
+ else if(m==9){if(gl_FrontFacing){c=lin(tx.rgb);gloss=.12;}else c=lin(vC.rgb);} // sign face, its back in the colour of the mesh
  else if(m==10){float a=px*.7;c*=mix(1.,.76+.3*sin((vL.x+vL.y)*60.),sat(.04/a-.3))*(1.-.3*smoothstep(.55,.75,nz.g));gloss=.2;}   // profiled sheet
  else if(m==11){float a=px*.7;float d=min(abs(fract((vL.x+vL.y+vL.z)/.07)-.5),abs(fract((vL.x+vL.y-vL.z)/.07)-.5))*.07;if(a<.05&&d>.006+a*.3&&dist<40.)discard;if(a>=.05||dist>=40.){if(hash1(gl_FragCoord.xy)>.32)discard;}} // wire mesh
  else if(m==12)c*=mix(1.,.80+.4*hash1(floor(vec2(vL.x/.11,3.))+vR),sat(.06/px-.2))*(.85+.3*nz.r); // boards
+ else if(m==13){float k=tx.a,y=dot(vT,vec3(.3,.55,.15));vec3 ink=y>.22?(vR<.4?vec3(.02):vR<.7?vec3(.40,.02,.02):vR<.9?vec3(.02,.05,.28):vec3(.01,.16,.05)):vR<.3&&y<.12?vec3(.85,.60,.05):vec3(.85);c=mix(vT,ink,k)*(.9+.2*nz.r);glow=c*.35;} // letters on a board of the instance colour
+ else if(m==14)c=mix(c*(.88+.24*nz.r),lin(tx.rgb),tx.a); // letters on what the mesh is made of
  if(dot(n,uUp)>.6&&m!=5)c=mix(c,vec3(.8,.84,.9),uSnowT*.8);
  vec3 L=sunLight(RE+.05,mu)*cloudShade(uUp,mu),R=reflect(-V,n);float s=shadow(vP,n),au=dot(n,uUp),nl=max(dot(n,uSun),0.),F=.05+.95*pow(1.-max(dot(n,V),0.),5.);nl=mix(nl,sat((dot(n,uSun)+.4)/1.4)*.8,thin);
  vec3 res=c*(L*s*nl*3.1+skyAmbient(mu)*3.1*(.62+.38*au)+L*.17*max(mu,0.)*(1.-au));vec3 sky=skyAmbient(mu)*mix(vec3(.55,.5,.45),vec3(2.3,2.5,2.8),smoothstep(-.12,.10,dot(R,uUp)));res=mix(res,res*(1.-F*gloss)+sky*F*gloss,1.)+sky*gloss*.05+L*s*pow(max(dot(R,uSun),0.),spec)*gloss*4.;
