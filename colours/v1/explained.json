@@ -1,0 +1,317 @@
+{
+ "all": {
+  "test_points": 70,
+  "test_values": 226,
+  "cover": {
+   "R2_red": 0.784,
+   "R2_green": 0.866,
+   "R2_blue": 0.893,
+   "R2_log_brightness": 0.778,
+   "R2_tint_Lab_ab": 0.38,
+   "dE76_median": 7.073,
+   "dE76_p90": 13.673,
+   "brightness_error_median_pct": 26.217
+  },
+  "climate": {
+   "R2_red": 0.521,
+   "R2_green": 0.596,
+   "R2_blue": 0.613,
+   "R2_log_brightness": 0.376,
+   "R2_tint_Lab_ab": 0.037,
+   "dE76_median": 10.498,
+   "dE76_p90": 22.36,
+   "brightness_error_median_pct": 54.883
+  },
+  "cover+climate": {
+   "R2_red": 0.798,
+   "R2_green": 0.876,
+   "R2_blue": 0.902,
+   "R2_log_brightness": 0.778,
+   "R2_tint_Lab_ab": 0.397,
+   "dE76_median": 7.056,
+   "dE76_p90": 13.417,
+   "brightness_error_median_pct": 24.944
+  },
+  "cover+climate+season (the definitions table)": {
+   "R2_red": 0.8,
+   "R2_green": 0.878,
+   "R2_blue": 0.906,
+   "R2_log_brightness": 0.779,
+   "R2_tint_Lab_ab": 0.403,
+   "dE76_median": 7.104,
+   "dE76_p90": 13.196,
+   "brightness_error_median_pct": 25.209
+  },
+  "learned: cover, climate code, month, latitude": {
+   "R2_red": 0.773,
+   "R2_green": 0.872,
+   "R2_blue": 0.826,
+   "R2_log_brightness": 0.807,
+   "R2_tint_Lab_ab": 0.147,
+   "dE76_median": 7.908,
+   "dE76_p90": 14.579,
+   "brightness_error_median_pct": 23.779
+  },
+  "learned: the same + soil and rock": {
+   "R2_red": 0.827,
+   "R2_green": 0.85,
+   "R2_blue": 0.851,
+   "R2_log_brightness": 0.804,
+   "R2_tint_Lab_ab": 0.097,
+   "dE76_median": 7.807,
+   "dE76_p90": 13.57,
+   "brightness_error_median_pct": 20.088
+  },
+  "definitions_table_by_cover": {
+   "tree": {
+    "test_points": 13,
+    "R2_red": 0.02,
+    "R2_green": 0.097,
+    "R2_blue": 0.122,
+    "R2_log_brightness": 0.11,
+    "R2_tint_Lab_ab": 0.101,
+    "dE76_median": 6.439,
+    "dE76_p90": 12.635,
+    "brightness_error_median_pct": 23.558
+   },
+   "shrub": {
+    "test_points": 7,
+    "R2_red": 0.294,
+    "R2_green": 0.137,
+    "R2_blue": -0.087,
+    "R2_log_brightness": 0.031,
+    "R2_tint_Lab_ab": 0.177,
+    "dE76_median": 6.71,
+    "dE76_p90": 14.783,
+    "brightness_error_median_pct": 21.865
+   },
+   "grass": {
+    "test_points": 12,
+    "R2_red": -0.209,
+    "R2_green": -0.206,
+    "R2_blue": 0.029,
+    "R2_log_brightness": -0.055,
+    "R2_tint_Lab_ab": -0.049,
+    "dE76_median": 7.371,
+    "dE76_p90": 12.646,
+    "brightness_error_median_pct": 23.373
+   },
+   "crop": {
+    "test_points": 14,
+    "R2_red": 0.047,
+    "R2_green": -0.099,
+    "R2_blue": -0.202,
+    "R2_log_brightness": 0.006,
+    "R2_tint_Lab_ab": 0.02,
+    "dE76_median": 6.147,
+    "dE76_p90": 12.573,
+    "brightness_error_median_pct": 29.553
+   },
+   "bare": {
+    "test_points": 12,
+    "R2_red": -0.019,
+    "R2_green": 0.021,
+    "R2_blue": 0.076,
+    "R2_log_brightness": 0.039,
+    "R2_tint_Lab_ab": -0.025,
+    "dE76_median": 7.388,
+    "dE76_p90": 11.262,
+    "brightness_error_median_pct": 23.732
+   }
+  }
+ },
+ "without_snow_class": {
+  "test_points": 67,
+  "test_values": 219,
+  "cover": {
+   "R2_red": 0.458,
+   "R2_green": 0.573,
+   "R2_blue": 0.63,
+   "R2_log_brightness": 0.537,
+   "R2_tint_Lab_ab": 0.06,
+   "dE76_median": 7.183,
+   "dE76_p90": 13.364,
+   "brightness_error_median_pct": 27.071
+  },
+  "climate": {
+   "R2_red": 0.028,
+   "R2_green": 0.07,
+   "R2_blue": 0.164,
+   "R2_log_brightness": 0.226,
+   "R2_tint_Lab_ab": -0.001,
+   "dE76_median": 8.529,
+   "dE76_p90": 17.069,
+   "brightness_error_median_pct": 36.657
+  },
+  "cover+climate": {
+   "R2_red": 0.469,
+   "R2_green": 0.552,
+   "R2_blue": 0.608,
+   "R2_log_brightness": 0.536,
+   "R2_tint_Lab_ab": 0.086,
+   "dE76_median": 7.057,
+   "dE76_p90": 13.024,
+   "brightness_error_median_pct": 25.605
+  },
+  "cover+climate+season (the definitions table)": {
+   "R2_red": 0.469,
+   "R2_green": 0.56,
+   "R2_blue": 0.62,
+   "R2_log_brightness": 0.539,
+   "R2_tint_Lab_ab": 0.095,
+   "dE76_median": 7.183,
+   "dE76_p90": 12.977,
+   "brightness_error_median_pct": 25.746
+  },
+  "learned: cover, climate code, month, latitude": {
+   "R2_red": 0.497,
+   "R2_green": 0.53,
+   "R2_blue": 0.551,
+   "R2_log_brightness": 0.61,
+   "R2_tint_Lab_ab": -0.219,
+   "dE76_median": 7.809,
+   "dE76_p90": 14.461,
+   "brightness_error_median_pct": 24.768
+  },
+  "learned: the same + soil and rock": {
+   "R2_red": 0.493,
+   "R2_green": 0.553,
+   "R2_blue": 0.443,
+   "R2_log_brightness": 0.598,
+   "R2_tint_Lab_ab": -0.488,
+   "dE76_median": 7.825,
+   "dE76_p90": 14.854,
+   "brightness_error_median_pct": 22.877
+  },
+  "definitions_table_by_cover": {
+   "tree": {
+    "test_points": 13,
+    "R2_red": 0.02,
+    "R2_green": 0.097,
+    "R2_blue": 0.122,
+    "R2_log_brightness": 0.11,
+    "R2_tint_Lab_ab": 0.101,
+    "dE76_median": 6.439,
+    "dE76_p90": 12.635,
+    "brightness_error_median_pct": 23.558
+   },
+   "shrub": {
+    "test_points": 7,
+    "R2_red": 0.294,
+    "R2_green": 0.137,
+    "R2_blue": -0.087,
+    "R2_log_brightness": 0.031,
+    "R2_tint_Lab_ab": 0.177,
+    "dE76_median": 6.71,
+    "dE76_p90": 14.783,
+    "brightness_error_median_pct": 21.865
+   },
+   "grass": {
+    "test_points": 12,
+    "R2_red": -0.209,
+    "R2_green": -0.206,
+    "R2_blue": 0.029,
+    "R2_log_brightness": -0.055,
+    "R2_tint_Lab_ab": -0.049,
+    "dE76_median": 7.371,
+    "dE76_p90": 12.646,
+    "brightness_error_median_pct": 23.373
+   },
+   "crop": {
+    "test_points": 14,
+    "R2_red": 0.047,
+    "R2_green": -0.099,
+    "R2_blue": -0.202,
+    "R2_log_brightness": 0.006,
+    "R2_tint_Lab_ab": 0.02,
+    "dE76_median": 6.147,
+    "dE76_p90": 12.573,
+    "brightness_error_median_pct": 29.553
+   },
+   "bare": {
+    "test_points": 12,
+    "R2_red": -0.019,
+    "R2_green": 0.021,
+    "R2_blue": 0.076,
+    "R2_log_brightness": 0.039,
+    "R2_tint_Lab_ab": -0.025,
+    "dE76_median": 7.388,
+    "dE76_p90": 11.262,
+    "brightness_error_median_pct": 23.732
+   }
+  }
+ },
+ "where_log_brightness_varies": {
+  "between_cells_cover_climate_season": 0.764,
+  "between_points_of_a_cell": 0.142,
+  "between_months_of_a_point": 0.094,
+  "note": "all points, snow class left out"
+ },
+ "bare_ground": {
+  "train_points": 60,
+  "test_points": 12,
+  "with_soil_facts": 0.958,
+  "rank_correlation": {
+   "soc": {
+    "brightness": -0.45,
+    "red_over_blue": -0.48
+   },
+   "clay": {
+    "brightness": 0.11,
+    "red_over_blue": 0.11
+   },
+   "sand": {
+    "brightness": 0.06,
+    "red_over_blue": 0.31
+   },
+   "cfvo": {
+    "brightness": 0.04,
+    "red_over_blue": -0.16
+   },
+   "phh2o": {
+    "brightness": 0.41,
+    "red_over_blue": 0.47
+   }
+  },
+  "climate": {
+   "R2_red": -0.06,
+   "R2_green": -0.036,
+   "R2_blue": -0.025,
+   "R2_log_brightness": -0.005,
+   "R2_tint_Lab_ab": -0.099,
+   "dE76_median": 6.659,
+   "dE76_p90": 10.887,
+   "brightness_error_median_pct": 21.615
+  },
+  "rock": {
+   "R2_red": -0.014,
+   "R2_green": -0.009,
+   "R2_blue": -0.001,
+   "R2_log_brightness": -0.004,
+   "R2_tint_Lab_ab": -0.042,
+   "dE76_median": 6.303,
+   "dE76_p90": 10.898,
+   "brightness_error_median_pct": 15.54
+  },
+  "learned: soil": {
+   "R2_red": 0.279,
+   "R2_green": 0.028,
+   "R2_blue": -0.333,
+   "R2_log_brightness": 0.172,
+   "R2_tint_Lab_ab": 0.068,
+   "dE76_median": 6.821,
+   "dE76_p90": 14.764,
+   "brightness_error_median_pct": 19.126
+  },
+  "learned: soil, rock, climate": {
+   "R2_red": 0.316,
+   "R2_green": 0.136,
+   "R2_blue": -0.055,
+   "R2_log_brightness": 0.225,
+   "R2_tint_Lab_ab": 0.007,
+   "dE76_median": 6.773,
+   "dE76_p90": 13.99,
+   "brightness_error_median_pct": 17.842
+  }
+ }
+}
