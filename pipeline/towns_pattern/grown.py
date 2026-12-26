@@ -4,7 +4,7 @@ import json,subprocess,tempfile
 import numpy as np
 from concurrent.futures import ThreadPoolExecutor
 from common import *
-_mask={}
+PLOTS={}   # with keep and houses: the outlines (93 bytes each, WKB) of the last windows
 def mask_all(r): return built(r)
 def _one(a):
     wins,types,cells,roads,plan,cut,snap,masks,keep,houses,file=a
@@ -18,7 +18,7 @@ def _one(a):
             f,l,_=R['index'][i];q=B[f:f+l].copy();b=masks[i] if masks is not None else built(r);o=np.zeros((16384,n));C.measure(P(q),I64(len(q)),int(r),P(b),cut,snap,P(o));o=o.reshape(128,128,n)[y0:y1,x0:x1].astype('f4').copy();O.append(o)
             if keep: K.append(q)
             if houses is not None:
-                L2=so('buildings',['-ffast-math']);L2.grid.restype=VP;L2.grid.argtypes=[VP,I64,ctypes.c_int,VP];L2.drop.argtypes=[VP];NB=L2.nb();hf,hn=R['hindex'][i];gr=(VP*32768)();op=(VP*32768)();ho=np.zeros((16384,NB),'f4');op[r]=ho.ctypes.data;h=L2.grid(P(q),len(q),int(r),P(b));gr[r]=h;wo=np.arange(hn+1,dtype='i4')*93;L2.buildings(I64(hn),P(wo),P(WK[hf*93:(hf+hn)*93]),gr,op,3);L2.drop(h);BO.append(ho.reshape(128,128,NB)[y0:y1,x0:x1].copy())
+                L2=so('buildings',['-ffast-math']);L2.grid.restype=VP;L2.grid.argtypes=[VP,I64,ctypes.c_int,VP];L2.drop.argtypes=[VP];NB=L2.nb();hf,hn=R['hindex'][i];gr=(VP*32768)();op=(VP*32768)();ho=np.zeros((16384,NB),'f4');op[r]=ho.ctypes.data;h=L2.grid(P(q),len(q),int(r),P(b));gr[r]=h;wo=np.arange(hn+1,dtype='i4')*93;L2.buildings(I64(hn),P(wo),P(WK[hf*93:(hf+hn)*93]),gr,op,3);L2.drop(h);PLOTS[(int(r),int(x0),int(y0))]=WK[hf*93:(hf+hn)*93] if keep else None;BO.append(ho.reshape(128,128,NB)[y0:y1,x0:x1].copy())
         return O,K,R['ms'],R['km2'],BO,R.get('hms',0)
 def grow(wins,types,cells,roads=True,plan='grow',cut=13,snap=12,masks=None,jobs=4,keep=False,houses=None,file=None):
     """cells: array of (global cell, type, direction, scale) as f8"""

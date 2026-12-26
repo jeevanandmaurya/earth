@@ -2,7 +2,11 @@
 import { readFileSync } from 'node:fs'; import zlib from 'node:zlib'; import { Settlement } from '../../web/src/settle.js'; import { Kits } from '../../web/src/kit.js'; import { M } from '../../town_patterns/grow.js'; import { hash } from '../../web/src/math.js';
 export async function plan() {
   const A = f => readFileSync(new URL('../../web/assets/' + f, import.meta.url)), z = b => b[0] === 31 ? zlib.gunzipSync(b) : b, tree = JSON.parse(z(A('earth.json'))), S = new Settlement(tree, [], new Kits(tree.spheres.anthroposphere, new Uint8Array(z(A('countries.bin')))));
-  return (T, B, box, town) => {
+  // houses of today's terrain.js (`houses`), away from city centres: same lots, same rules, plain rectangles. urban(lat, lon): 0..1
+  const houses = (B, box, urban) => { const out = [], R_ = [B.lon0 + box[0] / (M * B.cl), B.lat0 - box[3] / M, B.lon0 + box[2] / (M * B.cl), B.lat0 - box[1] / M], clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+    S.lots(R_, (la, lo, th, w, dp, h, bh, d, row) => { const R = k => (hash(h, k) & 0xffff) / 65536, s = d.s, seed = clamp((urban(la, lo) - .1) * 3.2, 0, 1); if (seed <= ((bh >> 8) & 255) / 255 || ((bh >> 16) & 31) === 0 || R(1) > .72 + .28 * s.fill || S.street(la, lo).r < 1) return;
+      const W = Math.min(w * (.55 + .45 * R(6)) * .95 * Math.sqrt(s.fill) * 1.05, w * .98) / 2, D = Math.min(dp * s.fill, 17) / 2, c = Math.cos(th), sn = Math.sin(th), f = row ? 1 : -1, back = Math.max(0, dp / 2 - D - Math.max(.4, (1 - s.fill) * 7)); out.push({ x: (lo - B.lon0) * M * B.cl - f * back * sn, y: (B.lat0 - la) * M - f * back * c, a: -th, w: 2 * W, d: 2 * D }); }); return out; };
+  const lines = (T, B, box, town) => {
     const out = [], la = y => B.lat0 - y / M, lo = x => B.lon0 + x / (M * B.cl), D = new Set(); for (let y = box[1] - 400; y <= box[3] + 400; y += 150) for (let x = box[0] - 400; x <= box[2] + 400; x += 150) D.add(S.locate(la(y), lo(x)).d);
     for (const d of D) { const R = S.S * 1.2, i1 = Math.ceil(R / d.bx), j1 = Math.ceil(R / d.by), W = (i, j) => { let X = i * d.bx, Y = j * d.by; for (let t = 0; t < 3; t++) { const w = S.warp(d, X, Y); X = i * d.bx - w[0]; Y = j * d.by - w[1]; } const e = X * d.c - Y * d.sn, m = X * d.sn + Y * d.c, lat = d.lat + m / 111320, lon = d.lon + e / (111320 * d.cl); return [lat, lon]; }, ok = ([a, b]) => { const L = S.locate(a, b); return L.d === d && town(a, b) > 0; };
       const pt = ([a, b]) => [(b - B.lon0) * M * B.cl, (B.lat0 - a) * M], seg = (i, j, i2, j2) => { const p = [], N = 4, q = []; for (let k = 0; k <= N; k++) q.push(W(i + (i2 - i) * k / N, j + (j2 - j) * k / N)); const a = ok(q[0]), b = ok(q[N]); if (!a && !b) return; if (!a || !b) { const inside = a ? q : q.reverse(); let k = 0; while (k < N && ok(inside[k + 1])) k++; if (!k) return; for (let u = 0; u <= k; u++) p.push(...pt(inside[u])); /* ends on the avenue between districts: counted as a junction, not as a dead end */ out.push({ cl: 6, p, edge: S.locate(...inside[k + 1]).d !== d }); return; } for (const v of q) p.push(...pt(v)); out.push({ cl: 6, p }); };
@@ -16,4 +20,5 @@ export async function plan() {
     const nm = (x, y) => 'v' + Math.round(x * 4) + '_' + Math.round(y * 4), L = out.concat(av).map(l => ({ p: l.p, cl: l.cl, a: nm(l.p[0], l.p[1]), b: nm(l.p[l.p.length - 2], l.p[l.p.length - 1]) }));
     return T.join(B, L, box[0] - 300, box[1] - 300, box[2] + 300, box[3] + 300);   // meets the main roads in the same way as the new streets
   };
+  lines.houses = houses; return lines;
 }
