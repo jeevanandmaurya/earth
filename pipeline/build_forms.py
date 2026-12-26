@@ -7,7 +7,7 @@ RAW_DIR needs, from Natural Earth: ne_10m_geography_regions_polys, ne_10m_playas
 (.geojson), and volcano_db.csv (NOAA / Smithsonian list, from the plotly/datasets repository). Safe to run again: an older
 atlas at the end of base.bin is replaced. Byte layout: docs/DATA.md.
 """
-import sys, os, json, gzip, struct, csv
+import sys, os, json, gzip, struct, csv, basefile
 import numpy as np, cv2, yaml
 RAW, OUT = sys.argv[1], sys.argv[2]; ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 BW, BH = 3600, 1800; CORE = BW * BH * 6 + 12 * 360 * 180            # bytes written by build_rasters.py
@@ -42,7 +42,6 @@ ice = np.zeros((BH * 6, BW * 6), np.uint8)
 for f in gj('ne_10m_glaciated_areas'):
     for p in polys(f['geometry']): cv2.fillPoly(ice, [px(k, BW * 6, BH * 6) for k in p], 255, shift=4)
 ice = cv2.resize(ice, (BW, BH), interpolation=cv2.INTER_AREA); ice = (np.round(ice / 255 * 31) * 8).clip(0, 255).astype(np.uint8)
-def d8(a): x = a.copy(); x[:, 1:] = a[:, 1:] - a[:, :-1]; return x.tobytes()
 KIND = lambda t: 1 if 'hield' in t else 2 if 'aldera' in t else 3 if any(k in t.lower() for k in ('cinder', 'scoria', 'tuff', 'cone', 'maar')) else 0 if any(k in t for k in ('trato', 'omplex', 'ompound', 'omma')) else None
 vol = {}
 for v in csv.DictReader(open(f'{RAW}/volcano_db.csv', encoding='latin1')):
@@ -59,8 +58,8 @@ for f in gj('ne_10m_reefs'):
     per = np.hypot(*np.diff(a, axis=0).T).sum(); closed = np.hypot(*(a[0] - a[-1])) < .35 * per and len(a) > 5
     d = np.diff(q, axis=0); assert np.abs(d).max() < 32768; nr += 1
     body += struct.pack('<HHii', len(q), int(closed), *q[0].tolist()) + d.astype('<i2').tobytes()
-atlas = d8(rock) + d8(zone) + d8(ice) + struct.pack('<II', len(vol), nr) + vol.astype('<f4').tobytes() + body
-b = gzip.decompress(open(f'{OUT}/base.bin', 'rb').read())[:CORE]; assert len(b) == CORE
-open(f'{OUT}/base.bin', 'wb').write(gzip.compress(b + atlas, 9, mtime=0))
+atlas = rock.tobytes() + zone.tobytes() + ice.tobytes() + struct.pack('<II', len(vol), nr) + vol.astype('<f4').tobytes() + body
+b = basefile.plain(f'{OUT}/base.bin')[:CORE]; assert len(b) == CORE
+basefile.pack(b + atlas, f'{OUT}/base.bin')
 print('rock share', {n: round(float((rock % 16 == i).mean()), 3) for i, (n, _) in enumerate(names)}, 'zone', (zone > 0).mean().round(4), 'iced', iced.mean().round(3), 'glacier', (ice > 0).mean().round(4))
 print('volcanoes', len(vol), 'reefs', nr, 'atlas gz KB', len(gzip.compress(atlas, 9)) // 1024, 'base.bin KB', os.path.getsize(f'{OUT}/base.bin') // 1024)

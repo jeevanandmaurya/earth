@@ -1,6 +1,6 @@
 // Decodes and samples the real-world base maps (byte layout: docs/DATA.md).
 import { clamp, normal, A, enu } from './math.js';
-import { decode, quant } from './wavelet.js';
+import { decode, quant } from './wavelet.js'; import { open } from './basefile.js';
 export const BW = 3600, BH = 1800, T = 450, TB = 454, TH = 227, DRY = -32000;
 export const gunzip = async b => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 let serial = 0; // numbers the maps and tiles
@@ -13,16 +13,10 @@ const rnd = x => { const f = Math.floor(x), d = x - f; return d > .5 || (d === .
 
 export class Base {
   constructor(b) {
-    const n = BW * BH; let o = 0; this.id = -1 - serial++;
-    this.v = undelta(planes(b, o, n), BW); o += 2 * n;
-    this.relief = undelta(b.slice(o, o + n), BW); o += n; this.kg = undelta(b.slice(o, o + n), BW); o += n;
-    this.level = undelta(planes(b, o, n), BW); o += 2 * n; this.temp = new Int8Array(b.buffer, b.byteOffset + o, 12 * 360 * 180);
-    o += 12 * 360 * 180; if (b.length > o) this.atlas(b, o, n);
-    this.h = new Float32Array(n); for (let i = 0; i < n; i++) this.h[i] = expand(this.v[i]);
+    this.id = -1 - serial++; const { end, ...maps } = open(b); Object.assign(this, maps); /* heights stay as they are stored, v, see expand(): as metres they would take 26 MB more in every worker */ this.atlas(b, end);
   }
-  /** what the ground is made of (pipeline/build_forms.py): rock class + 16 where the last ice age left ice, zone number, glacier share, volcanoes, reefs */
-  atlas(b, o, n) {
-    this.rock = undelta(b.slice(o, o + n), BW); this.zone = undelta(b.slice(o + n, o + 2 * n), BW); this.glacier = undelta(b.slice(o + 2 * n, o + 3 * n), BW); o += 3 * n;
+  /** volcanoes and reefs. The maps rock (class + 16 where the last ice age left ice), zone (number) and glacier (share) belong to them (pipeline/build_forms.py) */
+  atlas(b, o) {
     const d = new DataView(b.buffer, b.byteOffset), nv = d.getUint32(o, true), nr = d.getUint32(o + 4, true); o += 8; this.volcanoes = []; this.reefs = [];
     for (let i = 0; i < nv; i++, o += 16) { const lat = d.getFloat32(o, true), lon = d.getFloat32(o + 4, true); this.volcanoes.push({ lat, lon, h: d.getFloat32(o + 8, true), kind: d.getFloat32(o + 12, true), n: normal(lat, lon) }); }
     for (let i = 0; i < nr; i++) { // outline in metres on the plane that touches Earth at its middle
@@ -42,7 +36,7 @@ export class Base {
   /** smooth height, metres */
   height(lat, lon) { const x = (lon + 180) * 10 - .5, y = (90 - lat) * 10 - .5, i = Math.floor(x), j = Math.floor(y), s = (i & 7 | (j & 7) << 3) + 64; if (CK[s * 3] !== i || CK[s * 3 + 1] !== j || CK[s * 3 + 2] !== this.id) this.cell(s, i, j); return surface(s * 16, x - i, y - j); }
   /** the 4 x 4 samples around cell (i, j) into slot s, see surface() */
-  cell(s, i, j) { CK[s * 3] = i; CK[s * 3 + 1] = j; CK[s * 3 + 2] = this.id; for (let b = 0, o = s * 16; b < 4; b++) { const r = clamp(j - 1 + b, 0, BH - 1) * BW; for (let a = 0; a < 4; a++, o++) CV[o] = this.h[r + ((i - 1 + a) % BW + BW) % BW]; } }
+  cell(s, i, j) { CK[s * 3] = i; CK[s * 3 + 1] = j; CK[s * 3 + 2] = this.id; for (let b = 0, o = s * 16; b < 4; b++) { const r = clamp(j - 1 + b, 0, BH - 1) * BW; for (let a = 0; a < 4; a++, o++) CV[o] = expand(this.v[r + ((i - 1 + a) % BW + BW) % BW]); } }
   /** height() for points i0..i1 of a grid */
   heights(LA, LO, i0, i1, out) { for (let i = i0; i < i1; i++) out[i] = this.height(LA[i], LO[i]); }
   reliefAt(lat, lon) { const x = bilin(this.relief, BW, BH, (lon + 180) * 10 - .5, (90 - lat) * 10 - .5, true) / 6; return x * x; }

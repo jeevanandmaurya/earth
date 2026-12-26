@@ -22,4 +22,4 @@ if __name__ == '__main__':
     s = np.sum([z[0] for z in Z], 0); print('rivers gzip', s[0], 'xz', s[1], '| climate, water level, town share gzip', s[2], 'xz', s[3], '| pictures', s[4])
     Q = [z[1] for z in Z if z[1]]; now = sum(q[5][0] for q in Q)
     for k, v in enumerate((92, 88, 82, 75, 60)): t = sum(q[k][0] for q in Q); print('pictures at quality', v, 'size', f'{t / now:.2f}', 'of now ->', round(s[4] * t / now / 1e6, 1), 'MB; rms change', round(float(np.sqrt(np.mean([q[k][1] for q in Q]))), 2), 'of 255')
-    b = gzip.decompress(open(A + '/base.bin', 'rb').read()); print('base.bin now', os.path.getsize(A + '/base.bin'), 'xz', xz(b)); print('season pictures', sum(os.path.getsize(f'{A}/season_{i}.webp') for i in range(4)), Image.open(A + '/season_0.webp').size)
+    b = gzip.decompress(open(A + '/base.bin', 'rb').read()); print('base.bin (packed more tightly since December 2026, web/src/basefile.js) now', os.path.getsize(A + '/base.bin'), 'xz', xz(b)); print('season pictures', sum(os.path.getsize(f'{A}/season_{i}.webp') for i in range(4)), Image.open(A + '/season_0.webp').size)

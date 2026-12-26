@@ -3,7 +3,7 @@
 // A graphics card counts in 32-bit floats, about half a metre at the size of the Earth. So everything is handed over relative to the
 // middle of the piece: map positions and noise lattices as a whole number and a rest, both worked out here in double precision.
 import { A, A2, B2, RAD, DEG, clamp, lerp, smooth, hash, faceDir, place } from './math.js';
-import { noise } from './noise.js'; import { BW, BH, T as TM, TB, TF, TH, DRY, bilin } from './raster.js';
+import { noise } from './noise.js'; import { BW, BH, T as TM, TB, TF, TH, DRY, bilin, expand } from './raster.js';
 import { LAM, OCT, L0, L1, P as NUM } from './landform.js'; import { finder } from './towns.js'; import { tint, share } from './city.js'; import { M, TRACT } from './farm.js';
 
 export const GB = 131, NODES = 133, FORMS = 24, OWN = 6, WIN = 512, ROWS = 512, FROWS = 384, TABW = 1024, TABH = 2, FIRST = 5, LAST = 13;
@@ -77,12 +77,12 @@ export function kit(T, f, l, x, y, tileAt, lived = null) {
   const c0 = Math.max(.15, Math.cos((Math.abs(lat) + b1 - b0) * RAD)), spd = kind === 2 && !far ? TF / 7.5 : kind ? TM / 7.5 : 10, mh = Math.ceil(.0117 / c0 * spd) + 2; let ref = 0;
   const own = kind === 2 && !far ? (i, j) => main.half(i, j) / 2 : (i, j) => main.minute(i + 2, j + 2);
   cut(floats, TAB.hgt, spd, -.5, mh, mh + 1, (d, at, x0, y0, w, h) => {
-    if (!kind) { for (let j = 0; j < h; j++) { const r = clamp(y0 + j, 0, BH - 1) * BW; for (let i = 0; i < w; i++) d[at + j * WIN + i] = b.h[r + mod(x0 + i, BW)]; } }
+    if (!kind) { for (let j = 0; j < h; j++) { const r = clamp(y0 + j, 0, BH - 1) * BW; for (let i = 0; i < w; i++) d[at + j * WIN + i] = expand(b.v[r + mod(x0 + i, BW)]); } }
     else { const fine = kind === 2 && !far, B = fine ? 4 : 1, k = fine ? .5 : 1; // block by block
       for (let v = Math.floor(y0 / TM); v * TM < y0 + h; v++) for (let u = Math.floor(x0 / TM); u * TM < x0 + w; u++) { const t = tileAt(mod(Math.floor(u / B), 48), Math.floor(v / B)), i0 = Math.max(x0, u * TM), i1 = Math.min(x0 + w, u * TM + TM), j0 = Math.max(y0, v * TM), j1 = Math.min(y0 + h, v * TM + TM); if (t && !!t.fine === (kind === 2)) { const a = fine ? t.block(mod(v, 4) * 4 + mod(u, 4)) : t.h; for (let j = j0; j < j1; j++) { let p = (j - v * TM + 2) * TB + i0 - u * TM + 2, q = at + (j - y0) * WIN + i0 - x0; for (let i = i0; i < i1; i++) d[q++] = a[p++] * k; } } else for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) d[at + (j - y0) * WIN + i - x0] = own(i - ti * TM * B, j - tj * TM * B); } }
     ref = Math.round(d[at + (h >> 1) * WIN + (w >> 1)]); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) d[at + j * WIN + i] -= ref; });
   if (fail) return null; set(TAB.hgt2, spd, ref, kind === 2 && !far ? .003 : .006);
-  if (form) cut(floats, TAB.low, 10, -.5, 1, 3, (d, at, x0, y0, w, h) => { for (let j = 0; j < h; j++) { const r = clamp(y0 + j, 0, BH - 1) * BW; for (let i = 0; i < w; i++) d[at + j * WIN + i] = b.h[r + mod(x0 + i, BW)]; } });
+  if (form) cut(floats, TAB.low, 10, -.5, 1, 3, (d, at, x0, y0, w, h) => { for (let j = 0; j < h; j++) { const r = clamp(y0 + j, 0, BH - 1) * BW; for (let i = 0; i < w; i++) d[at + j * WIN + i] = expand(b.v[r + mod(x0 + i, BW)]); } });
   // relief, rock, landform zones, glaciers. The borders of rocks are bent by up to 7.1 cells
   let r0 = 255, r1 = 0; const rocks = new Set(), zones = new Set(); let iced = false;
   cut(bytes, TAB.atlas, 10, -.5, form ? 8 : 0, form ? 9 : 1, (d, at, x0, y0, w, h) => { for (let j = 0; j < h; j++) { const r = clamp(y0 + j, 0, BH - 1) * BW; for (let i = 0; i < w; i++) { const p = r + mod(x0 + i, BW), q = (at + j * WIN + i) * 4, k = b.rock[p]; d[q] = b.relief[p]; d[q + 1] = k; d[q + 2] = b.zone[p]; d[q + 3] = b.glacier[p]; r0 = Math.min(r0, b.relief[p]); r1 = Math.max(r1, b.relief[p]); rocks.add(k & 15); zones.add(b.zone[p]); if (k & 16) iced = true; } } });

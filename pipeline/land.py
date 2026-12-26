@@ -50,7 +50,7 @@ def write_packs(assets, tiles):
             open(f'{assets}/packs/{px}_{py}.bin', 'wb').write(head + body)
 
 class Base:
-    def __init__(self, assets): self.raw = gzip.decompress(open(assets + '/base.bin', 'rb').read()); n = BW * BH; self.v = u16(self.raw, 0, BW, BH); self.level = u16(self.raw, 4 * n, BW, BH)
+    def __init__(self, assets): import basefile; self.raw = basefile.plain(assets + '/base.bin'); n = BW * BH; self.v = np.frombuffer(self.raw, '<i2', n).reshape(BH, BW); self.level = np.frombuffer(self.raw, '<i2', n, 4 * n).reshape(BH, BW)
     def up(self, tx, ty):
         """the prediction a tile starts from: bilinear, rounded half to even, as Tile does in web/src/raster.js"""
         y = np.clip(ty * T + np.arange(TB) - B, 0, 10799); v = np.clip((y + .5) / 6 - .5, 0, BH - 1); v0 = v.astype(int); fv = (v - v0)[:, None]; v1 = np.minimum(v0 + 1, BH - 1)

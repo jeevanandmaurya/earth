@@ -44,7 +44,7 @@ export class Fast {
   window({ lat, lon, who }, n, base, me) {
     let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < n; i++) if (me < 0 || who[i] === me) { const x = lon[i], y = lat[i]; if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; if (y > d) d = y; } if (c < a) return false;
     const x0 = Math.floor((a + 180) * 10 - .5) - 1, x1 = Math.floor((c + 180) * 10 - .5) + 2, y0 = Math.floor((90 - d) * 10 - .5) - 1, y1 = Math.floor((90 - b) * 10 - .5) + 2; if (x1 - x0 >= WIN || y1 - y0 >= WIN) return false; if (this.win && this.wb === base && x0 >= this.wx && y0 >= this.wy && x1 < this.wx + WIN && y1 < this.wy + WIN) return true;
-    this.win ||= this.take(Float32Array, WIN * WIN); this.wb = base; const X = this.wx = (x0 + x1 - WIN >> 1) + 1, Y = this.wy = (y0 + y1 - WIN >> 1) + 1; for (let j = 0, o = 0; j < WIN; j++) { const r = Math.min(1799, Math.max(0, Y + j)) * 3600; for (let i = 0; i < WIN; i++) this.win[o++] = base.h[r + ((X + i) % 3600 + 3600) % 3600]; } return true;
+    this.win ||= this.take(Float32Array, WIN * WIN); this.wb = base; const X = this.wx = (x0 + x1 - WIN >> 1) + 1, Y = this.wy = (y0 + y1 - WIN >> 1) + 1; for (let j = 0, o = 0; j < WIN; j++) { const r = Math.min(1799, Math.max(0, Y + j)) * 3600; for (let i = 0; i < WIN; i++) { const v = base.v[r + ((X + i) % 3600 + 3600) % 3600]; this.win[o++] = v < 0 ? -v * v / 64 : v * v / 64; } } return true;
   }
 
   // ---- landforms

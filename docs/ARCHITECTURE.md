@@ -3,7 +3,7 @@
 Plain WebGL2 and ES modules. No framework, no build step, no tile server of its own.
 
 ```
-data/*.yaml --tools/build-tree.mjs--> earth.json --+
+data/*.yaml --tools/build-tree.mjs--> earth.bin ---+
 open geodata --pipeline/--> base.bin, packs/*.bin -+--> worker.js x2-4 --chunks--> planet.js --> engine.js --> screen
 ```
 
@@ -11,6 +11,9 @@ open geodata --pipeline/--> base.bin, packs/*.bin -+--> worker.js x2-4 --chunks-
 - **terrain.js**: the terrain function. Pure: `(position, tree, map, epoch) -> height, colour, plants`. Same code in workers, `earth.query()` and tests.
 - **planet.js**: 6 quadtrees, 65x65 vertices and three 129x129 textures per chunk, a fixed GPU pool, one instanced draw call for all terrain. Finest vertex spacing is 1.2 m at high quality. If the pool fills, detail relaxes instead of thrashing.
 - **gpuground.js, gpukit.js**: the same terrain function on the graphics card for levels 5 to 13, only with `?gpu=1`. See research/gpu-ground.md; a changed formula must be changed there too.
+- **objects.js, things.js, things/\*.js**: every single thing on Earth (house, tower, tree, car, animal, pylon ...) from one tree of kinds, `data/objects/*.yaml`. See OBJECTS.md.
+- **thin.js, far.js**: things too far away for their own shape, 16 bytes each, to the horizon, in one draw call.
+- **budget.js**: what every class of things may cost, by quality.
 - **shaders.js**: logarithmic depth (centimetres to space in one pass), three nested shadow maps, Rayleigh, Mie and ozone scattering, half-resolution volumetric clouds.
 - **land.js, landcolor.js, cover.js**: the colour of land from facts: plant cover x colour of each surface (from soil, rock, climate, greenness), then snow. One tile at 1/60 degree for the chunk workers, and rows of the whole globe, from which `pipeline/colour/globe` makes the four small season pictures seen from space (`globe_N.webp`, 0.7 MB). No satellite picture is stored.
 - **plants.js**: grows meshes, bakes 8-sided pictures for distance, instanced drawing.

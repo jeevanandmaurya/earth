@@ -161,7 +161,7 @@ def d16(a):  # horizontal delta, split into byte planes
 def d8(a): x = a.copy(); x[:, 1:] = a[:, 1:] - a[:, :-1]; return x.tobytes()
 def save(name, b):
     with open(f'{OUT}/{name}', 'wb') as f: f.write(gzip.compress(b, 9, mtime=0))
-save('base.bin', d16(bc) + d8(relief) + d8(kb) + d16(bl) + temp.tobytes())
+import basefile; basefile.pack(bc.astype('<i2').tobytes() + relief.astype(np.uint8).tobytes() + kb.astype(np.uint8).tobytes() + bl.astype('<i2').tobytes() + temp.tobytes(), OUT + '/base.bin')
 log('base', os.path.getsize(OUT + '/base.bin'))
 
 # ---------- rivers ----------
