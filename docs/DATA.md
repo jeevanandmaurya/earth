@@ -13,7 +13,9 @@
 | Land height elsewhere and at one minute | GEBCO_08 / NASA Visible Earth, 21600x10800, 8 bit | public domain, credit GEBCO and NASA |
 | Seabed, summits, smoothing | NOAA ETOPO5 (via NOAA-PMEL FerretDatasets) | public domain |
 | Land mask | GLOBE via `global-land-mask` | MIT |
-| Satellite colour, 4 seasons; night lights | NASA Blue Marble Next Generation, Black Marble 2016 | public domain, credit NASA |
+| Night lights | NASA Black Marble 2016 | public domain, credit NASA |
+| Plant cover, 11 classes at 1/60 degree | ESA WorldCover 2021 v200 | CC BY 4.0 |
+| Soil, iron, rock, blown sand, forest kinds, rain, greenness, snow | SoilGrids 2.0, Goncalves Ageitos 2023, World Ecological Land Units 2015 (GLiM), GUM 1.0, Copernicus Global Land Cover 2019, CHELSA 2.1, MODIS MOD13A1, IMS and ESA Snow CCI | see web/credits.txt |
 | Climate zones | Koppen-Geiger maps (Rubel et al.) via `kgcpy` | BSD package; cite the authors |
 | Monthly temperature | ERA-Interim 2005 sample from NCAR GeoCAT-datafiles | ECMWF attribution |
 | Roads: motorway, trunk, primary, secondary (`web/assets/roads`) | OpenStreetMap, through the Overture Maps transportation extract; road numbers from the planet file of 21 December 2026 by way id | ODbL 1.0: credit © OpenStreetMap contributors and Overture Maps Foundation, the files stay under ODbL |
@@ -43,7 +45,9 @@ Famous rocks: `python3 pipeline/build_rocks.py docs/features/land.yaml CACHE dat
 
 `base.bin` (gzip): 3600x1800 grids in order: height int16 (sign x sqrt|m| x 8, horizontal delta, low bytes then high bytes), relief uint8 (sqrt x 6, delta), climate uint8 (delta), water level int16 (delta; 0 sea, -32000 dry basin), then 12 x 180 x 360 int8 sea-level temperature in half degrees. Then the ground atlas, written by `pipeline/build_forms.py`: three more 3600x1800 uint8 grids (delta): rock class (low 4 bits, order of `rocks.yaml`; +16 = under ice in the last ice age), zone (1-based order of `zones.yaml`, 0 none), glacier share (x 248); `u32` volcano count, `u32` reef count; volcanoes as 4 x f32 (lat, lon, height m, kind: 0 strato, 1 shield, 2 caldera, 3 small cone); reefs as `u16 n, u16 closed, i32 lon, i32 lat` (1e-4 degrees) then n-1 pairs of `i16` steps. **Changing the order of rocks or zones, or any `where`, needs a rerun of build_forms.py.**
 
-`packs/X_Y.bin`: 3x3 tiles of 7.5 degrees. `u32 count`, then per tile `u8 tx, u8 ty, u16 0, u32 offset, u32 length, u32 webpOffset, u32 webpLength`. A tile is `u32 waveletLength`, the wavelet stream (454x454 residual), then gzip of: climate 227x227 (delta), water level 227x227 (delta int16), urban share 227x227 (delta), `u32` size and polylines `u16 width|flags, u16 n, n x (u16, u16)`; bit 15 marks a road, bit 14 a railway.
+`cover.bin`: the start of every tile of the plant cover map, enough for cells of 1/15 degree. `facts.bin`, `rules.json`: facts at 0.2 to 1 degree and the rules that turn them into the colours of 11 surfaces (`web/src/landcolor.js`). `web/src/land.js` mixes them by cover and adds snow; `web/src/globe.js` makes the four seasons of the globe at the first start and keeps them.
+
+`packs/X_Y.bin`: 3x3 tiles of 7.5 degrees. `u32 count`, then per tile `u8 tx, u8 ty, u16 0, u32 offset, u32 length, u32 coverOffset, u32 coverLength` (plant cover beyond the start in `cover.bin`, see `web/src/cover.js`). A tile is `u32 waveletLength`, the wavelet stream (454x454 residual), then gzip of: climate 227x227 (delta), water level 227x227 (delta int16), urban share 227x227 (delta), `u32` size and polylines `u16 width|flags, u16 n, n x (u16, u16)`; bit 15 marks a road, bit 14 a railway.
 
 Rivers: in tiles with fine heights the polylines hold one block `u16 0x2000, u16 count, u32 size`: count x u16 points, count x i32 x0, count x i32 y0, then for all points of the tile dx, dy, dWidth, dHeight as u16 (lowest bit = sign; width and height start from 0 in every river). Every quantity is stored low bytes first, then high bytes. Places in 1 / 2^17 tile (6 m), widths in metres, water surface in quarter metres, points running downstream. Other tiles keep the old polylines.
 

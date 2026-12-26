@@ -1,0 +1,5 @@
+import lzma,numpy as np; D=np.load('world.npz'); r,c=D['row'],D['col']; tot={}
+def sz(v,step,k,lv):
+    a=np.zeros((1800,3600),'f4'); w=a.copy(); a[r,c]=v; w[r,c]=1; H,W=1800//k,3600//k; a=a.reshape(H,k,W,k).sum((1,3))/np.maximum(w.reshape(H,k,W,k).sum((1,3)),1); q=np.round((a-v.min())/(v.max()-v.min()+1e-9)*(lv-1)).astype(np.uint8); d=np.diff(q,axis=1,prepend=0).astype(np.uint8); return len(lzma.compress(d.tobytes(),preset=6))/1e6
+for k,lv in ((1,32),(2,32)):
+    a=sum(sz(v,0,k,lv) for v in D['share']); X=D['X']; nm=[str(x) for x in D['names']]; b=sum(sz(X[i],0,k,lv) for i,x in enumerate(nm) if not x.startswith(('is_','rock_','ndvi','rain','temp','height','relief'))); ro=sum(sz(X[i],0,k,8) for i,x in enumerate(nm) if x.startswith(('is_','rock_'))); g=sum(sz(D['ndvi'][m],0,k,lv) for m in (0,3,6,9)); ra=sum(sz(D['rain'][m],0,4,lv) for m in range(12)); s=sum(sz(D['snow'][m],0,k,16) for m in (0,3,6,9)); print(f'cells of {k*11} km: cover {a:.1f} soil and forest {b:.1f} rock and soil kinds {ro:.1f} greenness of 4 seasons {g:.1f} rain {ra:.1f} snow {s:.1f} | all {a+b+ro+g+ra+s:.1f} MB',flush=True)

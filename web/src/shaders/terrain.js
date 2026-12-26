@@ -85,7 +85,7 @@ const HERE = ` vec4 t0=textureLod(uT0,vT,0.),t1=textureLod(uT1,vec3(((vT.xy*129.
  vec4 tm=textureLod(uTemp,g,0.);float T=tm.r*128.-64.+uDT-uLapse*max(alt,0.)*.001;
  float Tw=g.y<.87?tm.b*128.-64.+uDT-uLapse*max(alt,0.)*.001:20.; // warmest month: below about 5 C nothing green grows on a slope
  vec4 nz=ng(q/512.,gx/512.,gy/512.),nb=ng(Q/4096.,gx/4096.,gy/4096.),nc=ng(Q/23000.,gx/23000.,gy/23000.);
- float bare=smoothstep(6.5,3.,Tw+(nb.r-.5)*3.)*(1.-step(1.5,vI.w));mac=mix(mac,vec3(mac.r,min(mac.g,mac.r*.96),max(mac.b,mac.r*.82)),bare);
+ float bare=smoothstep(6.5,3.,Tw+(nb.r-.5)*3.)*(1.-step(1.5,vI.w));
  float fine=smoothstep(2600.,500.,dist);float fp=max(sqrt(length(gx)*length(gy)),1e-4),near=smoothstep(.15,.03,fp); // fp: ground covered by one pixel; it alone decides what is too small to see
  vec3 soil=vS.rgb*exp((nb.a-.5)*.5+(nz.b-.5)*.22);soil=max(mix(vec3(dot(soil,vec3(.21,.72,.07))),soil,1.+(nc.r-.5)*.5+(nb.r-.5)*.3),vec3(.004));vec4 G=vec4(.5,.003,.3,.02);`, WHAT = ` // what is on the ground here
  float tree=t2.r,dry=t2.g,sand=t2.b,urb=t2.a,crop=t0.a,hold=.10*sat((T+2.)*.2)*(1.-dry*.7)*(1.-bare),rock=smoothstep(.11+hold,.27+hold,slope+.035*bare+(nz.r-.5)*.10+(nb.g-.5)*.05);

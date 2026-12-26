@@ -4,7 +4,7 @@ The question: which facts about a place must be stored, and which can be grown? 
 
 | Layer | Stored | Grown |
 |---|---|---|
-| Where things are | elevation (1.85 km), coast, lakes, rivers, climate zone, monthly temperature, satellite colour, towns, roads | - |
+| Where things are | elevation (1.85 km), coast, lakes, rivers, climate zone, monthly temperature, plant cover, soil, rock, rain, snow, towns, roads | - |
 | What kind of thing | the YAML tree in `data/` | - |
 | What it looks like up close | - | everything finer than ~2 km |
 
