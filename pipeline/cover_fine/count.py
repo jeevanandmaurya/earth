@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Step 1: count every 10 m pixel of ESA WorldCover 2021 v200 in cells of 1/60 degree (200 x 200 pixels).
 
-    python3 pipeline/cover_fine/count.py WORK           # about 1 h, reads 124 GB, keeps about 0.3 GB
+    python3 pipeline/cover_fine/count.py WORK           # about 30 min, reads 124 GB, keeps about 0.3 GB
     python3 pipeline/cover_fine/count.py WORK check     # sums to 0.1 degree and compares with facts/v1/cover.npz
 
 The same method and the same helpers as pipeline/facts/cover.py; the overviews inside the files are not used.

@@ -9,505 +9,505 @@
   "median_correlation_over_areas": 0.692
  },
  "packed, step 4500": {
-  "correlation_of_brightness_detail": 0.3513,
-  "share_of_true_detail_explained": 0.0919,
-  "left_over_Lab": 2.179,
-  "median_correlation_over_areas": 0.351
+  "correlation_of_brightness_detail": 0.3966,
+  "share_of_true_detail_explained": 0.1155,
+  "left_over_Lab": 2.119,
+  "median_correlation_over_areas": 0.373
  },
  "packed, step 3000": {
-  "correlation_of_brightness_detail": 0.4401,
-  "share_of_true_detail_explained": 0.1442,
-  "left_over_Lab": 2.128,
-  "median_correlation_over_areas": 0.461
+  "correlation_of_brightness_detail": 0.4802,
+  "share_of_true_detail_explained": 0.1713,
+  "left_over_Lab": 2.064,
+  "median_correlation_over_areas": 0.475
  },
  "packed, step 2200": {
-  "correlation_of_brightness_detail": 0.4899,
-  "share_of_true_detail_explained": 0.1785,
-  "left_over_Lab": 2.107,
-  "median_correlation_over_areas": 0.528
+  "correlation_of_brightness_detail": 0.5379,
+  "share_of_true_detail_explained": 0.2144,
+  "left_over_Lab": 2.03,
+  "median_correlation_over_areas": 0.552
  },
  "packed, step 1500": {
-  "correlation_of_brightness_detail": 0.5346,
-  "share_of_true_detail_explained": 0.2129,
-  "left_over_Lab": 2.088,
-  "median_correlation_over_areas": 0.579
+  "correlation_of_brightness_detail": 0.5821,
+  "share_of_true_detail_explained": 0.2516,
+  "left_over_Lab": 2.001,
+  "median_correlation_over_areas": 0.607
  },
  "packed, step 750": {
-  "correlation_of_brightness_detail": 0.5677,
-  "share_of_true_detail_explained": 0.2406,
-  "left_over_Lab": 2.073,
-  "median_correlation_over_areas": 0.611
+  "correlation_of_brightness_detail": 0.6176,
+  "share_of_true_detail_explained": 0.2835,
+  "left_over_Lab": 1.983,
+  "median_correlation_over_areas": 0.65
  },
  "per_area": [
   {
    "area": 0,
    "month": 7,
    "exact": 0.335,
-   "packed, step 4500": 0.289,
-   "packed, step 3000": 0.272,
-   "packed, step 2200": 0.327,
-   "packed, step 1500": 0.286,
-   "packed, step 750": 0.288
+   "packed, step 4500": 0.271,
+   "packed, step 3000": 0.268,
+   "packed, step 2200": 0.283,
+   "packed, step 1500": 0.267,
+   "packed, step 750": 0.289
   },
   {
    "area": 1,
    "month": 7,
    "exact": 0.005,
-   "packed, step 4500": 0.12,
+   "packed, step 4500": 0.074,
    "packed, step 3000": 0.161,
-   "packed, step 2200": 0.18,
-   "packed, step 1500": 0.131,
-   "packed, step 750": 0.094
+   "packed, step 2200": 0.166,
+   "packed, step 1500": 0.088,
+   "packed, step 750": -0.021
   },
   {
    "area": 3,
    "month": 7,
    "exact": 0.668,
-   "packed, step 4500": 0.332,
-   "packed, step 3000": 0.446,
-   "packed, step 2200": 0.538,
-   "packed, step 1500": 0.604,
+   "packed, step 4500": 0.328,
+   "packed, step 3000": 0.443,
+   "packed, step 2200": 0.539,
+   "packed, step 1500": 0.605,
    "packed, step 750": 0.65
   },
   {
    "area": 4,
    "month": 7,
    "exact": 0.079,
-   "packed, step 4500": -0.033,
-   "packed, step 3000": -0.078,
-   "packed, step 2200": -0.006,
-   "packed, step 1500": -0.011,
-   "packed, step 750": -0.006
+   "packed, step 4500": -0.023,
+   "packed, step 3000": 0.025,
+   "packed, step 2200": -0.01,
+   "packed, step 1500": 0.012,
+   "packed, step 750": 0.047
   },
   {
    "area": 5,
    "month": 7,
    "exact": 0.699,
-   "packed, step 4500": 0.183,
-   "packed, step 3000": 0.315,
-   "packed, step 2200": 0.373,
-   "packed, step 1500": 0.494,
-   "packed, step 750": 0.584
+   "packed, step 4500": 0.27,
+   "packed, step 3000": 0.41,
+   "packed, step 2200": 0.425,
+   "packed, step 1500": 0.578,
+   "packed, step 750": 0.612
   },
   {
    "area": 6,
    "month": 7,
    "exact": 0.95,
-   "packed, step 4500": 0.528,
-   "packed, step 3000": 0.663,
-   "packed, step 2200": 0.775,
-   "packed, step 1500": 0.844,
-   "packed, step 750": 0.892
+   "packed, step 4500": 0.558,
+   "packed, step 3000": 0.692,
+   "packed, step 2200": 0.795,
+   "packed, step 1500": 0.866,
+   "packed, step 750": 0.921
   },
   {
    "area": 6,
    "month": 10,
    "exact": 0.781,
-   "packed, step 4500": 0.468,
-   "packed, step 3000": 0.58,
-   "packed, step 2200": 0.664,
-   "packed, step 1500": 0.714,
-   "packed, step 750": 0.744
+   "packed, step 4500": 0.492,
+   "packed, step 3000": 0.607,
+   "packed, step 2200": 0.68,
+   "packed, step 1500": 0.728,
+   "packed, step 750": 0.768
   },
   {
    "area": 7,
    "month": 4,
    "exact": 0.286,
-   "packed, step 4500": 0.164,
-   "packed, step 3000": 0.205,
-   "packed, step 2200": 0.224,
-   "packed, step 1500": 0.237,
-   "packed, step 750": 0.244
+   "packed, step 4500": 0.174,
+   "packed, step 3000": 0.233,
+   "packed, step 2200": 0.249,
+   "packed, step 1500": 0.245,
+   "packed, step 750": 0.264
   },
   {
    "area": 7,
    "month": 7,
    "exact": 0.848,
-   "packed, step 4500": 0.514,
-   "packed, step 3000": 0.629,
-   "packed, step 2200": 0.698,
-   "packed, step 1500": 0.763,
-   "packed, step 750": 0.802
+   "packed, step 4500": 0.543,
+   "packed, step 3000": 0.639,
+   "packed, step 2200": 0.725,
+   "packed, step 1500": 0.775,
+   "packed, step 750": 0.823
   },
   {
    "area": 7,
    "month": 10,
    "exact": 0.52,
-   "packed, step 4500": 0.284,
-   "packed, step 3000": 0.361,
-   "packed, step 2200": 0.417,
-   "packed, step 1500": 0.459,
-   "packed, step 750": 0.479
+   "packed, step 4500": 0.306,
+   "packed, step 3000": 0.385,
+   "packed, step 2200": 0.432,
+   "packed, step 1500": 0.468,
+   "packed, step 750": 0.497
   },
   {
    "area": 8,
    "month": 7,
    "exact": 0.699,
-   "packed, step 4500": 0.37,
-   "packed, step 3000": 0.441,
-   "packed, step 2200": 0.526,
-   "packed, step 1500": 0.603,
-   "packed, step 750": 0.668
+   "packed, step 4500": 0.355,
+   "packed, step 3000": 0.436,
+   "packed, step 2200": 0.53,
+   "packed, step 1500": 0.61,
+   "packed, step 750": 0.671
   },
   {
    "area": 8,
    "month": 10,
    "exact": 0.513,
-   "packed, step 4500": 0.289,
-   "packed, step 3000": 0.338,
-   "packed, step 2200": 0.41,
-   "packed, step 1500": 0.458,
-   "packed, step 750": 0.494
+   "packed, step 4500": 0.282,
+   "packed, step 3000": 0.342,
+   "packed, step 2200": 0.416,
+   "packed, step 1500": 0.464,
+   "packed, step 750": 0.499
   },
   {
    "area": 9,
    "month": 7,
    "exact": 0.899,
    "packed, step 4500": 0.638,
-   "packed, step 3000": 0.728,
-   "packed, step 2200": 0.793,
-   "packed, step 1500": 0.844,
-   "packed, step 750": 0.874
+   "packed, step 3000": 0.721,
+   "packed, step 2200": 0.799,
+   "packed, step 1500": 0.847,
+   "packed, step 750": 0.877
   },
   {
    "area": 9,
    "month": 10,
    "exact": 0.746,
-   "packed, step 4500": 0.602,
-   "packed, step 3000": 0.666,
-   "packed, step 2200": 0.705,
-   "packed, step 1500": 0.724,
-   "packed, step 750": 0.744
+   "packed, step 4500": 0.595,
+   "packed, step 3000": 0.661,
+   "packed, step 2200": 0.704,
+   "packed, step 1500": 0.722,
+   "packed, step 750": 0.737
   },
   {
    "area": 10,
    "month": 4,
    "exact": 0.826,
-   "packed, step 4500": 0.314,
-   "packed, step 3000": 0.468,
-   "packed, step 2200": 0.576,
-   "packed, step 1500": 0.681,
-   "packed, step 750": 0.75
+   "packed, step 4500": 0.335,
+   "packed, step 3000": 0.491,
+   "packed, step 2200": 0.592,
+   "packed, step 1500": 0.691,
+   "packed, step 750": 0.772
   },
   {
    "area": 10,
    "month": 7,
    "exact": 0.87,
-   "packed, step 4500": 0.389,
-   "packed, step 3000": 0.562,
-   "packed, step 2200": 0.669,
-   "packed, step 1500": 0.767,
-   "packed, step 750": 0.82
+   "packed, step 4500": 0.415,
+   "packed, step 3000": 0.575,
+   "packed, step 2200": 0.675,
+   "packed, step 1500": 0.776,
+   "packed, step 750": 0.837
   },
   {
    "area": 10,
    "month": 10,
    "exact": 0.832,
-   "packed, step 4500": 0.357,
-   "packed, step 3000": 0.525,
-   "packed, step 2200": 0.637,
-   "packed, step 1500": 0.733,
-   "packed, step 750": 0.785
+   "packed, step 4500": 0.381,
+   "packed, step 3000": 0.543,
+   "packed, step 2200": 0.65,
+   "packed, step 1500": 0.745,
+   "packed, step 750": 0.802
   },
   {
    "area": 11,
    "month": 4,
    "exact": 0.101,
-   "packed, step 4500": 0.021,
-   "packed, step 3000": 0.039,
-   "packed, step 2200": 0.055,
-   "packed, step 1500": 0.075,
-   "packed, step 750": 0.088
+   "packed, step 4500": 0.013,
+   "packed, step 3000": 0.045,
+   "packed, step 2200": 0.058,
+   "packed, step 1500": 0.074,
+   "packed, step 750": 0.091
   },
   {
    "area": 11,
    "month": 7,
    "exact": 0.919,
-   "packed, step 4500": 0.553,
-   "packed, step 3000": 0.707,
-   "packed, step 2200": 0.794,
-   "packed, step 1500": 0.85,
-   "packed, step 750": 0.889
+   "packed, step 4500": 0.566,
+   "packed, step 3000": 0.718,
+   "packed, step 2200": 0.799,
+   "packed, step 1500": 0.857,
+   "packed, step 750": 0.899
   },
   {
    "area": 11,
    "month": 10,
    "exact": 0.582,
-   "packed, step 4500": 0.335,
-   "packed, step 3000": 0.44,
-   "packed, step 2200": 0.505,
-   "packed, step 1500": 0.545,
-   "packed, step 750": 0.566
+   "packed, step 4500": 0.336,
+   "packed, step 3000": 0.45,
+   "packed, step 2200": 0.504,
+   "packed, step 1500": 0.543,
+   "packed, step 750": 0.568
   },
   {
    "area": 12,
    "month": 4,
    "exact": 0.832,
-   "packed, step 4500": 0.493,
-   "packed, step 3000": 0.62,
-   "packed, step 2200": 0.681,
-   "packed, step 1500": 0.759,
-   "packed, step 750": 0.81
+   "packed, step 4500": 0.491,
+   "packed, step 3000": 0.608,
+   "packed, step 2200": 0.682,
+   "packed, step 1500": 0.758,
+   "packed, step 750": 0.812
   },
   {
    "area": 12,
    "month": 7,
    "exact": 0.943,
-   "packed, step 4500": 0.548,
-   "packed, step 3000": 0.691,
-   "packed, step 2200": 0.795,
-   "packed, step 1500": 0.876,
-   "packed, step 750": 0.924
+   "packed, step 4500": 0.545,
+   "packed, step 3000": 0.689,
+   "packed, step 2200": 0.793,
+   "packed, step 1500": 0.873,
+   "packed, step 750": 0.925
   },
   {
    "area": 12,
    "month": 10,
    "exact": 0.915,
-   "packed, step 4500": 0.547,
-   "packed, step 3000": 0.683,
-   "packed, step 2200": 0.773,
-   "packed, step 1500": 0.853,
-   "packed, step 750": 0.9
+   "packed, step 4500": 0.543,
+   "packed, step 3000": 0.678,
+   "packed, step 2200": 0.772,
+   "packed, step 1500": 0.852,
+   "packed, step 750": 0.901
   },
   {
    "area": 13,
    "month": 4,
    "exact": 0.693,
-   "packed, step 4500": 0.26,
-   "packed, step 3000": 0.379,
-   "packed, step 2200": 0.468,
-   "packed, step 1500": 0.579,
-   "packed, step 750": 0.643
+   "packed, step 4500": 0.284,
+   "packed, step 3000": 0.376,
+   "packed, step 2200": 0.481,
+   "packed, step 1500": 0.591,
+   "packed, step 750": 0.65
   },
   {
    "area": 13,
    "month": 7,
    "exact": 0.876,
-   "packed, step 4500": 0.323,
+   "packed, step 4500": 0.348,
    "packed, step 3000": 0.471,
-   "packed, step 2200": 0.584,
-   "packed, step 1500": 0.709,
-   "packed, step 750": 0.799
+   "packed, step 2200": 0.607,
+   "packed, step 1500": 0.732,
+   "packed, step 750": 0.821
   },
   {
    "area": 13,
    "month": 10,
    "exact": 0.618,
-   "packed, step 4500": 0.217,
-   "packed, step 3000": 0.343,
-   "packed, step 2200": 0.437,
-   "packed, step 1500": 0.536,
-   "packed, step 750": 0.58
+   "packed, step 4500": 0.225,
+   "packed, step 3000": 0.342,
+   "packed, step 2200": 0.441,
+   "packed, step 1500": 0.548,
+   "packed, step 750": 0.591
   },
   {
    "area": 14,
    "month": 4,
    "exact": 0.664,
-   "packed, step 4500": 0.449,
-   "packed, step 3000": 0.518,
-   "packed, step 2200": 0.575,
+   "packed, step 4500": 0.448,
+   "packed, step 3000": 0.454,
+   "packed, step 2200": 0.571,
    "packed, step 1500": 0.606,
-   "packed, step 750": 0.64
+   "packed, step 750": 0.645
   },
   {
    "area": 14,
    "month": 7,
    "exact": 0.638,
-   "packed, step 4500": 0.452,
-   "packed, step 3000": 0.503,
-   "packed, step 2200": 0.557,
-   "packed, step 1500": 0.584,
-   "packed, step 750": 0.609
+   "packed, step 4500": 0.456,
+   "packed, step 3000": 0.436,
+   "packed, step 2200": 0.552,
+   "packed, step 1500": 0.586,
+   "packed, step 750": 0.619
   },
   {
    "area": 14,
    "month": 10,
    "exact": 0.682,
-   "packed, step 4500": 0.439,
-   "packed, step 3000": 0.508,
-   "packed, step 2200": 0.565,
-   "packed, step 1500": 0.607,
-   "packed, step 750": 0.648
+   "packed, step 4500": 0.442,
+   "packed, step 3000": 0.457,
+   "packed, step 2200": 0.563,
+   "packed, step 1500": 0.608,
+   "packed, step 750": 0.655
   },
   {
    "area": 15,
    "month": 4,
    "exact": 0.14,
-   "packed, step 4500": 0.078,
-   "packed, step 3000": 0.094,
-   "packed, step 2200": 0.095,
-   "packed, step 1500": 0.091,
-   "packed, step 750": 0.087
+   "packed, step 4500": 0.115,
+   "packed, step 3000": 0.1,
+   "packed, step 2200": 0.125,
+   "packed, step 1500": 0.139,
+   "packed, step 750": 0.133
   },
   {
    "area": 15,
    "month": 7,
    "exact": 0.21,
-   "packed, step 4500": 0.11,
-   "packed, step 3000": 0.131,
-   "packed, step 2200": 0.132,
-   "packed, step 1500": 0.132,
-   "packed, step 750": 0.128
+   "packed, step 4500": 0.162,
+   "packed, step 3000": 0.146,
+   "packed, step 2200": 0.178,
+   "packed, step 1500": 0.199,
+   "packed, step 750": 0.199
   },
   {
    "area": 15,
    "month": 10,
    "exact": 0.185,
-   "packed, step 4500": 0.08,
-   "packed, step 3000": 0.105,
-   "packed, step 2200": 0.106,
-   "packed, step 1500": 0.107,
-   "packed, step 750": 0.105
+   "packed, step 4500": 0.134,
+   "packed, step 3000": 0.121,
+   "packed, step 2200": 0.156,
+   "packed, step 1500": 0.176,
+   "packed, step 750": 0.176
   },
   {
    "area": 16,
    "month": 4,
    "exact": 0.765,
-   "packed, step 4500": 0.444,
-   "packed, step 3000": 0.548,
-   "packed, step 2200": 0.64,
-   "packed, step 1500": 0.696,
-   "packed, step 750": 0.731
+   "packed, step 4500": 0.434,
+   "packed, step 3000": 0.544,
+   "packed, step 2200": 0.642,
+   "packed, step 1500": 0.694,
+   "packed, step 750": 0.726
   },
   {
    "area": 16,
    "month": 7,
    "exact": 0.868,
-   "packed, step 4500": 0.566,
-   "packed, step 3000": 0.66,
-   "packed, step 2200": 0.756,
-   "packed, step 1500": 0.813,
-   "packed, step 750": 0.843
+   "packed, step 4500": 0.555,
+   "packed, step 3000": 0.651,
+   "packed, step 2200": 0.753,
+   "packed, step 1500": 0.805,
+   "packed, step 750": 0.823
   },
   {
    "area": 16,
    "month": 10,
    "exact": 0.856,
-   "packed, step 4500": 0.538,
-   "packed, step 3000": 0.642,
-   "packed, step 2200": 0.74,
-   "packed, step 1500": 0.799,
-   "packed, step 750": 0.83
+   "packed, step 4500": 0.529,
+   "packed, step 3000": 0.632,
+   "packed, step 2200": 0.736,
+   "packed, step 1500": 0.789,
+   "packed, step 750": 0.81
   },
   {
    "area": 17,
    "month": 4,
    "exact": 0.507,
-   "packed, step 4500": 0.258,
-   "packed, step 3000": 0.321,
-   "packed, step 2200": 0.333,
-   "packed, step 1500": 0.375,
-   "packed, step 750": 0.406
+   "packed, step 4500": 0.293,
+   "packed, step 3000": 0.337,
+   "packed, step 2200": 0.368,
+   "packed, step 1500": 0.428,
+   "packed, step 750": 0.465
   },
   {
    "area": 17,
    "month": 7,
    "exact": 0.743,
-   "packed, step 4500": 0.545,
-   "packed, step 3000": 0.585,
-   "packed, step 2200": 0.621,
-   "packed, step 1500": 0.664,
-   "packed, step 750": 0.687
+   "packed, step 4500": 0.576,
+   "packed, step 3000": 0.633,
+   "packed, step 2200": 0.652,
+   "packed, step 1500": 0.707,
+   "packed, step 750": 0.721
   },
   {
    "area": 17,
    "month": 10,
    "exact": 0.581,
-   "packed, step 4500": 0.327,
-   "packed, step 3000": 0.387,
-   "packed, step 2200": 0.406,
-   "packed, step 1500": 0.453,
-   "packed, step 750": 0.479
+   "packed, step 4500": 0.377,
+   "packed, step 3000": 0.427,
+   "packed, step 2200": 0.456,
+   "packed, step 1500": 0.515,
+   "packed, step 750": 0.542
   },
   {
    "area": 18,
    "month": 4,
    "exact": 0.798,
-   "packed, step 4500": 0.425,
-   "packed, step 3000": 0.506,
-   "packed, step 2200": 0.587,
-   "packed, step 1500": 0.69,
-   "packed, step 750": 0.764
+   "packed, step 4500": 0.436,
+   "packed, step 3000": 0.515,
+   "packed, step 2200": 0.598,
+   "packed, step 1500": 0.696,
+   "packed, step 750": 0.769
   },
   {
    "area": 18,
    "month": 7,
    "exact": 0.944,
-   "packed, step 4500": 0.491,
-   "packed, step 3000": 0.613,
-   "packed, step 2200": 0.711,
-   "packed, step 1500": 0.826,
-   "packed, step 750": 0.905
+   "packed, step 4500": 0.505,
+   "packed, step 3000": 0.626,
+   "packed, step 2200": 0.724,
+   "packed, step 1500": 0.831,
+   "packed, step 750": 0.909
   },
   {
    "area": 18,
    "month": 10,
    "exact": 0.924,
-   "packed, step 4500": 0.473,
-   "packed, step 3000": 0.597,
-   "packed, step 2200": 0.691,
-   "packed, step 1500": 0.814,
-   "packed, step 750": 0.892
+   "packed, step 4500": 0.482,
+   "packed, step 3000": 0.602,
+   "packed, step 2200": 0.704,
+   "packed, step 1500": 0.82,
+   "packed, step 750": 0.895
   },
   {
    "area": 19,
    "month": 4,
    "exact": 0.764,
-   "packed, step 4500": 0.499,
-   "packed, step 3000": 0.585,
-   "packed, step 2200": 0.641,
-   "packed, step 1500": 0.682,
-   "packed, step 750": 0.711
+   "packed, step 4500": 0.491,
+   "packed, step 3000": 0.579,
+   "packed, step 2200": 0.646,
+   "packed, step 1500": 0.684,
+   "packed, step 750": 0.724
   },
   {
    "area": 19,
    "month": 7,
    "exact": 0.695,
-   "packed, step 4500": 0.443,
-   "packed, step 3000": 0.525,
-   "packed, step 2200": 0.586,
-   "packed, step 1500": 0.625,
-   "packed, step 750": 0.66
+   "packed, step 4500": 0.45,
+   "packed, step 3000": 0.519,
+   "packed, step 2200": 0.585,
+   "packed, step 1500": 0.633,
+   "packed, step 750": 0.668
   },
   {
    "area": 19,
    "month": 10,
    "exact": 0.686,
-   "packed, step 4500": 0.433,
-   "packed, step 3000": 0.511,
-   "packed, step 2200": 0.566,
-   "packed, step 1500": 0.611,
-   "packed, step 750": 0.646
+   "packed, step 4500": 0.438,
+   "packed, step 3000": 0.505,
+   "packed, step 2200": 0.565,
+   "packed, step 1500": 0.617,
+   "packed, step 750": 0.65
   },
   {
    "area": 20,
    "month": 4,
    "exact": 0.665,
-   "packed, step 4500": 0.164,
-   "packed, step 3000": 0.472,
-   "packed, step 2200": 0.255,
-   "packed, step 1500": 0.309,
-   "packed, step 750": 0.311
+   "packed, step 4500": 0.367,
+   "packed, step 3000": 0.506,
+   "packed, step 2200": 0.552,
+   "packed, step 1500": 0.635,
+   "packed, step 750": 0.662
   },
   {
    "area": 20,
    "month": 7,
    "exact": 0.801,
-   "packed, step 4500": 0.247,
-   "packed, step 3000": 0.504,
-   "packed, step 2200": 0.446,
-   "packed, step 1500": 0.521,
-   "packed, step 750": 0.55
+   "packed, step 4500": 0.343,
+   "packed, step 3000": 0.487,
+   "packed, step 2200": 0.612,
+   "packed, step 1500": 0.675,
+   "packed, step 750": 0.742
   },
   {
    "area": 20,
    "month": 10,
    "exact": 0.75,
-   "packed, step 4500": 0.258,
-   "packed, step 3000": 0.465,
-   "packed, step 2200": 0.391,
-   "packed, step 1500": 0.457,
-   "packed, step 750": 0.484
+   "packed, step 4500": 0.37,
+   "packed, step 3000": 0.5,
+   "packed, step 2200": 0.573,
+   "packed, step 1500": 0.676,
+   "packed, step 750": 0.723
   },
   {
    "area": 21,
@@ -544,60 +544,60 @@
    "month": 4,
    "exact": 0.644,
    "packed, step 4500": 0.519,
-   "packed, step 3000": 0.564,
-   "packed, step 2200": 0.599,
-   "packed, step 1500": 0.621,
-   "packed, step 750": 0.618
+   "packed, step 3000": 0.559,
+   "packed, step 2200": 0.603,
+   "packed, step 1500": 0.618,
+   "packed, step 750": 0.637
   },
   {
    "area": 22,
    "month": 7,
    "exact": 0.562,
    "packed, step 4500": 0.457,
-   "packed, step 3000": 0.502,
-   "packed, step 2200": 0.542,
-   "packed, step 1500": 0.559,
-   "packed, step 750": 0.538
+   "packed, step 3000": 0.497,
+   "packed, step 2200": 0.546,
+   "packed, step 1500": 0.554,
+   "packed, step 750": 0.56
   },
   {
    "area": 22,
    "month": 10,
    "exact": 0.638,
-   "packed, step 4500": 0.509,
-   "packed, step 3000": 0.556,
-   "packed, step 2200": 0.594,
+   "packed, step 4500": 0.508,
+   "packed, step 3000": 0.546,
+   "packed, step 2200": 0.598,
    "packed, step 1500": 0.607,
-   "packed, step 750": 0.609
+   "packed, step 750": 0.629
   },
   {
    "area": 23,
    "month": 4,
    "exact": 0.736,
-   "packed, step 4500": 0.388,
-   "packed, step 3000": 0.503,
-   "packed, step 2200": 0.549,
-   "packed, step 1500": 0.63,
-   "packed, step 750": 0.676
+   "packed, step 4500": 0.403,
+   "packed, step 3000": 0.493,
+   "packed, step 2200": 0.55,
+   "packed, step 1500": 0.631,
+   "packed, step 750": 0.68
   },
   {
    "area": 23,
    "month": 7,
    "exact": 0.743,
-   "packed, step 4500": 0.415,
-   "packed, step 3000": 0.511,
+   "packed, step 4500": 0.434,
+   "packed, step 3000": 0.504,
    "packed, step 2200": 0.557,
-   "packed, step 1500": 0.632,
-   "packed, step 750": 0.679
+   "packed, step 1500": 0.631,
+   "packed, step 750": 0.681
   },
   {
    "area": 23,
    "month": 10,
    "exact": 0.795,
-   "packed, step 4500": 0.428,
-   "packed, step 3000": 0.527,
-   "packed, step 2200": 0.574,
-   "packed, step 1500": 0.658,
-   "packed, step 750": 0.718
+   "packed, step 4500": 0.442,
+   "packed, step 3000": 0.519,
+   "packed, step 2200": 0.58,
+   "packed, step 1500": 0.661,
+   "packed, step 750": 0.722
   },
   {
    "area": 24,
@@ -633,451 +633,451 @@
    "area": 25,
    "month": 4,
    "exact": 0.415,
-   "packed, step 4500": 0.075,
-   "packed, step 3000": 0.161,
-   "packed, step 2200": 0.226,
-   "packed, step 1500": 0.283,
-   "packed, step 750": 0.322
+   "packed, step 4500": 0.076,
+   "packed, step 3000": 0.166,
+   "packed, step 2200": 0.251,
+   "packed, step 1500": 0.295,
+   "packed, step 750": 0.357
   },
   {
    "area": 25,
    "month": 7,
    "exact": 0.213,
-   "packed, step 4500": 0.025,
-   "packed, step 3000": 0.063,
-   "packed, step 2200": 0.101,
-   "packed, step 1500": 0.122,
-   "packed, step 750": 0.129
+   "packed, step 4500": 0.009,
+   "packed, step 3000": 0.03,
+   "packed, step 2200": 0.118,
+   "packed, step 1500": 0.152,
+   "packed, step 750": 0.171
   },
   {
    "area": 25,
    "month": 10,
    "exact": 0.557,
-   "packed, step 4500": 0.191,
-   "packed, step 3000": 0.237,
-   "packed, step 2200": 0.293,
-   "packed, step 1500": 0.375,
-   "packed, step 750": 0.405
+   "packed, step 4500": 0.19,
+   "packed, step 3000": 0.231,
+   "packed, step 2200": 0.346,
+   "packed, step 1500": 0.399,
+   "packed, step 750": 0.469
   },
   {
    "area": 26,
    "month": 4,
    "exact": 0.313,
-   "packed, step 4500": 0.134,
-   "packed, step 3000": 0.159,
-   "packed, step 2200": 0.188,
-   "packed, step 1500": 0.233,
-   "packed, step 750": 0.262
+   "packed, step 4500": 0.14,
+   "packed, step 3000": 0.181,
+   "packed, step 2200": 0.204,
+   "packed, step 1500": 0.245,
+   "packed, step 750": 0.275
   },
   {
    "area": 26,
    "month": 7,
    "exact": 0.337,
-   "packed, step 4500": 0.166,
-   "packed, step 3000": 0.196,
-   "packed, step 2200": 0.231,
-   "packed, step 1500": 0.266,
-   "packed, step 750": 0.295
+   "packed, step 4500": 0.169,
+   "packed, step 3000": 0.219,
+   "packed, step 2200": 0.238,
+   "packed, step 1500": 0.278,
+   "packed, step 750": 0.306
   },
   {
    "area": 26,
    "month": 10,
    "exact": 0.462,
-   "packed, step 4500": 0.227,
-   "packed, step 3000": 0.267,
-   "packed, step 2200": 0.314,
-   "packed, step 1500": 0.361,
-   "packed, step 750": 0.398
+   "packed, step 4500": 0.226,
+   "packed, step 3000": 0.288,
+   "packed, step 2200": 0.321,
+   "packed, step 1500": 0.375,
+   "packed, step 750": 0.418
   },
   {
    "area": 27,
    "month": 4,
    "exact": 0.7,
-   "packed, step 4500": 0.366,
-   "packed, step 3000": 0.415,
-   "packed, step 2200": 0.515,
-   "packed, step 1500": 0.556,
-   "packed, step 750": 0.582
+   "packed, step 4500": 0.475,
+   "packed, step 3000": 0.566,
+   "packed, step 2200": 0.617,
+   "packed, step 1500": 0.654,
+   "packed, step 750": 0.685
   },
   {
    "area": 27,
    "month": 7,
    "exact": 0.718,
-   "packed, step 4500": 0.367,
-   "packed, step 3000": 0.411,
-   "packed, step 2200": 0.514,
-   "packed, step 1500": 0.552,
-   "packed, step 750": 0.584
+   "packed, step 4500": 0.48,
+   "packed, step 3000": 0.569,
+   "packed, step 2200": 0.622,
+   "packed, step 1500": 0.661,
+   "packed, step 750": 0.694
   },
   {
    "area": 27,
    "month": 10,
    "exact": 0.743,
-   "packed, step 4500": 0.398,
-   "packed, step 3000": 0.444,
-   "packed, step 2200": 0.547,
-   "packed, step 1500": 0.587,
-   "packed, step 750": 0.61
+   "packed, step 4500": 0.511,
+   "packed, step 3000": 0.598,
+   "packed, step 2200": 0.655,
+   "packed, step 1500": 0.689,
+   "packed, step 750": 0.717
   },
   {
    "area": 28,
    "month": 4,
    "exact": 0.775,
-   "packed, step 4500": 0.236,
-   "packed, step 3000": 0.352,
-   "packed, step 2200": 0.437,
-   "packed, step 1500": 0.522,
-   "packed, step 750": 0.672
+   "packed, step 4500": 0.28,
+   "packed, step 3000": 0.344,
+   "packed, step 2200": 0.445,
+   "packed, step 1500": 0.505,
+   "packed, step 750": 0.604
   },
   {
    "area": 28,
    "month": 7,
    "exact": 0.719,
-   "packed, step 4500": 0.243,
-   "packed, step 3000": 0.335,
-   "packed, step 2200": 0.406,
-   "packed, step 1500": 0.48,
-   "packed, step 750": 0.613
+   "packed, step 4500": 0.286,
+   "packed, step 3000": 0.312,
+   "packed, step 2200": 0.4,
+   "packed, step 1500": 0.455,
+   "packed, step 750": 0.546
   },
   {
    "area": 28,
    "month": 10,
    "exact": 0.683,
-   "packed, step 4500": 0.204,
-   "packed, step 3000": 0.307,
-   "packed, step 2200": 0.376,
-   "packed, step 1500": 0.455,
-   "packed, step 750": 0.588
+   "packed, step 4500": 0.25,
+   "packed, step 3000": 0.293,
+   "packed, step 2200": 0.386,
+   "packed, step 1500": 0.44,
+   "packed, step 750": 0.528
   },
   {
    "area": 29,
    "month": 4,
    "exact": 0.442,
-   "packed, step 4500": 0.136,
-   "packed, step 3000": 0.133,
-   "packed, step 2200": 0.178,
-   "packed, step 1500": 0.203,
-   "packed, step 750": 0.263
+   "packed, step 4500": 0.159,
+   "packed, step 3000": 0.196,
+   "packed, step 2200": 0.225,
+   "packed, step 1500": 0.267,
+   "packed, step 750": 0.318
   },
   {
    "area": 29,
    "month": 7,
    "exact": 0.462,
-   "packed, step 4500": 0.152,
-   "packed, step 3000": 0.159,
-   "packed, step 2200": 0.198,
-   "packed, step 1500": 0.236,
-   "packed, step 750": 0.286
+   "packed, step 4500": 0.18,
+   "packed, step 3000": 0.22,
+   "packed, step 2200": 0.259,
+   "packed, step 1500": 0.308,
+   "packed, step 750": 0.351
   },
   {
    "area": 29,
    "month": 10,
    "exact": 0.495,
-   "packed, step 4500": 0.129,
-   "packed, step 3000": 0.159,
-   "packed, step 2200": 0.191,
-   "packed, step 1500": 0.229,
-   "packed, step 750": 0.29
+   "packed, step 4500": 0.177,
+   "packed, step 3000": 0.218,
+   "packed, step 2200": 0.252,
+   "packed, step 1500": 0.304,
+   "packed, step 750": 0.352
   },
   {
    "area": 30,
    "month": 4,
    "exact": 0.586,
-   "packed, step 4500": 0.327,
-   "packed, step 3000": 0.396,
-   "packed, step 2200": 0.443,
-   "packed, step 1500": 0.482,
-   "packed, step 750": 0.515
+   "packed, step 4500": 0.341,
+   "packed, step 3000": 0.403,
+   "packed, step 2200": 0.456,
+   "packed, step 1500": 0.507,
+   "packed, step 750": 0.541
   },
   {
    "area": 30,
    "month": 7,
    "exact": 0.742,
-   "packed, step 4500": 0.457,
-   "packed, step 3000": 0.554,
-   "packed, step 2200": 0.598,
-   "packed, step 1500": 0.642,
-   "packed, step 750": 0.677
+   "packed, step 4500": 0.47,
+   "packed, step 3000": 0.559,
+   "packed, step 2200": 0.61,
+   "packed, step 1500": 0.663,
+   "packed, step 750": 0.7
   },
   {
    "area": 30,
    "month": 10,
    "exact": 0.695,
-   "packed, step 4500": 0.396,
-   "packed, step 3000": 0.482,
-   "packed, step 2200": 0.536,
-   "packed, step 1500": 0.58,
-   "packed, step 750": 0.618
+   "packed, step 4500": 0.418,
+   "packed, step 3000": 0.491,
+   "packed, step 2200": 0.551,
+   "packed, step 1500": 0.605,
+   "packed, step 750": 0.65
   },
   {
    "area": 31,
    "month": 4,
    "exact": 0.758,
-   "packed, step 4500": 0.473,
-   "packed, step 3000": 0.59,
-   "packed, step 2200": 0.649,
-   "packed, step 1500": 0.691,
-   "packed, step 750": 0.717
+   "packed, step 4500": 0.491,
+   "packed, step 3000": 0.597,
+   "packed, step 2200": 0.647,
+   "packed, step 1500": 0.69,
+   "packed, step 750": 0.729
   },
   {
    "area": 31,
    "month": 7,
    "exact": 0.73,
-   "packed, step 4500": 0.498,
-   "packed, step 3000": 0.602,
-   "packed, step 2200": 0.647,
-   "packed, step 1500": 0.68,
-   "packed, step 750": 0.696
+   "packed, step 4500": 0.522,
+   "packed, step 3000": 0.613,
+   "packed, step 2200": 0.648,
+   "packed, step 1500": 0.674,
+   "packed, step 750": 0.707
   },
   {
    "area": 31,
    "month": 10,
    "exact": 0.691,
-   "packed, step 4500": 0.484,
-   "packed, step 3000": 0.582,
-   "packed, step 2200": 0.623,
-   "packed, step 1500": 0.651,
-   "packed, step 750": 0.663
+   "packed, step 4500": 0.506,
+   "packed, step 3000": 0.59,
+   "packed, step 2200": 0.619,
+   "packed, step 1500": 0.643,
+   "packed, step 750": 0.671
   },
   {
    "area": 32,
    "month": 4,
    "exact": 0.881,
-   "packed, step 4500": 0.61,
-   "packed, step 3000": 0.777,
-   "packed, step 2200": 0.822,
-   "packed, step 1500": 0.848,
-   "packed, step 750": 0.869
+   "packed, step 4500": 0.606,
+   "packed, step 3000": 0.773,
+   "packed, step 2200": 0.819,
+   "packed, step 1500": 0.845,
+   "packed, step 750": 0.867
   },
   {
    "area": 32,
    "month": 7,
    "exact": 0.952,
-   "packed, step 4500": 0.665,
-   "packed, step 3000": 0.836,
-   "packed, step 2200": 0.886,
+   "packed, step 4500": 0.663,
+   "packed, step 3000": 0.83,
+   "packed, step 2200": 0.885,
    "packed, step 1500": 0.915,
-   "packed, step 750": 0.934
+   "packed, step 750": 0.936
   },
   {
    "area": 32,
    "month": 10,
    "exact": 0.906,
-   "packed, step 4500": 0.626,
-   "packed, step 3000": 0.792,
-   "packed, step 2200": 0.843,
-   "packed, step 1500": 0.867,
-   "packed, step 750": 0.889
+   "packed, step 4500": 0.625,
+   "packed, step 3000": 0.788,
+   "packed, step 2200": 0.842,
+   "packed, step 1500": 0.868,
+   "packed, step 750": 0.892
   },
   {
    "area": 33,
    "month": 4,
    "exact": 0.601,
-   "packed, step 4500": 0.304,
-   "packed, step 3000": 0.304,
-   "packed, step 2200": 0.326,
-   "packed, step 1500": 0.378,
-   "packed, step 750": 0.408
+   "packed, step 4500": 0.213,
+   "packed, step 3000": 0.316,
+   "packed, step 2200": 0.364,
+   "packed, step 1500": 0.433,
+   "packed, step 750": 0.51
   },
   {
    "area": 33,
    "month": 7,
    "exact": 0.616,
-   "packed, step 4500": 0.31,
-   "packed, step 3000": 0.315,
-   "packed, step 2200": 0.329,
-   "packed, step 1500": 0.372,
-   "packed, step 750": 0.408
+   "packed, step 4500": 0.232,
+   "packed, step 3000": 0.337,
+   "packed, step 2200": 0.385,
+   "packed, step 1500": 0.447,
+   "packed, step 750": 0.524
   },
   {
    "area": 33,
    "month": 10,
    "exact": 0.639,
-   "packed, step 4500": 0.287,
-   "packed, step 3000": 0.318,
-   "packed, step 2200": 0.327,
-   "packed, step 1500": 0.38,
-   "packed, step 750": 0.419
+   "packed, step 4500": 0.223,
+   "packed, step 3000": 0.341,
+   "packed, step 2200": 0.399,
+   "packed, step 1500": 0.469,
+   "packed, step 750": 0.552
   },
   {
    "area": 34,
    "month": 4,
    "exact": 0.721,
-   "packed, step 4500": 0.375,
-   "packed, step 3000": 0.458,
-   "packed, step 2200": 0.53,
-   "packed, step 1500": 0.598,
-   "packed, step 750": 0.651
+   "packed, step 4500": 0.385,
+   "packed, step 3000": 0.495,
+   "packed, step 2200": 0.557,
+   "packed, step 1500": 0.615,
+   "packed, step 750": 0.672
   },
   {
    "area": 34,
    "month": 7,
    "exact": 0.669,
-   "packed, step 4500": 0.346,
-   "packed, step 3000": 0.425,
-   "packed, step 2200": 0.493,
-   "packed, step 1500": 0.555,
-   "packed, step 750": 0.598
+   "packed, step 4500": 0.363,
+   "packed, step 3000": 0.468,
+   "packed, step 2200": 0.527,
+   "packed, step 1500": 0.577,
+   "packed, step 750": 0.621
   },
   {
    "area": 34,
    "month": 10,
    "exact": 0.581,
-   "packed, step 4500": 0.294,
-   "packed, step 3000": 0.361,
-   "packed, step 2200": 0.423,
-   "packed, step 1500": 0.473,
-   "packed, step 750": 0.513
+   "packed, step 4500": 0.314,
+   "packed, step 3000": 0.399,
+   "packed, step 2200": 0.456,
+   "packed, step 1500": 0.497,
+   "packed, step 750": 0.54
   },
   {
    "area": 35,
    "month": 4,
    "exact": 0.88,
    "packed, step 4500": 0.657,
-   "packed, step 3000": 0.753,
-   "packed, step 2200": 0.805,
-   "packed, step 1500": 0.842,
-   "packed, step 750": 0.86
+   "packed, step 3000": 0.757,
+   "packed, step 2200": 0.811,
+   "packed, step 1500": 0.846,
+   "packed, step 750": 0.866
   },
   {
    "area": 35,
    "month": 7,
    "exact": 0.922,
-   "packed, step 4500": 0.694,
-   "packed, step 3000": 0.797,
-   "packed, step 2200": 0.851,
-   "packed, step 1500": 0.888,
-   "packed, step 750": 0.906
+   "packed, step 4500": 0.697,
+   "packed, step 3000": 0.799,
+   "packed, step 2200": 0.855,
+   "packed, step 1500": 0.891,
+   "packed, step 750": 0.911
   },
   {
    "area": 35,
    "month": 10,
    "exact": 0.896,
-   "packed, step 4500": 0.672,
-   "packed, step 3000": 0.771,
-   "packed, step 2200": 0.826,
-   "packed, step 1500": 0.862,
-   "packed, step 750": 0.88
+   "packed, step 4500": 0.673,
+   "packed, step 3000": 0.775,
+   "packed, step 2200": 0.831,
+   "packed, step 1500": 0.865,
+   "packed, step 750": 0.885
   },
   {
    "area": 36,
    "month": 4,
    "exact": 0.305,
-   "packed, step 4500": 0.03,
-   "packed, step 3000": 0.044,
-   "packed, step 2200": 0.052,
-   "packed, step 1500": 0.056,
-   "packed, step 750": 0.065
+   "packed, step 4500": 0.19,
+   "packed, step 3000": 0.214,
+   "packed, step 2200": 0.248,
+   "packed, step 1500": 0.256,
+   "packed, step 750": 0.276
   },
   {
    "area": 36,
    "month": 7,
    "exact": 0.313,
-   "packed, step 4500": 0.017,
-   "packed, step 3000": 0.035,
-   "packed, step 2200": 0.04,
-   "packed, step 1500": 0.043,
-   "packed, step 750": 0.054
+   "packed, step 4500": 0.195,
+   "packed, step 3000": 0.23,
+   "packed, step 2200": 0.262,
+   "packed, step 1500": 0.268,
+   "packed, step 750": 0.291
   },
   {
    "area": 36,
    "month": 10,
    "exact": 0.344,
-   "packed, step 4500": 0.045,
-   "packed, step 3000": 0.063,
-   "packed, step 2200": 0.072,
-   "packed, step 1500": 0.079,
-   "packed, step 750": 0.091
+   "packed, step 4500": 0.215,
+   "packed, step 3000": 0.245,
+   "packed, step 2200": 0.285,
+   "packed, step 1500": 0.295,
+   "packed, step 750": 0.32
   },
   {
    "area": 37,
    "month": 4,
    "exact": 0.376,
-   "packed, step 4500": 0.277,
-   "packed, step 3000": 0.305,
-   "packed, step 2200": 0.324,
-   "packed, step 1500": 0.329,
-   "packed, step 750": 0.344
+   "packed, step 4500": 0.267,
+   "packed, step 3000": 0.302,
+   "packed, step 2200": 0.323,
+   "packed, step 1500": 0.348,
+   "packed, step 750": 0.361
   },
   {
    "area": 37,
    "month": 7,
    "exact": 0.394,
-   "packed, step 4500": 0.293,
-   "packed, step 3000": 0.32,
-   "packed, step 2200": 0.339,
-   "packed, step 1500": 0.342,
-   "packed, step 750": 0.358
+   "packed, step 4500": 0.28,
+   "packed, step 3000": 0.317,
+   "packed, step 2200": 0.338,
+   "packed, step 1500": 0.364,
+   "packed, step 750": 0.376
   },
   {
    "area": 37,
    "month": 10,
    "exact": 0.388,
-   "packed, step 4500": 0.293,
-   "packed, step 3000": 0.316,
-   "packed, step 2200": 0.334,
-   "packed, step 1500": 0.338,
-   "packed, step 750": 0.352
+   "packed, step 4500": 0.283,
+   "packed, step 3000": 0.314,
+   "packed, step 2200": 0.335,
+   "packed, step 1500": 0.358,
+   "packed, step 750": 0.369
   },
   {
    "area": 38,
    "month": 4,
    "exact": 0.85,
-   "packed, step 4500": 0.431,
-   "packed, step 3000": 0.531,
-   "packed, step 2200": 0.597,
-   "packed, step 1500": 0.653,
-   "packed, step 750": 0.707
+   "packed, step 4500": 0.478,
+   "packed, step 3000": 0.551,
+   "packed, step 2200": 0.646,
+   "packed, step 1500": 0.719,
+   "packed, step 750": 0.781
   },
   {
    "area": 38,
    "month": 7,
    "exact": 0.759,
-   "packed, step 4500": 0.371,
-   "packed, step 3000": 0.464,
-   "packed, step 2200": 0.541,
-   "packed, step 1500": 0.601,
-   "packed, step 750": 0.654
+   "packed, step 4500": 0.406,
+   "packed, step 3000": 0.48,
+   "packed, step 2200": 0.577,
+   "packed, step 1500": 0.64,
+   "packed, step 750": 0.699
   },
   {
    "area": 38,
    "month": 10,
    "exact": 0.801,
-   "packed, step 4500": 0.396,
-   "packed, step 3000": 0.492,
-   "packed, step 2200": 0.563,
-   "packed, step 1500": 0.614,
-   "packed, step 750": 0.668
+   "packed, step 4500": 0.443,
+   "packed, step 3000": 0.511,
+   "packed, step 2200": 0.607,
+   "packed, step 1500": 0.672,
+   "packed, step 750": 0.732
   },
   {
    "area": 39,
    "month": 4,
    "exact": 0.784,
-   "packed, step 4500": 0.63,
-   "packed, step 3000": 0.746,
-   "packed, step 2200": 0.799,
-   "packed, step 1500": 0.827,
-   "packed, step 750": 0.844
+   "packed, step 4500": 0.64,
+   "packed, step 3000": 0.734,
+   "packed, step 2200": 0.782,
+   "packed, step 1500": 0.814,
+   "packed, step 750": 0.839
   },
   {
    "area": 39,
    "month": 7,
    "exact": 0.834,
-   "packed, step 4500": 0.6,
-   "packed, step 3000": 0.703,
-   "packed, step 2200": 0.775,
-   "packed, step 1500": 0.803,
+   "packed, step 4500": 0.607,
+   "packed, step 3000": 0.698,
+   "packed, step 2200": 0.761,
+   "packed, step 1500": 0.798,
    "packed, step 750": 0.82
   },
   {
    "area": 39,
    "month": 10,
    "exact": 0.879,
-   "packed, step 4500": 0.636,
+   "packed, step 4500": 0.645,
    "packed, step 3000": 0.744,
-   "packed, step 2200": 0.809,
-   "packed, step 1500": 0.828,
-   "packed, step 750": 0.846
+   "packed, step 2200": 0.803,
+   "packed, step 1500": 0.831,
+   "packed, step 750": 0.864
   }
  ]
 }
