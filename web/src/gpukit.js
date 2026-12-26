@@ -4,7 +4,7 @@
 // middle of the piece: map positions and noise lattices as a whole number and a rest, both worked out here in double precision.
 import { A, A2, B2, RAD, DEG, clamp, lerp, smooth, hash, faceDir, place } from './math.js';
 import { noise } from './noise.js'; import { BW, BH, T as TM, TB, TF, TH, DRY, bilin } from './raster.js';
-import { LAM, OCT, L0, L1, P as NUM } from './landform.js'; import { finder } from './towns.js'; import { M, TRACT } from './farm.js';
+import { LAM, OCT, L0, L1, P as NUM } from './landform.js'; import { finder } from './towns.js'; import { tint, share } from './city.js'; import { M, TRACT } from './farm.js';
 
 export const GB = 131, NODES = 133, FORMS = 24, OWN = 6, WIN = 512, ROWS = 512, FROWS = 384, TABW = 1024, TABH = 2, FIRST = 5, LAST = 13;
 // ---- the table of a piece, in texels of four numbers
@@ -109,7 +109,7 @@ export function kit(T, f, l, x, y, tileAt, lived = null) {
   let P = null, LA = null, LO = null; const grid = () => { if (P) return; P = new Float64Array(GB * GB * 3); for (let j = 0, i = 0; j < GB; j++) for (let k = 0; k < GB; k++, i += 3) { const n = faceDir(f, u0 + (k - 1) * st, v0 + (j - 1) * st); P[i] = n[0]; P[i + 1] = n[1]; P[i + 2] = n[2]; } }, places = () => { if (LA) return; grid(); LA = new Float64Array(GB * GB); LO = new Float64Array(GB * GB); for (let i = 0; i < GB * GB; i++) { LA[i] = Math.asin(clamp(P[i * 3 + 2], -1, 1)) * DEG; LO[i] = Math.atan2(P[i * 3 + 1], P[i * 3]) * DEG; } };
   const own2 = [...seen].map(q => q[2]); let BU = null, riv = null, way = null, town = null; T.lived = lived; if (lived) { places(); BU = lived.paint(LA, LO, GB, cell, finder(f, l, x, y)); }
   if (kind && cell < 900) { grid(); riv = T.carve(f, u0, v0, st, cell, own2, 0); } if (kind && cell < 45) { grid(); way = T.carve(f, u0, v0, st, cell, own2, 1); }
-  if (cell < 30 && kind) town = streets(T, own2, tl, BU, places, () => LA, () => LO, () => P, cell);
+  if (cell < 30 && kind) town = streets(T, lived?.city, BU, places, () => LA, () => LO, () => P, cell);
   const g0 = BU || riv ? new Float32Array(GB * GB * 4) : null; if (g0) for (let i = 0, o = 0; i < GB * GB; i++, o += 4) { if (riv) { g0[o] = riv.d[i]; g0[o + 1] = riv.w[i]; const z = riv.z[i]; g0[o + 2] = z === z ? z : -1e9; } if (BU) g0[o + 3] = BU[i]; }
   let g1 = null, g2 = null; if (way) { g1 = new Float32Array(GB * GB * 4); g2 = new Float32Array(GB * GB * 4); for (let i = 0, o = 0; i < GB * GB; i++, o += 4) { g1[o] = way.d[i]; g1[o + 1] = way.rail[i] ? -way.w[i] : way.w[i]; g1[o + 2] = way.wide[i]; g1[o + 3] = way.sure[i]; g2[o] = way.at[i * 2]; g2[o + 1] = way.at[i * 2 + 1]; g2[o + 2] = way.bed[i]; } }
 
@@ -122,11 +122,8 @@ export function kit(T, f, l, x, y, tileAt, lived = null) {
 }
 /** for worker.js: the kit of a request, or null */
 export function give(T, q, tiles, lived, t0) { if (q.l < FIRST || q.l > LAST) return null; const k = kit(T, q.f, q.l, q.x, q.y, (a, b) => tiles.get(a + '_' + b) || null, lived); if (!k) return null; k.ms = performance.now() - t0; return k; }
-/** the colours of town streets, plots and roofs, where there is a town: [r, g, b, what is left of the trees], or -1 for none. The same sums as in Terrain.chunk() */
-function streets(T, tiles, tl, BU, places, LA, LO, P, cell) {
-  let o = null; const F = T.towns, tree = T.epoch.people; if (!BU && !tiles.some(t => t.urban.some(v => v > 25))) return null; places(); const la = LA(), lo = LO(), p = P(), one = (i, urb) => { const seed = clamp((urb - .1) * 3.2, 0, 1); if (seed <= 0) return; const q = F.street(la[i], lo[i]), s1 = q.d.s, rnd = (q.h & 255) / 255, built = seed > ((q.h >> 8) & 255) / 255; if (!(built || seed > .5)) return; const n0 = p[i * 3], n1 = p[i * 3 + 1], n2 = p[i * 3 + 2], pn = noise(n0 * 9000, n1 * 9000, n2 * 9000) + .5 * noise(n0 * 41000, n1 * 41000, n2 * 41000);
-    const road = clamp(.5 - q.r / cell, 0, 1) * clamp(s1.street_m / cell, 0, 1), g = s1.green, lot = hash(q.h, Math.floor(q.fx / s1.lot_m), Math.floor(q.fy * 2 / q.d.by)), fade = clamp(cell / s1.lot_m - .3, 0, 1), k = built ? clamp(g * .9 + pn * .3, 0, 1) : clamp((g - .5 * rnd + (pn * .4)) * 1.6, 0, 1), bare = 1 - g, yr = lerp(.21 + .07 * bare, .075, k), yg = lerp(.19 + .03 * bare, .112, k), yb = lerp(.165 - .03 * bare, .036, k), walk = clamp(1 - Math.abs(q.r - 1.4) / 1.6, 0, 1) * clamp(2.4 / cell, 0, 1);
-    const rf = s1.fill * .85 * clamp((q.r - 1) / 3, 0, 1) * (built ? 1 : 0), r1 = s1.roofs[(lot >>> 8) % s1.roofs.length], all = s1.roof_mean ||= [0, 1, 2].map(m => s1.roofs.reduce((a, c) => a + c[m], 0) / s1.roofs.length), c0 = lerp(r1[0], all[0], fade), c1 = lerp(r1[1], all[1], fade), c2 = lerp(r1[2], all[2], fade), rl = c0 * .3 + c1 * .6 + c2 * .1, v = lerp(.5 + .85 * (lot & 255) / 255, .92 + .12 * rnd, fade), rc = c => (c * .55 + rl * .45) * .8;
-    if (!o) { o = new Float32Array(GB * GB * 4); for (let j = 3; j < o.length; j += 4) o[j] = -1; } o[i * 4] = lerp(lerp(lerp(yr, .28, walk), rc(c0) * v, rf), .085, road); o[i * 4 + 1] = lerp(lerp(lerp(yg, .27, walk), rc(c1) * v, rf), .085, road); o[i * 4 + 2] = lerp(lerp(lerp(yb, .255, walk), rc(c2) * v, rf), .088, road); o[i * 4 + 3] = g * .35 * (q.r > 3 && Math.abs(q.fy - q.d.by / 2) < 5 ? 1.6 : .1); };
-  for (let i = 0; i < GB * GB; i++) { if (BU) { one(i, BU[i] * tree); continue; } const tx = (lo[i] + 180) / 7.5, ty = (90 - la[i]) / 7.5, t = (tl.find(q => mod(q[0], 48) === Math.floor(tx) && q[1] === Math.floor(ty)) || tl[0])[2]; one(i, bilin(t.urban, TH, TH, t.hx(lo[i]), t.hy(la[i]), false) / 255 * tree); } return o;
+/** the colours of town streets, plots and roofs, where there is a town: [r, g, b, what is left of the trees], or -1 for none. The same as in Terrain.townRow() */
+function streets(T, city, BU, places, LA, LO, P, cell) {
+  if (!BU || !city) return null; places(); const la = LA(), lo = LO(), p = P(); city.paint(la, lo, GB, cell); const s = T.towns.style(la[GB * GB >> 1], lo[GB * GB >> 1]), tree = T.epoch.people, C = [0, 0, 0, 0]; let o = null;
+  for (let i = 0; i < GB * GB; i++) { const urb = BU[i] * tree; if (!(urb > .02)) continue; const q = city.spot(i); if (share(q, urb, city) < .5) continue; const n0 = p[i * 3], n1 = p[i * 3 + 1], n2 = p[i * 3 + 2], pn = noise(n0 * 9000, n1 * 9000, n2 * 9000) + .5 * noise(n0 * 41000, n1 * 41000, n2 * 41000); tint(q, s, urb, pn, cell, true, C); if (!o) { o = new Float32Array(GB * GB * 4); for (let j = 3; j < o.length; j += 4) o[j] = -1; } o.set(C, i * 4); } return o;
 }

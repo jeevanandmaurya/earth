@@ -1,6 +1,6 @@
 // Reads patterns.bin: which street type, direction and building type every square of the world has. Encoder: pipeline/towns_pattern/pack.c and write.py; changing one means changing both.
 // Whole numbers only in the reader, so every browser gets the same towns.
-import { PARAM, HOUSE } from './grow.js';
+import { PARAM, HOUSE } from './townplan.js';
 const MODE = 0, EQA = 256, EQB = 288, META = 320, MEMB = 1344, DIR = 1856, B_EQA = 2112, B_EQB = 2144, B_META = 2176, B_MEMB = 2688, NCTX = 3200, DT = Int32Array.from({ length: 256 }, (_, i) => Math.floor(655360 / (10 * i + 16)));
 const unzip = async b => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 class Bits {

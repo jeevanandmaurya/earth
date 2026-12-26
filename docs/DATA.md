@@ -19,6 +19,7 @@
 | Climate zones | Koppen-Geiger maps (Rubel et al.) via `kgcpy` | BSD package; cite the authors |
 | Monthly temperature | ERA-Interim 2005 sample from NCAR GeoCAT-datafiles | ECMWF attribution |
 | Roads: motorway, trunk, primary, secondary (`web/assets/roads`) | OpenStreetMap, through the Overture Maps transportation extract; road numbers from the planet file of 21 December 2026 by way id | ODbL 1.0: credit © OpenStreetMap contributors and Overture Maps Foundation, the files stay under ODbL |
+| Street and house patterns of towns (`web/assets/patterns.bin`) | Measured from Overture Maps transportation and buildings, release 2026-12-16.0 (OpenStreetMap, Microsoft, Google Open Buildings, Esri Community Maps and others), and GHSL R2023A; see `town_patterns/README.md` | ODbL 1.0; full credit in web/credits.txt |
 | State and district of places (`web/assets/tree.bin`) | GeoNames admin codes; gaps filled from Overture division outlines, in countries that pass a check (list: `docs/research/districts.json`) | CC BY 4.0; outlines ODbL 1.0 |
 | Coast, lakes, towns, railways, peaks, places | Natural Earth 1:10m | public domain |
 | Rock regions, playas, reefs, glaciers | Natural Earth 1:10m | public domain |

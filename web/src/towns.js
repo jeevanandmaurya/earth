@@ -1,7 +1,7 @@
 // Where people live: the settlements of places.bin turned into ground. One worker (places.js) reads the file for everybody; this asks it, remembers
 // the last answers, and says how built-up any point is. Every settlement stands where it really is, as large as the buildings seen from space around it.
 import { A, RAD, clamp, smooth, normal, faceDir, dot, FACES, DEG } from './math.js'; import { value as noise } from './noise.js'; import { Wave, MOST } from './wave.js'; import { UNIT, Places } from './places.js';
-const CELL = 16 * UNIT, KM = 111.2;
+const CELL = 16 * UNIT, KM = 111.2, EDGE = .05;
 /** people in the middle of each size class, and square metres of village per person: 60 of roof (the worldwide median), a quarter of the ground being roof */
 const MID = [8, 30, 170, 550, 1700, 5500, 17000, 55000, 220000, 1e6], EACH = 240, ROOF = .25, WIDEST = 3000, MARGIN = (WIDEST * 1.3) / 1000 + 5;
 /** asks the places worker, through a worker or a port, and keeps the newest answers */
@@ -39,6 +39,13 @@ export class Ground {
   static full(roofs) { return .75 * smooth(.10, .24, roofs); }
   /** 0..1 at a point; the same everywhere it is asked */
   at(lat, lon) { const n = normal(lat, lon); let v = Ground.full(this.roofs(lat, lon)); for (const p of this.list) { const d = Math.hypot((lat - p.lat) * KM, (lon - p.lon) * KM * Math.cos(p.lat * RAD)) * 1000; if (d < p.r * 1.6) v = Math.max(v, blob(p, d, p.r, n)); } return v; }
+  /** is there any town within km of a point? */
+  any(lat, lon, km) { const c = Math.max(.02, Math.cos(lat * RAD)), x0 = Math.floor((lon - km / KM / c + 180) / CELL) - 1, x1 = Math.floor((lon + km / KM / c + 180) / CELL) + 1; for (let y = Math.floor((90 - lat - km / KM) / CELL) - 1; y <= Math.floor((90 - lat + km / KM) / CELL) + 1; y++) for (let x = x0; x <= x1; x++) if (this.cell(x, y) > .1) return true; return this.list.some(p => { let e = p.lon - lon; if (e > 180) e -= 360; if (e < -180) e += 360; return Math.hypot((p.lat - lat) * KM, e * KM * c) < km + p.r * .0016; }); }
+  /** do streets grow at a point? at() > .05, found quickly: settlements are looked up in squares of a kilometre and the noise only near an edge */
+  town(lat, lon) {
+    if (Ground.full(this.roofs(lat, lon)) > EDGE) return true; if (!this.list.length) return false; const G = 1 / KM, B = this.bins ||= new Map(), a = Math.floor(lat / G), b = Math.floor(lon / G), k = a * 65536 + b; let l = B.get(k); if (!l) { l = []; const la = (a + .5) * G, lo = (b + .5) * G; for (const p of this.list) { let e = p.lon - lo; if (e > 180) e -= 360; if (e < -180) e += 360; if (Math.hypot((p.lat - la) * KM, e * KM * Math.cos(p.lat * RAD)) < .8 + p.r * .0016) l.push(p); } B.set(k, l); }
+    let n = null; for (const p of l) { const d = Math.hypot((lat - p.lat) * KM, (lon - p.lon) * KM * Math.cos(p.lat * RAD)) * 1000 / p.r; if (d >= 1.6) continue; if (d * (1 + .55 * MOST) < 1.16) return true; if (blob(p, d * p.r, p.r, n ||= normal(lat, lon)) > EDGE) return true; } return false;
+  }
   /** the same for a grid of a chunk: w x w points at LA, LO, about `cell` metres apart, with find(lat, lon) giving a grid position or null */
   paint(LA, LO, w, cell, find) {
     const o = new Float32Array(w * w), share = [0, 0, 0, 0]; let A0 = NaN, B0 = NaN; // the grid is fine and the cells of the map are large: four of them serve long runs of points
@@ -61,6 +68,6 @@ const normals = n => { if (DONE.length < n) { NORMALS = new Float64Array(n * 3);
 /** one settlement: solid in the middle, frayed at the edge, never a circle */
 const blob = (p, d, r, n) => { const f = A / Math.max(70, r * .75), t = d / r * (1 + .55 * noise(n[0] * f, n[1] * f, n[2] * f)); return .75 * smooth(1.25, .72, t); };
 /** the ground under one chunk, or null when the file cannot be read; names only where road signs can stand */
-export async function under(link, f, l, x, y) { const S = 2 / (1 << l), n = faceDir(f, -1 + (x + .5) * S, -1 + (y + .5) * S), size = A * Math.PI / 2 / (1 << l) / 1000; return link.around(Math.asin(n[2]) * DEG, Math.atan2(n[1], n[0]) * DEG, size * .85, l >= 9, l > 14, l === 14); }
+export async function under(link, f, l, x, y) { const S = 2 / (1 << l), n = faceDir(f, -1 + (x + .5) * S, -1 + (y + .5) * S), size = A * Math.PI / 2 / (1 << l) / 1000; return link.around(Math.asin(n[2]) * DEG, Math.atan2(n[1], n[0]) * DEG, size * .85 + (l > 11 ? 2 : 0) /* a town is grown a little beyond the piece */, l >= 9, l > 14, l === 14); }
 /** position on the grid of a chunk, also a little outside it */
 export const finder = (f, l, x, y) => (la, lo) => { const n = normal(la, lo), F = FACES[f], m = dot(n, F[0]), S = 1 << l, g = k => Math.atan(dot(n, F[k]) / m) * 4 / Math.PI; return m < .3 ? null : [((g(1) + 1) / 2 * S - x) * 128 + 1, ((g(2) + 1) / 2 * S - y) * 128 + 1]; };

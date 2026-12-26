@@ -48,7 +48,7 @@ A place needs 440 to 770 pieces. In the app a piece takes about three times as l
 | ground: ground, water, sky and post passes | `shaders/terrain.js shaders/water.js shaders/farm.js shaders/air.js shaders/weather.js shaders/post.js look.js`, the rest of `render()` in `engine.js` | local, needs the graphics card |
 | load: start-up, choosing, reading, handing over, uploading | `planet.js worker.js ground.js store.js app.js gl.js textures.js`, the constructor and `boot` parts of `engine.js` | local |
 | build-land: the terrain function | `terrain.js landform.js noise.js raster.js farm.js routes.js math.js` | cloud |
-| build-town: streets, houses, plants, settlements | `house.js street.js settle.js towns.js grow.js places.js local.js flora.js` | cloud |
+| build-town: streets, houses, plants, settlements | `house.js street.js settle.js towns.js city.js townplan.js patterns.js grow.js places.js local.js flora.js` | cloud |
 | wasm: noise and landform kernels | new files in `web/src/fast/` | cloud |
 | gpu-ground: pieces built by the graphics card | new file `web/src/gpuground.js` and its shaders | Duet, see SPEED-DUET.md |
 

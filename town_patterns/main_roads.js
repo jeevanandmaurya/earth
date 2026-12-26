@@ -1,5 +1,5 @@
 // The real main roads of branch `real-map` (web/src/roads.js, web/assets/roads) as grow.js wants them: per block of 1.40625 degrees, in block metres.
-import { Roads, decode, finish, SIZE } from '../web/src/roads.js'; import { BLOCK, M } from './grow.js';
+import { Roads, decode, finish, SIZE } from '../web/src/roads.js'; import { BLOCK, M } from '../web/src/townplan.js';
 /** get(name) -> bytes of a file in web/assets/roads. await load(bx, by) before the block is grown; then roads(bx, by) */
 export class MainRoads {
   constructor(get) { this.R = new Roads(get); this.cells = new Map(); this.blocks = new Map(); }

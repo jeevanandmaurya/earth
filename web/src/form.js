@@ -13,6 +13,7 @@ class List { constructor(w) { this.w = w; this.f = new Float32Array(w * 1024); t
 class Small extends Builder {
   constructor(...a) { super(...a); const r = ROOM || [new List(SW), new List(FW), new List(CW)]; ROOM = null; [this.S, this.F, this.K] = r; for (const l of r) l.n = 0; this.kind = 0; this.stem = -1; this.ta = this.tb = this.tc = -1; }
   add(o) { this.n = 0; super.add(o); this.flush(); }
+  pave(...a) { this.n = 0; super.pave(...a); this.flush(); }
   nor(e, n, z) { super.nor(e, n, z); this.kind = z === 1 ? 1 : z === .97 ? 2 : 0; }
   sheet(i, j, a, b, u0, u1, w0) {
     const s = this.spots, { E, N, U } = this, L = this.S, o = L.next(), f = L.f, p = i * 4, q = j * 4; let x = s[p], y = s[p + 1], z = s[p + 2]; f[o] = x * E[0] + y * E[1] + z * E[2]; f[o + 1] = x * N[0] + y * N[1] + z * N[2]; f[o + 2] = x * U[0] + y * U[1] + z * U[2] + s[p + 3] + a;

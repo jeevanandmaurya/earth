@@ -1,6 +1,6 @@
 # Town patterns: every town of the world from a few numbers
 
-`patterns.bin` (2,113,961 bytes, **2.11 MB**) says for every built-up square of the world (2.4 km) which street pattern it has, which way the streets run and what the houses are like. `grow.js` makes streets and building plots out of it, joined to the real main roads of the app. No street and no house is stored.
+`patterns.bin` (2,113,961 bytes, **2.11 MB**) says for every built-up square of the world (2.4 km) which street pattern it has, which way the streets run and what the houses are like. `web/src/townplan.js` makes streets and building plots out of it, joined to the real main roads of the app. No street and no house is stored.
 
 ## Result
 
@@ -30,13 +30,24 @@ Three things to know before reading on:
 
 Left the real map, right the grown one, 1.4 km wide. Red: main roads, real in both. Orange: tertiary roads, which the app does not hold; the grown side has ordinary streets instead. Grey: service lanes. Green: tracks and paths, not grown. [random_1](pictures/random_1.jpg), [random_2](pictures/random_2.jpg), [random_3](pictures/random_3.jpg), [random_4](pictures/random_4.jpg) are the first 32 towns of the random order, not chosen by looks. [best](pictures/best.jpg) and [worst](pictures/worst.jpg) are the 8 best and 8 worst of the 1000 by the street numbers.
 
+## In the app
+
+Connected on 26 December 2026 by `web/src/city.js`. What it adds to the patterns, always as one rule for the whole world:
+
+* **As full of roofs as measured.** The 128 types mix all towns, so the densest quarters came out 35 to 45 % too empty. `places.bin` knows the share of ground under roofs: where it is above a fifth, more lots are used and houses stand wall to wall. 400 places, 0.36 stored: 0.23 grown before, 0.34 now. Fewer districts without streets there, too.
+* **A street fits between its houses.** Its width comes from the country; house fronts keep that distance, and a house whose corner would stand on a street gets smaller.
+* **Hamlets.** 242 of 520 random settlements were smaller than one block of their pattern and got no street. They get a lane through the middle, side lanes if there is room, and houses of the local type. None of the 520 is empty now.
+* **Far away** (pieces of 2.4 km) the same plan is read point by point without growing it (`Town.sketch`).
+
+`tests/city.test.mjs` checks all of this.
+
 ## What is in this folder
 
 | file | |
 |---|---|
-| `patterns.bin` | the packed world |
-| `patterns.js` | reads it (7 to 12 ms for a tile of 5.6°) |
-| `grow.js` | makes streets and plots; plain JavaScript, no library |
+| `../web/assets/patterns.bin` | the packed world |
+| `../web/src/patterns.js` | reads it (7 to 12 ms for a tile of 5.6°) |
+| `../web/src/townplan.js` | makes streets and plots; plain JavaScript, no library |
 | `main_roads.js` | hands it the real main roads of branch `real-map` |
 | `outline.js` | where a town ends, as the app knows it; an example |
 | `test.mjs`, `test.json`, `places.json` | the Node test, its check sums, 480 random test towns |
@@ -299,7 +310,7 @@ A tile is 5.625° wide, 256 × 256 squares of `web/assets/places.bin`, column + 
 | `locate()` for the kind of district | `at.house(cx, cy)`, `at.source(cx, cy)` |
 
 ```js
-import { Town, plots, BLOCK, M } from './grow.js'; import { Patterns } from './patterns.js'; import { MainRoads } from './main_roads.js'; import { near } from './outline.js';
+import { Town, plots, BLOCK, M } from '../web/src/townplan.js'; import { Patterns } from '../web/src/patterns.js'; import { MainRoads } from './main_roads.js'; import { near } from './outline.js';
 const P = await Patterns.open(bytes), tiles = new Map(), roads = new MainRoads(getFile);
 tiles.set(i, P.tile(i, (await places.tile(i)).g));              // i = column + row * 64 of the 5.625 degree tile
 const at = Patterns.at(P, i => tiles.get(i)), [bx, by] = Town.at(lat, lon); await roads.load(bx, by);

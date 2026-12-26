@@ -1,7 +1,7 @@
 """Test of the packer: (1) the reader in the browser (patterns.js) gives back exactly what pack.c chose, on 12 random tiles; (2) what it chose has the direction of the real streets. (2) once failed without anybody noticing: a loop variable in pack.c hid another one and every direction was stored as north."""
 import json,subprocess
 from write import *
-JS="""import { readFileSync } from 'node:fs'; import { Patterns } from '%s/../../town_patterns/patterns.js'; const W = process.env.WORK, rd = f => new Uint8Array(readFileSync(W + '/' + f)), P = await Patterns.open(rd('t.bin')); let bad = 0, n = 0;
+JS="""import { readFileSync } from 'node:fs'; import { Patterns } from '%s/../../web/src/patterns.js'; const W = process.env.WORK, rd = f => new Uint8Array(readFileSync(W + '/' + f)), P = await Patterns.open(rd('t.bin')); let bad = 0, n = 0;
 for (const t of JSON.parse(readFileSync(W + '/t.json'))) { const g = rd('t_g_' + t), a = rd('t_a_' + t), r = P.tile(t, g), c = (x, o) => { for (let i = 0; i < x.length; i++) { n++; if (x[i] !== a[o + i]) bad++; } }; c(r.t, 0); c(r.th, 262144); c(r.mode, 524288); c(r.b, 589824); } console.log(bad, n);"""%HERE
 if __name__=='__main__':
     A=World(False,'cell_F2.npy','cell_w2.npy','cell_C2.npy');r=np.random.default_rng(3);QB=r.normal(size=(128,15)).astype('f4');real=A.tile

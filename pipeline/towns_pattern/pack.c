@@ -1,4 +1,4 @@
-// Packs the types of all cells. One tile = 256 x 256 squares of places.bin (2.4 km); only squares with built-up class >= 2 are in it. Decoder: town_patterns/patterns.js. Changing one means changing both.
+// Packs the types of all cells. One tile = 256 x 256 squares of places.bin (2.4 km); only squares with built-up class >= 2 are in it. Decoder: web/src/patterns.js. Changing one means changing both.
 // gcc -O3 -march=native -shared -fPIC -o pack.so pack.c -lm
 #include <stdint.h>
 #include <string.h>

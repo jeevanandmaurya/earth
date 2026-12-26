@@ -83,7 +83,7 @@ let a = n.up, k = 1; while (a && a.state < 2) { a = a.up; k++; } if (!a) { if (!
   }
   /** who makes a chunk: the worker that has it on the device; otherwise its neighbours' worker, which has the map tile open, unless another has less to do. null when all are busy */
   home(n) {
-    const W = this.workers.slice(0, this.hands), k = this.where.get(`${n.f}/${n.l}/${n.x}/${n.y}`); if (k) return k[0].load < 12 ? k[0] : null; const h = W[hash(n.f, n.l, n.x >> 2, n.y >> 2) % W.length]; let b = h; for (const w of W) if (w.load < b.load) b = w; return b.load < DEEP ? b : null;
+    const W = this.workers.slice(0, this.hands), k = this.where.get(`${n.f}/${n.l}/${n.x}/${n.y}`); if (k) return k[0].load < 12 ? k[0] : null; const h = W[hash(n.f, n.l, n.x >> 2, n.y >> 2) % W.length]; let b = h; const stay = n.l > 11 ? 1 : 0 /* it has the streets of this part of town already */; for (const w of W) if (w.load < (b === h ? b.load - stay : b.load)) b = w; return b.load < DEEP ? b : null;
   }
   stale() { for (const k of this.ready) if (k.l > 0 && k.used < this.frame - 2) return true; return false; }
   prune(ns) { for (const n of ns) if (n.kids) { this.prune(n.kids); if (n.kids.every(k => k.state === 0 && !k.kids && Math.max(k.used, k.soon) < this.frame - 200)) n.kids = null; } }

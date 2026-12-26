@@ -1,3 +1,4 @@
+// Measures the street plan the app had before patterns.bin. web/src/settle.js no longer holds it: run this in a checkout of commit 1ffed2a.
 // Baseline 1: today's settle.js as lines. Its plan is a distance function; the same lattice, districts and bending are drawn here as centre lines (same formulas, read from the class itself).
 import { readFileSync } from 'node:fs'; import zlib from 'node:zlib'; import { Settlement } from '../../web/src/settle.js'; import { Kits } from '../../web/src/kit.js'; import { M } from '../../town_patterns/grow.js'; import { hash } from '../../web/src/math.js';
 export async function plan() {
