@@ -72,4 +72,8 @@ def _walk(rest):
 def lines(rest):
     """(width word, points as whole numbers) of the old kind of line: 1 / 21845 tile, 21845 = the tile's corner"""
     for w, n, b in _walk(rest): yield w, np.frombuffer(b, '<u2', 2 * n, 4).reshape(-1, 2) if w & 0xE000 != 0x2000 else np.zeros((0, 2), np.uint16)
-def raw(rest, roads): return b''.join(b for w, n, b in _walk(rest) if bool(w & 0xC000) == roads)
+def raw(rest, roads): return b''.join(b for w, n, b in _walk(rest) if bool(w & 0xC000 or w == 0x2001) == roads)
+def rails(R):
+    """railways of a tile as steps: [whole numbers (n, 2)], 1 / 21845 tile. Counts, starts, then the folded steps, low bytes before high bytes (read by Tile.readRails in web/src/raster.js)"""
+    if not R: return b''
+    p = lambda a, t: np.asarray(a).astype(t).view(np.uint8).reshape(-1, np.dtype(t).itemsize).T.tobytes(); d = np.concatenate([np.diff(np.asarray(r, np.int64), axis=0) for r in R]); d = (d << 1) ^ (d >> 63); b = p([len(r) for r in R], '<u2') + p([r[0, 0] for r in R], '<u2') + p([r[0, 1] for r in R], '<u2') + p(d[:, 0], '<u2') + p(d[:, 1], '<u2'); return struct.pack('<HHI', 0x2001, len(R), len(b)) + b

@@ -1,5 +1,9 @@
 Data in this app (all sources with their terms: docs/DATA.md)
 
+Roads (assets/roads), states and districts drawn from outlines (assets/tree.bin): © OpenStreetMap contributors, openstreetmap.org/copyright, and Overture Maps Foundation, overturemaps.org.
+These two files are databases under the Open Database License 1.0 (opendatacommons.org/licenses/odbl/1-0). Changed: thinned out, divided roads made one line, moved by up to 50 m. Whoever passes them on has to keep this notice and the licence. How they are made: pipeline/roads and pipeline/build_tree.py.
+
+Towns, villages, their states and districts: GeoNames, geonames.org, CC BY 4.0.
 Named summits: GeoNames, geonames.org, CC BY 4.0. Rearranged and thinned out.
 River lines and widths: GRWL, Allen and Pavelsky 2018, CC BY 4.0. Smoothed and thinned out.
 River direction, flow and smaller rivers: RiverATLAS 1.0, Linke et al. 2019, CC BY 4.0. Thinned out; widths estimated from the flow.

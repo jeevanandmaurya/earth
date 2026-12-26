@@ -1,0 +1,17 @@
+{
+"named_places": 5173487,
+"units": 44057,
+"wrong": 0,
+"invented": 0,
+"filled_from_outlines": 215049,
+"filled_against_the_rule": 0,
+"questions": 25000,
+"answered_exactly": 25000,
+"rampur_uttar_pradesh": [
+480,
+480,
+true
+],
+"examples": [],
+"questions_missed": []
+}

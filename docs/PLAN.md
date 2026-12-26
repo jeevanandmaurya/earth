@@ -68,7 +68,7 @@ Nothing here is drawn by hand for one place, so India's half million villages ne
 | D3 rivers (done; Seoul is 1,012 m only at its widest, 835 m in the middle) | GRWL widths 43.2 MB (CC BY 4.0), RiverATLAS (CC BY 4.0) instead of HydroRIVERS | true widths per river point | Paris 30 to 200 m, Seoul over 1,000 m; no river runs uphill |
 | D4 famous rocks (done for 23 rocks) | `named_shapes` in `land.yaml` | outlines added to the heights | Uluru, Sugarloaf, Sigiriya and Devils Tower within 10 % of their true height |
 | D5 built-up | GHSL built-up surface and height (size and address to be confirmed) | share and height class | the 223 capitals and 1,000 random villages have the right size class; settlements added in the holes of D1, so that no inhabited map square in India is empty |
-| D6 roads | GRIP4, about 2.3 GB; catalogues disagree on its licence, so settle that first | more roads per area | licence proven; connected network |
+| D6 roads | done on 25 December 2026 with OpenStreetMap through Overture (ODbL): [MAP-PLAN.md](MAP-PLAN.md) | `web/assets/roads`, `web/src/roads.js` | section 6 there |
 | D7 colour | the app's own maps | same picture, half the size | no visible difference in 20 test views |
 
 Rules: raw files never enter the repository. Every job is a script in `pipeline/` that can be run again. Terms and credits go into `docs/DATA.md`. Decoding must match on every machine (whole numbers only, no floating point in the coder).
@@ -124,7 +124,7 @@ Proposal, nothing downloaded yet; each step needs the owner's yes:
 1. The 1.6 million names already in `alternateNamesV2.zip`: no new download. First measure their size as a file of its own.
 2. India: the Local Government Directory (lgdirectory.gov.in, also on data.gov.in) lists every village with a `villageNameLocal`. It has no positions, so names must be matched by state, district and spelling; only certain matches count. To settle first: the licence (a third party calls it the Government Open Data License India; the official page was not read), and how many of the local names are filled in.
 3. Wikidata labels through the links GeoNames already has: small gain, 873 more in India, 1,592 in Bosnia, 1,170 in Sri Lanka.
-4. OpenStreetMap has more, but its licence asks for share-alike on databases: decide that before use.
+4. OpenStreetMap has more names. Its licence asks for share-alike on databases; for roads that was accepted (separate files, credit in the app), for names it is still open.
 5. What is left stays in Latin letters, or gets a transliteration that is marked as made up.
 
 ## 5. Drawing work (needs the graphics card: on the PC)

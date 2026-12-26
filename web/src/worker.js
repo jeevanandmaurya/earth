@@ -2,8 +2,8 @@
 import { Base, Tile, unpack, gunzip } from './raster.js';
 import { Terrain } from './terrain.js';
 import { faceDir, DEG, clamp } from './math.js';
-import { Link, under } from './towns.js'; import { Store } from './store.js'; import { Ground, record, facts } from './ground.js';
-let gpu = null, towns, terrain, making, make, root, have, store, ground, build = ''; const tiles = new Map(), packs = new Map(), queue = []; let busy = 0;
+import { Link, under } from './towns.js'; import { Roads } from './roads.js'; import { Store } from './store.js'; import { Ground, record, facts } from './ground.js';
+let gpu = null, towns, roads, terrain, making, make, root, have, store, ground, build = ''; const tiles = new Map(), packs = new Map(), queue = []; let busy = 0;
 async function loadPack(k) { const r = await store.get(`${root}packs/${k}.bin?v=${build}`, 60000); const out = new Map(); for (const e of unpack(new Uint8Array(await r.arrayBuffer()))) out.set(e.tx + '_' + e.ty, e); return out; }
 async function tile(tx, ty) {
   if (have[ty * 48 + tx] !== '1') return null; const k = tx + '_' + ty; let t = tiles.get(k); if (t) { tiles.delete(k); tiles.set(k, t); return t; }
@@ -19,13 +19,13 @@ function around(m, jobs, lat, lon) { const e = EDGE / Math.max(.05, Math.cos(lat
 async function need(f, l, x, y) { // tiles under a chunk, and those within 3 km of it: heights at a tile's edge are read from both sides
   const m = new Map(); if (l < 4) return m; const S = 2 / (1 << l), jobs = [];
   for (let j = 0; j <= 8; j++) for (let i = 0; i <= 8; i++) for (const e of [-.07, .07]) { const n = faceDir(f, -1 + (x + i / 8 + e) * S, -1 + (y + j / 8 + e) * S); around(m, jobs, Math.asin(n[2]) * DEG, Math.atan2(n[1], n[0]) * DEG); }
-  await Promise.all(jobs); return m;
+  await Promise.all(jobs); if (l >= 10) { const P = []; for (let j = 0; j <= 2; j++) for (let i = 0; i <= 2; i++) { const n = faceDir(f, -1 + (x + i / 2) * S, -1 + (y + j / 2) * S); P.push([Math.asin(n[2]) * DEG, Math.atan2(n[1], n[0]) * DEG]); } await roads.near((a, b) => m.get(a + '_' + b), P, l > 12 ? .008 : .02); } return m; // real roads, a little beyond the chunk
 }
 // A page that goes away while a worker is writing hangs the browser's tab. So the page says goodbye first, and before each write we look whether it has.
 let bye = false; const line = new MessageChannel(), turns = []; line.port1.onmessage = () => turns.shift()(); const turn = () => new Promise(r => { turns.push(r); line.port2.postMessage(0); });
 async function run(q) {
   try {
-    if (q.query) { await (making ||= make()); const { lat, lon } = q.query, tx = clamp((lon + 180) / 7.5 | 0, 0, 47), ty = clamp((90 - lat) / 7.5 | 0, 0, 23); const m = new Map(), jobs = []; around(m, jobs, lat, lon); await Promise.all(jobs); const T = m.get(tx + '_' + ty) || null; if (T) T.look = (a, b) => m.get(a + '_' + b) || null; if (q.query.road) { postMessage({ id: q.id, point: terrain.road(T, lat, lon) }); return; } postMessage({ id: q.id, point: terrain.point(lat, lon, T, q.query.cell) }); return; }
+    if (q.query) { await (making ||= make()); const { lat, lon } = q.query, tx = clamp((lon + 180) / 7.5 | 0, 0, 47), ty = clamp((90 - lat) / 7.5 | 0, 0, 23); const m = new Map(), jobs = []; around(m, jobs, lat, lon); await Promise.all(jobs); const T = m.get(tx + '_' + ty) || null; if (T) T.look = (a, b) => m.get(a + '_' + b) || null; if (q.query.road) { await roads.near((a, b) => m.get(a + '_' + b), [[lat, lon]], .6); postMessage({ id: q.id, point: terrain.road(T, lat, lon) }); return; } postMessage({ id: q.id, point: terrain.point(lat, lon, T, q.query.cell) }); return; }
     const O = performance.timeOrigin; let t = performance.now(); const t0 = t, id = [q.f, q.l, q.x, q.y].join('/'); let r = ground.get(id); const old = !!r; if (!r) { await (making ||= make()); const want = towns && q.l >= 7; const [m, lived] = await Promise.all([need(q.f, q.l, q.x, q.y), want ? under(towns, q.f, q.l, q.x, q.y).catch(() => null) : null]); await turn(); /* orders that came meanwhile are heard first */ t = performance.now(); const g = !q.whole && gpu?.(terrain, q, m, lived, t); if (g) { postMessage({ id: q.id, chunk: g }, g.move); return; } /* the graphics card does the rest */ r = terrain.chunk(q.f, q.l, q.x, q.y, (a, b) => m.get(a + '_' + b) || null, null, lived); if (ground.files.length && (lived || !want)) keep(id, r); /* ground without its villages is shown, never kept */ }
     r.at = [q.t, t0 + O, t + O, performance.now() + O]; /* asked, begun, maps there, done: for tools/perf-trace */ r.ms = performance.now() - t; r.old = old; postMessage({ id: q.id, chunk: r }, [...(r.bare ? [r.bare.buffer] : []), r.pos.buffer, r.t0.buffer, r.t1.buffer, r.t2.buffer, ...(r.build ? [r.build.v, r.build.i.buffer] : []), ...Object.values(r.props || {}).map(a => a.buffer), ...(r.street ? [r.street.v, r.street.i.buffer, r.street.wire.buffer, r.street.mids.buffer, ...Object.values(r.street.props).map(a => a.buffer)] : []), ...(r.scatter ? Object.values(r.scatter.list).map(a => a.buffer) : [])]);
   } catch (e) { postMessage({ id: q.id, error: String(e.message || e) }); }
@@ -35,7 +35,7 @@ const bills = []; async function keep(id, r) { bills.push([record(id, r), facts(
 async function pump() { while (busy < 8 && queue.length) { const k = queue.findIndex(q => !q.query && ground.at.has([q.f, q.l, q.x, q.y].join('/'))), q = queue.splice(Math.max(k, 0), 1)[0]; /* what only has to be read goes first */ busy++; run(q).finally(() => { busy--; pump(); }); } }
 onmessage = async e => {
   const d = e.data;
-  if (d.gpu >= 0) { gpu = d.gpu ? (await import('./gpukit.js')).give : null; return; } if (d.init) { if (d.towns) towns = new Link(d.towns, 10); root = d.root; have = d.tiles; build = d.build; store = new Store(); ground = new Ground();
+  if (d.gpu >= 0) { gpu = d.gpu ? (await import('./gpukit.js')).give : null; return; } if (d.init) { if (d.towns) towns = new Link(d.towns, 10); root = d.root; roads = new Roads(async n => new Uint8Array(await (await store.get(`${root}roads/${n}?v=${build}`, 60000)).arrayBuffer())); have = d.tiles; build = d.build; store = new Store(); ground = new Ground();
     make = async () => { const [base, people, countries] = await Promise.all([d.base, d.people, d.countries].map(gunzip)); terrain = new Terrain(d.tree, new Base(base), d.places, countries); terrain.people = people; Object.assign(terrain.epoch, d.epoch); }; // what was built before only has to be read: that needs none of the maps
     const take = g => { if (bye) return g.close(); ground = g; postMessage({ keys: g.facts }); g.facts = null; }, a = [d.version && `${d.version}-${d.epochId}`, d.i, d.n], g = await Ground.open(...a); if (g) take(g); else Ground.when(take, ...a); postMessage({ ready: 1 }); if (d.card && !d.i) { await (making ||= make()); postMessage({ chunk: { gpu: 1, tables: (await import('./gpukit.js')).tables(terrain) } }); } return; }
   if (d.make) { making ||= make(); return; } if (d.bye) { bye = true; queue.length = 0; ground.close(); return; } d.t = performance.now() + performance.timeOrigin; queue.push(d); pump();

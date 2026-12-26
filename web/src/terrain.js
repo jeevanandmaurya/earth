@@ -5,7 +5,7 @@ import { valueRow } from './noise.js';
 import { BW, BH, TH, T, DRY, bilin, bilinRow, cubic } from './raster.js';
 import { Settlement } from './settle.js'; import { Flora } from './flora.js';
 import { FACES } from './math.js'; import { Farm, peopleRow } from './farm.js'; import { Kits } from './kit.js'; import { Builder, Props } from './house.js'; import { buildings, outlines } from './mapdata.js';
-import { finder } from './towns.js'; import { ways, bent } from './routes.js'; import { street, frame, tileRoads, townRoads, mapRoads, roadWidth, Grid } from './street.js';
+import { finder } from './towns.js'; import { ways, bent, unstep } from './routes.js'; import { street, frame, tileRoads, townRoads, mapRoads, roadWidth, Grid } from './street.js'; import { lift, hidden } from './bridge.js';
 
 import { Landforms, under, P as NUM, L0, L1, OCT, LAM, ROW, SS, QS, RU, RM, RS, RB, RW, RO, RQ } from './landform.js';
 const G1 = 129, GB = 131, N1 = 257, GG = GB * GB; // samples per chunk edge; with border
@@ -83,7 +83,7 @@ export class Terrain {
 
   /** nearest real road or railway-free highway point in a tile: {lat, lon, heading} - where a street-level camera should stand */
   road(tile, lat, lon) { if (!tile) return null; const n = normal(lat, lon), c = Math.cos(lat * RAD); for (const reach of [3000, 12000, 40000]) { let best = (reach / 111320) ** 2, o = null; // where the road is really drawn
-    for (const r of ways(tile, n, reach)) { if (r.rail) continue; for (let i = 2; i < r.p.length; i += 2) { const ax = (r.p[i - 2] + tile.tx) * 7.5 - 180, ay = 90 - (r.p[i - 1] + tile.ty) * 7.5, bx = (r.p[i] + tile.tx) * 7.5 - 180, by = 90 - (r.p[i + 1] + tile.ty) * 7.5, ex = (bx - ax) * c, ey = by - ay, t = clamp(((lon - ax) * c * ex + (lat - ay) * ey) / (ex * ex + ey * ey || 1e-12), 0, 1), dx = (lon - ax) * c - ex * t, dy = lat - ay - ey * t, d = dx * dx + dy * dy; if (d < best) { best = d; o = { lat: ay + ey * t, lon: ax + (bx - ax) * t, heading: Math.atan2(ex, ey) * DEG, km: Math.sqrt(d) * 111.3, S: r.S }; } } }
+    for (const r of ways(tile, n, reach)) { if (r.rail || r.tunnel || r.bridge) continue; /* nobody is set down on a bridge */ for (let i = 2; i < r.p.length; i += 2) { const ax = (r.p[i - 2] + tile.tx) * 7.5 - 180, ay = 90 - (r.p[i - 1] + tile.ty) * 7.5, bx = (r.p[i] + tile.tx) * 7.5 - 180, by = 90 - (r.p[i + 1] + tile.ty) * 7.5, ex = (bx - ax) * c, ey = by - ay, t = clamp(((lon - ax) * c * ex + (lat - ay) * ey) / (ex * ex + ey * ey || 1e-12), 0, 1), dx = (lon - ax) * c - ex * t, dy = lat - ay - ey * t, d = dx * dx + dy * dy; if (d < best) { best = d; o = { lat: ay + ey * t, lon: ax + (bx - ax) * t, heading: Math.atan2(ex, ey) * DEG, km: Math.sqrt(d) * 111.3, S: r.S }; } } }
     if (o) { if (o.S) { const q = dirFace(normal(o.lat, o.lon)), g = faceDir(q[0], ...bent(...q)); o.lat = Math.asin(g[2]) * DEG; o.lon = Math.atan2(g[1], g[0]) * DEG; } delete o.S; return o; } } return null; }
   /** Landform numbers and the longest wavelengths on a coarse grid (every 4th sample or so), read back by interpolation. Nodes sit on
    *  the same lattice in every chunk of a level, so neighbours agree. first: leave all rungs to the fine grid (streamed height). */
@@ -179,7 +179,7 @@ export class Terrain {
   }
   /** height and water: H, W, INK, and LEV, REL, SAND for the row */
   waterRow(c, j) {
-    const { form, near, riv, cell, reef } = c, O = form?.O, cs = form?.cs, i0 = j * GB, ratio = this.river; let sandy = false; for (let k = 0; k < GB; k++) if (SND[k] > 0) { sandy = true; break; } if (sandy) valueRow(P, i0, i0 + GB, 90, 0, 0, 0, NS, -i0);
+    const { form, near, riv, way, cell, reef } = c, O = form?.O, cs = form?.cs, i0 = j * GB, ratio = this.river; let sandy = false; for (let k = 0; k < GB; k++) if (SND[k] > 0) { sandy = true; break; } if (sandy) valueRow(P, i0, i0 + GB, 90, 0, 0, 0, NS, -i0);
     if (!form) { bilinRow(this.base.relief, BW, BH, 10, 0, LA, LO, i0, i0 + GB, REL); for (let k = 0; k < GB; k++) { const v = REL[k] / 6; REL[k] = v * v; } }
     for (let k = 0, i = i0; k < GB; k++, i++) {
       let level = LEV[k], paint = WAT[k], relief = REL[k], s = sandy && SND[k] > 0 ? clamp(SND[k] + NS[k] * .9 - .12, 0, 1) * .55 : 0; const base = BS[i], rel0 = level === DRY ? 1e4 : base - level; let h = base;
@@ -188,7 +188,8 @@ export class Terrain {
       if (riv && riv.w[i] > 0) { // flat-bottomed channel cut into the smoothed valley
         const w = riv.w[i], d = riv.d[i], half = w / 2; paint = clamp((Math.max(half, cell * .45) + cell * .5 - d) / cell, 0, 1) * clamp(w / cell * 1.8, .3, 1);
         if (cell < w * .45 && rel0 > 1) { const surf = riv.z[i] === riv.z[i] ? riv.z[i] : base - 1.2, dep = 1.5 + w * ratio, bed = surf - dep * (1 - (d / half) ** 2), t2_ = smooth(half * 1.02, half * 1.02 + w * 1.2 + 60 + Math.min(260, relief), d); if (d < half * 1.25) level = surf; h = d < half ? bed : lerp(Math.min(surf + .5 + (d - half) * .02, Math.max(h, surf + .5)), h, t2_); } }
-      H[i] = h; W[i] = level === DRY ? 1000 : h - level; LEV[k] = level; REL[k] = relief; SAND[k] = s; INK[i] = paint; }
+      const on = way && way.w[i] > 0 && !way.rail[i] && level !== DRY, wet = on && h < level; if (on && h < level + 1.5) h = lift(h, level, roadWidth(way.w[i]) / 2, way.d[i], cell); // where the map has water under a road, the road is right
+      H[i] = h; W[i] = level === DRY ? 1000 : wet ? Math.min(h - level, .25) : h - level; /* on a road lifted out of the water nothing grows (flora.js: under .3) */ LEV[k] = level; REL[k] = relief; SAND[k] = s; INK[i] = paint; }
   }
   /** what grows here: COVER (trees), CROP; PN: patches in it; MIX and COL: ground painted by the landform */
   coverRow(c, j) {
@@ -283,12 +284,14 @@ export class Terrain {
     if (T) { const [toEN, back] = tilePlane(T, F); toTile = back; tileRoads(T, toEN, half, pad, kit.road.wide, R); if (!R.length) return null; const lim = half + 30; outlines(T, (t, o, h, p, X, Y) => { const q = toEN(t, X, Y); if (Math.abs(q[0]) > lim + 30 || Math.abs(q[1]) > lim + 30) return; const r = [o]; G.fill(r.map(v => { const a = []; for (let i = 0; i < v.length; i += 2) a.push(toEN(t, v[i], v[i + 1])); return a; }), 1); });
       for (const t of T) for (const w of t.L.water?.f || []) if (w.type === 3) { const r = w.rings.map(v => { const a = []; for (let i = 0; i < v.length; i += 2) a.push(toEN(t, v[i], v[i + 1])); return a; }); if (r[0].length < 4000) G.fill(r, 4); } }
     else { if (picture) return null; let urb = 0; for (let i = 0; i < URB.length; i += 41) urb = Math.max(urb, URB[i]); const S2 = 1 << l, urban = (la, lo) => { const q = dirFaceOn(f, normal(la, lo)); if (!q) return 0; const gx = clamp(((q[0] + 1) / 2 * S2 - x) * 128, 0, 128), gy = clamp(((q[1] + 1) / 2 * S2 - y) * 128, 0, 128); return URB[((gy | 0) + 1) * GB + (gx | 0) + 1] / 255; };
-      for (const t of packs) if (t) mapRoads(t, F, f, half, pad, R); const main = R.slice(); if (urb > 26) { const b = [1e9, 1e9, -1e9, -1e9], w = half + 40; for (const [e, n] of [[-w, -w], [w, -w], [-w, w], [w, w]]) { const g = F.toLL(e, n); b[0] = Math.min(b[0], g.lon); b[1] = Math.min(b[1], g.lat); b[2] = Math.max(b[2], g.lon); b[3] = Math.max(b[3], g.lat); } if (b[2] - b[0] < 90) { townRoads(this.towns, F, half, pad, urban, R); this.houses(F, b, urban, h => { if (near(main, h.R[0], 16)) return; G.fill([h.R], 1); }); } }
+      for (const t of packs) if (t) mapRoads(t, F, f, half, pad, R, r => this.banks(r, t)); const main = R.slice(); if (urb > 26) { const b = [1e9, 1e9, -1e9, -1e9], w = half + 40; for (const [e, n] of [[-w, -w], [w, -w], [-w, w], [w, w]]) { const g = F.toLL(e, n); b[0] = Math.min(b[0], g.lon); b[1] = Math.min(b[1], g.lat); b[2] = Math.max(b[2], g.lon); b[3] = Math.max(b[3], g.lat); } if (b[2] - b[0] < 90) { townRoads(this.towns, F, half, pad, urban, R); this.houses(F, b, urban, h => { if (near(main, h.R[0], 16)) return; G.fill([h.R], 1); }); } }
       if (!R.length) return null; if (main.length) { const cut = R.filter(r => r.plan); for (const r of cut) r.P.forEach(p => { if (near(main, p, 14)) p[3] = 0; }); for (let i = R.length - 1; i >= 0; i--) if (R[i].plan) { const runs = []; let q = null; for (const p of R[i].P) { if (p[3]) (q ||= (runs.push([]), runs[runs.length - 1])).push(p); else q = null; } R.splice(i, 1, ...runs.filter(P => P.length > 1).map(P => ({ ...R[i], P }))); } } }
     for (const r of R) if (r.rank >= -1) for (let i = 1; i < r.P.length; i++) G.band(r.P[i - 1], r.P[i], r.hw - .1, 2);
     const names = this.towns.places, local = (this.lived?.list || []).filter(p => p.name && p.size > 1 && p.kind !== 2), towards = (dx, dy, h) => { const cl = Math.cos(F.lat * RAD); let best = null, m = 1e9; for (const p of names) { const a = (p[2] - F.lon) * 111.3 * cl, b = (p[1] - F.lat) * 111.3, d = Math.hypot(a, b); if (d < 3 || d > 400 || (a * dx + b * dy) / d < .6) continue; const s = d / Math.pow(p[3], .3) * (1 + (h & 7) * .02); if (s < m) { m = s; best = [p[0], d]; } } if (h % 5 < 3) for (const p of local) { /* most signs name the next village, the others a city */ const a = (p.lon - F.lon) * 111.3 * cl, b = (p.lat - F.lat) * 111.3, d = Math.hypot(a, b); if (d < 1.2 || d > 9 || (a * dx + b * dy) / d < .75) continue; const s = d / (1 + p.size) * .02; if (s < m) { m = s; best = [p.name, d]; } } return best ? best[0].replace(/[|]/g, ' ') + '~' + Math.round(best[1]) : ''; };
     return street({ F, roads: R, kit, grid: G, coarse: l > 15 ? 0 : 1, toTile, towards });
   }
+  /** height of the ground (or the water) at both ends of a bridge */
+  banks(r, t) { const at = (x, y) => { const lat = 90 - (y + t.ty) * 7.5, q = this.point(lat, (x + t.tx) * 7.5 - 180, x >= 0 && y >= 0 && x < 1 && y < 1 ? t : t.look?.(((t.tx + Math.floor(x)) % 48 + 48) % 48, t.ty + Math.floor(y)) || t); return Math.max(q.height, q.level === null ? -1e9 : q.level + 1.5); }, n = r.p.length; return r.ends ||= [at(r.p[0], r.p[1]), at(r.p[n - 2], r.p[n - 1])]; }
   /** invented houses inside a lat/lon box, on the same street plan the ground painter uses: put({R outline, floors, sd, front, core}) in the chunk's plane */
   houses(F, box, urban, put) {
     const T = this.towns, near = T.near(F.lat, F.lon); T.lots(box, (la, lo, th, w, dp, h, bh, d, row) => { const R = k => (hash(h, k) & 0xffff) / 65536, s = d.s, H = s.kit.house, seed = clamp((urban(la, lo) - .1) * 3.2, 0, 1); if (seed <= ((bh >> 8) & 255) / 255 || ((bh >> 16) & 31) === 0 || R(1) > .72 + .28 * s.fill || T.street(la, lo).r < 1) return;
@@ -327,7 +330,7 @@ export class Terrain {
   carve(f, u0, v0, st, cell, tiles, roads) {
     const { d, w, z, rail, at, bed, sure, wide } = CARVE[roads], mid = faceDir(f, u0 + st * 64, v0 + st * 64), todo = []; let hit = false, most = 0;
     for (const t of tiles) for (const r of roads ? ways(t, mid, cell * 130 + 200) : t.rivers) {
-      if (r.w < cell * (roads ? .2 : .09)) continue; const reach = roads ? r.w / 2 + 8 + cell + 180 : Math.max(r.w * 1.8 + 80, cell * 1.5) + 420; if (r.n && Math.hypot(r.n[0] - mid[0], r.n[1] - mid[1], r.n[2] - mid[2]) * A > r.r * 1.01 + reach + cell * 130) continue; todo.push(t, r, reach); most = Math.max(most, r.w); }
+      if (r.w < cell * (roads ? .2 : .09) || (roads && hidden(r, cell))) continue; const reach = roads ? r.w / 2 + 8 + cell + 180 : Math.max(r.w * 1.8 + 80, cell * 1.5) + 420; if (r.n && Math.hypot(r.n[0] - mid[0], r.n[1] - mid[1], r.n[2] - mid[2]) * A > r.r * 1.01 + reach + cell * 130) continue; todo.push(t, r, reach); most = Math.max(most, r.w); }
     const matters = roads ? 188 + cell : Math.max(1.21 * most + 325, cell * 3); // farther than this from its bank no river or road here changes anything
     const bends = j => { WARPED[j] = 1; const i0 = j * GB; valueRow(P, i0, i0 + GB, A / 2600, 0, 0, 0, NS, -i0); valueRow(P, i0, i0 + GB, A / 600, 0, 0, 0, NC, -i0); valueRow(P, i0, i0 + GB, A / 2600, 9, 0, 0, PN, -i0); valueRow(P, i0, i0 + GB, A / 600, 0, 9, 0, PN2, -i0); for (let k = 0, o = i0 * 2; k < GB; k++, o += 2) { WARP[o] = (NS[k] * 330 + NC[k] * 70) / cell; WARP[o + 1] = (PN[k] * 330 + PN2[k] * 70) / cell; } }; // how far a line sways, made for the rows that need it
     for (let n = 0; n < todo.length; n += 3) { const t = todo[n], r = todo[n + 1], R = todo[n + 2] / cell; let a = null, b = null, m = null;
@@ -353,11 +356,6 @@ export class Terrain {
   }
 }
 /** share of the 400 m wobble a river may take: at most a quarter of its own width sideways, none in towns */
-/** point i of a river line; where corners turn left, right, left like the stairs of a map grid, the line between the stairs */
-export function unstep(p, i) {
-  const x = p[i], y = p[i + 1], turn = k => { if (k < 2 || k + 3 >= p.length) return 0; const a = p[k] - p[k - 2], b = p[k + 1] - p[k - 1], c = p[k + 2] - p[k], d = p[k + 3] - p[k + 1], l = Math.hypot(a, b) * Math.hypot(c, d); return l ? (a * d - b * c) / l : 0; }, t = turn(i);
-  if (Math.abs(t) < .5 || Math.max(-t * turn(i - 2), -t * turn(i + 2)) < .25) return [x, y]; return [x * .5 + (p[i - 2] + p[i + 2]) * .25, y * .5 + (p[i - 1] + p[i + 3]) * .25];
-}
 export const sway = (w, town) => Math.min(1, .25 * w / 566) * (1 - clamp((town - .05) / .2, 0, 1));
 export const SCATTER = 14;
 const sampleKG = (t, lat, lon) => t.kg[(clamp(t.hy(lat) + .5, 0, TH - 1) | 0) * TH + (clamp(t.hx(lon) + .5, 0, TH - 1) | 0)];

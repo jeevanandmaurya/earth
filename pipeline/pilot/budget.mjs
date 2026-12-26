@@ -1,0 +1,8 @@
+// PILOT. What the bytes of web/assets/packs are spent on
+import {readFileSync,readdirSync,statSync} from 'fs'; import zlib from 'zlib'; import {unpack} from '../../web/src/raster.js';
+const A=new URL('../../web/assets/',import.meta.url).pathname,s={wave:0,fine:0,rest:0,webp:0,packs:0}; let kg=0,lev=0,urb=0,riv=0,road=0,rail=0,nr=0,km=0,kmMaj=0; const z=b=>zlib.gzipSync(b,{level:9}).length;
+for(const f of readdirSync(A+'packs')){const b=new Uint8Array(readFileSync(A+'packs/'+f)); s.packs+=b.length; for(const t of unpack(b)){s.wave+=t.wave.length;s.fine+=t.fine?.length||0;s.rest+=t.rest.length;s.webp+=t.webp.length;
+ const r=zlib.gunzipSync(t.rest),m=227*227; const parts=[r.subarray(0,m),r.subarray(m,3*m),r.subarray(3*m,4*m)]; kg+=z(parts[0]);lev+=z(parts[1]);urb+=z(parts[2]); let o=4*m+4,end=o+r.readUInt32LE(4*m),R=[],V=[],L=[];
+ while(o<end){const w=r.readUInt16LE(o),n=r.readUInt16LE(o+2);let e; if((w&0xE000)===0x2000)e=o+8+r.readUInt32LE(o+4); else e=o+4+4*n; if(w&0x8000){R.push(r.subarray(o,e));nr++;for(let i=1;i<n;i++){const g=k=>r.readUInt16LE(o+4+k*2)/21845-1,x0=g(i*2-2),y0=g(i*2-1),x1=g(i*2),y1=g(i*2+1);if(Math.min(x0,x1)<0||Math.max(x0,x1)>1||Math.min(y0,y1)<0||Math.max(y0,y1)>1)continue;const la=90-(t.ty+y0)*7.5,d=Math.hypot((x1-x0)*7.5*111.32*Math.cos(la*Math.PI/180),(y1-y0)*7.5*111.2);km+=d;if((w&0x3fff)>13)kmMaj+=d}}else if(w&0x4000)L.push(r.subarray(o,e)); else V.push(r.subarray(o,e)); o=e}
+ if(R.length)road+=z(Buffer.concat(R)); if(V.length)riv+=z(Buffer.concat(V)); if(L.length)rail+=z(Buffer.concat(L)); }}
+console.log(s,{kg,lev,urb,riv,road,rail,nr,km:Math.round(km),kmMaj:Math.round(kmMaj)});

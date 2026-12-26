@@ -16,7 +16,9 @@
 | Satellite colour, 4 seasons; night lights | NASA Blue Marble Next Generation, Black Marble 2016 | public domain, credit NASA |
 | Climate zones | Koppen-Geiger maps (Rubel et al.) via `kgcpy` | BSD package; cite the authors |
 | Monthly temperature | ERA-Interim 2005 sample from NCAR GeoCAT-datafiles | ECMWF attribution |
-| Coast, lakes, towns, roads, railways, peaks, places | Natural Earth 1:10m | public domain |
+| Roads: motorway, trunk, primary, secondary (`web/assets/roads`) | OpenStreetMap, through the Overture Maps transportation extract; road numbers from the planet file of 21 December 2026 by way id | ODbL 1.0: credit © OpenStreetMap contributors and Overture Maps Foundation, the files stay under ODbL |
+| State and district of places (`web/assets/tree.bin`) | GeoNames admin codes; gaps filled from Overture division outlines, in countries that pass a check (list: `docs/research/districts.json`) | CC BY 4.0; outlines ODbL 1.0 |
+| Coast, lakes, towns, railways, peaks, places | Natural Earth 1:10m | public domain |
 | Rock regions, playas, reefs, glaciers | Natural Earth 1:10m | public domain |
 | Volcanoes (place, height, type) | NOAA / Smithsonian GVP list, via plotly/datasets | credit NOAA and Smithsonian |
 | Places: names and positions | GeoNames `allCountries.zip` of 24 December 2026, 422.6 MB, download.geonames.org | CC BY 4.0, credit GeoNames |
@@ -49,7 +51,19 @@ Fine heights: flag bit 0 in the pack's u16 says that `u32 length` and a fine str
 
 `places.bin`: `PLC1`, u32 length of the JSON, u32 length of the whole head, JSON (letters, code depths, starting weights, countries), then per area 4 x u32 (offset; places + key area << 16; home country; crc32), the cuts of the world depth first (0xffffffff = an area, else axis << 31 | coordinate), 2,049 offsets of the built-up tiles; then the areas and the tiles. One unit is 360 / 2^18 degrees (153 m). Built by `pipeline/build_built.py RAW` then `pipeline/build_places.py RAW web/assets` (needs numpy, scipy, rasterio, Pillow, gcc), which also writes `tests/places.json` and `docs/research/coverage.md` with its maps; coder `pipeline/places.c`, reader `web/src/places.js`. **Changing one of these two means changing both.**
 
+`roads/X_Y.bin`: the same squares as the packs, 12 x 12 cells of 1.875 degrees in rows from the north. `RDS1`, u16 length of the notice, u16 0, the notice, 148 x u32 (144 cell sizes, 0 = no road; size of the gzip part; 3 x 0), the gzip part, then the cells. The gzip part holds for every cell with road four varint lengths, then all road numbers (one a line, in the order they first appear), all edge bytes (4 bits for each loose end near the border: 0 = ends there, else its place on the border minus the nearest tick plus 8), all side bits (1 = the second carriageway is left of the line), all spans (varint gap and length * 2 + tunnel, in steps of 4 units along all lines of the cell). A cell is a range-coded stream: junctions and lines, each line a chain of steps (16 lengths, a sideways number), whole numbers only; one unit is about 3.1 m. Reader: `web/src/roads.js`; writer: `pipeline/pilot/roads.c`.
+
+`roads/index.bin` (gzip): 8192 u16 starting chances, 8192 u8 how sure they are, 96 x (u32 width, u32 height) of a cell in units by row, 128 bytes: which files exist.
+
+`tree.bin`: `TRE1`, u32 length of the gzip part, that part, then one range-coded stream per area of `places.bin`. The gzip part: u32 units, u32 areas, u32 bytes of names, 1024 u16 + 1024 u8 starting chances, a depth for every unit (0 country, 1 state, 2 district, in tree order), u16 stream lengths, names. Reader: `web/src/units.js`.
+
+Railways: one block `u16 0x2001, u16 count, u32 size` a tile: counts, first x, first y (u16), then dx and dy as u16 with the sign in the lowest bit; 1/21845 tile.
+
+Rebuild roads and tree (needs the downloads named in `pipeline/pilot/README.md`): `MAP_WORK=folder python pipeline/build_tree.py`; `python pipeline/roads/ids_fetch.py`, `refs_fetch.py`, `join_refs.py`, then `build.py nets`, `match`, `pack`, `write`; `python pipeline/repack.py web/assets`; `npm run data`; `python pipeline/check_tree.py` and `python pipeline/check_roads.py`.
+
 ## Known limits
+
+- Roads are within 50 m of the real line, usually about 14 m. Tertiary and smaller roads are not in the map; streets in towns are invented.
 
 - Height is real to about 460 m (median error 6.5 m, 95 % within 40.5 m of GMTED2010), in Greenland and Antarctica to about 1.85 km. Anything finer is plausible, not surveyed. That error is against the mended GMTED2010, itself not perfect.
 - Rivers under about 150 m wide are kept only if they carry 60 m3/s or more (25 if the old map had them). About a quarter of the lines come from RiverATLAS; their width is an estimate from the flow. A surface that would run uphill is flattened, so some reaches stand above or below the ground beside them (5 % by more than 12 m below or 20 m above).

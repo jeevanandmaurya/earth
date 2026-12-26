@@ -1,6 +1,7 @@
 // Every town and village of the world: position, kind, size and name, from places.bin (built by pipeline/build_places.py, layout in docs/DATA.md).
 // The world is cut into areas; one area is decoded on its own, or after its key area, from which it has learned the names of the region.
 // Decoder for pipeline/places.c. Whole numbers only, so every machine reads the same bytes.
+import { Units } from './units.js';
 const NC = 6, NW = NC + 1, TB = 18, AT = [0, 1 << TB - 1, 3 << TB - 1, 5 << TB - 1, 7 << TB - 1, 9 << TB - 1, (9 << TB - 1) + 65536], K1 = 0, KN = 512, CC = 20480, CE = 20736, KI = 20800, PS = 22000, SZ = 24000, CO = 56000, GOLD = 0x9E3779B1 | 0, MUL = 2654435761 | 0, MIX = 0x2c1b3c6d;
 const SQ = [1, 2, 3, 6, 10, 16, 27, 45, 73, 120, 194, 310, 488, 747, 1101, 1546, 2047, 2549, 2994, 3348, 3607, 3785, 3901, 3975, 4022, 4050, 4068, 4079, 4085, 4089, 4092, 4093, 4094, 4094];
 const squash = d => { if (d > 2047) return 4095; if (d < -2047) return 1; const w = d & 127, i = (d >> 7) + 16; return (SQ[i] * (128 - w) + SQ[i + 1] * w + 64) >> 7; };
@@ -146,13 +147,17 @@ export class Places {
     const old = this.done.get(i) || this.sites.get(i); if (old) return old; const q = this.areas[i], read = async (k, m) => this.decode(k, await this.read(this.areas[k].from, this.areas[k].to), m); let m = q.key !== i && this.lean.get(q.key); // a key area always starts from nothing
     if (!m) { m = Model.bare(); const a = await read(q.key, m); keep(this.lean, q.key, m, 6); if (q.key === i) return keep(this.sites, i, a, 24); } return keep(this.sites, i, await read(i, m.copy()), 24);
   }
-  /** looks for a name in the whole world, starting around a point: put(hits, share of the world read) after each area; go() false stops it */
+  /** joins the states and districts (tree.bin): b its bytes */
+  async join(b) { const n = new DataView(b.buffer, b.byteOffset).getUint32(4, true), z = new Uint8Array(await new Response(new Blob([b.subarray(8, 8 + n)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); this.where = new Units(b, z); return this; }
+  /** unit of every place of an area; the area as decoded, with or without names */
+  unit(i, a) { return this.where ? a.unit ||= this.where.of(i, a) : null; }
+  /** looks for a name in the whole world, starting around a point: put(hits, share of the world read) after each area; go() false stops it. "name, state" (or district, or country) finds only those that lie there */
   async search(text, lat, lon, put, go = () => true) {
-    const q = plain(text), c = Math.cos(lat * Math.PI / 180), far = this.areas.map(a => { const [x, y, w, h] = a.box; let e = Math.abs(Places.lon(x + w / 2) - lon); if (e > 180) e = 360 - e; return Math.hypot(e * c, Places.lat(y + h / 2) - lat); }), key = new Map(); this.areas.forEach((a, i) => key.set(a.key, Math.min(key.get(a.key) ?? 1e9, far[i])));
+    const [q, ...over] = plain(text).split(',').map(t => t.trim()).filter(Boolean); if (!q) return; const inside = u => { if (!over.length) return true; if (!this.where || u < 0) return false; const c = this.where.chain(u).map(plain); return over.every(o => c.some(n => n.startsWith(o))); }, c = Math.cos(lat * Math.PI / 180), far = this.areas.map(a => { const [x, y, w, h] = a.box; let e = Math.abs(Places.lon(x + w / 2) - lon); if (e > 180) e = 360 - e; return Math.hypot(e * c, Places.lat(y + h / 2) - lat); }), key = new Map(); this.areas.forEach((a, i) => key.set(a.key, Math.min(key.get(a.key) ?? 1e9, far[i])));
     const order = far.map((_, i) => i).sort((a, b) => key.get(this.areas[a].key) - key.get(this.areas[b].key) || this.areas[a].key - this.areas[b].key || far[a] - far[b]); let n = 0;
     for (const i of order) {
       const a = await this.area(i), hits = []; if (!go()) return; a.plain ||= '\n' + plain(a.names.join('\n')) + '\n'; const t = a.plain; let line = 0, from = 0;
-      for (let p = t.indexOf(q); p >= 0; p = t.indexOf(q, p + 1)) { for (let k = t.indexOf('\n', from); k >= 0 && k < p; k = t.indexOf('\n', from)) { line++; from = k + 1; } const k = line - 1; if (hits.length && hits[hits.length - 1].k === k) continue; const starts = t[p - 1] === '\n'; hits.push({ k, name: a.names[k], lat: Places.lat(a.y[k]), lon: Places.lon(a.x[k]), size: a.size[k], kind: a.kind[k], country: this.info.countries[a.country[k]], fit: starts ? t[p + q.length] === '\n' ? 2 : 1 : 0 }); }
+      for (let p = t.indexOf(q); p >= 0; p = t.indexOf(q, p + 1)) { for (let k = t.indexOf('\n', from); k >= 0 && k < p; k = t.indexOf('\n', from)) { line++; from = k + 1; } const k = line - 1; if (hits.length && hits[hits.length - 1].k === k) continue; const u = this.where ? this.unit(i, a)[k] : -1; if (!inside(u)) continue; const starts = t[p - 1] === '\n'; hits.push({ k, name: a.names[k], lat: Places.lat(a.y[k]), lon: Places.lon(a.x[k]), size: a.size[k], kind: a.kind[k], country: this.info.countries[a.country[k]], in: u < 0 ? null : this.where.chain(u), fit: starts ? t[p + q.length] === '\n' ? 2 : 1 : 0 }); }
       put(hits, ++n / order.length);
     }
   }
@@ -179,8 +184,10 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
   let open, last = 0, have = null; const ready = new Promise((ok, no) => { open = async d => { if (!d.open) return no(Error(d.fail)); if (have) return have.from(d.open); try { const p = await Places.open(d.open); if (have) { if (typeof d.open !== 'string') have.from(d.open); } else ok(have = p); } catch (x) { if (typeof d.open !== 'string') no(x); /* an address that fails: the file itself may still come */ } }; }); ready.catch(() => { /* each question hears it */ });
   const answer = async (d, port) => {
     const p = await ready; if (d.info) return { countries: p.info.countries, share: p.info.share, boxes: Int32Array.from(p.areas.flatMap(a => a.box)), has: Uint8Array.from({ length: 2048 }, (_, k) => p.tiles[k] === p.tiles[k + 1] ? 0 : 1) };
-    if (d.tile !== undefined) return p.tile(d.tile); if (d.find !== undefined) { const me = ++last; if (d.find) await p.search(d.find, d.lat, d.lon, (hits, part) => port.postMessage({ id: d.id, more: { hits, part } }), () => me === last); return me === last; }
-    const { x, y, kind, size, state, country, names } = d.names ? await p.area(d.area) : await p.site(d.area); return { x, y, kind, size, state, country, names: d.names ? names : null };
+    if (d.tile !== undefined) return p.tile(d.tile); if (d.find !== undefined) { const me = ++last; if (d.find) { if (d.find.includes(',')) await states; await p.search(d.find, d.lat, d.lon, (hits, part) => port.postMessage({ id: d.id, more: { hits, part } }), () => me === last); } return me === last; }
+    const a = d.names ? (await states, await p.area(d.area)) : await p.site(d.area), { x, y, kind, size, state, country, names } = a, unit = d.names ? p.unit(d.area, a) : null, chains = {}; if (unit) for (const u of unit) if (u >= 0) chains[u] ||= p.where.chain(u);
+    return { x, y, kind, size, state, country, names: d.names ? names : null, unit, chains };
   };
-  const listen = port => { port.onmessage = async e => { const d = e.data; if (d.open || d.fail) return open(d); if (d.port) return listen(d.port); if (d.warm) return void setTimeout(() => ready.then(p => p.area(d.area)).catch(() => { /* whoever asks for it hears it */ }), 0); try { port.postMessage({ id: d.id, r: await answer(d, port) }); } catch (x) { port.postMessage({ id: d.id, error: String(x.message || x) }); } }; }; listen(self);
+  let joined; const states = new Promise(r => { joined = r; }); /* tree.bin: states and districts */
+  const listen = port => { port.onmessage = async e => { const d = e.data; if (d.open || d.fail) return open(d); if (d.tree !== undefined) return void ready.then(async p => { if (d.tree) await p.join(new Uint8Array(await d.tree.arrayBuffer())); }).catch(() => { /* names without their districts */ }).then(joined); if (d.port) return listen(d.port); if (d.warm) return void setTimeout(() => ready.then(p => p.area(d.area)).catch(() => { /* whoever asks for it hears it */ }), 0); try { port.postMessage({ id: d.id, r: await answer(d, port) }); } catch (x) { port.postMessage({ id: d.id, error: String(x.message || x) }); } }; }; listen(self);
 }

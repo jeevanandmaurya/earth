@@ -28,7 +28,7 @@ A place needs 440 to 770 pieces. In the app a piece takes about three times as l
 
 ## Tools
 
-- `node tools/perf-cpu.mjs [profile]`: building time and a **fingerprint** of all that was built. Needs no graphics card. Base fingerprint on Windows, Node 22 or later: `f7e201392821fa15`. Another system may round `Math.pow` and the like differently: take its own base first, from commit e55d212's `web/src`.
+- `node tools/perf-cpu.mjs [profile]`: building time and a **fingerprint** of all that was built. Needs no graphics card. Base fingerprint on Windows, Node 22 or later: `a4583c6864dbac76` (since the real roads came in, 26 December 2026; before that `f7e201392821fa15`). Another system may round `Math.pow` and the like differently: take its own base first, from commit e55d212's `web/src`.
 - `node tools/perf-app.mjs [start,load,frame]`: the real app on a real graphics card. One at a time on a computer; it waits for its turn.
 
 ## Rules

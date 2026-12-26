@@ -208,6 +208,7 @@ Num o=nums(nn,fa.y,fb.xyz);relief=o.relief;float own=(1.-.8*urb)*(HASWAY?1.-.92*
 finish(S,o,d,n,base,level,own,W,int(fg.y));h=ot.h;if(pk>0.)h=mix(h,base,pk);if(cp<1e8)h=under(h,cp);s=max(s,ot.sand);if(ot.lake!=NONE)level=ot.lake;}
 if(rel0<0.&&rel0>-40.&&!NEAR)h=min(h,level+3.);
 if(HASRIV&&g0.y>0.){float w=g0.y,e=g0.x,hf=w/2.;paint=sat((max(hf,cell*.45)+cell*.5-e)/cell)*clamp(w/cell*1.8,.3,1.);if(cell<w*.45&&rel0>1.){float surf=g0.z>-1e8?g0.z:base-1.2,q=e/hf,bed=surf-(1.5+w*RIVER)*(1.-q*q),t2=sm(hf*1.02,hf*1.02+w*1.2+60.+min(260.,relief),e);if(e<hf*1.25)level=surf;h=e<hf?bed:mix(min(surf+.5+(e-hf)*.02,max(h,surf+.5)),h,t2);}}
+bool wet=false;if(HASWAY&&w1.y>0.&&rail<.5&&level!=DRY&&h<level+1.5){wet=h<level;float e=roadWidth(w1.y)/2.+cell*.5+1.;h=max(h,mix(h,level+1.5,1.-sm(e,e+6.+cell*.5,w1.x)));}
 float pn=cell<2500.?value(S_N9000,d)+.5*value(S_N41000,d):0.,crop=0.,steep=STEEP;vec4 pp=bil(T_PEOPLE,4.,p);
 if(cell<6000.){int k=farmAt(p);if(k>0){k--;vec4 q=F(R_FARMS+k/16,k%16*2),e=F(R_FARMS+k/16,k%16*2+1);float w=sat((pp.x/25.5-q.y)/q.z);w=w*w*(3.-2.*w)*(q.w>.5?1.:pp.y/255.);steep=e.z;crop=q.x*w*sm(70.*e.x,12.*e.x,relief)*sm(-.62,-.10,pn*.8+value(S_N700,d)+(q.x-.6)*2.2)*(1.-urb)*(e.y>.5||sand<.5?1.:.2)*people;}}
 cov*=sm(8.5,11.5,warmest(p,h)+T(T_FARM).w)*pp.z/255.;float cc=cov*(1.-urb*.8);if(form)cc*=1.-ot.paint;cc=sat(cc+(cell<2500.?pn*1.6*sqrt(max(cov*(1.-cov),0.)):0.));cc*=1.-sm(.20,.34,crop);
@@ -215,7 +216,7 @@ vec3 pc=vec3(0);float pm=0.;if(form&&ot.paint>.05){pc=ot.c;pm=ot.paint*.92;cc*=1
 if(cell<30.&&TILED&&pm<.3&&h>level+.5&&(urb>.06||(HASWAY&&w1.y>0.))){vec3 R=vec3(.13,.125,.12);if(HASTOWN){vec4 t=texelFetch(uG,ivec3(at,slot*4+3),0);if(t.w>=0.){R=t.xyz;pm=1.;cc*=t.w;}}
 if(HASWAY&&w1.y>0.){float e=cell<5.&&rail<.5?roadWidth(w1.y):w1.y,c=sat((e/2.-w1.x)/cell+.5)*clamp(e/cell,.25,1.);if(c>0.){float v=rail>.5?.15:.075;R=mix(R,v*(rail>.5?vec3(1,.85,.72):vec3(1,1,1.05)),pm>0.?c:1.);pm=max(pm,c);cc*=1.-c;}if(w1.x<e/2.+9.)cc=0.;}if(pm>0.)pc=R;}
 float verge=HASWAY&&w1.z>0.?w1.x-(cell<5.?roadWidth(w1.z):w1.z)/2.:1e9;if(verge<9.)cc=0.;
-o0=vec4(h,level==DRY?1000.:h-level,paint,pm);o1=vec4(cc,sat(dry+pn*.15),s,verge<2.4+cell*.5?0.:crop);o2=vec4(form?sqrt(ot.t):vec3(1),steep);o3=vec4(pc,urb);}`;
+o0=vec4(h,level==DRY?1000.:wet?min(h-level,.25):h-level,paint,pm);o1=vec4(cc,sat(dry+pn*.15),s,verge<2.4+cell*.5?0.:crop);o2=vec4(form?sqrt(ot.t):vec3(1),steep);o3=vec4(pc,urb);}`;
 /** 6. roads take their own height, eased into the ground beside them */
 export const ROADS_FS = BASE + `uniform sampler2DArray uP,uG;out vec4 o;float roadWidth(float w){return w>13.?11.5:min(w,7.6);}
 float H(ivec2 q){return texelFetch(uP,ivec3(q+ivec2(left,0),0),0).x;}

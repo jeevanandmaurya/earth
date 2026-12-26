@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib';
-import { Base, Tile, unpack } from '../web/src/raster.js'; import { Terrain, unstep } from '../web/src/terrain.js'; import { noise, value, N } from '../web/src/noise.js';
+import { Base, Tile, unpack } from '../web/src/raster.js'; import { Terrain } from '../web/src/terrain.js'; import { unstep } from '../web/src/routes.js'; import { noise, value, N } from '../web/src/noise.js';
 import { toECEF, toGeo, faceDir, dirFace, len, normal, place, clamp } from '../web/src/math.js';
 const A = new URL('../web/assets/', import.meta.url), tree = JSON.parse(readFileSync(new URL('earth.json', A))), index = JSON.parse(readFileSync(new URL('index.json', A)));
 const base = new Base(new Uint8Array(gunzipSync(readFileSync(new URL('base.bin', A))))), terrain = new Terrain(tree, base), cache = {};

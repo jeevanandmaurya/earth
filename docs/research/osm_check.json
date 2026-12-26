@@ -1,0 +1,56 @@
+{
+"namibia": {
+"km": 38952,
+"points": 60000,
+"within_55_m": 0.9999833333333333,
+"median": 16.9,
+"beyond_1_km": 0.0,
+"same_class": 0.9999833333333333,
+"same_number": 0.9963313250984484
+},
+"paraguay": {
+"km": 14668,
+"points": 60000,
+"within_55_m": 0.9992,
+"median": 14.4,
+"beyond_1_km": 6.666666666666667e-05,
+"same_class": 0.9991666666666666,
+"same_number": 0.990041918406707
+},
+"laos": {
+"km": 12532,
+"points": 60000,
+"within_55_m": 0.9998666666666667,
+"median": 17.4,
+"beyond_1_km": 0.0,
+"same_class": 0.9991166666666667,
+"same_number": 0.9979845951231193
+},
+"colorado": {
+"km": 26245,
+"points": 60000,
+"within_55_m": 0.9861833333333333,
+"median": 13.5,
+"beyond_1_km": 0.01145,
+"same_class": 0.9707666666666667,
+"same_number": 0.9677636562578907
+},
+"uttar_pradesh": {
+"km": 44089,
+"points": 60000,
+"within_55_m": 0.9999666666666667,
+"median": 13.6,
+"beyond_1_km": 0.0,
+"same_class": 0.9997666666666667,
+"same_number": 0.9955536398902022
+},
+"switzerland": {
+"km": 14960,
+"points": 60000,
+"within_55_m": 1.0,
+"median": 14.3,
+"beyond_1_km": 0.0,
+"same_class": 0.9998333333333334,
+"same_number": 0.9923115587244261
+}
+}
