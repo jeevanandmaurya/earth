@@ -1,0 +1,1133 @@
+# What is written along streets: which languages stand on shop boards, the words, board colours, street names. Read by Kits.tongue and Kits.board in web/src/kit.js
+# From docs/features/writing.yaml (tables script, words, regional_words, regions, board_styles); shares there are partly estimates. street names are common knowledge, without a source;
+# extra points and reach (km) of regions are chosen by hand. A region counts when its nearest point is the closest one of its country and nearer than km.
+trades: [pharmacy, bakery, tea, phone_repair, hotel, restaurant, clothes, hardware, bank, grocery, barber, clinic, market, food, meat, bar, tyres, kiosk, hair, tailor, news, drinks, coffee, phone] # the first 13 are the columns of words
+# languages on a board and how often: "a+b" is one board in two languages
+boards:
+  FRA: "fr 0.92 fr+en 0.04 en 0.04"
+  BEL: "nl 0.48 fr 0.34 fr+nl 0.04 nl+fr 0.03 en 0.1"
+  NLD: "nl 0.86 en 0.14"
+  LUX: "fr 0.72 de 0.1 lb 0.06 en 0.08 fr+de 0.04"
+  DEU: "de 0.88 en 0.1 de+en 0.02"
+  AUT: "de 0.92 en 0.06 de+en 0.02"
+  CHE: "de 0.62 fr 0.22 it 0.08 en 0.06 de+fr 0.01"
+  GBR: "en 1"
+  IRL: "en 0.95 ga+en 0.03 ga 0.02"
+  SWE: "sv 0.88 en 0.1 sv+en 0.02"
+  NOR: "nb 0.9 en 0.1"
+  FIN: "fi 0.82 fi+sv 0.06 sv 0.02 en 0.1"
+  DNK: "da 0.88 en 0.12"
+  ISL: "is 0.82 is+en 0.06 en 0.12"
+  GRL: "kl 0.45 da 0.3 kl+da 0.2 en 0.05"
+  EST: "et 0.9 en 0.06 et+ru 0.03"
+  LVA: "lv 0.92 en 0.06 lv+en 0.02"
+  LTU: "lt 0.93 en 0.06"
+  ITA: "it 0.92 en 0.08"
+  ESP: "es 0.92 en 0.05 es+en 0.03"
+  PRT: "pt 0.93 en 0.06"
+  GRC: "el 0.55 en 0.22 el+en 0.15 en+el 0.08"
+  CYP: "el 0.38 en 0.34 el+en 0.16 en+el 0.1 ru 0.02"
+  CYN: "tr 0.82 en 0.1 tr+en 0.08"
+  MLT: "en 0.82 mt 0.1 mt+en 0.06 it 0.02"
+  ALB: "sq 0.84 en 0.1 sq+en 0.04 it 0.02"
+  HRV: "hr 0.9 en 0.07 hr+en 0.03"
+  SVN: "sl 0.93 en 0.06"
+  BIH: "bs 0.72 sr-Cyrl 0.1 sr-Latn 0.12 en 0.06"
+  SRB: "sr-Latn 0.52 sr-Cyrl 0.38 en 0.08 sr-Cyrl+sr-Latn 0.02"
+  MNE: "sr-Latn 0.84 sr-Cyrl 0.06 en 0.1"
+  KOS: "sq 0.84 en 0.11 sq+en 0.03 sr-Cyrl 0.02"
+  MKD: "mk 0.74 en 0.1 mk+en 0.05 sq 0.09 mk+sq 0.02"
+  BGR: "bg 0.8 en 0.12 bg+en 0.08"
+  POL: "pl 0.94 en 0.06"
+  CZE: "cs 0.92 en 0.06 cs+en 0.01"
+  SVK: "sk 0.93 en 0.06"
+  HUN: "hu 0.93 en 0.06"
+  ROU: "ro 0.92 en 0.08"
+  MDA: "ro 0.74 ru 0.14 ro+ru 0.06 en 0.06"
+  UKR: "uk 0.84 en 0.11 uk+en 0.03 ru 0.02"
+  BLR: "ru 0.66 be 0.24 ru+en 0.03 en 0.07"
+  RUS: "ru 0.88 en 0.07 ru+en 0.05"
+  USA: "en 0.93 en+es 0.02 es 0.05"
+  CAN: "en 0.97 en+fr 0.02"
+  MEX: "es 0.95 en 0.05"
+  GTM: "es 0.97 en 0.03"
+  BLZ: "en 0.82 es 0.08 en+es 0.04 zh-Hant+en 0.06"
+  HND: "es 0.97 en 0.03"
+  SLV: "es 0.96 en 0.04"
+  NIC: "es 0.97 en 0.03"
+  CRI: "es 0.94 en 0.06"
+  PAN: "es 0.92 en 0.08"
+  COL: "es 0.96 en 0.04"
+  ECU: "es 0.97 en 0.03"
+  PER: "es 0.97 en 0.03"
+  BOL: "es 0.98 en 0.02"
+  VEN: "es 0.97 en 0.03"
+  BRA: "pt 0.96 en 0.04"
+  ARG: "es 0.95 en 0.05"
+  URY: "es 0.96 en 0.04"
+  PRY: "es 0.9 gn 0.04 es+gn 0.02 pt 0.02 en 0.02"
+  CHL: "es 0.97 en 0.03"
+  CUB: "es 0.99"
+  DOM: "es 0.94 en 0.06"
+  HTI: "fr 0.72 ht 0.2 fr+ht 0.03 en 0.05"
+  PRI: "es 0.62 en 0.2 es+en 0.18"
+  GUY: "en 1"
+  SUR: "nl 0.82 en 0.12 zh-Hant+nl 0.06"
+  TTO: "en 1"
+  BRB: "en 1"
+  LCA: "en 1"
+  GRD: "en 1"
+  ATG: "en 1"
+  TUR: "tr 0.94 en 0.05"
+  SYR: "ar 0.84 ar+en 0.13 en 0.03"
+  LBN: "en 0.3 ar 0.24 ar+en 0.16 fr 0.16 ar+fr 0.1 en+ar 0.04"
+  ISR: "he 0.62 he+en 0.2 en 0.06 he+ar 0.03 he+ru 0.03 ar 0.03 ar+he 0.03"
+  PSX: "ar 0.74 ar+en 0.18 en 0.05 ar+he 0.03"
+  JOR: "ar 0.62 ar+en 0.33 en 0.05"
+  IRQ: "ar 0.76 ar+en 0.14 ckb 0.06 ckb+ar 0.02 en 0.02"
+  IRN: "fa 0.92 fa+en 0.07"
+  SAU: "ar 0.44 ar+en 0.52 en 0.04"
+  ARE: "ar+en 0.88 ar 0.06 en 0.06"
+  QAT: "ar+en 0.88 ar 0.08 en 0.04"
+  KWT: "ar+en 0.7 ar 0.25 en 0.05"
+  OMN: "ar+en 0.88 ar 0.1 en 0.02"
+  YEM: "ar 0.86 ar+en 0.13"
+  BHR: "ar+en 0.82 ar 0.12 en 0.06"
+  MAR: "fr 0.3 ar+fr 0.34 ar 0.26 en 0.04 fr+ar 0.06"
+  SAH: "ar 0.46 ar+fr 0.28 ar+es 0.08 es 0.05 fr 0.13"
+  DZA: "fr 0.42 ar 0.24 ar+fr 0.26 en 0.05 fr+ar 0.03"
+  TUN: "fr 0.34 ar 0.3 ar+fr 0.28 en 0.05 fr+ar 0.03"
+  LBY: "ar 0.86 ar+en 0.12 en 0.02"
+  EGY: "ar 0.74 ar+en 0.16 en 0.1"
+  KAZ: "kk+ru 0.36 ru 0.28 kk 0.22 en 0.08 ru+kk 0.06"
+  KGZ: "ru 0.52 ky 0.2 ky+ru 0.2 en 0.08"
+  UZB: "uz-Latn 0.52 uz-Cyrl 0.12 ru 0.18 uz-Latn+ru 0.08 en 0.1"
+  TKM: "tk 0.84 tk+ru 0.05 ru 0.05 tk+en 0.06"
+  TJK: "tg 0.72 tg+ru 0.1 ru 0.1 tg+en 0.04 en 0.04"
+  MNG: "mn 0.78 mn+en 0.1 en 0.1 mn+mn-Mong 0.02"
+  GEO: "ka 0.56 ka+en 0.24 en 0.16 ka+ru 0.02 ru 0.02"
+  ARM: "hy 0.52 hy+en 0.16 en 0.14 hy+ru 0.1 ru 0.08"
+  AZE: "az 0.88 az+en 0.05 en 0.05 ru 0.02"
+  AFG: "fa 0.52 ps 0.18 fa+en 0.14 ps+en 0.06 fa+ps 0.08 en 0.02"
+  IND: "hi+en 0.28 en 0.3 hi 0.17 te+en 0.05 bn+en 0.05 mr+en 0.05 ta+en 0.05 kn+en 0.05"
+  PAK: "ur 0.44 ur+en 0.3 en 0.23 sd 0.02"
+  BGD: "bn 0.74 bn+en 0.16 en 0.1"
+  NPL: "ne 0.52 ne+en 0.3 en 0.18"
+  BTN: "dz+en 0.62 en 0.36 dz 0.02"
+  LKA: "si 0.38 si+en 0.16 si+ta 0.18 en 0.22 ta 0.03 ta+en 0.03"
+  THA: "th 0.6 th+en 0.28 en 0.08 th+zh-Hant 0.02 en+th 0.02"
+  LAO: "lo 0.48 lo+en 0.42 en 0.04 lo+vi 0.02 lo+zh-Hans 0.04"
+  KHM: "km 0.4 km+en 0.46 km+zh-Hans 0.08 en 0.05"
+  VNM: "vi 0.92 vi+en 0.05 en 0.03"
+  MMR: "my 0.66 my+en 0.24 en 0.08 my+zh-Hans 0.02"
+  MYS: "ms 0.3 ms+zh-Hant 0.38 ms+en 0.12 en 0.14 ms+ta 0.04 ms+ms-Arab 0.02"
+  SGP: "en 0.66 en+zh-Hans 0.28 zh-Hans+en 0.02 en+ta 0.02 en+ms 0.02"
+  BRN: "ms+ms-Arab 0.3 ms-Arab+ms 0.4 en 0.1 ms-Arab+en 0.12 ms+zh-Hant 0.08"
+  IDN: "id 0.92 en 0.06 id+en 0.02"
+  TLS: "tet 0.4 pt 0.24 id 0.1 en 0.18 zh-Hans+en 0.08"
+  PHL: "en 0.84 tl 0.09 en+tl 0.06"
+  JPN: "ja 0.74 ja+en 0.15 en 0.11"
+  KOR: "ko 0.74 ko+en 0.12 en 0.14"
+  PRK: "ko 1"
+  CHN: "zh-Hans 0.82 zh-Hans+en 0.16 en 0.02"
+  TWN: "zh-Hant 0.8 zh-Hant+en 0.15 en 0.05"
+  HKG: "zh-Hant+en 0.56 zh-Hant 0.34 en 0.1"
+  MAC: "zh-Hant+pt 0.64 zh-Hant 0.2 zh-Hant+en 0.12 en 0.04"
+  NGA: "en 0.97 ha 0.03"
+  GHA: "en 1"
+  SEN: "fr 0.95 en 0.03 ar+fr 0.02"
+  GMB: "en 0.98 ar+en 0.02"
+  GNB: "pt 0.96 fr 0.04"
+  GIN: "fr 0.96 en 0.04"
+  SLE: "en 1"
+  LBR: "en 1"
+  CIV: "fr 0.97 en 0.03"
+  BFA: "fr 0.98 en 0.02"
+  MLI: "fr 0.95 ar+fr 0.03 en 0.02"
+  NER: "fr 0.92 ar+fr 0.05 ha 0.03"
+  MRT: "ar 0.38 ar+fr 0.4 fr 0.2 en 0.02"
+  TGO: "fr 0.96 en 0.04"
+  BEN: "fr 0.96 en 0.04"
+  CMR: "fr 0.74 en 0.2 fr+en 0.06"
+  TCD: "fr 0.6 ar+fr 0.28 ar 0.12"
+  CAF: "fr 1"
+  COG: "fr 0.98 en 0.02"
+  COD: "fr 0.94 sw 0.02 en 0.02 zh-Hans+fr 0.02"
+  GAB: "fr 0.98 en 0.02"
+  GNQ: "es 0.95 fr 0.05"
+  AGO: "pt 0.96 en 0.02 zh-Hans+pt 0.02"
+  KEN: "en 0.84 sw 0.1 en+sw 0.06"
+  UGA: "en 0.99"
+  TZA: "sw 0.52 en 0.36 sw+en 0.12"
+  RWA: "en 0.44 rw 0.34 rw+en 0.12 fr 0.1"
+  BDI: "fr 0.72 rn 0.16 en 0.08 sw 0.04"
+  ETH: "am 0.34 am+en 0.46 en 0.1 om 0.06 om+am 0.04"
+  ERI: "ti 0.46 ti+en 0.28 ti+ar 0.08 en 0.1 ar 0.04 it 0.04"
+  DJI: "fr 0.56 ar+fr 0.2 ar 0.08 so 0.1 en 0.06"
+  SOM: "so 0.66 en 0.12 so+en 0.12 ar+so 0.06 ar 0.04"
+  SOL: "so 0.66 en 0.16 so+en 0.16 ar+so 0.02"
+  SDN: "ar 0.9 ar+en 0.09"
+  SDS: "en 0.92 ar+en 0.05 ar 0.03"
+  MDG: "mg 0.44 fr 0.46 mg+fr 0.08 zh-Hans+fr 0.02"
+  ZAF: "en 0.88 af 0.05 en+af 0.05"
+  SWZ: "en 0.95 ss 0.05"
+  LSO: "en 0.9 st 0.1"
+  NAM: "en 0.86 af 0.06 en+af 0.04 de 0.04"
+  BWA: "en 0.96 tn 0.04"
+  ZWE: "en 0.98 sn 0.02"
+  ZMB: "en 0.97 zh-Hans+en 0.02"
+  MWI: "en 0.94 ny 0.06"
+  MOZ: "pt 0.98 en 0.02"
+  MUS: "en 0.62 fr 0.3 en+fr 0.06 zh-Hant+en 0.02"
+  SYC: "en 0.94 fr 0.06"
+  CPV: "pt 0.96 en 0.04"
+  COM: "fr 0.86 ar+fr 0.12 ar 0.02"
+  STP: "pt 1"
+  AUS: "en 0.96 en+zh-Hans 0.02"
+  NZL: "en 0.93 mi+en 0.05 en+zh-Hans 0.02"
+  PNG: "en 1"
+  SLB: "en 0.96 zh-Hant+en 0.04"
+  VUT: "en 0.68 fr 0.2 en+fr 0.06 zh-Hant+en 0.06"
+  WSM: "en 0.86 sm 0.08 sm+en 0.06"
+  TON: "en 0.8 to 0.12 zh-Hans+en 0.04 to+en 0.04"
+  KIR: "en 1"
+  MDV: "en 0.46 dv+en 0.3 dv 0.14 en+dv 0.1"
+  AND: "ca 0.78 es 0.08 fr 0.08 en 0.06"
+  LIE: "de 0.92 en 0.08"
+  MCO: "fr 0.9 en 0.08 it 0.02"
+  SMR: "it 0.96 en 0.04"
+  FRO: "fo 0.84 da 0.06 en 0.1"
+  GIB: "en 0.92 en+es 0.04 es 0.04"
+  ATA: "en 0.4 es 0.25 ru 0.15 zh-Hans+en 0.1 fr 0.1"
+  ATF: "fr 1"
+  FJI: "en 0.9 en+zh-Hans 0.04 hi+en 0.06"
+  COK: "en 1"
+  NIU: "en 1"
+  TUV: "en 1"
+  JAM: "en 1"
+  CYM: "en 1"
+  TCA: "en 1"
+  VCT: "en 1"
+  DMA: "en 0.97 fr 0.03"
+  KNA: "en 1"
+  VIR: "en 0.95 es 0.05"
+  BHS: "en 0.97 ht 0.03"
+  BMU: "en 1"
+  CUW: "nl 0.7 en 0.22 es 0.08"
+  ABW: "en 0.45 nl 0.45 es 0.1"
+  GUM: "en 0.88 en+ja 0.07 en+ko 0.05"
+  MNP: "en 0.85 en+zh-Hans 0.08 en+ko 0.07"
+  ASM: "en 0.85 sm 0.15"
+  PLW: "en 1"
+  FSM: "en 1"
+  MHL: "en 1"
+  NCL: "fr 0.97 en 0.03"
+  PYF: "fr 0.95 fr+zh-Hant 0.05"
+  FLK: "en 1"
+  SGS: "en 1"
+  IMN: "en 1"
+  JEY: "en 0.97 fr 0.03"
+# board colours (looks) and, after it, the share of tall upright signs
+look:
+  FRA: "west_europe"
+  BEL: "west_europe"
+  NLD: "west_europe"
+  LUX: "west_europe"
+  DEU: "west_europe"
+  AUT: "west_europe"
+  CHE: "west_europe"
+  GBR: "british"
+  IRL: "british"
+  SWE: "nordic"
+  NOR: "nordic"
+  FIN: "nordic"
+  DNK: "nordic"
+  ISL: "nordic"
+  GRL: "nordic"
+  EST: "nordic"
+  LVA: "east_europe"
+  LTU: "east_europe"
+  ITA: "south_europe"
+  ESP: "south_europe"
+  PRT: "south_europe"
+  GRC: "south_europe"
+  CYP: "south_europe"
+  CYN: "turkey"
+  MLT: "south_europe"
+  ALB: "balkans"
+  HRV: "balkans"
+  SVN: "west_europe"
+  BIH: "balkans"
+  SRB: "balkans"
+  MNE: "balkans"
+  KOS: "balkans"
+  MKD: "balkans"
+  BGR: "balkans"
+  POL: "east_europe"
+  CZE: "east_europe"
+  SVK: "east_europe"
+  HUN: "east_europe"
+  ROU: "balkans"
+  MDA: "ex_soviet"
+  UKR: "ex_soviet"
+  BLR: "ex_soviet"
+  RUS: "ex_soviet"
+  USA: "north_america"
+  CAN: "north_america"
+  MEX: "latin_america"
+  GTM: "latin_america"
+  BLZ: "caribbean_en"
+  HND: "latin_america"
+  SLV: "latin_america"
+  NIC: "latin_america"
+  CRI: "latin_america"
+  PAN: "latin_america"
+  COL: "latin_america"
+  ECU: "latin_america"
+  PER: "latin_america"
+  BOL: "latin_america"
+  VEN: "latin_america"
+  BRA: "latin_america"
+  ARG: "latin_america"
+  URY: "latin_america"
+  PRY: "latin_america"
+  CHL: "latin_america"
+  CUB: "cuba"
+  DOM: "latin_america"
+  HTI: "caribbean_painted"
+  PRI: "north_america"
+  GUY: "caribbean_en"
+  SUR: "caribbean_en"
+  TTO: "caribbean_en"
+  BRB: "caribbean_en"
+  LCA: "caribbean_en"
+  GRD: "caribbean_en"
+  ATG: "caribbean_en"
+  TUR: "turkey"
+  SYR: "levant"
+  LBN: "levant"
+  ISR: "israel"
+  PSX: "levant"
+  JOR: "levant"
+  IRQ: "levant"
+  IRN: "iran 0.1"
+  SAU: "gulf"
+  ARE: "gulf"
+  QAT: "gulf"
+  KWT: "gulf"
+  OMN: "gulf"
+  YEM: "gulf_poor"
+  BHR: "gulf"
+  MAR: "maghreb"
+  SAH: "maghreb"
+  DZA: "maghreb"
+  TUN: "maghreb"
+  LBY: "maghreb"
+  EGY: "egypt 0.08"
+  KAZ: "ex_soviet"
+  KGZ: "ex_soviet"
+  UZB: "ex_soviet"
+  TKM: "ex_soviet"
+  TJK: "ex_soviet"
+  MNG: "mongolia"
+  GEO: "ex_soviet"
+  ARM: "ex_soviet"
+  AZE: "ex_soviet"
+  AFG: "afghan"
+  IND: "south_asia"
+  PAK: "south_asia"
+  BGD: "south_asia"
+  NPL: "south_asia"
+  BTN: "bhutan"
+  LKA: "south_asia"
+  THA: "se_asia 0.06"
+  LAO: "se_asia"
+  KHM: "se_asia"
+  VNM: "vietnam 0.1"
+  MMR: "se_asia"
+  MYS: "malaysia"
+  SGP: "malaysia"
+  BRN: "malaysia"
+  IDN: "indonesia"
+  TLS: "indonesia"
+  PHL: "philippines"
+  JPN: "japan 0.45"
+  KOR: "korea 0.35"
+  PRK: "north_korea 0.12"
+  CHN: "china 0.12"
+  TWN: "taiwan 0.4"
+  HKG: "hong_kong 0.35"
+  MAC: "hong_kong 0.2"
+  NGA: "west_africa_en"
+  GHA: "west_africa_en"
+  SEN: "west_africa_fr"
+  GMB: "west_africa_en"
+  GNB: "west_africa_fr"
+  GIN: "west_africa_fr"
+  SLE: "west_africa_en"
+  LBR: "west_africa_en"
+  CIV: "west_africa_fr"
+  BFA: "west_africa_fr"
+  MLI: "west_africa_fr"
+  NER: "west_africa_fr"
+  MRT: "maghreb"
+  TGO: "west_africa_fr"
+  BEN: "west_africa_fr"
+  CMR: "west_africa_fr"
+  TCD: "west_africa_fr"
+  CAF: "west_africa_fr"
+  COG: "west_africa_fr"
+  COD: "west_africa_fr"
+  GAB: "west_africa_fr"
+  GNQ: "west_africa_fr"
+  AGO: "africa_pt"
+  KEN: "east_africa"
+  UGA: "east_africa"
+  TZA: "east_africa"
+  RWA: "east_africa"
+  BDI: "east_africa"
+  ETH: "ethiopia"
+  ERI: "ethiopia"
+  DJI: "horn"
+  SOM: "horn"
+  SOL: "horn"
+  SDN: "sudan"
+  SDS: "east_africa"
+  MDG: "madagascar"
+  ZAF: "southern_africa"
+  SWZ: "southern_africa"
+  LSO: "southern_africa"
+  NAM: "southern_africa"
+  BWA: "southern_africa"
+  ZWE: "southern_africa"
+  ZMB: "east_africa"
+  MWI: "east_africa"
+  MOZ: "africa_pt"
+  MUS: "caribbean_en"
+  SYC: "caribbean_en"
+  CPV: "africa_pt"
+  COM: "horn"
+  STP: "africa_pt"
+  AUS: "oceania"
+  NZL: "oceania"
+  PNG: "pacific"
+  SLB: "pacific"
+  VUT: "pacific"
+  WSM: "pacific"
+  TON: "pacific"
+  KIR: "pacific"
+  MDV: "maldives"
+  AND: "south_europe"
+  LIE: "west_europe"
+  MCO: "west_europe"
+  SMR: "south_europe"
+  FRO: "nordic"
+  GIB: "british"
+  ATA: "research_base"
+  ATF: "research_base"
+  FJI: "pacific"
+  COK: "pacific"
+  NIU: "pacific"
+  TUV: "pacific"
+  JAM: "caribbean_en"
+  CYM: "caribbean_en"
+  TCA: "caribbean_en"
+  VCT: "caribbean_en"
+  DMA: "caribbean_en"
+  KNA: "caribbean_en"
+  VIR: "north_america"
+  BHS: "caribbean_en"
+  BMU: "caribbean_en"
+  CUW: "caribbean_en"
+  ABW: "caribbean_en"
+  GUM: "north_america"
+  MNP: "north_america"
+  ASM: "pacific"
+  PLW: "pacific"
+  FSM: "pacific"
+  MHL: "pacific"
+  NCL: "pacific"
+  PYF: "pacific"
+  FLK: "british"
+  SGS: "research_base"
+  IMN: "british"
+  JEY: "british"
+looks:
+  south_asia: ["#d4161c", "#f7d417", "#1a4fa3", "#0f8a43", "#ffffff", "#e8641b"]
+  bhutan: ["#1c4f9c"]
+  maldives: ["#ffffff", "#1c4f9c", "#0f8a43", "#c8161c"]
+  china: ["#c4161c", "#1c4f9c", "#2b2b2d", "#0f7a4a", "#7a4a2b", "#e9e4d8"]
+  hong_kong: ["#ffffff", "#c8161c", "#0f7a4a", "#f4d21c"]
+  taiwan: ["#ffffff", "#c8161c", "#f4d21c", "#1c4f9c", "#0f7a4a"]
+  japan: ["#ffffff", "#1c3f8c", "#c8161c", "#1a1a1a", "#f4d21c"]
+  korea: ["#ffffff", "#1a1a1a", "#c8161c", "#1c4f9c", "#f4d21c"]
+  north_korea: ["#ffffff", "#c8161c", "#e9e3d4"]
+  mongolia: ["#c8161c", "#1c4f9c", "#0f7a4a", "#ffffff"]
+  se_asia: ["#c8161c", "#1c4f9c", "#ffffff", "#f4d21c", "#0f7a4a"]
+  vietnam: ["#c8161c", "#1c4f9c", "#f4d21c", "#ffffff", "#0f7a4a"]
+  malaysia: ["#c8161c", "#f4d21c", "#ffffff", "#1c4f9c", "#0f7a4a"]
+  indonesia: ["#ffffff", "#f4d21c", "#c8161c", "#1c4f9c", "#0f8a43"]
+  philippines: ["#ffffff", "#c8161c", "#1c4f9c", "#f4d21c"]
+  gulf: ["#ffffff", "#0b5a3c", "#8b1c2b", "#123d7a", "#1a1a1a"]
+  gulf_poor: ["#ffffff", "#1c4f9c", "#0f7a4a", "#c8161c"]
+  levant: ["#ffffff", "#c81e25", "#0b6b3c", "#123d7a", "#f2c514"]
+  egypt: ["#ffffff", "#c81e25", "#0b6b3c", "#123d7a", "#f2c514"]
+  israel: ["#ffffff", "#1c4f9c", "#c8161c", "#1a1a1a", "#f4d21c"]
+  maghreb: ["#ffffff", "#0b6b3c", "#c81e25", "#123d7a", "#f2c514"]
+  sudan: ["#ffffff", "#1c4f9c", "#0f7a4a", "#f2c514"]
+  iran: ["#ffffff", "#c81e25", "#f2c514", "#123d7a", "#1a1a1a"]
+  afghan: ["#ffffff", "#1c4f9c", "#c81e25", "#0f7a4a", "#f2c514"]
+  turkey: ["#c8161c", "#1c4f9c", "#ffffff", "#1a1a1a", "#0f7a4a", "#f4d21c"]
+  ex_soviet: ["#ffffff", "#c8161c", "#0f7a4a", "#1c4f9c", "#e8641b"]
+  balkans: ["#ffffff", "#c8161c", "#1c4f9c", "#0f7a4a", "#f4d21c"]
+  east_europe: ["#ffffff", "#f4d21c", "#0f7a4a", "#c8161c", "#1c4f9c"]
+  west_europe: ["#2b2b2d", "#e9e3d4", "#1d2a44", "#5a1f24", "#24332b", "#8a8f8c"]
+  south_europe: ["#ffffff", "#2b2b2d", "#5a1f24", "#1c4f9c", "#0f5a3c"]
+  nordic: ["#e9e3d4", "#2b2b2d", "#ffffff", "#8b2f22"]
+  british: ["#1d2a44", "#24332b", "#5a1f24", "#2b2b2d", "#e9e3d4", "#6b7f8c"]
+  north_america: ["#d8cdb8", "#ffffff", "#6b3a2e", "#2b2b2d"]
+  latin_america: ["#ffffff", "#f4d21c", "#c8161c", "#1c4f9c", "#0f9b6b", "#e8641b"]
+  cuba: ["#e9e3d4", "#ffffff", "#8fb3c8"]
+  caribbean_en: ["#ffffff", "#f4d21c", "#0f8a43", "#1c4f9c", "#c8161c"]
+  caribbean_painted: ["#ffffff", "#1c63b5", "#f2c514", "#d8232a", "#0f9b4a"]
+  west_africa_en: ["#ffffff", "#d8232a", "#f2c514", "#1f63b5", "#0f9b4a"]
+  west_africa_fr: ["#ffffff", "#d8232a", "#f2c514", "#1f63b5", "#0f9b4a"]
+  africa_pt: ["#ffffff", "#d8232a", "#f2c514", "#1f63b5"]
+  east_africa: ["#d8232a", "#0f9b4a", "#1f63b5", "#f2c514", "#ffffff", "#e87aa5"]
+  ethiopia: ["#1c4f9c", "#0f7a4a", "#ffffff", "#f4c51c", "#c8161c"]
+  horn: ["#ffffff", "#4bb3d8", "#f2c514", "#0f9b4a"]
+  madagascar: ["#ffffff", "#d8232a", "#1f63b5", "#f2c514"]
+  southern_africa: ["#ffffff", "#c8161c", "#1c4f9c", "#f4d21c", "#0f7a4a"]
+  oceania: ["#ffffff", "#1c4f9c", "#c8161c", "#2b2b2d", "#0f7a4a", "#f4d21c"]
+  pacific: ["#ffffff", "#1c4f9c", "#f4d21c", "#c8161c", "#0f7a4a"]
+  research_base: ["#c8161c", "#1c4f9c", "#8a6a4a"]
+regions:
+  IN-AN: { iso: "IND", km: 600, at: [11.67, 92.74], boards: "en 0.4 hi+en 0.28 hi 0.14 bn+en 0.08 ta+en 0.1" }
+  IN-AP: { iso: "IND", km: 700, at: [16.51, 80.65, 17.7, 83.2, 14.4, 79.9, 14.7, 77.6], boards: "te+en 0.44 te 0.22 en 0.22 en+te 0.08 ur+te 0.04" }
+  IN-AR: { iso: "IND", km: 700, at: [27.09, 93.62], boards: "en 0.74 hi+en 0.14 hi 0.07 as+en 0.05" }
+  IN-AS: { iso: "IND", km: 700, at: [26.14, 91.74, 27.5, 94.9, 26.6, 92.8], boards: "as+en 0.45 as 0.22 en 0.3 bn+en 0.03" }
+  IN-AS-BARAK: { iso: "IND", km: 60, at: [24.82, 92.8], boards: "bn+en 0.45 bn 0.25 en 0.3" }
+  IN-BR: { iso: "IND", km: 700, at: [25.59, 85.14], boards: "hi+en 0.4 hi 0.38 en 0.18 ur+hi 0.04" }
+  IN-CH: { iso: "IND", km: 15, at: [30.73, 76.78], boards: "en 0.52 pa+en 0.2 hi+en 0.2 pa+hi 0.08" }
+  IN-CT: { iso: "IND", km: 700, at: [21.25, 81.63], boards: "hi+en 0.42 hi 0.34 en 0.24" }
+  IN-DH: { iso: "IND", km: 25, at: [20.4, 72.83], boards: "gu+en 0.38 gu 0.2 en 0.28 hi+en 0.14" }
+  IN-DL: { iso: "IND", km: 35, at: [28.61, 77.21], boards: "hi+en 0.34 en 0.44 hi 0.15 ur+hi 0.03 pa+hi 0.04" }
+  IN-GA: { iso: "IND", km: 55, at: [15.49, 73.83], boards: "en 0.74 kok+en 0.1 mr+en 0.1 mr 0.04 pt 0.02" }
+  IN-GJ: { iso: "IND", km: 700, at: [23.02, 72.57, 22.3, 70.8, 23.2, 69.7, 21.2, 72.8], boards: "gu+en 0.38 gu 0.32 en 0.22 hi+en 0.04 hi 0.04" }
+  IN-HP: { iso: "IND", km: 700, at: [31.1, 77.17], boards: "hi+en 0.42 en 0.34 hi 0.24" }
+  IN-HR: { iso: "IND", km: 700, at: [29.69, 76.99], boards: "hi+en 0.42 hi 0.34 en 0.24" }
+  IN-JH: { iso: "IND", km: 700, at: [23.34, 85.33], boards: "hi+en 0.44 hi 0.32 en 0.22 sat+hi 0.02" }
+  IN-JK: { iso: "IND", km: 700, at: [34.08, 74.8], boards: "en 0.56 ur+en 0.3 ur 0.14" }
+  IN-JK-JAMMU: { iso: "IND", km: 700, at: [32.73, 74.86], boards: "en 0.44 hi+en 0.36 hi 0.14 ur+en 0.06" }
+  IN-KA: { iso: "IND", km: 700, at: [12.3, 76.65, 15.35, 75.1, 13, 77.6, 17.3, 76.8], boards: "kn+en 0.56 kn 0.18 en 0.24 ur+kn 0.02" }
+  IN-KL: { iso: "IND", km: 700, at: [9.98, 76.27, 8.5, 77, 11.8, 75.5], boards: "ml+en 0.46 en 0.32 ml 0.2 en+ml 0.02" }
+  IN-LA: { iso: "IND", km: 700, at: [34.15, 77.58], boards: "en 0.72 bo+en 0.12 hi+en 0.14 ur+en 0.02" }
+  IN-LD: { iso: "IND", km: 300, at: [10.57, 72.64], boards: "en 0.5 ml+en 0.34 ml 0.16" }
+  IN-MH: { iso: "IND", km: 700, at: [18.52, 73.86, 19.9, 75.3, 21.1, 79.1, 19.07, 72.87, 16.7, 74.2], boards: "mr+en 0.5 mr 0.3 en 0.16 hi 0.04" }
+  IN-ML: { iso: "IND", km: 700, at: [25.57, 91.88], boards: "en 0.96 hi+en 0.04" }
+  IN-MN: { iso: "IND", km: 700, at: [24.82, 93.94], boards: "en 0.56 mni+en 0.32 bn+en 0.06 mni 0.06" }
+  IN-MP: { iso: "IND", km: 700, at: [23.26, 77.41, 22.7, 75.9, 23.2, 79.9, 26.2, 78.2], boards: "hi+en 0.42 hi 0.38 en 0.2" }
+  IN-MZ: { iso: "IND", km: 700, at: [23.73, 92.72], boards: "en 1" }
+  IN-NL: { iso: "IND", km: 700, at: [25.67, 94.11], boards: "en 0.98 hi+en 0.02" }
+  IN-OR: { iso: "IND", km: 700, at: [20.3, 85.82, 21.5, 84, 19.3, 84.8], boards: "or+en 0.44 or 0.26 en 0.24 hi+en 0.06" }
+  IN-PB: { iso: "IND", km: 700, at: [30.9, 75.86, 31.6, 74.9], boards: "pa+en 0.42 pa 0.26 en 0.28 hi+en 0.04" }
+  IN-PY: { iso: "IND", km: 20, at: [11.94, 79.83], boards: "ta+en 0.52 en 0.26 ta 0.16 fr+ta 0.04 te+en 0.02" }
+  IN-RJ: { iso: "IND", km: 700, at: [26.91, 75.79, 26.2, 73, 28, 73.3, 24.6, 73.7], boards: "hi+en 0.42 hi 0.4 en 0.18" }
+  IN-SK: { iso: "IND", km: 700, at: [27.33, 88.61], boards: "en 0.66 ne+en 0.22 ne 0.08 bo+en 0.04" }
+  IN-TG: { iso: "IND", km: 700, at: [17.39, 78.49, 18.4, 79.1], boards: "te+en 0.44 te 0.18 en 0.3 ur+te 0.08" }
+  IN-TN: { iso: "IND", km: 700, at: [9.93, 78.12, 11, 77, 13.08, 80.27], boards: "ta+en 0.5 ta 0.3 en 0.2" }
+  IN-TR: { iso: "IND", km: 700, at: [23.83, 91.28], boards: "bn+en 0.44 bn 0.34 en 0.22" }
+  IN-UP: { iso: "IND", km: 700, at: [26.85, 80.95, 25.3, 83, 25.4, 81.8, 28.98, 77.7, 27.2, 78], boards: "hi+en 0.4 hi 0.38 en 0.18 ur+hi 0.04" }
+  IN-UT: { iso: "IND", km: 700, at: [30.32, 78.03], boards: "hi+en 0.44 hi 0.32 en 0.24" }
+  IN-WB: { iso: "IND", km: 700, at: [22.57, 88.36, 26.7, 88.4, 23.5, 87.3], boards: "bn+en 0.42 bn 0.3 en 0.24 hi+en 0.04" }
+  IN-WB-DARJ: { iso: "IND", km: 35, at: [27.04, 88.26], boards: "en 0.64 ne+en 0.26 ne 0.1" }
+  CN-XJ: { iso: "CHN", km: 1000, at: [43.82, 87.62], boards: "zh-Hans+ug 0.42 ug+zh-Hans 0.3 zh-Hans 0.26 zh-Hans+kk-Arab 0.02" }
+  CN-XZ: { iso: "CHN", km: 700, at: [29.65, 91.11], boards: "bo+zh-Hans 0.76 zh-Hans+bo 0.16 zh-Hans 0.08" }
+  CN-QH-TIB: { iso: "CHN", km: 250, at: [36.29, 100.62], boards: "bo+zh-Hans 0.7 zh-Hans 0.28 zh-Hans+bo 0.02" }
+  CN-GS-GN: { iso: "CHN", km: 150, at: [34.98, 102.91], boards: "bo+zh-Hans 0.68 zh-Hans 0.32" }
+  CN-SC-TIB: { iso: "CHN", km: 250, at: [31.9, 101.96], boards: "bo+zh-Hans 0.66 zh-Hans 0.34" }
+  CN-NM: { iso: "CHN", km: 500, at: [40.84, 111.75], boards: "mn-Mong+zh-Hans 0.62 zh-Hans 0.34 zh-Hans+mn-Mong 0.04" }
+  CN-GX: { iso: "CHN", km: 300, at: [22.82, 108.37], boards: "zh-Hans 1" }
+  CN-NX: { iso: "CHN", km: 150, at: [38.49, 106.23], boards: "zh-Hans 0.98 zh-Hans+en 0.02" }
+  CN-JL-YB: { iso: "CHN", km: 120, at: [42.89, 129.51], boards: "ko+zh-Hans 0.72 zh-Hans 0.24 ko 0.04" }
+  CN-GD: { iso: "CHN", km: 250, at: [23.13, 113.26], boards: "zh-Hans 0.84 zh-Hans+en 0.14 zh-Hant 0.02" }
+  PK-PB: { iso: "PAK", km: 450, at: [31.55, 74.34, 30.2, 71.5], boards: "ur 0.42 ur+en 0.3 en 0.28" }
+  PK-SD: { iso: "PAK", km: 450, at: [27.7, 68.86, 25.4, 68.4], boards: "sd 0.3 ur 0.28 ur+en 0.2 en 0.12 sd+ur 0.1" }
+  PK-SD-KHI: { iso: "PAK", km: 40, at: [24.86, 67.01], boards: "ur 0.38 ur+en 0.32 en 0.3" }
+  PK-KP: { iso: "PAK", km: 450, at: [34.01, 71.52], boards: "ur 0.44 ur+en 0.28 en 0.18 ps 0.06 ps+ur 0.04" }
+  PK-BA: { iso: "PAK", km: 450, at: [30.18, 66.99], boards: "ur 0.56 ur+en 0.28 en 0.12 ps 0.03" }
+  PK-IS: { iso: "PAK", km: 30, at: [33.68, 73.05], boards: "en 0.56 ur+en 0.3 ur 0.14" }
+  PK-GB: { iso: "PAK", km: 450, at: [35.92, 74.31], boards: "en 0.46 ur+en 0.32 ur 0.22" }
+  PK-JK: { iso: "PAK", km: 450, at: [34.37, 73.47], boards: "ur 0.48 ur+en 0.3 en 0.22" }
+  LK-4: { iso: "LKA", km: 100, at: [9.66, 80.02], boards: "ta 0.42 ta+en 0.32 en 0.16 ta+si 0.1" }
+  LK-5: { iso: "LKA", km: 100, at: [7.72, 81.7], boards: "ta 0.32 ta+en 0.26 si+ta 0.2 en 0.12 si 0.1" }
+  LK-2: { iso: "LKA", km: 100, at: [7.29, 80.64], boards: "si 0.28 si+en 0.2 en 0.24 si+ta 0.2 ta 0.08" }
+  LK-1: { iso: "LKA", km: 100, at: [6.93, 79.86], boards: "en 0.36 si+en 0.24 si 0.22 si+ta 0.16 ta+en 0.02" }
+  BD-13: { iso: "BGD", km: 120, at: [23.81, 90.41], boards: "bn 0.66 bn+en 0.2 en 0.14" }
+  BD-B: { iso: "BGD", km: 120, at: [22.65, 92.2], boards: "bn 0.8 bn+en 0.16 en 0.04" }
+  NP-P2: { iso: "NPL", km: 120, at: [26.73, 85.92], boards: "ne 0.62 ne+en 0.26 en 0.08 hi 0.04" }
+  NP-P3: { iso: "NPL", km: 120, at: [27.71, 85.32], boards: "ne 0.36 ne+en 0.3 en 0.34" }
+  BE-VLG: { iso: "BEL", km: 100, at: [51.05, 3.72, 50.93, 5.33, 51.2, 4.4, 50.88, 4.7], boards: "nl 0.86 en 0.13" }
+  BE-WAL: { iso: "BEL", km: 100, at: [50.63, 5.57, 50.41, 4.44, 50.45, 3.95, 49.7, 5.5], boards: "fr 0.94 en 0.06" }
+  BE-BRU: { iso: "BEL", km: 12, at: [50.85, 4.35], boards: "fr 0.52 en 0.16 nl 0.12 fr+nl 0.2" }
+  BE-WLG-DE: { iso: "BEL", km: 100, at: [50.63, 6.04], boards: "de 0.82 fr 0.1 de+fr 0.08" }
+  CH-DE: { iso: "CHE", km: 90, at: [47.37, 8.54, 46.95, 7.45, 47.5, 7.6, 47.05, 8.3, 46.3, 7.9, 46.85, 9.5], boards: "de 0.9 en 0.1" }
+  CH-FR: { iso: "CHE", km: 90, at: [46.52, 6.63, 46.2, 6.15, 46.8, 7.1, 47, 6.9, 46.23, 7.36], boards: "fr 0.93 en 0.07" }
+  CH-TI: { iso: "CHE", km: 90, at: [46, 8.95], boards: "it 0.92 en 0.05 it+de 0.03" }
+  CH-GR-RM: { iso: "CHE", km: 90, at: [46.77, 8.7], boards: "rm 0.3 de 0.52 rm+de 0.18" }
+  CA-QC: { iso: "CAN", km: 600, at: [46.81, -71.21, 45.5, -73.6, 48.4, -68.5, 48.4, -71.1, 48.2, -79], boards: "fr 0.9 fr+en 0.06 en 0.04" }
+  CA-QC-MTL: { iso: "CAN", km: 40, at: [45.5, -73.57], boards: "fr 0.72 fr+en 0.2 en 0.08" }
+  CA-NB: { iso: "CAN", km: 150, at: [46.09, -64.78, 47.4, -68.3], boards: "en 0.56 en+fr 0.28 fr 0.16" }
+  CA-ON-E: { iso: "CAN", km: 90, at: [45.02, -74.73], boards: "en 0.84 en+fr 0.12 fr 0.04" }
+  CA-NU: { iso: "CAN", km: 1600, at: [63.75, -68.52], boards: "en 0.4 iu+en 0.54 iu 0.06" }
+  CA-BC-VAN: { iso: "CAN", km: 30, at: [49.17, -123.14], boards: "en 0.62 en+zh-Hant 0.28 zh-Hant 0.1" }
+  ES-CT: { iso: "ESP", km: 130, at: [41.39, 2.17], boards: "ca 0.66 es 0.2 ca+es 0.06 en 0.08" }
+  ES-VC: { iso: "ESP", km: 150, at: [39.47, -0.38], boards: "es 0.72 ca 0.18 es+ca 0.04 en 0.06" }
+  ES-IB: { iso: "ESP", km: 120, at: [39.57, 2.65], boards: "ca 0.38 es 0.36 en 0.2 de 0.06" }
+  ES-GA: { iso: "ESP", km: 140, at: [42.88, -8.54], boards: "es 0.54 gl 0.4 en 0.06" }
+  ES-PV: { iso: "ESP", km: 70, at: [43.26, -2.93], boards: "es 0.48 eu 0.26 eu+es 0.2 en 0.06" }
+  ES-NC-N: { iso: "ESP", km: 30, at: [43.14, -1.66], boards: "es 0.5 eu 0.28 eu+es 0.22" }
+  FR-H: { iso: "FRA", km: 90, at: [42.31, 9.15], boards: "fr 0.96 en 0.04" }
+  FR-BRE: { iso: "FRA", km: 120, at: [48, -4.1], boards: "fr 0.98 en 0.02" }
+  FR-A: { iso: "FRA", km: 120, at: [48.57, 7.75], boards: "fr 0.96 en 0.04" }
+  FR-GUA: { iso: "FRA", km: 60, at: [16.24, -61.53], boards: "fr 1" }
+  GB-WLS: { iso: "GBR", km: 85, at: [52.41, -4.08, 51.65, -3.5], boards: "en 0.74 cy+en 0.18 cy 0.08" }
+  GB-HLD: { iso: "GBR", km: 70, at: [58.21, -6.39], boards: "en 1" }
+  GB-NIR: { iso: "GBR", km: 120, at: [54.6, -5.93], boards: "en 0.98 ga+en 0.02" }
+  IE-GAEL: { iso: "IRL", km: 30, at: [53.24, -9.55], boards: "en 0.52 ga 0.3 ga+en 0.18" }
+  FI-SV: { iso: "FIN", km: 60, at: [63.1, 21.61], boards: "sv 0.3 fi 0.3 fi+sv 0.32 en 0.08" }
+  FI-01: { iso: "FIN", km: 60, at: [60.1, 19.94], boards: "sv 0.94 en 0.06" }
+  FI-10: { iso: "FIN", km: 200, at: [68.91, 27.03], boards: "fi 0.9 en 0.1" }
+  IT-BZ: { iso: "ITA", km: 120, at: [46.5, 11.35], boards: "de+it 0.62 de 0.18 it 0.16 en 0.04" }
+  IT-AO: { iso: "ITA", km: 40, at: [45.74, 7.32], boards: "it 0.76 fr 0.14 it+fr 0.1" }
+  IT-TS: { iso: "ITA", km: 25, at: [45.72, 13.72], boards: "it 0.72 sl+it 0.24 sl 0.04" }
+  NL-FR: { iso: "NLD", km: 120, at: [53.2, 5.8], boards: "nl 0.94 en 0.06" }
+  DE-BB-SORB: { iso: "DEU", km: 120, at: [51.18, 14.42], boards: "de 1" }
+  AT-2: { iso: "AUT", km: 120, at: [46.56, 14.6], boards: "de 0.9 de+sl 0.1" }
+  DK-S: { iso: "DNK", km: 25, at: [55.04, 9.42], boards: "da 0.86 da+de 0.04 en 0.1" }
+  EE-44: { iso: "EST", km: 120, at: [59.38, 28.19], boards: "et 0.46 et+ru 0.34 ru 0.14 en 0.06" }
+  LV-RIX: { iso: "LVA", km: 15, at: [56.95, 24.11], boards: "lv 0.84 en 0.12 lv+ru 0.02 lv+en 0.02" }
+  RO-HR: { iso: "ROU", km: 120, at: [46.36, 25.8], boards: "hu 0.34 ro 0.24 ro+hu 0.4 en 0.02" }
+  SK-S: { iso: "SVK", km: 120, at: [47.76, 18.13], boards: "sk 0.64 sk+hu 0.28 hu 0.08" }
+  RS-VO: { iso: "SRB", km: 120, at: [46.1, 19.67], boards: "sr-Latn 0.6 sr-Cyrl 0.2 hu 0.08 sr-Latn+hu 0.06 en 0.06" }
+  RS-SW: { iso: "SRB", km: 50, at: [43.14, 20.52], boards: "sr-Latn 0.78 sr-Cyrl 0.16 en 0.06" }
+  BA-SRP: { iso: "BIH", km: 120, at: [44.77, 17.19], boards: "sr-Latn 0.48 sr-Cyrl 0.44 en 0.08" }
+  BA-BIH: { iso: "BIH", km: 120, at: [43.86, 18.41], boards: "bs 0.92 en 0.08" }
+  XK-NORTH: { iso: "KOS", km: 120, at: [42.9, 20.87], boards: "sr-Cyrl 0.6 sr-Latn 0.32 sq 0.04 en 0.04" }
+  MK-W: { iso: "MKD", km: 120, at: [42.01, 20.97], boards: "sq 0.48 sq+mk 0.24 mk 0.2 en 0.08" }
+  MD-SN: { iso: "MDA", km: 30, at: [46.84, 29.6], boards: "ru 0.94 ru+en 0.06" }
+  MD-GA: { iso: "MDA", km: 40, at: [46.3, 28.66], boards: "ru 0.8 ro+ru 0.16 en 0.04" }
+  UA-W: { iso: "UKR", km: 250, at: [49.84, 24.03], boards: "uk 0.88 en 0.11" }
+  UA-43: { iso: "UKR", km: 120, at: [44.95, 34.1], boards: "ru 0.94 en 0.06" }
+  RU-TA: { iso: "RUS", km: 120, at: [55.79, 49.11], boards: "ru 0.74 tt+ru 0.16 ru+tt 0.04 en 0.06" }
+  RU-BA: { iso: "RUS", km: 120, at: [54.74, 55.97], boards: "ru 0.82 ba+ru 0.13 en 0.05" }
+  RU-CU: { iso: "RUS", km: 120, at: [56.14, 47.25], boards: "ru 0.86 cv+ru 0.1 en 0.04" }
+  RU-SA: { iso: "RUS", km: 1000, at: [62.03, 129.73], boards: "ru 0.8 sah+ru 0.1 sah 0.06 en 0.04" }
+  RU-TY: { iso: "RUS", km: 250, at: [51.72, 94.45], boards: "ru 1" }
+  RU-BU: { iso: "RUS", km: 300, at: [51.83, 107.58], boards: "ru 0.98 en 0.02" }
+  RU-CE: { iso: "RUS", km: 120, at: [43.32, 45.7], boards: "ru 0.93 ru+ar 0.03 en 0.04" }
+  GE-AB: { iso: "GEO", km: 120, at: [43, 41.02], boards: "ru 1" }
+  GE-SJ: { iso: "GEO", km: 120, at: [41.41, 43.48], boards: "ka 0.4 hy 0.2 ru 0.22 ka+ru 0.1 en 0.08" }
+  KZ-N: { iso: "KAZ", km: 500, at: [52.29, 76.95], boards: "ru 0.5 kk+ru 0.34 kk 0.1 en 0.06" }
+  KZ-S: { iso: "KAZ", km: 400, at: [42.32, 69.6], boards: "kk 0.46 kk+ru 0.34 ru 0.12 en 0.04 uz-Cyrl 0.04" }
+  UZ-QR: { iso: "UZB", km: 120, at: [42.46, 59.61], boards: "kaa 0.3 uz-Latn 0.36 ru 0.18 kaa+ru 0.1 uz-Cyrl 0.06" }
+  TJ-GB: { iso: "TJK", km: 120, at: [37.49, 71.55], boards: "tg 0.7 ru 0.16 tg+en 0.14" }
+  MN-BU: { iso: "MNG", km: 120, at: [48.97, 89.97], boards: "kk 0.46 mn 0.4 mn+kk 0.08 en 0.06" }
+  IL-N-AR: { iso: "ISR", km: 120, at: [32.7, 35.3], boards: "ar+he 0.42 he+ar 0.22 ar 0.2 he 0.14 en 0.02" }
+  IL-JE: { iso: "ISR", km: 12, at: [31.79, 35.24], boards: "ar 0.46 ar+en 0.26 ar+he 0.14 en 0.1 he 0.04" }
+  IL-TA: { iso: "ISR", km: 20, at: [32.08, 34.78], boards: "he 0.58 he+en 0.22 en 0.16 he+ru 0.04" }
+  IQ-KR: { iso: "IRQ", km: 120, at: [36.19, 44.01], boards: "ckb 0.54 ckb+en 0.2 ar+ckb 0.08 ku 0.06 en 0.1 ar 0.02" }
+  IQ-KI: { iso: "IRQ", km: 120, at: [35.47, 44.39], boards: "ar 0.52 ckb+ar 0.2 ar+en 0.14 ckb 0.08 tr+ar 0.06" }
+  SY-HA: { iso: "SYR", km: 120, at: [37.05, 41.23], boards: "ar 0.6 ku+ar 0.22 ku 0.12 ar+en 0.06" }
+  TR-SE: { iso: "TUR", km: 120, at: [37.91, 40.23], boards: "tr 0.92 ku 0.03 tr+ku 0.03 en 0.02" }
+  TR-31: { iso: "TUR", km: 120, at: [36.2, 36.16], boards: "tr 0.9 ar+tr 0.06 en 0.04" }
+  IR-16: { iso: "IRN", km: 120, at: [35.31, 46.99], boards: "fa 0.93 ckb 0.03 fa+en 0.04" }
+  AF-NORTH: { iso: "AFG", km: 250, at: [36.71, 67.11], boards: "fa 0.76 fa+en 0.16 ps 0.04 en 0.04" }
+  AF-SOUTH: { iso: "AFG", km: 300, at: [31.61, 65.71], boards: "ps 0.56 ps+en 0.16 fa 0.16 ps+fa 0.08 en 0.04" }
+  AE-DU: { iso: "ARE", km: 40, at: [25.2, 55.27], boards: "ar+en 0.92 en 0.07" }
+  SA-HIJ: { iso: "SAU", km: 120, at: [21.42, 39.83], boards: "ar 0.4 ar+en 0.5 ar+ur 0.04 ar+id 0.02 en 0.04" }
+  MA-AG: { iso: "MAR", km: 120, at: [30.42, -9.6], boards: "ar+fr 0.34 fr 0.28 ar 0.28 en 0.04 zgh+ar 0.06" }
+  MA-RIF: { iso: "MAR", km: 120, at: [35.57, -5.37], boards: "ar+fr 0.3 ar 0.3 fr 0.2 es 0.06 ar+es 0.1 en 0.04" }
+  DZ-15: { iso: "DZA", km: 120, at: [36.71, 4.05], boards: "fr 0.56 kab+fr 0.1 ar+fr 0.12 ar 0.08 zgh+fr 0.08 en 0.06" }
+  ET-AA: { iso: "ETH", km: 30, at: [9.02, 38.75], boards: "am+en 0.56 en 0.2 am 0.2 om+am 0.04" }
+  ET-AM: { iso: "ETH", km: 200, at: [11.59, 37.38], boards: "am 0.48 am+en 0.46 en 0.06" }
+  ET-TI: { iso: "ETH", km: 200, at: [13.5, 39.48], boards: "ti 0.3 ti+en 0.3 am+en 0.14 am 0.16 en 0.1" }
+  ET-OR: { iso: "ETH", km: 200, at: [8.54, 39.27], boards: "om 0.18 om+am 0.4 am+en 0.2 am 0.12 en 0.1" }
+  ET-SO: { iso: "ETH", km: 400, at: [9.35, 42.8], boards: "so 0.54 so+am 0.2 so+en 0.16 am 0.05 en 0.05" }
+  ET-AF: { iso: "ETH", km: 200, at: [11.79, 41.01], boards: "am 0.7 am+en 0.26 en 0.04" }
+  ET-SI: { iso: "ETH", km: 200, at: [7.05, 38.48], boards: "am 0.5 am+en 0.38 en 0.12" }
+  MY-03: { iso: "MYS", km: 120, at: [6.13, 102.24], boards: "ms 0.36 ms+ms-Arab 0.34 ms-Arab+ms 0.12 ms+zh-Hant 0.1 en 0.08" }
+  MY-11: { iso: "MYS", km: 120, at: [5.33, 103.14], boards: "ms 0.42 ms+ms-Arab 0.34 ms+zh-Hant 0.12 en 0.12" }
+  MY-07: { iso: "MYS", km: 120, at: [5.41, 100.33], boards: "ms+zh-Hant 0.44 ms 0.16 en 0.18 zh-Hant+ms 0.14 ms+ta 0.06 zh-Hant 0.02" }
+  MY-13: { iso: "MYS", km: 450, at: [1.55, 110.35], boards: "en 0.22 ms 0.24 ms+zh-Hant 0.3 en+zh-Hant 0.2 zh-Hant 0.04" }
+  MY-12: { iso: "MYS", km: 250, at: [5.98, 116.07], boards: "ms 0.36 en 0.28 ms+zh-Hant 0.22 en+zh-Hant 0.14" }
+  ID-BA: { iso: "IDN", km: 120, at: [-8.65, 115.22], boards: "id 0.74 en 0.26" }
+  ID-AC: { iso: "IDN", km: 120, at: [5.55, 95.32], boards: "id 0.95 id+ms-Arab 0.02 en 0.03" }
+  ID-YO: { iso: "IDN", km: 120, at: [-7.8, 110.37], boards: "id 0.93 en 0.07" }
+  TH-DEEP: { iso: "THA", km: 120, at: [6.54, 101.28], boards: "th 0.52 th+en 0.22 th+ms-Arab 0.14 th+ms 0.06 en 0.04 th+zh-Hant 0.02" }
+  TH-BKK: { iso: "THA", km: 35, at: [13.76, 100.5], boards: "th 0.46 th+en 0.34 en 0.16 th+zh-Hant 0.04" }
+  TH-83: { iso: "THA", km: 30, at: [7.88, 98.39], boards: "th 0.34 th+en 0.34 en 0.24 en+ru 0.06 th+zh-Hans 0.02" }
+  MM-SHAN: { iso: "MMR", km: 200, at: [20.79, 97.04], boards: "my 0.66 my+en 0.24 my+zh-Hans 0.06 en 0.04" }
+  KH-18: { iso: "KHM", km: 25, at: [10.63, 103.52], boards: "km 0.24 km+en 0.34 km+zh-Hans 0.38 en 0.04" }
+  VN-HN: { iso: "VNM", km: 50, at: [21.03, 105.85], boards: "vi 0.88 vi+en 0.08 en 0.04" }
+  KR-49: { iso: "KOR", km: 80, at: [33.5, 126.53], boards: "ko 0.72 ko+en 0.14 en 0.12 ko+zh-Hans 0.02" }
+  JP-13: { iso: "JPN", km: 30, at: [35.69, 139.69], boards: "ja 0.62 ja+en 0.22 en 0.15" }
+  JP-47: { iso: "JPN", km: 300, at: [26.21, 127.68], boards: "ja 0.66 ja+en 0.18 en 0.16" }
+  US-TXB: { iso: "USA", km: 150, at: [27.51, -99.51], boards: "en 0.62 en+es 0.2 es 0.18" }
+  US-FL-MIA: { iso: "USA", km: 50, at: [25.82, -80.24], boards: "en 0.66 en+es 0.18 es 0.16" }
+  US-LAX: { iso: "USA", km: 60, at: [34.05, -118.24], boards: "en 0.72 es 0.12 en+es 0.1 ko+en 0.03 zh-Hant+en 0.03" }
+  US-HI: { iso: "USA", km: 450, at: [21.31, -157.86], boards: "en 0.94 en+ja 0.06" }
+  US-LA: { iso: "USA", km: 120, at: [30.22, -92.02], boards: "en 0.99" }
+  CM-NW: { iso: "CMR", km: 120, at: [5.96, 10.16], boards: "en 0.88 en+fr 0.08 fr 0.04" }
+  CM-FR: { iso: "CMR", km: 120, at: [3.87, 11.52], boards: "fr 0.84 en 0.08 fr+en 0.08" }
+  CM-EN: { iso: "CMR", km: 120, at: [10.6, 14.33], boards: "fr 0.84 fr+ar 0.08 en 0.04 ha 0.04" }
+  ZA-WC: { iso: "ZAF", km: 400, at: [-33.93, 18.86], boards: "en 0.82 af 0.09 en+af 0.08" }
+  ZA-NC: { iso: "ZAF", km: 400, at: [-28.45, 21.26], boards: "en 0.72 af 0.14 en+af 0.14" }
+  ZA-KZN: { iso: "ZAF", km: 200, at: [-29.86, 31.02], boards: "en 0.95 zu 0.02 en+zu 0.03" }
+  NA-KH: { iso: "NAM", km: 120, at: [-22.68, 14.53], boards: "en 0.74 af 0.08 de 0.1 en+de 0.08" }
+  NG-N: { iso: "NGA", km: 450, at: [12, 8.52], boards: "en 0.88 ha 0.08 en+ar 0.02 ar 0.02" }
+  TD-N: { iso: "TCD", km: 600, at: [13.83, 20.83], boards: "ar 0.34 ar+fr 0.36 fr 0.3" }
+  SN-DB: { iso: "SEN", km: 40, at: [14.86, -15.88], boards: "fr 0.86 ar+fr 0.1 wo 0.04" }
+  TZ-Z: { iso: "TZA", km: 120, at: [-6.16, 39.2], boards: "sw 0.46 en 0.4 sw+en 0.14" }
+  KE-CO: { iso: "KEN", km: 120, at: [-4.05, 39.67], boards: "en 0.74 sw 0.16 en+sw 0.1" }
+  BR-SC: { iso: "BRA", km: 60, at: [-26.74, -49.18], boards: "pt 0.93 pt+de 0.04 en 0.03" }
+  BR-SP-LIB: { iso: "BRA", km: 6, at: [-23.56, -46.63], boards: "pt 0.6 pt+ja 0.2 ja 0.06 zh-Hans+pt 0.1 en 0.04" }
+  MX-BC: { iso: "MEX", km: 120, at: [32.51, -117.03], boards: "es 0.8 en 0.1 es+en 0.1" }
+  PE-CUS: { iso: "PER", km: 150, at: [-13.52, -71.97], boards: "es 0.91 en 0.09" }
+  CL-AR: { iso: "CHL", km: 100, at: [-38.74, -72.59], boards: "es 0.98 en 0.02" }
+  CY-UKB: { iso: "CYP", km: 12, at: [34.68, 33.03], boards: "el 0.28 en 0.34 el+en 0.18 en+el 0.1 ru 0.06 el+ru 0.04" }
+  GR-A1: { iso: "GRC", km: 45, at: [41.12, 25.4], boards: "el 0.64 el+en 0.18 en 0.16 el+tr 0.02" }
+  AU-NSW-SW: { iso: "AUS", km: 20, at: [-33.89, 150.9], boards: "en 0.68 en+vi 0.2 en+ar 0.08 vi 0.04" }
+  SG-LI: { iso: "SGP", km: 3, at: [1.31, 103.85], boards: "en 0.58 en+ta 0.22 ta+en 0.1 en+zh-Hans 0.1" }
+  CAN-REST: { iso: "CAN", km: 300, at: [43.65, -79.4, 45.35, -76, 46.5, -81, 44.6, -63.6, 47.6, -52.7], boards: "en 0.97 en+fr 0.03" }
+  CHN-REST: { iso: "CHN", km: 300, at: [39.9, 116.4, 37.9, 112.5, 40.1, 113.3, 34.3, 108.9, 41.8, 123.4, 43.9, 125.3, 30.66, 104.06, 36.62, 101.8, 36.06, 103.8], boards: "zh-Hans 0.82 zh-Hans+en 0.16 en 0.02" }
+  RUS-REST: { iso: "RUS", km: 300, at: [52.3, 104.3], boards: "ru 0.88 en 0.07 ru+en 0.05" }
+  NGA-REST: { iso: "NGA", km: 300, at: [9.06, 7.4], boards: "en 0.97 ha 0.03" }
+  GBR-REST: { iso: "GBR", km: 60, at: [51.45, -2.6, 53.2, -2.9, 52.7, -2.75], boards: "en 1" }
+  MMR-REST: { iso: "MMR", km: 300, at: [21.97, 96.1], boards: "my 0.66 my+en 0.24 en 0.08 my+zh-Hans 0.02" }
+words:
+  fr: "Pharmacie|Boulangerie|Thé|Réparation téléphone|Hôtel|Restaurant|Vêtements|Quincaillerie|Banque|Épicerie|Coiffeur|Clinique|Marché"
+  en: "Pharmacy|Bakery|Tea|Mobile Repair|Hotel|Restaurant|Clothing|Hardware|Bank|Grocery|Barber|Clinic|Market"
+  nl: "Apotheek|Bakkerij|Thee|Telefoonreparatie|Hotel|Restaurant|Kleding|IJzerwaren|Bank|Supermarkt|Kapper|Kliniek|Markt"
+  de: "Apotheke|Bäckerei|Tee|Handy-Reparatur|Hotel|Restaurant|Kleidung|Eisenwaren|Bank|Lebensmittel|Friseur|Klinik|Markt"
+  lb: "Apdikt|Bäckerei|Téi|Handysreparatur|Hotel|Restaurant|Kleeder|Eisewueren|Bank|Epicerie|Coiffer|Klinik|Maart"
+  it: "Farmacia|Panificio|Tè|Riparazione cellulari|Albergo|Ristorante|Abbigliamento|Ferramenta|Banca|Alimentari|Barbiere|Clinica|Mercato"
+  ga: "Cógaslann|Bácús|Tae|Deisiú fón|Óstán|Bialann|Éadaí|Crua-earraí|Banc|Siopa grósaera|Bearbóir|Clinic|Margadh"
+  sv: "Apotek|Bageri|Te|Mobilreparation|Hotell|Restaurang|Kläder|Järnhandel|Bank|Livsmedel|Frisör|Klinik|Marknad"
+  nb: "Apotek|Bakeri|Te|Mobilreparasjon|Hotell|Restaurant|Klær|Jernvare|Bank|Dagligvarer|Frisør|Klinikk|Marked"
+  fi: "Apteekki|Leipomo|Tee|Puhelinhuolto|Hotelli|Ravintola|Vaatteet|Rautakauppa|Pankki|Ruokakauppa|Parturi|Klinikka|Tori"
+  da: "Apotek|Bageri|Te|Mobilreparation|Hotel|Restaurant|Tøj|Isenkram|Bank|Købmand|Frisør|Klinik|Marked"
+  is: "Apótek|Bakarí|Te|Símaviðgerðir|Hótel|Veitingastaður|Föt|Járnvörur|Banki|Matvöruverslun|Rakari|Læknastofa|Markaður"
+  kl: "|Iffiorfik|Tii||||Atisat|||Pisiniarfik||Napparsimmavik|"
+  et: "Apteek|Pagar|Tee|Telefonide remont|Hotell|Restoran|Riided|Rauakauplus|Pank|Toidupood|Juuksur|Kliinik|Turg"
+  ru: "Аптека|Пекарня|Чай|Ремонт телефонов|Гостиница|Ресторан|Одежда|Хозтовары|Банк|Продукты|Парикмахерская|Клиника|Рынок"
+  lv: "Aptieka|Maiznīca|Tēja|Telefonu remonts|Viesnīca|Restorāns|Apģērbi|Saimniecības preces|Banka|Pārtika|Frizētava|Klīnika|Tirgus"
+  lt: "Vaistinė|Kepykla|Arbata|Telefonų remontas|Viešbutis|Restoranas|Drabužiai|Ūkinės prekės|Bankas|Maisto prekės|Kirpykla|Klinika|Turgus"
+  es: "Farmacia|Panadería|Té|Reparación de celulares|Hotel|Restaurante|Ropa|Ferretería|Banco|Abarrotes|Barbería|Clínica|Mercado"
+  pt: "Farmácia|Padaria|Chá|Conserto de celular|Hotel|Restaurante|Roupas|Ferragens|Banco|Mercearia|Barbearia|Clínica|Mercado"
+  el: "Φαρμακείο|Αρτοποιείο|Τσάι|Επισκευή κινητών|Ξενοδοχείο|Εστιατόριο|Ρούχα|Σιδηρικά|Τράπεζα|Παντοπωλείο|Κουρείο|Κλινική|Αγορά"
+  tr: "Eczane|Fırın|Çay|Telefon tamiri|Otel|Lokanta|Giyim|Hırdavat|Banka|Bakkal|Berber|Klinik|Pazar"
+  mt: "Spiżerija|Forn|Te|Tiswija tal-mowbajls|Lukanda|Ristorant|Ħwejjeġ|Ħardwer|Bank|Merċa|Barbier|Klinika|Suq"
+  sq: "Farmaci|Furrë buke|Çaj|Riparim telefonash|Hotel|Restorant|Veshje|Hekurishte|Bankë|Ushqimore|Berber|Klinikë|Treg"
+  hr: "Ljekarna|Pekara|Čaj|Popravak mobitela|Hotel|Restoran|Odjeća|Željezarija|Banka|Trgovina|Brijač|Klinika|Tržnica"
+  sl: "Lekarna|Pekarna|Čaj|Popravilo telefonov|Hotel|Restavracija|Oblačila|Železnina|Banka|Trgovina|Brivec|Klinika|Tržnica"
+  bs: "Apoteka|Pekara|Čaj|Servis mobitela|Hotel|Restoran|Odjeća|Željezara|Banka|Prodavnica|Berber|Klinika|Pijaca"
+  sr-Cyrl: "Апотека|Пекара|Чај|Сервис телефона|Хотел|Ресторан|Одећа|Гвожђара|Банка|Продавница|Берберин|Клиника|Пијаца"
+  sr-Latn: "Apoteka|Pekara|Čaj|Servis telefona|Hotel|Restoran|Odeća|Gvožđara|Banka|Prodavnica|Berberin|Klinika|Pijaca"
+  mk: "Аптека|Пекара|Чај|Сервис за телефони|Хотел|Ресторан|Облека|Железарија|Банка|Продавница|Бербер|Клиника|Пазар"
+  bg: "Аптека|Хлебарница|Чай|Ремонт на телефони|Хотел|Ресторант|Облекло|Железария|Банка|Хранителни стоки|Бръснар|Клиника|Пазар"
+  pl: "Apteka|Piekarnia|Herbata|Naprawa telefonów|Hotel|Restauracja|Odzież|Sklep żelazny|Bank|Sklep spożywczy|Fryzjer|Klinika|Targ"
+  cs: "Lékárna|Pekařství|Čaj|Opravy telefonů|Hotel|Restaurace|Oděvy|Železářství|Banka|Potraviny|Holičství|Klinika|Trh"
+  sk: "Lekáreň|Pekáreň|Čaj|Oprava telefónov|Hotel|Reštaurácia|Odevy|Železiarstvo|Banka|Potraviny|Holičstvo|Klinika|Trh"
+  hu: "Gyógyszertár|Pékség|Tea|Telefonszerviz|Szálloda|Étterem|Ruházat|Vaskereskedés|Bank|Élelmiszer|Fodrász|Klinika|Piac"
+  ro: "Farmacie|Brutărie|Ceai|Reparații telefoane|Hotel|Restaurant|Îmbrăcăminte|Feronerie|Bancă|Alimentară|Frizerie|Clinică|Piață"
+  uk: "Аптека|Пекарня|Чай|Ремонт телефонів|Готель|Ресторан|Одяг|Господарчі товари|Банк|Продукти|Перукарня|Клініка|Ринок"
+  be: "Аптэка|Пякарня|Чай|Рамонт тэлефонаў|Гасцініца|Рэстаран|Адзенне|Гаспадарчыя тавары|Банк|Прадукты|Цырульня|Клініка|Рынак"
+  zh-Hant: "藥局|麵包店|茶|手機維修|旅館|餐廳|服飾|五金|銀行|雜貨店|理髮|診所|市場"
+  gn: "Pohã renda|Mbujapehára||||Tembiʼurenda|Ao||||||"
+  ht: "Famasi|Boulanjri|Te|Reparasyon telefòn|Otèl|Restoran|Rad|Kenkayri|Bank|Boutik|Kwafè|Klinik|Mache"
+  ar: "صيدلية|مخبز|شاي|صيانة جوالات|فندق|مطعم|ملابس|أدوات منزلية|بنك|بقالة|حلاق|عيادة|سوق"
+  he: "בית מרקחת|מאפייה|תה|תיקון סלולר|מלון|מסעדה|בגדים|כלי עבודה|בנק|מכולת|ספר|מרפאה|שוק"
+  ckb: "دەرمانخانە|نانەواخانە|چا|چاککردنەوەی مۆبایل|ھۆتێل|چێشتخانە|جلوبەرگ|کەلوپەلی ئاسن|بانک|بەقاڵی|سەرتاشخانە|کلینیک|بازاڕ"
+  fa: "داروخانه|نانوایی|چای|تعمیر موبایل|هتل|رستوران|پوشاک|ابزار|بانک|سوپرمارکت|آرایشگاه|درمانگاه|بازار"
+  kk: "Дәріхана|Наубайхана|Шай|Телефон жөндеу|Қонақ үй|Мейрамхана|Киім|Шаруашылық тауарлары|Банк|Азық-түлік|Шаштараз|Клиника|Базар"
+  ky: "Дарыкана|Наабайкана|Чай|Телефон оңдоо|Мейманкана|Ресторан|Кийим|Чарба товарлары|Банк|Азык-түлүк|Чач тарач|Клиника|Базар"
+  uz-Latn: "Dorixona|Novvoyxona|Choy|Telefon ta’mirlash|Mehmonxona|Restoran|Kiyim|Xo‘jalik mollari|Bank|Oziq-ovqat|Sartaroshxona|Klinika|Bozor"
+  uz-Cyrl: "Дорихона|Новвойхона|Чой|Телефон таъмирлаш|Меҳмонхона|Ресторан|Кийим|Хўжалик моллари|Банк|Озиқ-овқат|Сартарошхона|Клиника|Бозор"
+  tk: "Dermanhana|Çörekhana|Çaý|Telefon abatlaýyş|Myhmanhana|Restoran|Egin-eşik|Hojalyk harytlary|Bank|Dükan|Dellek|Klinika|Bazar"
+  tg: "Дорухона|Нонвойхона|Чой|Таъмири телефон|Меҳмонхона|Тарабхона|Либос|Молҳои хоҷагӣ|Бонк|Хӯрокворӣ|Сартарош|Клиника|Бозор"
+  mn: "Эмийн сан|Талхны цех|Цай|Утас засвар|Зочид буудал|Ресторан|Хувцас|Барилгын материал|Банк|Хүнсний дэлгүүр|Үсчин|Эмнэлэг|Зах"
+  mn-Mong: "||ᠴᠠᠢ||||||ᠪᠠᠩᠬᠢ|ᠳᠡᠯᠭᠡᠭᠦᠷ|||ᠵᠠᠬᠠ"
+  ka: "აფთიაქი|საცხობი|ჩაი|ტელეფონების შეკეთება|სასტუმრო|რესტორანი|ტანსაცმელი|სამეურნეო საქონელი|ბანკი|სასურსათო|საპარიკმახერო|კლინიკა|ბაზარი"
+  hy: "Դեղատուն|Հացի փուռ|Թեյ|Հեռախոսների վերանորոգում|Հյուրանոց|Ռեստորան|Հագուստ|Տնտեսական ապրանքներ|Բանկ|Մթերք|Վարսավիրանոց|Կլինիկա|Շուկա"
+  az: "Aptek|Çörək|Çay|Telefon təmiri|Otel|Restoran|Geyim|Təsərrüfat malları|Bank|Ərzaq|Bərbər|Klinika|Bazar"
+  ps: "درملتون|نانوايي|چای|د موبايل ترميم|هوټل|رستورانت|جامې|د اوسپنې سامان|بانک|پرچون|نايي|کلینیک|بازار"
+  hi: "मेडिकल स्टोर|बेकरी|चाय|मोबाइल रिपेयर|होटल|भोजनालय|कपड़े|हार्डवेयर|बैंक|किराना|नाई|क्लिनिक|बाज़ार"
+  te: "మందుల షాపు|బేకరీ|టీ|మొబైల్ రిపేర్|హోటల్|రెస్టారెంట్|బట్టలు|హార్డ్‌వేర్|బ్యాంకు|కిరాణా|సెలూన్|ఆసుపత్రి|మార్కెట్"
+  bn: "ফার্মেসি|বেকারি|চা|মোবাইল সার্ভিসিং|হোটেল|রেস্তোরাঁ|কাপড়|হার্ডওয়্যার|ব্যাংক|মুদি দোকান|সেলুন|ক্লিনিক|বাজার"
+  mr: "औषधालय|बेकरी|चहा|मोबाईल दुरुस्ती|हॉटेल|उपहारगृह|कपडे|हार्डवेअर|बँक|किराणा|न्हावी|दवाखाना|बाजार"
+  ta: "மருந்தகம்|பேக்கரி|தேநீர்|மொபைல் சர்வீஸ்|ஹோட்டல்|உணவகம்|ஜவுளி|ஹார்டுவேர்|வங்கி|மளிகை|சலூன்|மருத்துவமனை|சந்தை"
+  kn: "ಔಷಧಾಲಯ|ಬೇಕರಿ|ಚಹಾ|ಮೊಬೈಲ್ ರಿಪೇರಿ|ಹೋಟೆಲ್|ಉಪಾಹಾರ|ಬಟ್ಟೆ|ಹಾರ್ಡ್‌ವೇರ್|ಬ್ಯಾಂಕ್|ದಿನಸಿ|ಸೆಲೂನ್|ಆಸ್ಪತ್ರೆ|ಮಾರುಕಟ್ಟೆ"
+  ur: "میڈیکل اسٹور|بیکری|چائے|موبائل ریپیرنگ|ہوٹل|ریستوران|کپڑے|ہارڈویئر|بینک|کریانہ|حجام|کلینک|بازار"
+  sd: "دواخانو|بيڪري|چانهه|موبائل مرمت|هوٽل|ريسٽورنٽ|ڪپڙا|هارڊويئر|بئنڪ|ڪريانو|حجام|ڪلينڪ|بازار"
+  ne: "औषधि पसल|बेकरी|चिया|मोबाइल मर्मत|होटल|रेस्टुरेन्ट|कपडा|हार्डवेयर|बैंक|किराना|नाई|क्लिनिक|बजार"
+  dz: "སྨན་ཁང|བེ་ཀ་རི|ཇ|འཕྲུལ་ཁག་བཅོ་ཁ|མགྲོན་ཁང|ཟ་ཁང|གོ་ལ|ལྕགས་རིགས་ཚོང་ཁང|དངུལ་ཁང|ཚོང་ཁང|སྐྲ་བཏོག་ས|སྨན་ཁང|ཁྲོམ"
+  si: "ඔසුහල|බේකරි|තේ|දුරකථන අලුත්වැඩියාව|හෝටලය|ආපනශාලාව|ඇඳුම්|හාඩ්වෙයාර්|බැංකුව|සිල්ලර බඩු|බාබර් සාප්පුව|සායනය|වෙළඳපොළ"
+  th: "ร้านขายยา|เบเกอรี่|ชา|ซ่อมมือถือ|โรงแรม|ร้านอาหาร|เสื้อผ้า|วัสดุก่อสร้าง|ธนาคาร|ร้านขายของชำ|ร้านตัดผม|คลินิก|ตลาด"
+  lo: "ຮ້ານຂາຍຢາ|ຮ້ານຂາຍເຂົ້າຈີ່|ຊາ|ສ້ອມແປງໂທລະສັບ|ໂຮງແຮມ|ຮ້ານອາຫານ|ເຄື່ອງນຸ່ງ|ວັດສະດຸກໍ່ສ້າງ|ທະນາຄານ|ຮ້ານຂາຍເຄື່ອງ|ຮ້ານຕັດຜົມ|ຄລີນິກ|ຕະຫຼາດ"
+  vi: "Nhà thuốc|Tiệm bánh|Trà|Sửa điện thoại|Khách sạn|Nhà hàng|Quần áo|Vật liệu xây dựng|Ngân hàng|Tạp hóa|Cắt tóc|Phòng khám|Chợ"
+  zh-Hans: "药店|面包店|茶|手机维修|宾馆|饭店|服装|五金|银行|超市|理发|诊所|市场"
+  km: "ឱសថស្ថាន|ហាងនំប៉័ង|តែ|ជួសជុលទូរស័ព្ទ|សណ្ឋាគារ|ភោជនីយដ្ឋាន|សម្លៀកបំពាក់|គ្រឿងសំណង់|ធនាគារ|ហាងលក់ទំនិញ|ហាងកាត់សក់|គ្លីនិក|ផ្សារ"
+  my: "ဆေးဆိုင်|မုန့်တိုက်|လက်ဖက်ရည်|ဖုန်းပြင်|ဟိုတယ်|စားသောက်ဆိုင်|အထည်ဆိုင်|သံဆိုင်|ဘဏ်|ကုန်စုံဆိုင်|ဆံသဆိုင်|ဆေးခန်း|ဈေး"
+  ms: "Farmasi|Kedai Roti|Teh|Baiki Telefon|Hotel|Restoran|Pakaian|Kedai Besi|Bank|Kedai Runcit|Kedai Gunting|Klinik|Pasar"
+  ms-Arab: "فرماسي|كداي روتي|تيه|باءيكي تيليفون|هوتيل|ريستورن|ڤاكاين|كداي بسي|بڠك|كداي رونچيت|توكڠ ݢونتيڠ|كلينيك|ڤاسر"
+  id: "Apotek|Toko Roti|Teh|Servis HP|Hotel|Rumah Makan|Pakaian|Toko Besi|Bank|Toko Kelontong|Pangkas Rambut|Klinik|Pasar"
+  tet: "Farmásia|Padaria|Xá|Hadi'a telemovel|Otél|Restaurante|Roupa|Loja|Banku|Loja|Barbeiru|Klínika|Merkadu"
+  tl: "Botika|Panaderya|Tsaa|Cellphone Repair|Hotel|Karinderya|Damit|Hardware|Bangko|Sari-sari store|Barberya|Klinika|Palengke"
+  ja: "薬局|パン|お茶|スマホ修理|ホテル|食堂|洋服|金物|銀行|スーパー|理容室|医院|市場"
+  ko: "약국|빵집|차|휴대폰 수리|호텔|식당|옷|철물점|은행|슈퍼|이발소|의원|시장"
+  ha: "||Shayi|Gyaran waya|Otal|Gidan abinci|Tufafi||Banki|Shago|Wanzami|Asibiti|Kasuwa"
+  sw: "Duka la dawa|Duka la mikate|Chai|Fundi simu|Hoteli|Mgahawa|Nguo|Vifaa vya ujenzi|Benki|Duka|Kinyozi|Zahanati|Soko"
+  rw: "Farumasi|Uruganda rw'imigati|Icyayi|Gukora telefone|Hoteli|Resitora|Imyenda|Ibikoresho by'ubwubatsi|Banki|Iduka|Kogosha|Ivuriro|Isoko"
+  rn: "||Icayi||Ihoteri||Impuzu||Ibanki|Iduka||Ivuriro|Isoko"
+  am: "ፋርማሲ|ዳቦ ቤት|ሻይ|ሞባይል ጥገና|ሆቴል|ምግብ ቤት|ልብስ|የግንባታ ዕቃዎች|ባንክ|ሱቅ|ፀጉር ቤት|ክሊኒክ|ገበያ"
+  om: "Mana qorichaa|Mana daabboo|Shaayii|Suphaa mobaayilaa|Hoteela|Mana nyaataa|Uffata|Meeshaalee ijaarsaa|Baankii|Suuqii|Mana rifeensaa|Mana hakiimii|Gabaa"
+  ti: "ፋርማሲ|እንዳ ባኒ|ሻሂ|ጽገና ሞባይል|ሆቴል|ቤት መግቢ|ክዳን|ናውቲ ህንጻ|ባንክ|ድኳን|እንዳ ቀምቃማይ|ክሊኒክ|ዕዳጋ"
+  so: "Farmashi|Foorno|Shaah|Hagaajinta moobilka|Hudheel|Makhaayad|Dhar|Qalabka dhismaha|Bangi|Dukaan|Timo jare|Rugta caafimaadka|Suuq"
+  mg: "Fivarotam-panafody|Mpanao mofo|Dite|Fanamboarana finday|Hotely|Fisakafoanana|Akanjo|Fitaovam-panorenana|Banky|Mpivarotra|Mpanety|Toeram-pitsaboana|Tsena"
+  af: "Apteek|Bakkery|Tee|Selfoonherstel|Hotel|Restaurant|Klere|Hardeware|Bank|Kruideniersware|Barbier|Kliniek|Mark"
+  ss: "||Litiya||||Timphahla||Libhange|Sitolo|||Imakethe"
+  st: "||Tee||Hotele||Diaparo||Banka|Lebenkele||Tleliniki|Mmaraka"
+  tn: "||Tee||Hotele||Diaparo||Banka|Lebentlele||Kokelwana|Mmaraka"
+  sn: "||Tii||Hotera||Mbatya||Bhanga|Chitoro||Kiriniki|Musika"
+  ny: "||Tiyi||Hotela||Zovala||Banki|Golosale||Chipatala|Msika"
+  mi: "||Tī||Hōtēra||Kākahu||Pēke|Toa|||Mākete"
+  sm: "||Tī||Hotele||Lavalava||Faletupe|Faleoloa|||Maketi"
+  to: "|||||||||Falekoloa|||Māketi"
+  dv: "ބޭސްފިހާރަ|ބޭކަރީ|ސައި|ފޯނު މަރާމާތު|ހޮޓެލް|ރެސްޓޯރަންޓް|ހެދުން|ހާޑްވެއަރ|ބޭންކް|ފިހާރަ|ސެލޫން|ކްލިނިކް|މާރުކޭޓް"
+  ca: "Farmàcia|Fleca|Te|Reparació de mòbils|Hotel|Restaurant|Roba|Ferreteria|Banc|Queviures|Barberia|Clínica|Mercat"
+  fo: "Apotek|Bakarí|Te||Hotell|Matstova|Klæði|||Handil|Frisørur||"
+  as: "ঔষধালয়|বেকাৰী|চাহ|মোবাইল মেৰামতি|হোটেল|ৰেষ্টুৰেণ্ট|কাপোৰ|হাৰ্ডৱেৰ|বেংক|গেলামালৰ দোকান|নাপিত|ক্লিনিক|বজাৰ"
+  pa: "ਮੈਡੀਕਲ ਸਟੋਰ|ਬੇਕਰੀ|ਚਾਹ|ਮੋਬਾਈਲ ਰਿਪੇਅਰ|ਹੋਟਲ|ਢਾਬਾ|ਕੱਪੜੇ|ਹਾਰਡਵੇਅਰ|ਬੈਂਕ|ਕਰਿਆਨਾ|ਨਾਈ|ਕਲੀਨਿਕ|ਬਾਜ਼ਾਰ"
+  gu: "મેડિકલ સ્ટોર|બેકરી|ચા|મોબાઇલ રિપેરિંગ|હોટેલ|ભોજનાલય|કપડાં|હાર્ડવેર|બેંક|કરિયાણા|વાળંદ|ક્લિનિક|બજાર"
+  kok: "वखदां|बेकरी|च्या|मोबायल दुरुस्ती|हॉटेल|रेस्टॉरंट|कपडे|हार्डवेअर|बँक|किराणा|म्हालो|क्लिनिक|बाजार"
+  sat: "ᱨᱟᱱ ᱫᱚᱠᱟᱱ|ᱵᱮᱠᱟᱨᱤ|ᱪᱟ||ᱦᱚᱴᱮᱞ||ᱠᱤᱪᱨᱤᱪ||ᱵᱮᱸᱠ|ᱫᱚᱠᱟᱱ|||ᱵᱟᱡᱟᱨ"
+  ml: "മെഡിക്കൽ സ്റ്റോർ|ബേക്കറി|ചായ|മൊബൈൽ റിപ്പയർ|ഹോട്ടൽ|ഭക്ഷണശാല|വസ്ത്രം|ഹാർഡ്‌വെയർ|ബാങ്ക്|പലചരക്ക്|ബാർബർ ഷോപ്പ്|ക്ലിനിക്|ചന്ത"
+  bo: "སྨན་ཁང|བག་ལེབ་ཁང|ཇ|ཁ་པར་ཉམས་གསོ|མགྲོན་ཁང|ཟ་ཁང|གྱོན་ཆས|ལྕགས་རིགས|དངུལ་ཁང|ཚོང་ཁང|སྐྲ་བཞར་ཁང|སྨན་བཅོས་ཁང|ཁྲོམ"
+  mni: "ꯍꯤꯗꯥꯛ ꯗꯨꯀꯥꯟ|ꯕꯦꯀꯔꯤ|ꯆꯥ|ꯃꯣꯕꯥꯏꯜ ꯁꯦꯝꯕ|ꯍꯣꯇꯦꯜ|ꯆꯥꯀꯁꯪ|ꯐꯤ|ꯍꯥꯔꯗꯋꯦꯌꯔ|ꯕꯦꯟꯛ|ꯗꯨꯀꯥꯟ|ꯁꯝ ꯀꯛꯐꯝ|ꯂꯥꯌꯦꯡꯁꯪ|ꯀꯩꯊꯦꯜ"
+  or: "ଔଷଧ ଦୋକାନ|ବେକେରୀ|ଚା|ମୋବାଇଲ ମରାମତି|ହୋଟେଲ|ଭୋଜନାଳୟ|କପଡ଼ା|ହାର୍ଡୱେର|ବ୍ୟାଙ୍କ|ତେଜରାତି ଦୋକାନ|ସେଲୁନ|କ୍ଲିନିକ|ବଜାର"
+  ug: "دورىخانا|ناۋايخانا|چاي|يانفون رېمونت قىلىش|مېھمانخانا|رېستوران|كىيىم-كېچەك|مېتال بۇيۇملار|بانكا|ئوزۇق-تۈلۈك|ساتىراشخانا|دوختۇرخانا|بازار"
+  kk-Arab: "||شاي||||كيىم|||دۇكەن|||بازار"
+  rm: "Apoteca|Furnaria|Te||Hotel|Ustaria|Vestgadira||Banca|Butia||Clinica|Martgà"
+  iu: "||ᑏ||||||ᑮᓇᐅᔭᖃᕐᕕᒃ|ᓂᐅᕕᕐᕕᒃ||ᐋᓐᓂᐊᕐᕕᒃ|"
+  gl: "Farmacia|Panadaría|Té|Reparación de móbiles|Hotel|Restaurante|Roupa|Ferraxaría|Banco|Ultramarinos|Barbaría|Clínica|Mercado"
+  eu: "Farmazia|Okindegia|Tea|Mugikorren konponketa|Hotela|Jatetxea|Arropa|Burdindegia|Bankua|Janari-denda|Bizartegia|Klinika|Azoka"
+  cy: "Fferyllfa|Becws|Te|Trwsio ffonau|Gwesty|Bwyty|Dillad|Nwyddau haearn|Banc|Siop|Barbwr|Clinig|Marchnad"
+  tt: "Даруханә|Икмәк|Чәй||Кунакханә||Кием||Банк|Кибет|Чәчтараш|Клиника|Базар"
+  ba: "Дарыухана|Икмәк|Сәй||Ҡунаҡхана||Кейем||Банк|Магазин|||Баҙар"
+  cv: "Аптека|Ҫӑкӑр|Чей||||Тумтир||Банк|Лавкка|||Пасар"
+  sah: "Аптека|Килиэп|Чэй||||Таҥас||Баан|Маҕаһыын|||Баһаар"
+  kaa: "Dárixana|Nan|Shay||Miymanxana||Kiyim||Bank|Dúkan|Shashtárez||Bazar"
+  ku: "Dermanxane|Nanpêj|Çay|Tamîra telefonan|Otêl|Xwaringeh|Cil|Hesinkar|Bank|Dikan|Berber|Klînîk|Bazar"
+  zgh: "||ⴰⵜⴰⵢ||ⴰⵙⵏⵙⵓ||||ⵜⴰⴱⴰⵏⴽⵜ||||ⴰⴳⴰⴷⵉⵔ"
+  kab: "||Latay||||||Lbanka|Taḥanut|||Ssuq"
+  zu: "Ikhemisi||Itiye||Ihhotela||Izingubo||Ibhange|Isitolo||Umtholampilo|Imakethe"
+  wo: "||Àttaaya||||Yére|||Bitig|||Marse"
+welcome:
+  fr: "Bienvenue"
+  en: "Welcome"
+  nl: "Welkom"
+  de: "Willkommen"
+  lb: "Wëllkomm"
+  it: "Benvenuti"
+  ga: "Fáilte"
+  sv: "Välkommen"
+  nb: "Velkommen"
+  fi: "Tervetuloa"
+  da: "Velkommen"
+  is: "Velkomin"
+  kl: "Tikilluarit"
+  et: "Tere tulemast"
+  ru: "Добро пожаловать"
+  lv: "Laipni lūdzam"
+  lt: "Sveiki atvykę"
+  es: "Bienvenidos"
+  pt: "Bem-vindo"
+  el: "Καλώς ήρθατε"
+  tr: "Hoş geldiniz"
+  mt: "Merħba"
+  sq: "Mirë se vini"
+  hr: "Dobrodošli"
+  sl: "Dobrodošli"
+  bs: "Dobrodošli"
+  sr-Cyrl: "Добродошли"
+  sr-Latn: "Dobrodošli"
+  mk: "Добредојдовте"
+  bg: "Добре дошли"
+  pl: "Witamy"
+  cs: "Vítejte"
+  sk: "Vitajte"
+  hu: "Üdvözöljük"
+  ro: "Bun venit"
+  uk: "Ласкаво просимо"
+  be: "Сардэчна запрашаем"
+  zh-Hant: "歡迎光臨"
+  gn: ""
+  ht: "Byenvini"
+  ar: "أهلا وسهلا"
+  he: "ברוכים הבאים"
+  ckb: "بەخێربێن"
+  fa: "خوش آمدید"
+  kk: "Қош келдіңіз"
+  ky: "Кош келиңиз"
+  uz-Latn: "Xush kelibsiz"
+  uz-Cyrl: "Хуш келибсиз"
+  tk: "Hoş geldiňiz"
+  tg: "Хуш омадед"
+  mn: "Тавтай морил"
+  mn-Mong: ""
+  ka: "კეთილი იყოს თქვენი მობრძანება"
+  hy: "Բարի գալուստ"
+  az: "Xoş gəlmisiniz"
+  ps: "ښه راغلاست"
+  hi: "स्वागत"
+  te: "స్వాగతం"
+  bn: "স্বাগতম"
+  mr: "स्वागत"
+  ta: "நல்வரவு"
+  kn: "ಸ್ವಾಗತ"
+  ur: "خوش آمدید"
+  sd: "ڀليڪار"
+  ne: "स्वागत"
+  dz: "བྱོན་པ་ལེགས་སོ"
+  si: "සාදරයෙන් පිළිගනිමු"
+  th: "ยินดีต้อนรับ"
+  lo: "ຍິນດີຕ້ອນຮັບ"
+  vi: "Chào mừng"
+  zh-Hans: "欢迎光临"
+  km: "សូមស្វាគមន៍"
+  my: "ကြိုဆိုပါ၏"
+  ms: "Selamat Datang"
+  ms-Arab: "سلامت داتڠ"
+  id: "Selamat Datang"
+  tet: "Bemvindu"
+  tl: "Maligayang pagdating"
+  ja: "ようこそ"
+  ko: "환영합니다"
+  ha: "Barka da zuwa"
+  sw: "Karibu"
+  rw: "Murakaza neza"
+  rn: "Kaze"
+  am: "እንኳን ደህና መጡ"
+  om: "Baga nagaan dhuftan"
+  ti: "እንቋዕ ብደሓን መጻእኩም"
+  so: "Soo dhawoow"
+  mg: "Tonga soa"
+  af: "Welkom"
+  ss: ""
+  st: "Rea o amohela"
+  tn: "Dumela"
+  sn: "Mauya"
+  ny: "Takulandirani"
+  mi: "Nau mai"
+  sm: "Afio mai"
+  to: "Mālō e lelei"
+  dv: "މަރުޙަބާ"
+  ca: "Benvinguts"
+  fo: "Vælkomin"
+  as: "স্বাগতম"
+  pa: "ਜੀ ਆਇਆਂ ਨੂੰ"
+  gu: "સ્વાગત"
+  kok: "येवकार"
+  sat: "ᱥᱟᱹᱜᱩᱱ ᱫᱟᱨᱟᱢ"
+  ml: "സ്വാഗതം"
+  bo: "བྱོན་པ་ལེགས"
+  mni: "ꯇꯔꯥꯝꯅ ꯑꯣꯛꯆꯔꯤ"
+  or: "ସ୍ୱାଗତ"
+  ug: "خۇش كەپسىز"
+  kk-Arab: ""
+  rm: "Bainvegni"
+  iu: "ᑐᙵᓱᒋᑦ"
+  gl: "Benvidos"
+  eu: "Ongi etorri"
+  cy: "Croeso"
+  tt: "Рәхим итегез"
+  ba: "Рәхим итегеҙ"
+  cv: "Ырӑ сунса кӗтетпӗр"
+  sah: "Нөрүөн нөргүй"
+  kaa: "Xosh keldińiz"
+  ku: "Bi xêr hatî"
+  zgh: "ⴰⵏⵙⵓⴼ"
+  kab: "Ansuf"
+  zu: "Siyakwamukela"
+  wo: "Dalal ak jàmm"
+# words of one country or region that go before the general ones
+local:
+  ESP: { es: { phone_repair: "Reparación de móviles", grocery: "Alimentación", barber: "Peluquería" } }
+  MEX: { es: { grocery: "Abarrotes", tyres: "Vulcanizadora" } }
+  COL: { es: { pharmacy: "Droguería", grocery: "Tienda", bar: "Billares" } }
+  PER: { es: { pharmacy: "Botica", grocery: "Bodega", restaurant: "Chifa" } }
+  BOL: { es: { grocery: "Tienda" } }
+  ARG: { es: { grocery: "Almacén", kiosk: "Kiosco", clothes: "Indumentaria", tyres: "Gomería" } }
+  URY: { es: { grocery: "Almacén", tyres: "Gomería" } }
+  PRY: { es: { grocery: "Despensa", tyres: "Gomería" } }
+  CHL: { es: { grocery: "Almacén", drinks: "Botillería" } }
+  VEN: { es: { grocery: "Bodega", tyres: "Cauchera" } }
+  CUB: { es: { grocery: "Bodega", restaurant: "Paladar" } }
+  DOM: { es: { grocery: "Colmado" } }
+  PRI: { es: { grocery: "Colmado" } }
+  CRI: { es: { grocery: "Pulpería", restaurant: "Soda" } }
+  HND: { es: { grocery: "Pulpería" } }
+  NIC: { es: { grocery: "Pulpería" } }
+  GTM: { es: { grocery: "Tienda", tyres: "Pinchazo" } }
+  SLV: { es: { grocery: "Tienda", food: "Pupusería" } }
+  PAN: { es: { grocery: "Mini súper" } }
+  ECU: { es: { grocery: "Tienda", tyres: "Vulcanizadora" } }
+  BRA: { pt: { grocery: "Mercearia", food: "Lanchonete", bakery: "Padaria", tyres: "Borracharia", meat: "Açougue" } }
+  PRT: { pt: { phone_repair: "Reparação de telemóveis", meat: "Talho", bakery: "Pastelaria", barber: "Cabeleireiro", food: "Snack-bar" } }
+  AGO: { pt: { grocery: "Cantina" } }
+  MOZ: { pt: { grocery: "Mercearia", barber: "Salão" } }
+  FRA: { fr: { grocery: "Épicerie", meat: "Boucherie", news: "Presse" } }
+  CA-QC: { fr: { grocery: "Dépanneur" } }
+  SEN: { fr: { grocery: "Boutique", phone: "Multiservices", tailor: "Couture", hair: "Salon de coiffure" } }
+  CIV: { fr: { food: "Maquis", grocery: "Boutique" } }
+  CMR: { fr: { grocery: "Alimentation générale", bar: "Snack-bar" } }
+  COD: { fr: { grocery: "Alimentation" } }
+  MAR: { fr: { grocery: "Alimentation générale", tea: "Café", phone: "Téléboutique" }, ar: { grocery: "مواد غذائية", coffee: "مقهى", phone: "هاتف" } }
+  DZA: { fr: { grocery: "Alimentation générale", phone: "Taxiphone" } }
+  TUN: { fr: { phone: "Taxiphone", coffee: "Salon de thé" } }
+  USA: { en: { phone_repair: "Cell Phone Repair", bar: "Liquor", tyres: "Tires" } }
+  CAN: { en: { tyres: "Tires" } }
+  GBR: { en: { grocery: "Off Licence", food: "Fish & Chips", hair: "Hair Salon", news: "Newsagent" } }
+  IRL: { en: { food: "Take Away", bar: "Bar and Lounge" } }
+  AUS: { en: { food: "Takeaway", grocery: "Milk Bar", tyres: "Tyres" } }
+  NZL: { en: { grocery: "Dairy", food: "Takeaways" } }
+  ZAF: { en: { grocery: "Supermarket", meat: "Butchery", food: "Tuck Shop", bar: "Bottle Store" } }
+  IND: { en: { pharmacy: "Medical Store", grocery: "General Store", food: "Family Restaurant", clothes: "Garments", hardware: "Hardware & Sanitary" }, hi: { pharmacy: "मेडिकल स्टोर" }, mr: { pharmacy: "मेडिकल" }, gu: { pharmacy: "મેડિકલ સ્ટોર" }, pa: { pharmacy: "ਮੈਡੀਕਲ ਸਟੋਰ" }, bn: { pharmacy: "মেডিকেল হল" }, or: { pharmacy: "ମେଡିକାଲ ଷ୍ଟୋର" }, ta: { pharmacy: "மெடிக்கல்ஸ்" }, te: { pharmacy: "మెడికల్ షాపు" }, kn: { pharmacy: "ಮೆಡಿಕಲ್ಸ್" }, ml: { pharmacy: "മെഡിക്കൽ സ്റ്റോർ" } }
+  PAK: { en: { pharmacy: "Medical Store", grocery: "General Store", bakery: "Bakers & Sweets", clothes: "Cloth House" }, ur: { pharmacy: "میڈیکل سٹور" } }
+  NGA: { en: { pharmacy: "Pharmacy & Stores", grocery: "Provision Store", food: "Restaurant & Bar", tailor: "Fashion Designer", tyres: "Vulcanizer" } }
+  GHA: { en: { grocery: "Cold Store", food: "Chop Bar", hair: "Beauty Salon" } }
+  KEN: { en: { pharmacy: "Chemist", grocery: "Shop", meat: "Butchery", hotel: "Hotel & Butchery" } }
+  UGA: { en: { pharmacy: "Drug Shop", food: "Pork Joint", hair: "Saloon" } }
+  PHL: { en: { pharmacy: "Drugstore", tyres: "Vulcanizing Shop" } }
+  JAM: { en: { bar: "Bar & Grill", food: "Jerk Centre" } }
+  DEU: { de: { drinks: "Getränkemarkt", meat: "Metzgerei", kiosk: "Kiosk" } }
+  AUT: { de: { meat: "Fleischhauerei", kiosk: "Trafik" } }
+  CHE: { de: { meat: "Metzgerei", grocery: "Dorfladen" } }
+  SAU: { ar: { grocery: "تموينات", food: "مطعم", phone: "جوالات" } }
+  ARE: { ar: { grocery: "بقالة", phone: "هواتف", food: "كافتيريا" } }
+  EGY: { ar: { grocery: "سوبر ماركت", phone: "موبايلات", food: "كشري", meat: "جزارة" } }
+  IRQ: { ar: { grocery: "أسواق", bakery: "أفران" } }
+  SYR: { ar: { food: "فلافل" } }
+  NPL: { ne: { pharmacy: "मेडिकल हल" } }
+# by region, country or language, the first that exists
+streets:
+  en: ["High Street", "Church Road", "Station Road", "Main Street", "Park Road", "Mill Lane"]
+  USA: ["MAIN ST", "OAK ST", "2ND AVE", "WASHINGTON AVE", "PARK AVE", "MAPLE DR"]
+  CAN: ["MAIN ST", "KING ST", "QUEEN ST", "VICTORIA AVE", "MAPLE AVE"]
+  CA-QC: ["rue Principale", "rue Notre-Dame", "rue Saint-Jean", "boul. Saint-Joseph"]
+  AUS: ["GEORGE ST", "VICTORIA ST", "HIGH ST", "RAILWAY PDE", "CHURCH ST"]
+  NZL: ["Queen St", "Great North Rd", "Victoria St", "Rimu St", "Kowhai St"]
+  IRL: ["Sráid na Siopaí~SHOP STREET", "An tSráid Mhór~MAIN STREET", "Bóthar an Stáisiúin~STATION ROAD"]
+  fr: ["RUE DE LA GARE", "RUE VICTOR HUGO", "RUE DU MOULIN", "PLACE DE LA MAIRIE", "RUE JEAN JAURÈS"]
+  BEL: ["KERKSTRAAT", "STATIONSSTRAAT", "RUE DE LA STATION", "RUE DE L'ÉGLISE"]
+  SEN: ["AVENUE CHEIKH ANTA DIOP", "RUE 10"]
+  es: ["CALLE MAYOR", "CALLE REAL", "AVENIDA CONSTITUCIÓN", "PLAZA MAYOR"]
+  ESP: ["CALLE MAYOR", "CALLE REAL", "PLAZA DE ESPAÑA", "AV. DE LA CONSTITUCIÓN"]
+  MEX: ["AV. HIDALGO", "C. BENITO JUÁREZ", "C. MORELOS", "AV. INDEPENDENCIA"]
+  ARG: ["SAN MARTÍN", "AV. BELGRANO", "RIVADAVIA", "SARMIENTO", "MITRE"]
+  URY: ["18 DE JULIO", "ARTIGAS", "JOSÉ BATLLE Y ORDÓÑEZ", "RIVERA", "25 DE AGOSTO"]
+  CHL: ["O'HIGGINS", "ARTURO PRAT", "BALMACEDA", "COLO COLO", "LOS CARRERA"]
+  COL: ["CALLE 10", "CARRERA 7", "CALLE 26", "CARRERA 15"]
+  PER: ["JR. BOLOGNESI", "AV. GRAU", "JR. JUNÍN", "AV. ARICA"]
+  BOL: ["CALLE SUCRE", "AV. 6 DE AGOSTO", "CALLE MURILLO"]
+  ECU: ["AV. 10 DE AGOSTO", "SUCRE", "OLMEDO", "9 DE OCTUBRE"]
+  VEN: ["AV. BOLÍVAR", "CALLE MIRANDA", "AV. SUCRE"]
+  PRY: ["MCAL. LÓPEZ", "MCAL. ESTIGARRIBIA", "14 DE MAYO"]
+  CUB: ["MARTÍ", "MACEO", "CALLE 23"]
+  DOM: ["CALLE DUARTE", "AV. 27 DE FEBRERO", "CALLE MELLA"]
+  CRI: ["CALLE 5", "AVENIDA 2"]
+  GTM: ["1A. CALLE", "5A. AVENIDA"]
+  pt: ["RUA DIREITA", "AVENIDA DA LIBERDADE", "RUA 25 DE ABRIL", "LARGO DA IGREJA"]
+  BRA: ["RUA 7 DE SETEMBRO", "RUA 15 DE NOVEMBRO", "AV. GETÚLIO VARGAS", "RUA TIRADENTES"]
+  MOZ: ["AV. EDUARDO MONDLANE", "AV. SAMORA MACHEL"]
+  AGO: ["RUA RAINHA GINGA", "AV. 4 DE FEVEREIRO"]
+  de: ["Hauptstraße", "Bahnhofstraße", "Schulstraße", "Gartenstraße", "Kirchweg"]
+  it: ["VIA ROMA", "VIA GARIBALDI", "CORSO ITALIA", "VIA MAZZINI", "PIAZZA CAVOUR"]
+  nl: ["Dorpsstraat", "Kerkstraat", "Molenweg", "Schoolstraat", "Stationsweg"]
+  sv: ["Storgatan", "Kyrkogatan", "Skolgatan", "Järnvägsgatan"]
+  nb: ["Storgata", "Kirkegata", "Skoleveien", "Jernbanegata"]
+  da: ["Algade", "Kirkevej", "Skolegade", "Møllevej", "Nørregade"]
+  fi: ["Kauppakatu", "Koulukatu", "Asematie", "Kirkkokatu"]
+  is: ["Aðalstræti", "Hafnargata", "Skólavegur", "Kirkjuvegur"]
+  et: ["Pikk", "Kooli", "Tallinna mnt", "Aia"]
+  lv: ["Brīvības iela", "Rīgas iela", "Skolas iela"]
+  lt: ["Vytauto g.", "Basanavičiaus g.", "Vilniaus g."]
+  pl: ["ul. Polna", "ul. Kościuszki", "ul. Szkolna", "ul. 3 Maja", "ul. Mickiewicza"]
+  cs: ["Husova", "Nádražní", "Palackého", "Školní", "Masarykova"]
+  sk: ["Hlavná", "Štúrova", "Školská", "Štefánikova"]
+  hu: ["Kossuth Lajos utca", "Petőfi Sándor utca", "Rákóczi út", "Fő utca"]
+  ro: ["STRADA MIHAI EMINESCU", "BD. INDEPENDENȚEI", "STRADA PRINCIPALĂ"]
+  hr: ["Ulica bana Jelačića", "Trg sv. Marka", "Vukovarska ulica"]
+  sl: ["Prešernova ulica", "Slovenska cesta", "Cankarjeva ulica"]
+  sr-Cyrl: ["Улица Краља Петра", "Немањина", "Светосавска", "Трг Слободе"]
+  sr-Latn: ["Njegoševa", "Ulica Slobode"]
+  mk: ["ул. Гоце Делчев", "ул. Маршал Тито"]
+  bg: ["ул. Васил Левски", "ул. Христо Ботев", "бул. България"]
+  sq: ["Rruga Skënderbeu", "Rruga e Kavajës", "Bulevardi Dëshmorët e Kombit"]
+  ru: ["ул. Ленина", "ул. Советская", "ул. Гагарина", "ул. Мира", "ул. Кирова"]
+  uk: ["вул. Шевченка", "вул. Лесі Українки", "вул. Івана Франка", "вул. Грушевського"]
+  be: ["вул. Леніна", "вул. Савецкая", "вул. Якуба Коласа", "вул. Янкі Купалы"]
+  kk: ["Абай даңғылы", "Достық көшесі", "Жібек жолы көшесі"]
+  ky: ["Манас көчөсү", "Чүй проспектиси"]
+  uz-Latn: ["Amir Temur ko'chasi", "Navoiy ko'chasi", "Mustaqillik ko'chasi"]
+  tg: ["Кӯчаи Рӯдакӣ", "Кӯчаи Сомонӣ"]
+  az: ["Nizami küçəsi", "Heydər Əliyev prospekti"]
+  hy: ["Աբովյան փողոց~Abovyan St", "Տիգրան Մեծ պողոտա~Tigran Mets Ave"]
+  ka: ["რუსთაველის გამზირი~Rustaveli Ave", "აღმაშენებლის ქუჩა~Aghmashenebeli St"]
+  el: ["Οδός Ελευθερίου Βενιζέλου~Eleftheriou Venizelou", "Οδός Αγίου Νικολάου~Agiou Nikolaou"]
+  tr: ["Atatürk Caddesi", "Cumhuriyet Caddesi", "İnönü Bulvarı", "Çiçek Sokak"]
+  he: ["רחוב הרצל~Herzl St", "רחוב ז'בוטינסקי~Jabotinsky St", "שדרות רוטשילד~Rothschild Blvd"]
+  ar: ["شارع الملك فهد~King Fahd St", "طريق المدينة~Madinah Rd"]
+  EGY: ["شارع الجمهورية", "شارع سعد زغلول", "شارع التحرير"]
+  MAR: ["شارع محمد الخامس~Avenue Mohammed V", "شارع الحسن الثاني~Avenue Hassan II"]
+  TUN: ["شارع الحبيب بورقيبة~Avenue Habib Bourguiba"]
+  DZA: ["شارع ديدوش مراد~Rue Didouche Mourad", "شارع أول نوفمبر~Rue du 1er Novembre"]
+  SYR: ["شارع بغداد", "شارع الثورة"]
+  IRQ: ["شارع الرشيد", "شارع السعدون"]
+  JOR: ["شارع الملك حسين~King Hussein St"]
+  ARE: ["شارع الشيخ زايد~Sheikh Zayed Rd"]
+  fa: ["خیابان ولیعصر~Valiasr St.", "خیابان انقلاب~Enghelab St.", "خیابان امام خمینی~Emam Khomeini St."]
+  hi: ["महात्मा गांधी मार्ग~M.G. ROAD", "स्टेशन रोड~STATION ROAD"]
+  IND: ["M.G. ROAD", "STATION ROAD", "NEHRU ROAD", "GANDHI NAGAR 1ST CROSS"]
+  PAK: ["Mall Road", "College Road", "Circular Road"]
+  bn: ["স্টেশন রোড", "কলেজ রোড", "মিরপুর রোড"]
+  si: ["ගාලු පාර~GALLE ROAD", "මහ වීදිය~MAIN STREET"]
+  ta: ["காந்தி சாலை~GANDHI ROAD", "அண்ணா சாலை~ANNA SALAI"]
+  th: ["ถนนสุขุมวิท~Sukhumvit Rd.", "ถนนราชดำเนิน~Ratchadamnoen Rd.", "ซอย 5~Soi 5"]
+  lo: ["ຖະໜົນ ລ້ານຊ້າງ~Lane Xang Ave"]
+  km: ["ផ្លូវលេខ ៥១~St. 51", "ផ្លូវលេខ ១៧៨~St. 178"]
+  vi: ["TRẦN HƯNG ĐẠO", "LÊ LỢI", "NGUYỄN HUỆ", "HAI BÀ TRƯNG", "LÝ THƯỜNG KIỆT"]
+  my: ["ဗိုလ်ချုပ်လမ်း~BOGYOKE RD"]
+  id: ["Jl. Jend. Sudirman", "Jl. Diponegoro", "Jl. Merdeka", "Jl. Gatot Subroto", "Gg. Mawar"]
+  ms: ["JALAN MERDEKA", "JALAN SULTAN", "LORONG 3", "JALAN BESAR"]
+  PHL: ["RIZAL AVE", "MABINI ST", "BONIFACIO ST", "QUEZON AVE"]
+  SGP: ["Orchard Rd", "Serangoon Rd", "Geylang Rd"]
+  zh-Hans: ["人民路~RENMIN LU", "中山路~ZHONGSHAN LU", "解放路~JIEFANG LU", "建设路~JIANSHE LU"]
+  zh-Hant: ["中山路~Zhongshan Rd.", "中正路~Zhongzheng Rd.", "民生路~Minsheng Rd."]
+  HKG: ["彌敦道~NATHAN ROAD", "皇后大道~QUEEN'S ROAD"]
+  ja: ["中央通り", "駅前通り", "本町通り"]
+  ko: ["중앙로~Jungang-ro", "세종대로~Sejong-daero", "역전길~Yeokjeon-gil"]
+  mn: ["Энх тайвны өргөн чөлөө", "Чингисийн өргөн чөлөө"]
+  am: ["ቦሌ መንገድ~Bole Road", "ቸርችል ጎዳና~Churchill Ave"]
+  KEN: ["KENYATTA AVE", "MOI AVE", "UHURU RD"]
+  TZA: ["NYERERE RD", "UHURU ST", "MOROGORO RD"]
+  UGA: ["KAMPALA RD", "JINJA RD", "OBOTE AVE"]
+  RWA: ["KN 3 Rd", "KG 7 Ave", "KK 15 Rd"]
+  NGA: ["AWOLOWO ROAD", "AHMADU BELLO WAY", "MARKET ROAD"]
+  GHA: ["KWAME NKRUMAH AVE", "INDEPENDENCE AVE", "LIBERATION RD"]
+  ZAF: ["CHURCH STR", "NELSON MANDELA DR", "VOORTREKKER RD", "LONG ST"]
+  ZMB: ["CAIRO RD", "INDEPENDENCE AVE"]
+  ZWE: ["SAMORA MACHEL AVE", "JULIUS NYERERE WAY"]
+  NAM: ["INDEPENDENCE AVE", "SAM NUJOMA DR"]
+  JAM: ["KING ST", "HOPE RD", "CONSTANT SPRING RD"]
