@@ -24,10 +24,9 @@ export class Homes {
     const L = this.list = [], T = this.table, kits = []; for (const n of nodes) { const h = n.patch?.real; if (!h || L.length === PIECES) continue; let k = kits.indexOf(h.kit); if (k < 0) { k = Math.min(kits.length, KITS - 1); if (kits.length < KITS) { this.doors.set(this.street.doors(h.kit), k * 12); kits.push(h.kit); } } h.b = sub(n.c, C); h.slot = L.length; h.r = n.r; const z = h.m.unit[2]; T.set([h.b[0] + h.up[0] * z, h.b[1] + h.up[1] * z, h.b[2] + h.up[2] * z, h.m.unit[0], ...h.up, h.m.unit[1], ...h.E, k, 0, 0, 0, 0], L.length * 16); L.push(h); }
     if (!L.length) return; const gl = this.gl; gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.bindTexture(gl.TEXTURE_2D, this.piece.tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 4, L.length, gl.RGBA, gl.FLOAT, T);
   }
-  near(planes, room = 40) { return h => planes.every(p => dot(p, h.b) + (p[3] || 0) > -h.r - room); }
   /** what the camera sees. pix: metres a pixel at one metre; most: triangles it may cost. Everything is drawn a step more simply until it fits, the step depends on the view alone */
   look(planes, H, pix, most) {
-    const ok = this.near(planes), L = this.list, V = seen(L.map(h => ok(h) ? h : { ...h, m: NONE }), planes, H), { rough } = fit(most, k => count(V, L, d => d * pix * .55 * k, WHAT.all)), R = this.runs; const all = R.lay(V, L, d => d * pix * .55 * rough, WHAT.all).take(L, PER, this.place), pre = R.lay(V.filter(v => v.d < 400), L, () => 0, WHAT.first).take(L, PER, this.place);
+    const L = this.list, V = seen(L, planes, H), { rough } = fit(most, k => count(V, L, d => d * pix * .55 * k, WHAT.all)), R = this.runs; const all = R.lay(V, L, d => d * pix * .55 * rough, WHAT.all).take(L, PER, this.place), pre = R.lay(V.filter(v => v.d < 400), L, () => 0, WHAT.first).take(L, PER, this.place);
     const at = all.data.length, D = new Uint32Array(at + pre.data.length); D.set(all.data); D.set(pre.data, at); for (const d of pre.draws) d.off += at; const gl = this.gl; gl.bindBuffer(gl.ARRAY_BUFFER, this.main); gl.bufferData(gl.ARRAY_BUFFER, D, gl.DYNAMIC_DRAW); this.all = all; this.pre = pre; Object.assign(this.stats, { rough, tris: all.tris, records: all.records, tiles: V.length, instances: D.length / 2, calls: all.draws.length });
   }
   put(P, U, b, draws, leaf) {
@@ -38,8 +37,7 @@ export class Homes {
   draw(U) { if (!this.all?.draws.length) return 0; this.put(this.solid, U, this.main, this.all.draws, false); this.put(this.leaf, U, this.main, this.all.draws, true); return this.all.tris; }
   /** into a shadow map. size: the smallest thing it can show */
   shade(U, planes, size) {
-    const ok = this.near(planes), L = this.list, V = visible(L.map(h => ok(h) ? h : { ...h, m: NONE }), planes); if (!V.length) return 0; const gl = this.gl, s = () => size, a = this.runs.lay(V, L, s, WHAT.cast).take(L, PER, this.place), c = this.runs.lay(V, L, s, WHAT.crown).take(L, PER, this.place);
+    const L = this.list, V = visible(L, planes); if (!V.length) return 0; const gl = this.gl, s = () => size, a = this.runs.lay(V, L, s, WHAT.cast).take(L, PER, this.place), c = this.runs.lay(V, L, s, WHAT.crown).take(L, PER, this.place);
     for (const [q, P] of [[a, this.cast], [c, this.crown]]) if (q.draws.length) { gl.bindBuffer(gl.ARRAY_BUFFER, this.other); gl.bufferData(gl.ARRAY_BUFFER, q.data, gl.DYNAMIC_DRAW); this.put(P, U, this.other, q.draws); } return a.tris + c.tris;
   }
 }
-const NONE = { tiles: new Float32Array(0), at: {} };

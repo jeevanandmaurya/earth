@@ -7,7 +7,8 @@ import { facts } from './ground.js';
 export const mod = (v, m) => v - m * Math.floor(v / m);
 /** 33x33 copy of a chunk's 257x257 colours, so that grass can match the ground it stands on */
 const thumb = t => { const o = new Uint8Array(33 * 33 * 3); for (let j = 0, k = 0; j < 33; j++) for (let i = 0; i < 33; i++) { const p = (j * 8 * 257 + i * 8) * 4; o[k++] = t[p]; o[k++] = t[p + 1]; o[k++] = t[p + 2]; } return o; };
-class Node { constructor(f, l, x, y, up) { this.f = f; this.l = l; this.x = x; this.y = y; this.up = up; const S = 2 / (1 << l), d = faceDir(f, -1 + (x + .5) * S, -1 + (y + .5) * S); this.c = place(d); this.dir = d; this.hgt = null; this.size = A * Math.PI / 2 / (1 << l); this.r = this.size * .78 + (l < 5 ? 0 : 0); this.state = 0; this.used = 0; this.soon = 0; this.seen = 0; this.kids = null; this.born = 0; } }
+let NODES = 0;
+class Node { constructor(f, l, x, y, up) { this.id = ++NODES; this.f = f; this.l = l; this.x = x; this.y = y; this.up = up; const S = 2 / (1 << l), d = faceDir(f, -1 + (x + .5) * S, -1 + (y + .5) * S); this.c = place(d); this.dir = d; this.hgt = null; this.size = A * Math.PI / 2 / (1 << l); this.r = this.size * .78 + (l < 5 ? 0 : 0); this.state = 0; this.used = 0; this.soon = 0; this.seen = 0; this.view = 0; this.off = 0; this.vis = 0; /* its distance and whether it shows, in the view asked for last */ this.kids = null; this.born = 0; } }
 export const MOST = 4096, DEEP = 2; // parts drawn at once; chunks a worker is given ahead of time: few, so that the camera's newest wish waits for little
 export class Planet {
   constructor(gl, o) {
@@ -48,26 +49,26 @@ export class Planet {
   update(cam, q, ahead) { // ahead: cameras that will be needed soon; their chunks load after this one's and only into room that is free
     this.frame++; this.gpu?.step(); let t = performance.now(); const now = [], wait = []; for (const p of this.pending) (p[0].used >= this.frame - 2 ? now : wait).push(p); const most = clamp(3 + now.length * .5, 6, 18); /* ms: the more is waiting, the less a smooth picture matters */
     let k = 0; while (k < now.length && performance.now() - t < most) this.upload(...now[k++]); if (k === now.length) do { if (!wait.length) break; this.upload(...wait.shift()); } while (performance.now() - t < 2); while (wait.length > 150) wait.shift()[0].state = 0; this.pending = now.slice(k).concat(wait); // what is on screen first, then one a frame of what may be next
-    const list = [], want = [], later = [], F = this.frame; let coming = 0, rank = 0; const scan = (cam, want, show) => { const C = cam.pos, base = cam.alt < cam.height ? -450 : 0, reach = h => Math.sqrt(h * (h + 2 * A)), hz = reach(Math.max(cam.alt - base, 2)), detail = q.detail * (this.bias ||= 1), shadow = q.shadow(cam), at = cam.planes.map(p => dot(p, C)); // each view has its own reach
+    const list = [], want = [], later = [], F = this.frame; this.views ||= 0; let coming = 0, rank = 0; const scan = (cam, want, show) => { const C = cam.pos, view = ++this.views, base = cam.alt < cam.height ? -450 : 0, reach = h => Math.sqrt(h * (h + 2 * A)), hz = reach(Math.max(cam.alt - base, 2)), detail = q.detail * (this.bias ||= 1), shadow = q.shadow(cam), at = cam.planes.map(p => dot(p, C)); // each view has its own reach
     // 2: may be seen, 1: may throw a shadow into the picture, 0: neither. Beyond the horizon only what is high enough shows; sideways the chunk's own corners count, not a sphere around it
     const vis = (n, d) => {
       const big = n.l < 5, m = big ? 9000 : Math.min(n.size / (n.known ? 400 : 200), 700), hi = Math.max(big ? 0 : n.hi, 0) + m + (n.l > 11 ? 150 : 0); if (d - n.r > (hz + reach(hi - base)) * 1.04 + 2000) return 0; const P = cam.planes, R = n.r * 1.05 + 50 + (big ? 11000 : Math.max(0, hi - n.hgt[0] - n.hgt[1])); let edge = false;
-      for (let i = 0; i < P.length; i++) { const s = dot(P[i], n.c) - at[i]; if (s < -R) return d - n.r < shadow ? 1 : 0; if (s < R) edge = true; } if (!edge || big) return 2;
+      for (let i = 0; i < P.length; i++) { const p = P[i], c = n.c, s = p[0] * c[0] + p[1] * c[1] + p[2] * c[2] - at[i]; if (s < -R) return d - n.r < shadow ? 1 : 0; if (s < R) edge = true; } if (!edge || big) return 2;
       if (!n.box) { const S = 2 / (1 << n.l), up = hi + n.size * n.size / A / 4, lo = n.lo - m; n.box = []; for (let i = 0; i < 4; i++) { const e = faceDir(n.f, -1 + (n.x + (i & 1)) * S, -1 + (n.y + (i >> 1)) * S); n.box.push(place(e, lo), place(e, up)); } }
       for (let i = 0; i < P.length; i++) { let k = 0; while (k < 8 && dot(P[i], n.box[k]) < at[i]) k++; if (k === 8) return d - n.r < shadow ? 1 : 0; } return 2; };
     // What is not there yet is shown as a part of the nearest loaded piece above it, so every piece appears the moment it is ready. To have something
     // to stand in, every fourth level is built as well (14 is one of them: trees and houses hang on it)
-    const look = n => { if (n.state < 2 && !n.known) this.guess(n); const d = len(sub(n.c, C)); return [d, vis(n, d)]; }, put = (n, d, v) => { if (show) { list.push([n, d, v]); n.used = F; } };
+    const look = n => { if (n.view === view) return n; n.view = view; if (n.state < 2 && !n.known) this.guess(n); const c = n.c, x = c[0] - C[0], y = c[1] - C[1], z = c[2] - C[2]; n.off = Math.sqrt(x * x + y * y + z * z); n.vis = vis(n, n.off); return n; }, put = (n, d, v) => { if (show) { list.push([n, d, v]); n.used = F; } };
     const part = (n, a, d, v) => { if (!show || !a) return; if (a === n) return put(n, d, v); const k = 1 / (1 << (n.l - a.l)); list.push([a, d, v, [(n.x * k - a.x) * 64, (n.y * k - a.y) * 64, k]]); a.used = F; };
-    const finer = n => { if (!n.kids) return false; const m = list.length; for (const c of n.kids) { const [d, v] = look(c); if (!v) continue; if (c.state > 1) put(c, d, v); else if (!finer(c)) { list.length = m; return false; } } return true; };
+    const finer = n => { if (!n.kids) return false; const m = list.length; for (const c of n.kids) { const { off: d, vis: v } = look(c); if (!v) continue; if (c.state > 1) put(c, d, v); else if (!finer(c)) { list.length = m; return false; } } return true; };
     const visit = (n, deep, up) => { // up: the nearest loaded piece above. Returns true when all of n that can be seen is shown by it
-      const [d, v] = look(n), e = Math.max(d - n.r * .6, cam.height * .25, 1), px = n.size * cam.focal / e, split = n.l < this.maxLevel && (px > detail * (v === 1 ? 2.6 : 1) || n.l < 1 || (n.l < SCATTER && e < q.trees * (v === 1 ? .3 : 1))), need = !split || n.l < 2 || n.l % 4 === 2, there = n.state > 1, a = there ? n : up;
+      const { off: d, vis: v } = look(n), e = Math.max(d - n.r * .6, cam.height * .25, 1), px = n.size * cam.focal / e, split = n.l < this.maxLevel && (px > detail * (v === 1 ? 2.6 : 1) || n.l < 1 || (n.l < SCATTER && e < q.trees * (v === 1 ? .3 : 1))), need = !split || n.l < 2 || n.l % 4 === 2, there = n.state > 1, a = there ? n : up;
       if (need && (v || n.l < 5 || d < n.size * 1.5)) { if (show) n.used = F; else n.soon = F; } if (!v && n.l > 0) return true; /* out of sight and not underfoot: may make room */
       if (need) { if (!show && n.state === 1) coming++; if (n.state === 0 && !(n.retry > t)) want.push([n, (Math.round(Math.log2(e / (up ? up.size : 4e7)) * 2) + (v === 1 ? 8 : 0)) * 1e4 + n.l * 100 + Math.min(99, e / n.size) + rank]); } // the blurriest ground on the screen first
       if (!split) { if (there) return put(n, d, v), false; if (finer(n)) return false; part(n, up, d, v); return true; }
       if (there || n.known || deep < 4) {
         const m = list.length, K = this.kids(n); let same = true; for (const c of K) if (!visit(c, there || n.known ? 0 : deep + 1, a)) same = false;
-        if (a && a.l > SCATTER && list.length > m && K.some(c => c.state < 2 && look(c)[1])) same = true; // streets belong to whole pieces
+        if (a && a.l > SCATTER && list.length > m && K.some(c => c.state < 2 && look(c).vis)) same = true; // streets belong to whole pieces
         if (!same) return false; list.length = m;
       }
       part(n, a, d, v); return !there;
