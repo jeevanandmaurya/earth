@@ -20,13 +20,15 @@ test('a car near has 600 to 1500 triangles and a simpler version still is a car'
   for (const s of samples) measure(build(s)); assert.ok(samples.length >= 12);
 });
 
+/** as PROP_VS of shaders/street.js takes the yaw of a vehicle apart */
+const decode = y => { assert.ok(y >= 999.9, 'every vehicle is leant'); const w = y - 1000, k = Math.floor(w / 512), kb = Math.floor(k / 481); assert.equal(Math.fround(y), y); return { yaw: (w - 512 * k) * Math.PI / 256, a: (k - 481 * kb - 240) * .002, b: (kb - 30) * .012 }; };
 /** a straight road 2 km long through a town, and what road() puts on it */
-function street(iso, { rank = 3, town = true, hw = 5, n = 4, far = false } = {}) {
+function street(iso, { rank = 3, town = true, hw = 5, n = 4, far = false, land = () => 0 } = {}) {
   const kit = kitOf(iso), p = placeOf(iso), out = [], left = kit.left ? -1 : 1; for (let q = 0; q < n; q++) {
     const r = { P: [[-1000, 0, 0, 1], [1000, 0, 2000, 1]], id: 7000 + q, hw, rank, oneway: rank >= 5 ? 1 : 0, J: [{ s: 500, half: 4, rank }, { s: 1400, half: 4, rank }] }, props = new Props();
     const on = (r, s) => s < 0 || s > 2000 ? null : { e: s - 1000, n: 0, x: 1, y: 0 }, c = { tree, where: p, r, k: kit, left, sd: r.id, coarse: 0, deck: false, hw, pw: 2, props, grid: new Grid(8), o: {},
-      walk: (step, f) => { for (let i = 0; i * step <= 2000; i++) f(on(r, i * step), i * step, i); }, on, side: (q, u) => [q.e + q.y * u, q.n - q.x * u], ang: q => Math.atan2(q.y, q.x), mine: () => true, townAt: () => town ? 1 : 0, mouth: (r, s) => Math.min(...r.J.map(j => Math.max(0, Math.abs(s - j.s) - j.half))), at: (e, n) => [e, n, 0, 5], ford: () => true };
-    road(c); const o = props.done(); for (const id in o) for (let i = 0; i < o[id].length; i += 8) out.push({ id, x: o[id][i], y: o[id][i + 1], yaw: o[id][i + 3] });
+      walk: (step, f) => { for (let i = 0; i * step <= 2000; i++) f(on(r, i * step), i * step, i); }, on, side: (q, u) => [q.e + q.y * u, q.n - q.x * u], ang: q => Math.atan2(q.y, q.x), mine: () => true, townAt: () => town ? 1 : 0, mouth: (r, s) => Math.min(...r.J.map(j => Math.max(0, Math.abs(s - j.s) - j.half))), at: (e, n) => [e, n, land(e, n), 5], F: { up: [0, 0, 1] }, ford: () => true };
+    road(c); const o = props.done(); for (const id in o) for (let i = 0; i < o[id].length; i += 8) out.push({ id, x: o[id][i], y: o[id][i + 1], z: o[id][i + 2], sx: o[id][i + 4], ...decode(o[id][i + 3]) });
   } return out;
 }
 const byNums = new Map(LEAVES.map(id => [recipeOf('car', tree.kind(id)).split('|')[2], id]));
@@ -39,7 +41,7 @@ test('shares by country follow the tables within a fifth', () => {
     const total = Object.values(T).reduce((a, b) => a + b, 0);
     for (const g in PROFILE) { const want = PROFILE[g].reduce((a, k) => a + T[k], 0) / total, got = (count[g] || 0) / N; if (want >= .03) assert.ok(Math.abs(got - want) < want * .2, `${iso} ${g}: ${got.toFixed(3)} for ${want.toFixed(3)}`); else assert.ok(got < want + .015, `${iso} ${g}: ${got.toFixed(3)} for ${want.toFixed(3)}`); }
     const shp = life.car_shapes[life.country[iso].cars], cars = {}; let n = 0; for (let i = 0; i < N; i++) { const k = tree.pick('car', p, hash(i, 9)); cars[k.id] = (cars[k.id] || 0) + 1; n++; }
-    for (const [id, s] of [['hatchback', 'hatch'], ['sedan', 'sedan'], ['suv', 'suv'], ['pickup', 'pickup'], ['estate', 'estate'], ['mpv', 'mpv'], ['light_box_car', 'light_box_car']]) { const want = shp[s] / Object.values(shp).reduce((a, b) => a + b, 0); if (want > .08) assert.ok(Math.abs((cars[id] || 0) / n - want) < want * .2, `${iso} ${id}: ${((cars[id] || 0) / n).toFixed(3)} for ${want.toFixed(3)}`); }
+    for (const [id, s] of [['hatchback', 'hatch'], ['sedan', 'sedan'], ['suv', 'suv'], ['pickup', 'pickup'], ['estate_car', 'estate'], ['mpv', 'mpv'], ['light_box_car', 'light_box_car']]) { const want = shp[s] / Object.values(shp).reduce((a, b) => a + b, 0); if (want > .08) assert.ok(Math.abs((cars[id] || 0) / n - want) < want * .2, `${iso} ${id}: ${((cars[id] || 0) / n).toFixed(3)} for ${want.toFixed(3)}`); }
   }
 });
 test('no kind where it must not be', () => {
@@ -55,4 +57,11 @@ test('each country has its own traffic, on its side of the road, the same every 
   for (const [iso, sign] of [['DEU', -1], ['GBR', 1]]) { const drive = street(iso, { rank: 4, town: false, hw: 4 }).filter(t => t.id.startsWith('drive|')); assert.ok(drive.length > 10); for (const t of drive) assert.equal(Math.sign(t.y), Math.cos(t.yaw) > 0 ? sign : -sign, iso); }
   const count = (iso, o) => street(iso, o).length / 8; assert.ok(count('IND') > count('FIN') * 2.5);
   const names = new Set(street('IND', { n: 1 }).map(t => t.id)); assert.ok(names.size < 60, `${names.size} recipes on one street`);
+});
+
+test('wheels stand on the road on sloping streets, within 3 cm', () => {
+  const slopes = { flat: () => 7, climb: (e, n) => .08 * e, camber: (e, n) => .05 * n, steep: (e, n) => .38 * e + .06 * n, both: (e, n) => -.11 * e + .04 * n + 30, brow: e => -((e / 300) ** 2) * 4 };
+  const low = new Map(), wheels = id => { if (!low.has(id)) { const F = new Float32Array(build(id).v), P = []; for (let i = 0; i < F.length; i += 7) if (F[i + 2] < .012) P.push([F[i], F[i + 1], F[i + 2]]); low.set(id, P); } return low.get(id); };
+  for (const [name, land] of Object.entries(slopes)) for (const iso of ['IND', 'MEX', 'NLD']) { let worst = 0, n = 0; for (const t of street(iso, { n: 1, land })) { const c = Math.cos(t.yaw), s = Math.sin(t.yaw);
+    for (const [x, y, z] of wheels(t.id)) { const u = x * t.sx, d = t.z + z + t.a * u + t.b * y - land(t.x + c * u - s * y, t.y + s * u + c * y); worst = Math.max(worst, Math.abs(d)); n++; } } assert.ok(n > 500 && worst < .03, `${name} ${iso}: ${worst.toFixed(3)} m at ${n} points`); }
 });

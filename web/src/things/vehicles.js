@@ -330,7 +330,7 @@ function dress(tree, p, f, kit, k, h, q) {
   } else if (P.form === 'cart') { plate = null; ex.push('n' + (q.moving ? 1 : 0), 'l0'); if (R(12) < .65) ex.push('load'); }
   else if (P.form === 'four') {
     if (g === 'car') { paint = kit.cars.paint[Math.floor(R(12) * kit.cars.paint.length)]; if (k.id === 'classic_car') paint = ['#4f9fa8', '#b0302a', '#e8e4d8', '#3f6a94', '#d8a83a', '#8fae8a'][Math.floor(R(12) * 6)];
-      if (q.taxi && (k.id === 'sedan' || k.id === 'hatchback' || k.id === 'estate' || k.id === 'old_sedan' || k.id === 'mpv' || k.id === 'classic_car')) { const t = f.taxi; if (t[0] === 'wings') ex.push('taxi:wings'); else if (t.length) { paint = t[0]; ex.push('taxi:' + (t[1] !== t[0] ? t[1] : '')); } else ex.push('taxi:'); }
+      if (q.taxi && (k.id === 'sedan' || k.id === 'hatchback' || k.id === 'estate_car' || k.id === 'old_sedan' || k.id === 'mpv' || k.id === 'classic_car')) { const t = f.taxi; if (t[0] === 'wings') ex.push('taxi:wings'); else if (t.length) { paint = t[0]; ex.push('taxi:' + (t[1] !== t[0] ? t[1] : '')); } else ex.push('taxi:'); }
       else if (k.id === 'suv' && R(13) < .1) { ex.push('rack'); if (f.pillion[0] > .3) ex.push('load'); } else if (k.id === 'suv' && R(13) < .2) ex.push('spare'); }
     else if (k.id === 'minibus') { const [bodies, stripes, roof] = f.minibus; paint = bodies[Math.floor(R(12) * bodies.length)]; const s = stripes[Math.floor(R(13) * Math.min(2, stripes.length))]; if (s && s !== paint) ex.push('stripe:' + s); if (roof) ex.push('top:' + roof); if (f.pillion[0] > .35 && R(14) < .35) ex.push('rack', 'load'); }
     else if (g === 'light_commercial') { paint = R(12) < .72 ? '#eeeeec' : ['#24488a', '#a32624', '#8b9096', '#d8a31f'][Math.floor(R(13) * 4)]; if (P.bed && R(14) < .5) ex.push('load'); }
@@ -339,6 +339,16 @@ function dress(tree, p, f, kit, k, h, q) {
   else if (k.id === 'ordinary_bus' || k.id === 'coach') { if (R(13) < .5) ex.push('stripe:' + ['#eeeeec', '#c22a1e'][Math.floor(R(14) * 2)]); }
   paint ||= kit.cars.paint[Math.floor(R(12) * kit.cars.paint.length)];
   return { id: recipeOf(name, k, ex, plate), paint: dusty(paint, clamp(f.dirt * (R(17) * 1.4 - .1), 0, .65)), long: P.form === 'four' || P.form === 'two' ? long : 1, k };
+}
+/** wheels stay on the road: the ground is read under them and the vehicle is leant the way it lies. The lean travels inside the yaw, so that
+ * instances stay 8 numbers: one whole number below 2^24 (exact in a float) of 512 headings, 481 pitches (.002, to .48) and 61 rolls (.012,
+ * to .36), and 1000 more; PROP_VS of shaders/street.js takes it apart again */
+const TURN = 6.283185307 / 512, heading = yaw => ((Math.round(yaw / TURN) % 512) + 512) % 512;
+export const lean = (yaw, a, b) => { const q = (v, step, n) => clamp(Math.round(v / step), -n, n) + n; return 1000 + heading(yaw) + 512 * (q(a, .002, 240) + 481 * q(b, .012, 30)); };
+function stance(c, up, at, yaw, k, sx, g) {
+  const two = k.parts.form === 'two', x = k.size_m[1] * sx * .32, y = two ? 0 : k.size_m[0] * .42, turn = heading(yaw) * TURN /* the ground is read the way the vehicle will really point */, co = Math.cos(turn), si = Math.sin(turn), h = (u, v) => { const q = c.at(at[0] + co * u - si * v, at[1] + si * u + co * v); return (q[0] - g[0]) * up[0] + (q[1] - g[1]) * up[1] + (q[2] - g[2]) * up[2]; };
+  let a, b = 0, z; if (two) { const f = h(x, 0), r = h(-x, 0); a = (f - r) / (2 * x); z = (f + r) / 2; } else { const fl = h(x, y), fr = h(x, -y), rl = h(-x, y), rr = h(-x, -y); a = (fl + fr - rl - rr) / (4 * x); b = (fl - fr + rl - rr) / (4 * y); z = (fl + fr + rl + rr) / 4; }
+  return { p: [g[0] + up[0] * z, g[1] + up[1] * z, g[2] + up[2] * z, g[3]], yaw: lean(yaw, a, b) };
 }
 const SPAN = 14; // metres of a lane that one vehicle of four wheels has to itself
 /** the moving vehicle of more than two wheels in slot i of lane l of direction d, or null. The same from every piece and from far away */
@@ -353,7 +363,7 @@ function fitted(tree, p, k, r, town) { if (!k) return k; if (k.id === 'coach' &&
 
 export function road(c) {
   const { tree, where: p, r, k: kit, left, sd, coarse, props } = c; if (!tree || !p || r.rank < -1) return;
-  const f = facts(tree, p, kit), hw = c.hw, path = r.dirt && r.rank < 0, lanes = lanesOf(r, hw), put = (v, at, yaw, sx = v.long) => { const g = c.at(at[0], at[1]); if (c.ford(g)) props.put(v.id, g, yaw, sx, 1, 1, v.paint); }, dirs = r.oneway ? [r.oneway > 0 ? 1 : -1] : [1, -1], M = { town: null, X: null }, taxiShare = town => town ? f.taxis : .01;
+  const f = facts(tree, p, kit), hw = c.hw, path = r.dirt && r.rank < 0, lanes = lanesOf(r, hw), put = (v, at, yaw, sx = v.long) => { const g = c.at(at[0], at[1]); if (!c.ford(g)) return; const s = stance(c, c.F.up, at, yaw, v.k, sx, g); props.put(v.id, s.p, s.yaw, sx, 1, 1, v.paint); }, dirs = r.oneway ? [r.oneway > 0 ? 1 : -1] : [1, -1], M = { town: null, X: null }, taxiShare = town => town ? f.taxis : .01;
   const at = town => { if (M.town !== town) { M.town = town; M.X = mix(f, r.rank, town, r.dirt); } return M.X; };
   // ---- on the move: four and three wheels in their lanes
   if (!path && hw >= 1.6) c.walk(SPAN, (q0, s0, i) => { const town = !!c.townAt(q0), X = at(town); for (const d of dirs) for (let l = 0; l < lanes; l++) {

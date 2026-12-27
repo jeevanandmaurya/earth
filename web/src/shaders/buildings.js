@@ -4,7 +4,7 @@ import { COMMON } from './common.js';
 import { LIGHT } from './air.js';
 export const BLD_VS = COMMON + `
 layout(location=0)in vec3 aPos;layout(location=1)in vec3 aNor;layout(location=2)in vec4 aCol;layout(location=3)in vec2 aUV;layout(location=4)in vec4 aSty;uniform mat4 uVP;uniform float uLog;uniform vec3 uBase;uniform float uDepthOnly;out vec3 vP;out vec3 vN;out vec4 vC;out vec2 vUV;flat out vec4 vS;
-void main(){vP=uBase+aPos;vN=aNor;vC=aCol;vUV=aUV;vS=aSty;gl_Position=uVP*vec4(vP,1.);if(uLog>.5)gl_Position=logz(gl_Position);int m=int(aSty.x+.5);if(uDepthOnly>.5&&aCol.a>.5&&(m==7||m==10))gl_Position=vec4(9.,9.,9.,1.);/* flat ground throws no shadow */}`;
+void main(){vP=uBase+aPos;int m=int(aSty.x+.5);/* street paving of a town piece lies on coarser ground than the streets drawn near (level 15 and more): there it goes under, or it covers wheels */if(m==10)vP-=normalize(uCam+vP)*1.5*smoothstep(320.,220.,length(vP));vN=aNor;vC=aCol;vUV=aUV;vS=aSty;gl_Position=uVP*vec4(vP,1.);if(uLog>.5)gl_Position=logz(gl_Position);if(uDepthOnly>.5&&aCol.a>.5&&(m==7||m==10))gl_Position=vec4(9.,9.,9.,1.);/* flat ground throws no shadow */}`;
 /** what throws shadows: solid parts need no picture at all, crowns only their ragged edge */
 export const CAST_VS = `layout(location=0)in vec3 aPos;uniform mat4 uVP;uniform vec3 uBase;void main(){gl_Position=uVP*vec4(uBase+aPos,1.);}`, CAST_FS = `void main(){}`;
 /** the same solid parts laid down for the eye before anything is painted, a hair further away: what they hide is then not painted */
