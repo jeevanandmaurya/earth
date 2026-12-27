@@ -275,7 +275,7 @@ laundry:
   parts: { form: line, variants: 4 }
   hours: [0,0,0,0,0,0,.2,.55,.85,1,1,1,1,1,1,1,1,.85,.55,.2,0,0,0,0]
   amount: { per_100m: { default: 0.8, 'IND': 2.2, 'BGD': 2.5, 'PAK': 2, 'CHN': 1.2, 'VNM IDN': 2, 'HKG MAC': 1.5, 'ITA': 1.4, 'ESP HRV': 0.8, 'PRT': 1.5, 'MLT': 1, 'EGY': 2.2, 'MAR': 1.7, 'latin_america africa': 1.5, 'JPN': 0.9, 'KOR': 0.4, 'DEU AUT CHE': 0.1, 'europe_north europe_west': 0.1, 'USA CAN GBR': 0, 'AUS NZL': 0.1 } }
-water:
+street_water:
   extends: household
   group: true
   what: Water vessels at the door
@@ -284,21 +284,21 @@ water:
   far: { as: none }
   where: { in: [IND, PAK, BGD, NPL, LKA, MMR, KHM, LAO, THA, IDN, NGA, GHA, BFA, MLI, NER, SEN, KEN, UGA, TZA, ETH, SDN, SDS, TCD, CMR, MOZ, MWI, ZMB, ZWE, MDG, HTI, YEM, AFG] }
 water_pots:
-  extends: water
+  extends: street_water
   what: Round pots, steel and coloured plastic
   parts: { form: pots }
   where: { in: [IND, PAK, BGD, NPL, LKA, MMR] }
   vary: { paint: { '#c23a3a': 2, '#2f8a4a': 2, '#2f5fa8': 2, '#e2b52b': 1, '#b9bdc0': 3, '#9a5a38': 2 } }
   amount: { per_100m: 2.4 }
 jerrycans:
-  extends: water
+  extends: street_water
   what: Yellow twenty litre cans
   parts: { form: cans }
   where: { in: [NGA, GHA, BFA, MLI, NER, SEN, KEN, UGA, TZA, ETH, SDN, SDS, TCD, CMR, MOZ, MWI, ZMB, ZWE, MDG, HTI, YEM, AFG] }
   vary: { paint: { '#e6b820': 8, '#2f5fa8': 1 } }
   amount: { per_100m: 2 }
 big_jar:
-  extends: water
+  extends: street_water
   what: Big rain jar
   size_m: [1.9, 1.0, 1.2]
   parts: { form: jar }
