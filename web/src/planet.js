@@ -80,7 +80,7 @@ export class Planet {
   }
   /** not loaded yet: what the disk's list says of it, else that part of the nearest loaded piece above it, with room for peaks and pits its grid has missed */
   guess(n) {
-    if (n.asked !== this.where.size) { n.asked = this.where.size; const q = this.where.get(`${n.f}/${n.l}/${n.x}/${n.y}`); if (q) return this.learn(n, q[1]); }
+    if (n.asked !== this.where.size && (n.asked === undefined || (this.frame + n.id & 15) === 0)) { /* the list grows with every piece made: not all at once ask again */ n.asked = this.where.size; const q = this.where.get(`${n.f}/${n.l}/${n.x}/${n.y}`); if (q) return this.learn(n, q[1]); }
 let a = n.up, k = 1; while (a && a.state < 2) { a = a.up; k++; } if (!a) { if (!n.hgt) { n.hgt = [0, 9000]; n.lo = -11000; n.hi = 9000; n.r = n.size * .78 + 9000; } return; } if (n.from === a) return; n.from = a;
     const w = 64 / (1 << k), s = Math.max(1, w >> 2), x = (n.x - (a.x << k)) * w, y = (n.y - (a.y << k)) * w, p = a.pos, L = []; let lo = 1e9, hi = -1e9, top = -1e9; for (let j = 0; j <= w; j += s) for (let i = 0; i <= w; i += s) { const o = (Math.min(64, Math.floor(y + j)) * 65 + Math.min(64, Math.floor(x + i))) * 4, q = [a.c[0] + p[o], a.c[1] + p[o + 1], a.c[2] + p[o + 2]], h = toGeo(q).h; L.push(q); lo = Math.min(lo, h); hi = Math.max(hi, h); top = Math.max(top, h, h - p[o + 3]); }
     const m = Math.min(a.size / 150, 600); n.hgt = [(lo + hi) / 2, (hi - lo) / 2]; n.c = place(n.dir, n.hgt[0]); n.r = n.size * .1 + Math.max(...L.map(q => len(sub(q, n.c)))); n.lo = lo - m; n.hi = top + m; n.box = null;
