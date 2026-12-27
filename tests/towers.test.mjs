@@ -1,5 +1,5 @@
 // The plan of the tall buildings (web/src/skyline.js) and their shapes (web/src/things/towers.js): numbers against the real cities, places against the map, near against far.
-import test from 'node:test'; import assert from 'node:assert/strict';
+import test from 'node:test'; import { units } from './speed.mjs'; import assert from 'node:assert/strict';
 import { terrain as T, get, piece } from '../tools/dev/town-piece.mjs'; import { plan, rect, cuts, SLIDE } from '../web/src/skyline.js'; import { read } from '../web/src/thin.js'; import { frame } from '../web/src/street.js'; import { toGeo } from '../web/src/math.js';
 const K = T.skyline, M = 111195, city = id => K.cities.find(c => c.id === id), plans = new Map(), of = async id => { if (!plans.has(id)) plans.set(id, plan(city(id), K.O, await K.load(city(id), get))); return plans.get(id); };
 const FACTS = K.cities.filter(c => c.fact), away = (t, la, lo) => Math.hypot(t.lat - la, (t.lon - lo) * Math.cos(la * Math.PI / 180)) * M;
@@ -21,9 +21,9 @@ test('the same towers from every level, and near by the houses make room', async
     for (const l of [13, 12, 11, 10]) { const r = await piece(la, lo, l), c = r.center, F = frame(c.map(v => v / Math.hypot(...c)), c, r.pos); let n = 0; for (let i = 0; i < r.far.data.length / 4; i++) { const o = read(r.far, i); if (o.h < 102 || o.shape !== 0) continue; n++; const [x, y, z] = [0, 1, 2].map(k => c[k] + F.e[k] * o.e + F.n[k] * o.n + F.up[k] * o.z), g = toGeo([x, y, z]), best = Math.min(...L.map(t => away(t, g.lat, g.lon))); assert.ok(best < SLIDE + 12, `${id} level ${l}: ${best | 0} m from any tower of the plan`); } seen[l] = n; } assert.ok(seen[13] > 5 && seen[10] >= seen[13], JSON.stringify(seen));
     const near = await piece(la, lo, 14); assert.ok(near.build.count > 5); }
 });
-test('a plan does not depend on what was planned before, and is quick', async () => {
+test('a plan does not depend on what was planned before, and is quick', async t => {
   const c = city('frankfurt'), m = await K.load(c, get), a = plan(c, K.O, m), b = plan(c, K.O, m), s = P => JSON.stringify(P.list.map(t => [t.x, t.y, t.h, t.a, t.kind.id])); assert.equal(s(a), s(b)); assert.equal(s(a), s(await of('frankfurt')));
-  const t = process.cpuUsage(); for (let i = 0; i < 5; i++) plan(c, K.O, m); const u = process.cpuUsage(t); assert.ok((u.user + u.system) / 5000 < 60, `${(u.user + u.system) / 5000} ms`);
+  const [q] = await units([() => { const t = performance.now(); plan(c, K.O, m); return performance.now() - t; }], 7); t.diagnostic(`${q.units.toFixed(2)} units, ${q.ms.toFixed(1)} ms`); assert.ok(q.units < 2, `${q.units.toFixed(2)} units, ${q.ms.toFixed(1)} ms`);
 });
 test('towns without facts: many towers in China, hardly any in India or France', async () => {
   const some = async (la0, la1, lo0, lo1) => { let n = 0, p = 0; for (const c of K.cities.filter(c => !c.fact && c.people > .3 && c.people < 1 && c.lat > la0 && c.lat < la1 && c.lon > lo0 && c.lon < lo1).slice(0, 8)) { n += plan(c, K.O, await K.load(c, get)).list.filter(t => t.h > 100).length; p += c.people; } return n / p; }; const cn = await some(28, 36, 108, 118), ind = await some(12, 26, 74, 82), fr = await some(43, 50, -1, 6); assert.ok(cn > 15 && ind < 6 && fr < 4, [cn, ind, fr].join());

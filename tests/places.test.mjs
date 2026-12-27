@@ -1,4 +1,4 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import zlib from 'node:zlib'; import { availableParallelism } from 'node:os'; import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'; import { Places, UNIT, PEOPLE } from '../web/src/places.js';
+import test from 'node:test'; import { units } from './speed.mjs'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import zlib from 'node:zlib'; import { availableParallelism } from 'node:os'; import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'; import { Places, UNIT, PEOPLE } from '../web/src/places.js';
 // tests/places.json holds counts, capitals, villages and checksums taken from the sources by pipeline/build_places.py, not from the packed file.
 const bytes = () => new Uint8Array(readFileSync(new URL('../web/assets/places.bin', import.meta.url)));
 const crc = a => { const b = Buffer.alloc(a.n * 12), out = []; for (let i = 0; i < a.n; i++) { const o = i * 12; b.writeInt32LE(a.x[i], o); b.writeInt32LE(a.y[i], o + 4); b[o + 8] = a.kind[i]; b[o + 9] = a.size[i]; b[o + 10] = a.state[i]; b[o + 11] = a.country[i]; out.push(b.subarray(o, o + 12), Buffer.from(a.names[i] + '\n')); } return zlib.crc32(Buffer.concat(out)); };
@@ -16,11 +16,12 @@ if (!isMainThread && workerData?.places) {                // one of several help
   /** the place of this name (and country) closest to a point */
   const seek = async (name, lat, lon, km, cc) => (await p.near(lat, lon, km)).find(q => plain(q.name) === plain(name) && (!cc || q.country === cc));
   // First, while no helper is running: the time
-  test('one area opens in under 50 ms, with the key area it depends on', async t => {
+  test('one area opens quickly, with the key area it depends on', async t => {
     const pick = []; for (let i = 7; pick.length < 15; i += 83) { const k = i % p.areas.length; if (p.areas[k].key !== k) pick.push(k); } const open = async i => { p.models.clear(); p.done.clear(); const t = performance.now(); await p.area(i); return performance.now() - t; };
     const first = await open(pick[0]); for (const i of pick.slice(0, 5)) await open(i);   // the first call includes compiling
     // the best of five: what the work costs, not what else this machine is doing (the other test files run at the same time)
-    const best = []; for (const i of pick) { let b = Infinity; for (let r = 0; r < 5; r++) b = Math.min(b, await open(i)); best.push(b); } best.sort((a, b) => a - b); const mid = best[7]; t.diagnostic(`median ${mid.toFixed(1)} ms, slowest ${best.at(-1).toFixed(1)} ms, very first ${first.toFixed(1)} ms`); assert.ok(mid < 50, `${mid} ms`);
+    // and measured against a fixed piece of work (speed.mjs): 1.15 units on an idle machine, 1.2 on a busy one. 1.7 is what 50 ms were on the machine this was written on
+    const best = (await units(pick.map(i => () => open(i)))).sort((a, b) => a.units - b.units), mid = best[7]; t.diagnostic(`median ${mid.units.toFixed(2)} units, ${mid.ms.toFixed(1)} ms; slowest ${best.at(-1).units.toFixed(2)} units; very first ${first.toFixed(1)} ms`); assert.ok(mid.units < 1.7, `${mid.units.toFixed(2)} units, ${mid.ms.toFixed(1)} ms`);
   });
   let lost;
   test('every name and position, and the grid of built-up land, reads back exactly', async t => {
