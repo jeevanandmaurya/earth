@@ -1,10 +1,11 @@
 // The solid world: what can be stood on and what blocks, and on which level. Every piece of ground brings its own floors (bridge decks, ramps)
 // and walls (parapets, piers, houses, fences) in its own axes; the walker is moved against all pieces around him. Pure: no page, no card.
 //   floor: 13 numbers: four corners x y z, in order round, and how thick it is below its surface
-//   wall:   8 numbers: x0 y0 x1 y1, the lower and upper end of the face at the first point, and at the second
+//   wall:   9 numbers: x0 y0 x1 y1, the lower and upper end of the face at the first point, and at the second; 1: blocks only who comes from its
+//           right (the outside of a house, so that nobody is ever shut in one), 0: from both sides
 import { normal, place, dot, sub, RAD } from './math.js';
 export const STEP = .4, TALL = 1.75, RADIUS = .3;                      // a step one climbs without thinking; height and half width of a person
-const CELL = 4, M = 111320, HOP = .25, FLOOR = 13, WALL = 8, NONE = -1e9;
+const CELL = 4, M = 111320, HOP = .25, FLOOR = 13, WALL = 9, NONE = -1e9;
 
 /** collects the floors and walls of one piece in its own axes. basis: east, north, up of the piece; points are offsets from its middle */
 export class Build {
@@ -12,8 +13,39 @@ export class Build {
   local(p) { const [e, n, u] = this.B; return [dot(p, e), dot(p, n), dot(p, u)]; }
   floor(a, b, c, d, thick) { for (const p of [a, b, c, d]) this.f.push(...this.local(p)); this.f.push(thick); }
   /** a face under and over the line a - b: down and up are metres below and above each end */
-  wall(a, b, down0, up0, down1 = down0, up1 = up0) { const p = this.local(a), q = this.local(b); this.w.push(p[0], p[1], q[0], q[1], p[2] - down0, p[2] + up0, q[2] - down1, q[2] + up1); }
+  wall(a, b, down0, up0, down1 = down0, up1 = up0) { const p = this.local(a), q = this.local(b); this.w.push(p[0], p[1], q[0], q[1], p[2] - down0, p[2] + up0, q[2] - down1, q[2] + up1, 0); }
   done() { return this.f.length || this.w.length ? { basis: Float32Array.from(this.B.flat()), floors: Float32Array.from(this.f), walls: Float32Array.from(this.w) } : null; }
+}
+
+const tile = t => [((t & 15) - 7.5) * 75, ((t >> 4) - 7.5) * 75]; // middle of a tile of the house records (form.js)
+/** the walls of the houses of one piece, from the records the workers make (form.js, `small`): the four sides of every box, and the upright sheets of walls and yard walls */
+export function homeWalls(m) {
+  const [ux, uz, base] = m.unit, nt = m.tiles.length / 8, w = [], H = new Int16Array(m.boxes.buffer, m.boxes.byteOffset, m.boxes.length * 2), Z = new Uint16Array(H.buffer, H.byteOffset, H.length), W = m.boxes;
+  const side = (ax, ay, bx, by, z0, z1, one) => w.push(ax, ay, bx, by, z0, z1, z0, z1, one);
+  for (let i = 0; i < W.length / 12; i++) {
+    const p = i * 24, kind = W[i * 12 + 6] >>> 17 & 63, h = Z[p + 6] * uz; if (kind & 16 || h < .5) continue; // a roof alone has no walls
+    const [X, Y] = tile(W[i * 12 + 5] >>> 24), x = H[p] * ux + X, y = H[p + 1] * ux + Y, ex = H[p + 3] * ux + X - x, ey = H[p + 4] * ux + Y - y, l = Math.hypot(ex, ey); if (l < .1) continue;
+    const flip = kind & 32, d = Z[p + 5] * ux, qx = (flip ? ey : -ey) / l * d, qy = (flip ? -ex : ex) / l * d, z0 = base + Z[p + 2] * uz, z1 = z0 + h;
+    const C = [[x, y], [x + ex, y + ey], [x + ex + qx, y + ey + qy], [x + qx, y + qy]]; if (flip) C.reverse(); // anticlockwise, so that outside is on the right
+    for (let k = 0; k < 4; k++) side(...C[k], ...C[(k + 1) % 4], z0, z1, 1);
+  }
+  const S = new Int16Array(m.sheets.buffer, m.sheets.byteOffset, m.sheets.length * 2), T = new Uint16Array(S.buffer, S.byteOffset, S.length), Y8 = new Uint8Array(S.buffer, S.byteOffset, S.length * 2);
+  for (let i = 0, n = m.at.sheets[2 * nt]; i < n; i++) {
+    const p = i * 16, [X, Y] = tile(Y8[i * 32 + 25]), h = T[p + 6] * uz, x = S[p] * ux + X, y = S[p + 1] * ux + Y, x1 = S[p + 3] * ux + X, y1 = S[p + 4] * ux + Y; if (h < .5 || Math.hypot(x1 - x, y1 - y) < .5) continue;
+    const z = base + T[p + 2] * uz, z1 = base + T[p + 5] * uz; w.push(x, y, x1, y1, z, z + h, z1, z1 + h, 0);
+  }
+  return { basis: m.basis, floors: new Float32Array(0), walls: Float32Array.from(w) };
+}
+/** east, north and up of the piece of ground whose middle lies in direction d, as the builders take them (street.js frame) */
+export const axes = d => { const lon = Math.atan2(d[1], d[0]), e = [-Math.sin(lon), Math.cos(lon), 0]; return [e, [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]], d]; };
+/** fences, garden walls, hedges and guard rails among the things of a piece (8 numbers each: place, turn, size, colour). Their shapes are one metre long, a guard rail four */
+export function fenceWalls(props, basis) {
+  const to = new Build(basis);
+  for (const id in props) {
+    const rail = id.startsWith('rail|'); if (!rail && !id.startsWith('fence|')) continue; const a = props[id];
+    for (let i = 0; i < a.length; i += 8) { const p = to.local([a[i], a[i + 1], a[i + 2]]), c = Math.cos(a[i + 3]), s = Math.sin(a[i + 3]), k = (rail ? 2 : .5) * a[i + 4], h = rail ? .75 : a[i + 6]; to.w.push(p[0] - c * k, p[1] - s * k, p[0] + c * k, p[1] + s * k, p[2] - .3, p[2] + h, p[2] - .3, p[2] + h, 0); }
+  }
+  return to.done();
 }
 
 /** items sorted into squares: at[k] .. at[k + 1] of list are those of square k */
@@ -40,6 +72,14 @@ export class Piece {
 /** all pieces that are loaded */
 export class Solid {
   constructor() { this.pieces = new Map(); this.near = []; this.out = { de: 0, dn: 0, h: 0, on: 'ground', touched: false }; }
+  /** everything of a piece of ground that came with houses, streets or things on it. n: a node of planet.js, before its lists are handed on */
+  take(n) {
+    if (n.build?.small) this.add(n.id + 'h', homeWalls(n.build.small), n.c);
+    if (n.street?.solid) this.add(n.id, n.street.solid, n.c);
+    const fences = n.street?.props && fenceWalls(n.street.props, axes(n.dir)); if (fences) this.add(n.id + 'f', fences, n.c);
+    const yards = n.fit && fenceWalls(n.fit, axes(n.dir)); if (yards) this.add(n.id + 'g', yards, n.c);
+  }
+  forget(n) { for (const k of [n.id, n.id + 'h', n.id + 'f', n.id + 'g']) this.drop(k); }
   /** key: any name; data: { basis, floors, walls }; c: middle of the piece (metres from the centre of the Earth). The same key replaces */
   add(key, data, c) { const B = data.basis, piece = new Piece(data); if (!piece.nx) return this.drop(key); this.pieces.set(key, { piece, c, e: [B[0], B[1], B[2]], n: [B[3], B[4], B[5]], u: [B[6], B[7], B[8]] }); }
   drop(key) { this.pieces.delete(key); }
@@ -78,13 +118,13 @@ export class Solid {
         const W = p.w, o = i * WALL, ax = W[o], ay = W[o + 1], ex = W[o + 2] - ax, ey = W[o + 3] - ay, L = ex * ex + ey * ey || 1e-9; const t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / L));
         if (W[o + 5] + (W[o + 7] - W[o + 5]) * t <= pz + STEP || W[o + 4] + (W[o + 6] - W[o + 4]) * t >= pz + TALL) return;
         let nx = x - ax - ex * t, ny = y - ay - ey * t, d = Math.hypot(nx, ny); if (d >= r) return;
-        const ox = x + came[0] - to[0] - ax, oy = y + came[1] - to[1] - ay, side = ox * ey - oy * ex; // which side of the wall he came from
+        const ox = x + came[0] - to[0] - ax, oy = y + came[1] - to[1] - ay, side = ox * ey - oy * ex; if (W[o + 8] && side < 0) return; // which side of the wall he came from
         if (d < 1e-5 || (nx * ey - ny * ex) * side < 0) { const l = Math.sqrt(L), s = side < 0 ? -1 : 1; nx = ey / l * s; ny = -ex / l * s; d = -((x - ax) * nx + (y - ay) * ny) + r; to[0] += nx * d; to[1] += ny * d; } else { to[0] += nx / d * (r - d); to[1] += ny / d * (r - d); } moved = true; this.out.touched = true;
       });
       if (!moved) break;
     }
     let crossed = false; this.each(1, came[0], came[1], z, Math.hypot(to[0] - came[0], to[1] - came[1]), (i, p, x, y, pz) => { // never through a wall
-      const W = p.w, o = i * WALL, dx = to[0] - came[0], dy = to[1] - came[1], ex = W[o + 2] - W[o], ey = W[o + 3] - W[o + 1], D = dx * ey - dy * ex; if (Math.abs(D) < 1e-9) return; const t = ((W[o] - x) * ey - (W[o + 1] - y) * ex) / D, s = ((W[o] - x) * dy - (W[o + 1] - y) * dx) / D; if (t < 0 || t > 1 || s < 0 || s > 1) return;
+      const W = p.w, o = i * WALL, dx = to[0] - came[0], dy = to[1] - came[1], ex = W[o + 2] - W[o], ey = W[o + 3] - W[o + 1], D = dx * ey - dy * ex; if (Math.abs(D) < 1e-9) return; const t = ((W[o] - x) * ey - (W[o + 1] - y) * ex) / D, s = ((W[o] - x) * dy - (W[o + 1] - y) * dx) / D; if (t < 0 || t > 1 || s < 0 || s > 1 || W[o + 8] && D > 0) return; // out of a house one may always go
       if (W[o + 5] + (W[o + 7] - W[o + 5]) * s > pz + STEP && W[o + 4] + (W[o + 6] - W[o + 4]) * s < pz + TALL) crossed = true;
     });
     return !crossed;
