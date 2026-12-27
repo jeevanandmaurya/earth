@@ -3,8 +3,8 @@ import { COMMON } from './common.js'; import { LIGHT } from './air.js'; import {
 /** records on a page, corners and triangles of each */
 export const PAGE = 128, CORNERS = 9, FACES = 9;
 /* corners of a house as the eye sees it: 0 1 foot of the wall towards it, 2 3 its eaves, 4 5 the ridge, 6 7 foot and eaves of the far end of the side wall, 8 the eaves behind.
-   The first corner of a triangle gives its face and colour: 0 wall, 3 slope, 6 side wall, 7 gable, 5 the slope behind. Crowns use the same nine corners as a rim (0 1 6 7 8 5 3) round 2 and 4 */
-export const FACE = [0, 1, 2, 0, 2, 3, 3, 2, 4, 3, 4, 5, 6, 2, 1, 6, 7, 2, 7, 4, 2, 5, 4, 7, 5, 7, 8];
+   The last corner of a triangle gives its face and colour: 0 wall, 3 slope, 6 side wall, 7 gable, 5 the slope behind. Crowns use the same nine corners as a rim (0 1 6 7 8 5 3) round 2 and 4 */
+export const FACE = [1, 2, 0, 2, 3, 0, 2, 4, 3, 4, 5, 3, 2, 1, 6, 7, 2, 6, 4, 2, 7, 4, 7, 5, 7, 8, 5];
 const SEASON = `uniform sampler2D uSeaA;uniform sampler2D uSeaB;uniform sampler2D uJuly;uniform float uSeaMix;uniform sampler2D uTemp;uniform vec4 uSnow;uniform float uLapse;uniform float uDT;
 vec3 groundColour(vec2 g,vec3 h,vec3 mean){vec3 sea=mix(textureLod(uSeaA,g,.6).rgb,textureLod(uSeaB,g,.6).rgb,uSeaMix),J=textureLod(uJuly,g,.6).rgb,mac=h*min((sea+.004)/(J+.004),vec3(1))+max(sea-J,vec3(0));
  float ml=dot(mac,vec3(.3,.6,.1));return mix(mac,mean*mix(1.,clamp(ml/max(dot(mean,vec3(.3,.6,.1)),.02),.8,1.5),.6),.62);}

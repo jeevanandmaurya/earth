@@ -1,4 +1,255 @@
-# Buildings that stand out of the town around them. Where they stand is one plan a city, the same from every distance.
-tower: { group: true, what: Buildings of more than about twelve floors, far: { as: box, until_m: 60000 }, priority: 9 }
-office_tower: { extends: tower, what: Office tower with a glass front, size_m: [40, 40, 150], share: 3, sure: estimated }
-flat_tower: { extends: tower, what: Tower of flats with balconies, size_m: [28, 24, 75], share: 6, sure: estimated }
+# Buildings of more than about twelve floors. Where they stand is one plan a city, the same from every distance (web/src/skyline.js, facts of single cities in data/anthroposphere/skylines.yaml).
+# size_m: width along the street, depth, height of a usual one; the height itself comes from the plan. parts: form (ground plan and how it changes upwards, see FORMS in web/src/things/towers.js),
+# floor_m, podium (floors of the wide foot, 0: none), slim (at least this part of the height is width), balcony (0 none, 1 in front of every flat, 2 all the way round).
+# vary.wide: this times the size; walls: colours of wall or of the bands between the glass; facade: names of data/anthroposphere/facades.yaml; crown: what is on top.
+# rules.high: [least, most] metres this kind is built. hours: part of the windows that is lit at each hour of the sun, from docs/features/buildings.yaml (cbd_towers: 20 h .45, 23 h .2, 3 h .06).
+# amount, for cities without facts of their own: over_100 and mid (12 floors to 100 m) for a million people, estates (groups of equal blocks) for a million people, flats: their share among single towers, reach: metres a height falls by from one to 2.7 times as many towers.
+tower:
+  group: true
+  what: Buildings of more than about twelve floors
+  far: { as: box, until_m: 90000 }
+  priority: 9
+  parts: { form: prism, floor_m: 3.4, podium: 0, slim: 0.11, balcony: 0 }
+  hours: [0.14, 0.1, 0.07, 0.06, 0.07, 0.12, 0.25, 0.3, 0.2, 0.1, 0.06, 0.05, 0.05, 0.05, 0.06, 0.1, 0.2, 0.34, 0.45, 0.46, 0.45, 0.38, 0.28, 0.2]
+  amount:
+    over_100: { default: 0.6, north_america: 3.5, CAN: 12, MEX: 3, central_america: 2, CRI: 6, andes: 2.5, BRA: 10, southern_cone: 3, caribbean: 1.5, europe_west: 1.2, FRA: 0.6, british_isles: 1.5, europe_north: 1, europe_south: 0.8, balkans: 1.5, europe_east: 1.5, POL: 3, RUS: 9, UKR: 5, TUR: 9, middle_east: 1.5, IRN: 2, ISR: 25, gulf: 14, maghreb: 0.4, central_asia: 3, south_asia: 0.8, IND: 1.5, LKA: 6, southeast_asia: 6, MYS: 22, MMR: 0.5, IDN: 2.5, PHL: 5, VNM: 12, CHN: 42, KOR: 45, PRK: 6, JPN: 5, TWN: 14, africa: 0.4, oceania: 12 }
+    mid: { default: 10, north_america: 35, CAN: 110, MEX: 14, central_america: 14, andes: 70, BRA: 260, southern_cone: 130, caribbean: 20, europe_west: 18, europe_north: 22, british_isles: 14, europe_south: 26, ESP: 45, balkans: 40, europe_east: 60, RUS: 110, UKR: 110, BLR: 90, TUR: 110, middle_east: 25, IRN: 60, ISR: 200, gulf: 80, maghreb: 9, DZA: 25, central_asia: 45, south_asia: 6, IND: 34, southeast_asia: 22, MYS: 120, SGP: 300, VNM: 45, CHN: 170, KOR: 220, PRK: 90, JPN: 65, TWN: 130, africa: 6, oceania: 45 }
+    estates: { default: 0, RUS: 26, UKR: 24, BLR: 26, MDA: 16, baltic: 14, KAZ: 14, central_asia: 6, MNG: 14, POL: 9, CZE: 8, SVK: 10, HUN: 7, ROU: 5, BGR: 8, SRB: 6, DEU: 2, FRA: 3, europe_north: 2, CHN: 34, KOR: 60, PRK: 12, HKG: 6, SGP: 40, TWN: 10, JPN: 3, TUR: 24, IRN: 9, EGY: 4, DZA: 9, IND: 6, BRA: 9, gulf: 5, MYS: 16, VNM: 9, IDN: 1.5, THA: 1.5, VEN: 5, CUB: 3 }
+    flats: { default: 0.55, north_america: 0.35, europe: 0.45, BRA: 0.95, latin_america: 0.7, CHN: 0.65, KOR: 0.85, south_asia: 0.85, IRN: 0.9, africa: 0.3, oceania: 0.7 }
+    reach: { default: 27, CHN: 38, USA: 45, gulf: 48, KOR: 32, BRA: 18, JPN: 30, RUS: 22 }
+
+# ---------------------------------------------------------------- offices and hotels
+office: { extends: tower, group: true, what: Offices and hotels, parts: { form: prism, floor_m: 3.9, podium: 0, slim: 0.14, balcony: 0 }, vary: { wide: [0.8, 1.25], deep: [0.85, 1.15], facade: { glass_tower: 1 }, crown: { plant: 5, screen: 3 }, mast: { 'no': 9, 'yes': 1 } } }
+glass_prism:
+  extends: office
+  what: Smooth glass box of an office tower
+  size_m: [42, 40, 150]
+  share: { default: 26, CHN: 30, south_asia: 22 }
+  vary: { walls: { '#5f7480': 5, '#6f8a96': 4, '#4b6a66': 2, '#3a4650': 3, '#8c9aa2': 3, '#7a7466': 1 }, facade: { glass_tower: 3, office_strip: 2 }, crown: { plant: 4, screen: 4, slope: 1, lantern: 1 } }
+  rules: { high: [36, 400] }
+  sure: observed
+cut_prism:
+  extends: office
+  what: Glass tower with cut or rounded corners
+  size_m: [44, 42, 170]
+  share: { default: 14, CHN: 24, gulf: 16 }
+  parts: { form: cut }
+  vary: { walls: { '#6b8794': 5, '#8fa3ac': 3, '#4f6d78': 3, '#a9a294': 1 }, facade: { glass_tower: 3, office_strip: 1 }, crown: { screen: 5, plant: 3, lantern: 2 } }
+  rules: { high: [36, 520] }
+  sure: observed
+round_tower:
+  extends: office
+  what: Round glass tower
+  size_m: [42, 42, 160]
+  share: { default: 3, gulf: 7, CHN: 5 }
+  parts: { form: round }
+  vary: { walls: { '#6f8a96': 4, '#8c9aa2': 3, '#4b6a66': 1 }, crown: { screen: 4, plant: 3, lantern: 1 } }
+  rules: { high: [70, 420] }
+  sure: observed
+tapered:
+  extends: office
+  what: Glass tower that grows slimmer upwards, built after 2000
+  size_m: [50, 48, 260]
+  share: { default: 6, CHN: 14, gulf: 11, MYS: 9, KOR: 9 }
+  parts: { form: taper, slim: 0.15 }
+  vary: { walls: { '#6f8a96': 4, '#8fa3ac': 4, '#5f7480': 3 }, crown: { screen: 4, lantern: 3, spire: 2 } }
+  rules: { high: [170, 900] }
+  sure: observed
+twisted:
+  extends: office
+  what: Tower whose floors turn a little one above the other, built after 2000
+  size_m: [38, 38, 220]
+  share: { default: 1, gulf: 3, CHN: 2, CAN: 2, RUS: 2 }
+  parts: { form: twist }
+  vary: { walls: { '#7d929c': 4, '#a7b2b6': 3 }, crown: { screen: 1 } }
+  rules: { high: [140, 640] }
+  sure: observed
+stepped_stone:
+  extends: office
+  what: Stone or brick tower of 1910 to 1935 that steps back upwards
+  size_m: [46, 44, 120]
+  share: { default: 1, USA: 22, CAN: 4, europe: 1, CHN: 0, gulf: 0, southeast_asia: 0, KOR: 0 }
+  parts: { form: steps, floor_m: 3.6 }
+  vary: { walls: { '#b9a98c': 5, '#a5937a': 3, '#8f6b52': 2, '#c9c0ac': 3, '#77604e': 1 }, facade: { stone_block: 3, brick_sash: 2 }, crown: { plant: 4, pyramid: 3, spire: 1 }, mast: { 'no': 8, 'yes': 1 } }
+  rules: { high: [45, 450] }
+  sure: measured
+  sources: [docs/features/buildings.yaml cbd_towers]
+concrete_grid:
+  extends: office
+  what: Concrete or steel grid of 1955 to 1985 with bands of windows
+  size_m: [46, 32, 100]
+  share: { default: 24, USA: 26, JPN: 34, europe: 26, latin_america: 34, africa: 46, south_asia: 44, CHN: 10, gulf: 8 }
+  parts: { form: prism, floor_m: 3.7 }
+  vary: { walls: { '#a7a49b': 5, '#c4bfb2': 5, '#8b8a85': 3, '#6a5f55': 2, '#3c3a38': 1, '#d6d2c6': 3 }, facade: { office_strip: 1 }, crown: { plant: 9, sign: 1 } }
+  rules: { high: [35, 300] }
+  sure: observed
+podium_slab:
+  extends: office
+  what: Flat office slab on a wide foot of a few floors
+  size_m: [58, 22, 105]
+  share: { default: 14, CHN: 10, JPN: 16 }
+  parts: { form: prism, podium: 4 }
+  vary: { walls: { '#8c9aa2': 4, '#b7b8b4': 4, '#5f7480': 3 }, facade: { glass_tower: 2, office_strip: 3 }, crown: { plant: 5, sign: 1 } }
+  rules: { high: [35, 210] }
+  sure: observed
+hotel_tower:
+  extends: office
+  what: Hotel, a flat slab with a sign on top and a wide foot
+  size_m: [52, 20, 95]
+  share: { default: 9, caribbean: 30, THA: 18, gulf: 12, MAC: 30, SAU: 16 }
+  parts: { form: prism, floor_m: 3.2, podium: 3 }
+  vary: { walls: { '#d8d2c2': 5, '#c7b79a': 3, '#b9bcbc': 3, '#a07a5a': 1 }, facade: { office_strip: 2, tile_clad: 3 }, crown: { sign: 4, plant: 3 } }
+  rules: { high: [35, 260] }
+  sure: observed
+gulf_tower:
+  extends: office
+  what: Gulf tower with a pointed or stepped crown
+  size_m: [38, 36, 190]
+  share: { default: 0, gulf: 26, central_asia: 6, CHN: 3, MYS: 3, IDN: 5 }
+  parts: { form: shoulder }
+  vary: { walls: { '#cdbd9c': 4, '#7f9aa6': 4, '#d9d3c4': 3, '#5e7f8a': 2 }, facade: { glass_tower: 3, office_strip: 1 }, crown: { spire: 4, pyramid: 4, lantern: 2 } }
+  rules: { high: [80, 480] }
+  sure: observed
+
+# ---------------------------------------------------------------- flats
+flats: { extends: tower, group: true, what: Single towers of flats, parts: { form: prism, floor_m: 3.0, podium: 0, slim: 0.11, balcony: 1 }, vary: { wide: [0.85, 1.25], deep: [0.85, 1.15], crown: { plant: 1 }, mast: { 'no': 1 } } }
+slim_flats:
+  extends: flats
+  what: Slim plastered tower of flats with balconies
+  size_m: [25, 21, 75]
+  share: { default: 40, BRA: 70, latin_america: 55, north_america: 6, oceania: 14, CHN: 25, HKG: 6, europe: 26, JPN: 6 }
+  vary: { walls: { default: { '#d8d0bf': 5, '#c9b99c': 3, '#e2ddd0': 4, '#b7a48c': 2, '#a9b0b0': 2 }, BRA: { '#e6e1d5': 7, '#d9cbb0': 4, '#c2ab8b': 2, '#b9b3a8': 2 }, south_asia: { '#d9cdb4': 5, '#c7a583': 3, '#ded8ca': 4, '#b98d6c': 1 } }, facade: { tile_clad: 3, shophouse: 2, render_casement: 2 }, crown: { plant: 5, slab: 2 } }
+  rules: { high: [36, 230] }
+  sure: observed
+glass_flats:
+  extends: flats
+  what: Glass tower of flats with balconies all the way round, built after 2000
+  size_m: [31, 27, 130]
+  share: { default: 22, CAN: 60, USA: 30, oceania: 50, gulf: 40, THA: 40, MYS: 40, BRA: 6, GBR: 40, HKG: 6, CHN: 8 }
+  parts: { form: prism, podium: 3, balcony: 2 }
+  vary: { walls: { '#93a4aa': 4, '#aab4b6': 4, '#76898f': 3, '#c6c8c4': 2 }, facade: { glass_tower: 1 }, crown: { plant: 4, screen: 3 } }
+  rules: { high: [45, 480] }
+  sure: observed
+brick_flats:
+  extends: flats
+  what: Plain brick or panel tower of flats of 1950 to 1980
+  size_m: [30, 19, 60]
+  share: { default: 14, USA: 30, CAN: 24, europe: 34, BRA: 5, gulf: 2, CHN: 4, southeast_asia: 4, JPN: 6 }
+  parts: { balcony: 0, floor_m: 2.8 }
+  vary: { walls: { '#96694f': 4, '#b39a80': 3, '#c5bba8': 4, '#8d8c86': 3 }, facade: { brick_wide: 3, panel_block: 3 } }
+  rules: { high: [34, 125] }
+  sure: observed
+tiled_flats:
+  extends: flats
+  what: Tower of flats clad in small tiles, long balconies on the sunny side
+  size_m: [36, 22, 105]
+  share: { default: 4, JPN: 80, KOR: 20, TWN: 60, CHN: 14 }
+  vary: { walls: { '#c9c0ae': 5, '#a08a74': 3, '#dad6cb': 5, '#8b7a6b': 2, '#b9bcbb': 3 }, facade: { tile_clad: 1 }, crown: { plant: 3, screen: 2 } }
+  rules: { high: [36, 260] }
+  sure: observed
+cross_flats:
+  extends: flats
+  what: Tower with a cross as ground plan, eight flats a floor round one core
+  size_m: [34, 32, 125]
+  share: { default: 1, HKG: 80, MAC: 60, CHN: 40, KOR: 10, SGP: 14, MYS: 6 }
+  parts: { form: cross, floor_m: 2.8, podium: 3, balcony: 0 }
+  vary: { walls: { '#d9cfbe': 4, '#cfa893': 2, '#b9c4c0': 2, '#e0dccf': 4, '#c5b48e': 2, '#a9b6bd': 1 }, facade: { tile_clad: 1 } }
+  rules: { high: [60, 260] }
+  sure: observed
+
+# ---------------------------------------------------------------- estates: equal blocks in rows. amount.blocks: how many in a group; far_m: free ground between two rows as a part of the height
+estate: { extends: tower, group: true, what: Estates of equal blocks in rows at the edge of town, parts: { form: prism, floor_m: 2.8, podium: 0, slim: 0.05, balcony: 1 }, vary: { wide: [0.9, 1.1], deep: [1, 1], floors: [9, 16], crown: { plant: 1 }, mast: { 'no': 1 } }, amount: { blocks: [4, 14], apart: 0.9, south: 0 } }
+soviet_slab:
+  extends: estate
+  what: Long nine-storey panel block of the Soviet time
+  size_m: [84, 12, 27]
+  share: { default: 0, europe_east: 30, RUS: 46, UKR: 48, BLR: 48, MDA: 50, baltic: 60, central_asia: 55, balkans: 50, CUB: 40 }
+  vary: { floors: [9, 10], walls: { '#c3bdae': 5, '#a9a69c': 4, '#cfc3a3': 2, '#a8b0ae': 2 }, facade: { panel_block: 1 }, crown: { huts: 1 } }
+  parts: { floor_m: 2.8 }
+  sure: measured
+  sources: [docs/features/buildings.yaml high_rise_estate]
+soviet_point:
+  extends: estate
+  what: Panel tower of 14 to 17 storeys with one stair
+  size_m: [30, 20, 47]
+  share: { default: 0, europe_east: 22, RUS: 26, UKR: 28, BLR: 28, baltic: 20, central_asia: 24, balkans: 24 }
+  vary: { floors: [14, 17], walls: { '#d5d0c3': 5, '#b6b2a7': 3, '#b7c0c4': 2, '#c8a98c': 1 }, facade: { panel_block: 1 } }
+  sure: observed
+russian_new:
+  extends: estate
+  what: Coloured block of flats of 17 to 25 storeys built after 2000
+  size_m: [48, 18, 66]
+  share: { default: 0, RUS: 28, UKR: 24, BLR: 24, KAZ: 30, europe_east: 10 }
+  vary: { floors: [17, 34], walls: { '#d9d4c8': 4, '#c98f5d': 2, '#a85a44': 2, '#e3dcc0': 3, '#8f9a9c': 1 }, facade: { panel_block: 2, tile_clad: 1 } }
+  amount: { blocks: [3, 10], apart: 0.8 }
+  sure: observed
+europe_slab:
+  extends: estate
+  what: Slab of flats of 1955 to 1975 in a western suburb
+  size_m: [66, 13, 42]
+  share: { default: 1, europe: 40, DZA: 40, RUS: 0, UKR: 0, BLR: 0 }
+  vary: { floors: [11, 18], walls: { '#d8d4c9': 5, '#c2bdb1': 4, '#b98d73': 1, '#aeb8bb': 1 }, facade: { panel_block: 2, tile_clad: 1 } }
+  amount: { blocks: [2, 7] }
+  sure: observed
+korea_slab:
+  extends: estate
+  what: Long pale block of flats of 15 to 35 storeys, facing south
+  size_m: [62, 13, 62]
+  share: { default: 0, KOR: 100, PRK: 30 }
+  vary: { floors: [15, 36], walls: { '#dfddd5': 6, '#d3cdbf': 3, '#c5ccd0': 2 }, facade: { shophouse: 1, tile_clad: 1 } }
+  amount: { blocks: [6, 20], apart: 0.8, south: 1 }
+  sure: measured
+  sources: [docs/features/buildings.yaml high_rise_estate]
+china_tower:
+  extends: estate
+  what: Tower of flats of 18 to 34 storeys, many equal ones facing south
+  size_m: [34, 16, 85]
+  share: { default: 0, CHN: 74, PRK: 60, TWN: 40, VNM: 60, MNG: 30, HKG: 6 }
+  vary: { floors: [18, 34], walls: { '#d6c7ac': 5, '#c59a78': 2, '#dcd6c8': 5, '#b3795c': 2, '#a9aba5': 2 }, facade: { tile_clad: 2, shophouse: 1 }, crown: { plant: 4, slab: 2 } }
+  amount: { blocks: [6, 24], apart: 0.85, south: 1 }
+  sure: measured
+  sources: [docs/features/buildings.yaml high_rise_estate]
+china_slab:
+  extends: estate
+  what: Block of flats of 11 to 18 storeys, long, facing south
+  size_m: [54, 14, 45]
+  share: { default: 0, CHN: 26, MNG: 50, TWN: 30 }
+  vary: { floors: [11, 18], walls: { '#d9cdb5': 5, '#c8a78a': 3, '#dedad0': 4 }, facade: { shophouse: 1, tile_clad: 1 } }
+  amount: { blocks: [6, 24], apart: 0.9, south: 1 }
+  sure: estimated
+hongkong_block:
+  extends: estate
+  what: Tower of a public estate of Hong Kong, a cross of 35 to 41 storeys on a foot of shops
+  size_m: [42, 40, 112]
+  share: { default: 0, HKG: 94, MAC: 90 }
+  parts: { form: cross, podium: 2, balcony: 0 }
+  vary: { floors: [35, 43], walls: { '#d8cdb9': 4, '#cfa28a': 2, '#b7c6bf': 2, '#e0dace': 3, '#c8b27f': 2 }, facade: { tile_clad: 1 } }
+  amount: { blocks: [4, 14], apart: 0.28 }
+  sure: measured
+  sources: [docs/features/buildings.yaml high_rise_estate]
+singapore_block:
+  extends: estate
+  what: Public housing block of Singapore on an open ground floor
+  size_m: [82, 12, 45]
+  share: { default: 0, SGP: 100, MYS: 50 }
+  vary: { floors: [12, 40], walls: { '#e2ded3': 6, '#d2b9a0': 2, '#b9c4c9': 2, '#d8cf9f': 1 }, facade: { shophouse: 1 } }
+  parts: { form: stilts, balcony: 1 }
+  amount: { blocks: [5, 14], apart: 0.7 }
+  sure: measured
+  sources: [docs/features/buildings.yaml high_rise_estate]
+turkish_block:
+  extends: estate
+  what: Point block of the Turkish housing office, 10 to 20 storeys
+  size_m: [27, 22, 44]
+  share: { default: 0, TUR: 100, IRN: 70, EGY: 60, gulf: 60, IND: 20, DZA: 40 }
+  vary: { floors: [11, 20], walls: { '#dcd0b8': 5, '#c98d68': 2, '#d9d5cb': 4, '#b7a58c': 2, '#a5553f': 1 }, facade: { render_casement: 1, tile_clad: 1 } }
+  amount: { blocks: [6, 22], apart: 0.7 }
+  sure: observed
+walled_towers:
+  extends: estate
+  what: Walled group of equal towers with balconies in India, Brazil and South-east Asia
+  size_m: [29, 21, 62]
+  share: { default: 1, IND: 80, BRA: 100, VEN: 60, MYS: 50, IDN: 100, THA: 100, VNM: 40, JPN: 100, IRN: 30, EGY: 40, gulf: 40 }
+  vary: { floors: [12, 26], walls: { '#e0d9c8': 5, '#cdb491': 3, '#d8c5ae': 3, '#b98f72': 1, '#c9cbc6': 2 }, facade: { tile_clad: 1, shophouse: 1 } }
+  amount: { blocks: [3, 10], apart: 0.6 }
+  sure: observed
