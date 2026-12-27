@@ -122,8 +122,9 @@ function facts(tree, p) {
   f.list.sort((a, b) => ORDER[a.spot] - ORDER[b.spot] || (b.k.size_m[0] * b.k.size_m[1]) - (a.k.size_m[0] * a.k.size_m[1])); /* the big find room first */ m.set(key, f); return f;
 }
 const ORDER = { road: 0, kerb: 1, front: 2, strip: 3, wall: 4, across: 5 };
-export const recipeOf = (k, h) => `${k.shape}|${k.parts.form}|${hash(h, 3) % (k.parts.variants || 1)}`;
-const colour = (tree, p, k, h) => { const d = tree.differ(k, p, h); return { paint: d.paint ? parseInt(d.paint.slice(1), 16) : 0xffffff, long: d.long || 1 }; };
+/** d: what sets this one apart (tree.differ, or `colour` below); it may name another form than the usual one: `vary.form` */
+export const recipeOf = (k, h, d) => `${k.shape}|${d?.form || k.parts.form}|${hash(h, 3) % (k.parts.variants || 1)}`;
+const colour = (tree, p, k, h) => { const d = tree.differ(k, p, h); return { paint: d.paint ? parseInt(d.paint.slice(1), 16) : 0xffffff, long: d.long || 1, form: d.form }; };
 
 // ---------------------------------------------------------------- what is taken
 /** metres round the middle of what other families and street.js have set down: [radius, half length of a long one] */
@@ -153,7 +154,7 @@ function fits(c, T, q, d, u, w, b) {
 export function road(c) {
   const { tree, where: p, r, k: kit, sd, props } = c; if (!tree || !p || r.rank < 0 || c.deck || r.rank >= 5 && !c.townAt({ e: 0, n: 0 })) return;
   const f = facts(tree, p), hw = c.hw, T = taken(c), left = c.left, pave = c.pw > 0 && r.rank >= 1 && !r.dirt, shoulder = kit.road?.shoulder_m ?? .5;
-  const set = (k, h, pos, yaw, sx = 1, sy = 1) => { const g = c.at(pos[0], pos[1]); if (!c.ford(g)) return; const v = colour(tree, p, k, h); props.put(recipeOf(k, h), g, yaw, sx * v.long, sy, 1, v.paint); };
+  const set = (k, h, pos, yaw, sx = 1, sy = 1) => { const g = c.at(pos[0], pos[1]); if (!c.ford(g)) return; const v = colour(tree, p, k, h); props.put(recipeOf(k, h, v), g, yaw, sx * v.long, sy, 1, v.paint); };
   // ---- signals at the junctions of main streets, then everything else by the metre
   const sig = f.signalAt;
   if (sig && r.rank >= 2) for (const j of r.J) { if (j.rank < 2) continue; const q0 = c.on(r, j.s); if (!q0 || !c.townAt(q0)) continue; const ll = c.F.toLL ? c.F.toLL(q0.e, q0.n) : [q0.e, q0.n], hj = hash(Math.round(ll[0] * 3000), Math.round(ll[1] * 3000), 71); if (U(hj, 1) >= sig) continue;
@@ -239,7 +240,7 @@ export function piece(c) {
   });
   markets(tree, p, c.lived, F, c.size, (h, m, yaw, w, b) => {
     const R = square(F, c.main, m, yaw, w, b); if (!R) return; c.hold(R);
-    stalls(tree, p, h, m, yaw, w, b, (k, g, e, n, a) => { const S = rect(e, n, a, k.size_m[0], k.size_m[1]); if (!free(S) || !flatAt(F, S)) return; const v = colour(tree, p, k, g); c.put(recipeOf(k, g), e, n, a, 1, 1, 1, v.paint); });
+    stalls(tree, p, h, m, yaw, w, b, (k, g, e, n, a) => { const S = rect(e, n, a, k.size_m[0], k.size_m[1]); if (!free(S) || !flatAt(F, S)) return; const v = colour(tree, p, k, g); c.put(recipeOf(k, g, v), e, n, a, 1, 1, 1, v.paint); });
   });
 }
 /** from further off: the roofs of petrol stations and toll plazas, and the cloths of the markets */
@@ -251,4 +252,6 @@ export function far(c) {
 }
 
 export const samples = 'stall|canopy|0 stall|parasol|1 stall|tarp|2 stcart|push|1 stcart|food|0 stshed|tea|1 stkiosk|kiosk|0 stkiosk|vend|0 stkiosk|phone|0 stkiosk|cabinet|1 stgoods|crates|0 stgoods|sacks|1 stgoods|rail|0 stgoods|tyres|1 stgoods|chairs|2 stcafe|set|0 stcafe|shade|1 stsig|post|0 stsig|arm|0 stsig|flat|0 stfur|shelter|1 stfur|flagstop|0 stfur|bench|0 stfur|bin|1 stfur|twin|0 stfur|hydrant|0 stfur|stands|0 sthump|hump|0 stwash|line|1 strest|pots|2 strest|jar|1 strest|cans|0 strest|drum|1 strest|gas|2 strest|flowers|1 stbin|wheelie|0 stbin|big|1 stbin|bags|0 stheap|sand|1 stheap|bricks|0 stheap|pipes|0 stheap|rubbish|2 stlitter|litter|0 stflag|porch|0 stflag|pole|1 stbunt|bunting|0 stbunt|lantern|1 stfuel|station|0 sttoll|roof|0 sttoll|booth|0'.split(' ');
-export function check(raw, need) { if (raw.street_thing) for (const id in raw) { const n = raw[id]; if (n.group || n.parts?.spacing_km || n.parts?.share) continue; const form = n.parts?.form; let shape = null; for (let i = id; i && !shape; i = raw[i].extends) shape = raw[i].shape; need(SHAPES_[shape]?.[form], `objects/street: ${id}: no shape ${shape} with form ${form}`); } }
+/** every form a kind may take: its usual one, those of `vary.form` (by place) and those of `rules.forms` (by facts) */
+const formsOf = (raw, id) => { const F = new Set(), add = v => { if (Array.isArray(v)) v.forEach(f => F.add(f)); else for (const f in v || {}) F.add(f); }; let usual; for (let i = id; i; i = raw[i].extends) { const n = raw[i], t = n.vary?.form; usual ||= n.parts?.form; if (t && !Array.isArray(t) && 'default' in t) for (const row in t) add(t[row]); else add(t); add(n.rules?.forms); } F.add(usual); return [...F]; };
+export function check(raw, need) { if (raw.street_thing) for (const id in raw) { const n = raw[id]; if (n.group || n.parts?.spacing_km || n.parts?.share) continue; let shape = null; for (let i = id; i && !shape; i = raw[i].extends) shape = raw[i].shape; for (const form of formsOf(raw, id)) need(SHAPES_[shape]?.[form], `objects/street: ${id}: no shape ${shape} with form ${form}`); } }
