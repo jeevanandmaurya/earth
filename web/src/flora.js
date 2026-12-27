@@ -71,7 +71,7 @@ export class Flora {
       put(id, e, u, h, forest ? (.68 + .55 * wave(e, 55, 13) + (R(h, 11) - .5) * .34) * (R(h, 12) < .03 ? 1.28 : 1) * lerp(.62, 1, smooth(.05, .45, tree)) : B.trees.cover < .06 ? .55 : 1); // where trees barely grow they stay small
     });
     // the green mantle of a wood: bushes and young trees with leaves down to the ground where it meets open land. Only on the slope of the tree cover, and only where it goes from closed to open within some 15 m
-    if (forest && c.edge_) layer(4.8, 29, (gx, gy, h) => {
+    if (forest && c.edge_) layer(3.6, 29, (gx, gy, h) => {
       if (R(h, 4) > .85) return; const t = g.veg(gx, gy).tree; if (t < .10 || t > .62) return; let hi = t, lo = t; for (const [a, b] of RIM) { const x = gx + a, y = gy + b; if (x < 0 || y < 0 || x > 127.9 || y > 127.9) continue; const w = g.veg(x, y).tree; if (w > hi) hi = w; if (w < lo) lo = w; } if (hi < .5 || lo > .12 || other(gx, gy)) return;
       const v = g.veg(gx, gy); if (v.urb > .1) return; const e = g.at(gx, gy); if (e[3] < .5 || (v.crop > .22 && isBlock(gx, gy, v.crop, v.tree))) return; const id = pick(c.edge_, R(h, 5)), bush = P[id].height_m[1] < 8; put(id, e, bush ? .45 + .55 * R(h, 12) : R(h, 12) * .4, h, bush ? 1 : .42); });
     const wild = v => (forest ? smooth(.05, .5, v.tree) : (1 - v.crop) * (1 - v.sand * .85) * (g.live ? .2 + .8 * smooth(0, .15, v.tree) : 1)) * (1 - smooth(.04, .2, v.urb));
