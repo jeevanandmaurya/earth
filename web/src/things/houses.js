@@ -35,7 +35,7 @@ function blocks(c) {
     const k = c.at(i, j); if (URBF[k] < .25 || W[k] < 1 || no && no[j * 129 + i] || way && way.w[k] > 0 && !way.rail[k] && way.d[k] < way.w[k] / 2 + 16) continue; const la = LA[k], lo = LO[k], cx = Math.floor((lo + 180) / BLOCK * 128), cy = Math.floor((90 - la) / BLOCK * 128), t = X.c.at.house(cx & 32767, cy); if (!t) continue;
     const h = hash(c.f, c.x * 128 + i, c.y * 128 + j, 87), R = n => (hash(h, n) & 0xffff) / 65536, roof = clamp(X.lived.roofs(la, lo) * SEEN, .03, .32 /* denser than this no town grows */) * area; let w = 55 + 35 * R(2), d = 34 + 16 * R(3); const full = Math.sqrt(clamp(roof / (w * d), 1, 2)); w *= full; d *= full; if (R(1) * w * d > roof) continue;
     const core = c.core(la, lo); let fl = t.high / 3.1 * (.8 + .5 * R(4)); if (core > .25) fl = Math.max(fl, lerp(st[0], st[1], clamp(core * 1.6 + (R(4) - .5) * .5, 0, 1))); const one = n => distant({ sd: hash(h, n), floors: Math.max(1, Math.round(fl)), area: t.w * t.d, wide: Math.min(t.w, t.d) }, kit), a = one(5), b = one(6), e = one(7);
-    thin.put(a.shape, c.spot(i, j), (hash(cx, cy, 88) & 255) / 256 * Math.PI + (R(8) < .4 ? Math.PI / 2 : 0), w, d, (a.h + b.h + e.h) / 3, mean(a.roof, b.roof, e.roof), mean(a.wall, b.wall, e.wall), { seed: h >>> 9, rank: R(9) });
+    thin.put(a.shape, c.spot(i + (R(10) - .5) * .8, j + (R(11) - .5) * .8), (hash(cx, cy, 88) & 255) / 256 * Math.PI + (R(8) < .4 ? Math.PI / 2 : 0), w, d, (a.h + b.h + e.h) / 3, mean(a.roof, b.roof, e.roof), mean(a.wall, b.wall, e.wall), { seed: h >>> 9, rank: R(9) });
   }
 }
 const SEEN = .8; // roofs of the grown towns over those of the map, measured in tests/far.test.mjs
