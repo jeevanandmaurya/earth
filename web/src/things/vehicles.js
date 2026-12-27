@@ -399,7 +399,7 @@ export function road(c) {
 
 /** from further off: what moves on the main roads, a box each, in the very places where the near ones stand */
 export function far(c) {
-  if (c.l < 13 || !(c.people > 0) || !c.tree || !c.land) return; const { F, thin, tree, where: p, kit } = c, half = F.size / 2, roads = c.mainRoads(); if (!roads.length) return;
+  if (c.l < 13 || !(c.people > 0) || !c.tree || !c.land) return; const { F, thin, tree, where: p, kit } = c, roads = c.mainRoads(); if (!roads.length) return;
   const f = facts(tree, p, kit), left = kit.left ? -1 : 1, start = from(reach.drive), heavy = from(reach.truck), tone = [.03, .035, .04], P = {};
   for (const r of roads) { const P_ = r.P; if (P_.length < 2) continue; if (r.twin) r.oneway = r.twin * left; const hw = r.hw, lanes = lanesOf(r, hw), dirs = r.oneway ? [r.oneway > 0 ? 1 : -1] : [1, -1]; let j = 1;
     for (let i = Math.ceil(P_[0][2] / SPAN); i * SPAN <= P_[P_.length - 1][2]; i++) { const s = i * SPAN; while (j < P_.length - 1 && P_[j][2] < s) j++; const a = P_[j - 1], b = P_[j], t = (s - a[2]) / (b[2] - a[2] || 1), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = (b[0] - a[0]) / l, y = (b[1] - a[1]) / l, e = a[0] + (b[0] - a[0]) * t, n = a[1] + (b[1] - a[1]) * t; if (!F.own(e, n)) continue;
