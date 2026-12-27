@@ -60,7 +60,7 @@ food_cart:
 tea_stall:
   extends: trade
   what: Tea stall or roadside eating shed
-  size_m: [2.6, 1.9, 2.4]
+  size_m: [3.2, 2.3, 2.4]
   shape: stshed
   far: { as: box, until_m: 900 }
   parts: { form: tea }
@@ -75,7 +75,7 @@ kiosk:
   far: { as: box, until_m: 900 }
   parts: { form: kiosk, roads: [0, .4, 1] }
   vary: { paint: { '#e6e2d6': 3, '#2f5fa8': 2, '#2f6a45': 2, '#c9372c': 1, '#d9791f': 1 } }
-  amount: { per_100m: { default: 0.15, 'europe_east balkans baltic central_asia': 0.6, 'west_africa central_africa east_africa': 0.5, 'europe_west south_america': 0.2, 'north_america oceania': 0.02, 'british_isles europe_north': 0.05 } }
+  amount: { per_100m: { default: 0.15, 'europe_east balkans baltic central_asia': 0.6, 'west_africa central_africa east_africa': 0.5, 'europe_west latin_america': 0.2, 'north_america oceania': 0.02, 'british_isles europe_north': 0.05 } }
 vending_machine:
   extends: trade
   what: Drink machines on the pavement
@@ -258,7 +258,7 @@ speed_hump:
   what: Speed hump across the road
   size_m: [.9, 6, .1]
   shape: sthump
-  parts: { spot: road, roads: [1, 1, .15], edge: 1, rural: .03 }
+  parts: { form: hump, spot: road, roads: [1, 1, .15], edge: 1, rural: .03 }
   vary: { paint: { '#e0b51c': 2, '#d8d6ce': 1 } }
   amount: { per_100m: { default: 0.08, 'MEX': 1, 'IND': 0.6, 'KEN TZA UGA': 0.7, 'BRA andes': 0.5, 'ETH PHL': 0.4, 'africa latin_america south_asia': 0.3, 'GBR': 0.08, 'DEU': 0.02, 'USA': 0.04, 'JPN': 0.01 } }
 household:
@@ -300,7 +300,7 @@ jerrycans:
 big_jar:
   extends: water
   what: Big rain jar
-  size_m: [1.0, 1.0, 1.2]
+  size_m: [1.9, 1.0, 1.2]
   parts: { form: jar }
   where: { in: [THA, KHM, LAO] }
   vary: { paint: { '#8f8a80': 2, '#7a4a2e': 3 } }
@@ -422,7 +422,7 @@ house_flag:
 flag_pole:
   extends: feast
   what: Tall flag pole before a house
-  size_m: [.4, .4, 8]
+  size_m: [1.5, .4, 8]
   shape: stflag
   far: { as: line, until_m: 700 }
   parts: { form: pole, spot: front, edge: 1.2 }

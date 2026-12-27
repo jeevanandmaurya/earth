@@ -25,7 +25,7 @@ const STALL = {
   tarp: (M, m, v) => { m.quad([-.9, -.65, .025], [.9, -.65, .025], [.9, .65, .025], [-.9, .65, .025], W3, M.TINT); goods(m, -.82, .82, -.6, .45, .03, v, 4, 3, .22); }
 };
 const CART = {
-  push: (M, m, v) => { m.box(-.92, .92, -.52, .52, .72, .86, WOOD); for (const x of [-.65, .65]) for (const y of [-.55, .55]) wheel(m, x, y, .3); goods(m, -.86, .86, -.47, .47, .86, v, 4, 2, .28); if (v % 3 === 1) parasol(M, m, .2, .1, 1.05, 2.2); else if (v % 3 === 2) { for (const x of [-.88, .88]) for (const y of [-.48, .48]) post(m, x, y, .86, 1.9, .015); cloth(M, m, [-1, -.6, 1.88], [1, -.6, 1.88], [1, .6, 1.95], [-1, .6, 1.95]); } m.rod([.92, -.4, .8], [1.35, -.4, .9], .02, .02, 4, DARK); },
+  push: (M, m, v) => { m.box(-.92, .92, -.52, .52, .72, .86, WOOD); for (const x of [-.65, .65]) for (const y of [-.55, .55]) wheel(m, x, y, .3); goods(m, -.86, .86, -.47, .47, .86, v, 4, 2, .28); if (v % 3 === 1) parasol(M, m, .2, .15, .75, 2.2); else if (v % 3 === 2) { for (const x of [-.88, .88]) for (const y of [-.48, .48]) post(m, x, y, .86, 1.9, .015); cloth(M, m, [-1, -.6, 1.88], [1, -.6, 1.88], [1, .6, 1.95], [-1, .6, 1.95]); } m.rod([.92, -.4, .8], [1.35, -.4, .9], .02, .02, 4, DARK); },
   food: (M, m, v) => { m.box(-.85, .85, -.42, .42, .42, .95, W3, M.TINT); for (const x of [-.6, .6]) wheel(m, x, -.45, .27); for (const x of [-.6, .6]) wheel(m, x, .45, .27); const x0 = v & 1 ? -.8 : 0; m.box(x0, x0 + .8, -.36, .3, .98, 1.4, '#3a4a55', M.GLASS); goods(m, x0 + .05, x0 + .75, -.3, .2, .95, v, 3, 2, .14); m.box(x0 ? .15 : -.7, x0 ? .65 : -.2, -.2, .2, .95, 1.2, STEEL, M.METAL); for (const x of [-.82, .82]) for (const y of [-.38, .38]) post(m, x, y, .95, 1.95, .015, STEEL); m.box(-.95, .95, -.52, .52, 1.95, 2.02, W3, M.TINT); }
 };
 const SHED = {
@@ -137,7 +137,7 @@ export function taken(c) {
   return t;
 }
 /** a box w along (x, y) and b across, its middle at (e, n): the circles that cover it */
-const circles = (e, n, x, y, w, b) => { const long = w >= b, a = long ? w : b, s = long ? b : w, k = Math.max(1, Math.round(a / s)), o = []; for (let i = 0; i < k; i++) { const d = (i + .5) / k * a - a / 2; o.push([e + (long ? x : y) * d, n + (long ? y : -x) * d, s * .5]); } return o; };
+const circles = (e, n, x, y, w, b) => { const long = w >= b, a = long ? w : b, s = long ? b : w, k = Math.max(1, Math.ceil(a / s - .15)), o = []; for (let i = 0; i < k; i++) { const d = (i + .5) / k * a - a / 2; o.push([e + (long ? x : y) * d, n + (long ? y : -x) * d, s * .55]); } return o; };
 
 // ---------------------------------------------------------------- along a street
 const DENSE = new WeakMap();
@@ -168,7 +168,7 @@ export function road(c) {
       for (const d of [-1, 1]) {
         if (d === -r.twin) continue; // between two carriageways stands nothing
         if (spot === 'across' && d < 0) continue;
-        let h = hash(sd, i, e.i + d); const count = Math.floor(lambda * many * (spot === 'across' ? 2 : 1) + U(h, 1));
+        let h = hash(sd, i, e.i + d); const per = lambda * many * (spot === 'across' ? 2 : 1), count = Math.floor(per * (i + 1) + U(hash(sd, e.i + d), 1)) - Math.floor(per * i + U(hash(sd, e.i + d), 1)); /* evenly shared out along the road, so that a short street has its number too */
         for (let j = 0; j < count; j++) for (let go = 0; go < 4; go++) {
           h = hash(h, j, go); const s = s0 + (U(h, 2) - .5) * 10, q = c.on(r, s); if (!q || c.mouth(r, s) < (spot === 'kerb' ? 3 + w / 2 : 1.5 + w / 2)) continue;
           const edge = town && pave ? hw + c.pw : hw + shoulder, turn = c.ang(q) + (d > 0 ? Math.PI : 0); let u, found;
