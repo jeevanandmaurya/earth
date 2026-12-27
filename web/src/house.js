@@ -192,3 +192,44 @@ export class Builder {
   done() { const r = this.count ? { v: this.buf.slice(0, this.n * 32), i: this.I.slice(0, this.m), count: this.count } : null; if (this.buf.byteLength < 2e7 && (!ROOM || ROOM.buf.byteLength < this.buf.byteLength)) ROOM = { buf: this.buf, I: this.I }; this.buf = this.f = this.w = this.I = null; return r; }
 }
 Builder.prototype.C = new Float64Array(64); Builder.prototype.recs = false; /* true in form.js: whole boxes, roofs, yards and strips are handed over instead of their vertices */ Builder.prototype.spots = Q; const NONE = [], SHARE = [1.3, 1, .75, .5], POST = [110, 98, 82], TRUNK = [96, 82, 66], TINT = new Float64Array(3), BALL = Float64Array.from(ICO.flat()), AWNING = [0xa8322a, 0x2f6a4a, 0x2f5f94, 0xd8b04a, 0xe0ddd2, 0x7a4a2f], BLADE = [0xc22a1e, 0x1d4f9c, 0xf0f0ea, 0xf2c21a, 0x1b6b3f, 0xe88a2a];
+
+// ---------------------------------------------------------------- a building as closed solids
+// Every part - body, roof, plinth, balcony, stair, chimney, minaret, silo - is a stack of rings: corners [x, y, z] in metres, counter-clockwise seen from above, joined from the lowest ring to the highest.
+// x runs along the street, y from the street into the plot (the front wall is y = 0, its middle x = 0), z up from the ground in front. A face says its paint; null: it closes the solid but another part covers it, so it is never drawn.
+// level 0 near (to about 60 m), 1 middle (to about 700 m), 2 far (only the masses; beyond that thin.js). What a building looks like is a `look` of rules/building.js; nothing here chooses.
+const same = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) < 1e-5, flatArea = p => { let x = 0, y = 0, z = 0; for (let i = 2; i < p.length; i++) { const a = p[0], b = p[i - 1], c = p[i], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; x += u[1] * v[2] - u[2] * v[1]; y += u[2] * v[0] - u[0] * v[2]; z += u[0] * v[1] - u[1] * v[0]; } return Math.hypot(x, y, z) / 2; };
+const face = (F, P, ink) => { const p = P.filter((q, i) => !same(q, P[(i + 1) % P.length])); if (p.length > 2) F.push({ p, ink: flatArea(p) < 1e-6 ? null : ink }); };
+/** the faces of a stack of rings. ink: a paint, or (band, side) => paint; foot and cap: the paint of the two ends */
+export function loft(rings, ink, foot = null, cap = null) {
+  const F = [], n = rings[0].length, of = typeof ink === 'function' ? ink : () => ink, end = (R, c) => { const p = R.filter((q, i) => !same(q, R[(i + 1) % R.length])); if (p.length < 5) face(F, p, c); else for (let i = 1; i + 1 < p.length; i++) face(F, [p[0], p[i], p[i + 1]], c); };
+  end(rings[0].slice().reverse(), foot); for (let i = 0; i + 1 < rings.length; i++) for (let k = 0; k < n; k++) { const j = (k + 1) % n; face(F, [rings[i][k], rings[i][j], rings[i + 1][j], rings[i + 1][k]], of(i, k)); } end(rings[rings.length - 1], cap); return F;
+}
+/** a ring that is a rectangle; z: one height, or that of the front and of the back edge */
+export const ring = (x0, x1, y0, y1, z, z1 = z) => [[x0, y0, z], [x1, y0, z], [x1, y1, z1], [x0, y1, z1]];
+/** a ring of n corners round x, y */
+export const round = (n, r, x, y, z, turn = Math.PI / n) => Array.from({ length: n }, (_, i) => { const a = turn + i * 2 * Math.PI / n; return [x + r * Math.cos(a), y + r * Math.sin(a), z]; });
+const box = (x0, x1, y0, y1, z0, z1, ink, foot = ink, cap = ink) => loft([ring(x0, x1, y0, y1, z0), ring(x0, x1, y0, y1, z1)], ink, foot, cap);
+/** a beam between two points: a square bar of half width r */
+const beam = (a, b, r, ink) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d), up = Math.abs(d[2]) > .9 * l ? [1, 0, 0] : [0, 0, 1], x = d.map(v => v / l), u = [up[1] * x[2] - up[2] * x[1], up[2] * x[0] - up[0] * x[2], up[0] * x[1] - up[1] * x[0]], m = Math.hypot(...u), p = u.map(v => v / m * r), q = [x[1] * p[2] - x[2] * p[1], x[2] * p[0] - x[0] * p[2], x[0] * p[1] - x[1] * p[0]], at = c => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, t]) => [0, 1, 2].map(k => c[k] + p[k] * s + q[k] * t)); return loft([at(a), at(b)], ink, ink, ink); };
+
+// ---- roofs
+/** how a roof closes upwards. Rows of [how far the ends have come in, half width, height], the first two in parts of the half width W, the height in parts of W x tan(slope). As long as the ends do not come in, they stand upright as gables */
+export const RISE = {
+  gable: [[0, 1, 0], [0, 0, 1]], hip: [[0, 1, 0], [1, 0, 1]], half_hip: [[0, 1, 0], [0, .45, .55], [.45, 0, 1]], gablet: [[0, 1, 0], [.62, .38, .62], [.62, 0, 1]],
+  gambrel: [[0, 1, 0], [0, .62, 1.05], [0, 0, 1.45]], pyramid: [[0, 1, 0], [9, 0, 1]], vault: [0, 1, 2, 3, 4].map(i => [0, Math.cos(i * Math.PI / 8), Math.sin(i * Math.PI / 8)]),
+  swept: [[0, 1, 0], [0, .66, .24], [0, .33, .56], [0, 0, 1]], swept_hip: [[0, 1, 0], [.34, .66, .24], [.62, .38, .5], [.62, 0, 1]],
+};
+/** the same in metres for a roof over 2L x 2W: [[in, half width, height]]. up: party walls or gables, the ends do not lean */
+export function rise(f, L, W, q, up = false, steep = 2.6) {
+  const o = f === 'mansard' ? [[0, W, 0], [steep * .36, W - steep * .36, steep], [W, 0, steep + (W - steep * .36) * Math.min(q, .47)]] : (RISE[f] || RISE.gable).map(([a, w, z]) => [Math.min(a * W, L), w * W, z * W * q]); if (up) for (const r of o) r[0] = 0; return o;
+}
+/** the height of a roof over a point, measured from its eaves: s along the ridge, t across, from the middle */
+export function roofAt(R, L, W, s, t) { const go = (v, i, lo) => { for (let k = 1; k < R.length; k++) { const a = R[k - 1], b = R[k]; if (Math.abs(b[i] - a[i]) < 1e-6) continue; const f = (v - a[i]) / (b[i] - a[i]); if (f <= 1) return a[2] + (b[2] - a[2]) * Math.max(f, lo); } return R[R.length - 1][2]; }; const side = go(Math.abs(t), 1, -9), leans = R.some(r => r[0] > 0); return leans ? Math.min(side, go(L - Math.abs(s), 0, -9)) : side; }
+/** the skin of such a roof as one closed slab: over at the eaves, verge at the gables, th thick; [s, t, z] with z = 0 at the eaves. level 1 leaves the underside unpainted */
+export function skin(R, L, W, over, verge, th, level = 0) {
+  const F = [], n = R.length, up = R[1][0] < 1e-6, q = R[1][2] / Math.max(.05, W - R[1][1]), e = q > 1.6 ? Math.min(over, .3) : over, half = (r, i) => L - r[0] + (up ? verge : i ? 0 : e), at = (i, k, h) => { const r = R[i], a = half(r, i), w = i ? r[1] : W + e, z = (i ? r[2] : -e * q) + h; return [k === 1 || k === 2 ? a : -a, k > 1 ? w : -w, z]; }, U = (i, k) => at(i, k & 3, 0), T = (i, k) => at(i, k & 3, th), low = level ? null : 'soffit';
+  let m = 0; while (m + 1 < n && Math.abs(R[m + 1][0] - R[m][0]) < 1e-6 && up) m++; // the first m bands have open gables, closed by the wall of the body
+  for (const k of [0, 2]) face(F, [U(0, k), U(0, k + 1), T(0, k + 1), T(0, k)], 'trim'); if (m + 1 < n) for (const k of [1, 3]) face(F, [U(m, k), U(m, k + 1), T(m, k + 1), T(m, k)], 'trim');
+  for (let i = 0; i + 1 < n; i++) for (let k = 0; k < 4; k++) { if (k & 1 && i < m) { face(F, [U(i, k), U(i + 1, k), T(i + 1, k), T(i, k)], 'trim'); face(F, [U(i + 1, k + 1), U(i, k + 1), T(i, k + 1), T(i + 1, k + 1)], 'trim'); continue; } const wall = k & 1 && Math.abs(R[i + 1][0] - R[i][0]) < 1e-6; face(F, [T(i, k), T(i, k + 1), T(i + 1, k + 1), T(i + 1, k)], wall ? 'gable' : 'roof'); face(F, [U(i, k + 1), U(i, k), U(i + 1, k), U(i + 1, k + 1)], low); }
+  if (R[n - 1][1] > 1e-6) { face(F, [0, 1, 2, 3].map(k => T(n - 1, k)), 'roof'); face(F, [3, 2, 1, 0].map(k => U(n - 1, k)), low); } return { faces: F, open: m };
+}
