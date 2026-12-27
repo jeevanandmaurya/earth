@@ -14,6 +14,9 @@ rainforest_canopy:
   leaf: { shape: oval, size_m: 0.13, color: [0.046, 0.086, 0.028], lai: 5.0, cards: 720, gloss: 0.7 }
   phenology: evergreen
 rainforest_pale: { extends: rainforest_canopy, height_m: [20, 34], crown: [0.50, 0.26], outline: round, irregular: 2.0, bark: { color: [0.42, 0.395, 0.350], pattern: smooth, tile_m: 1.6 }, leaf: { shape: oval, size_m: 0.10, color: [0.068, 0.112, 0.036], lai: 3.6, hang: 0.3 } }
+# a tropical roof is made of some hundred kinds: two more greens beside the usual and the pale one, by weight as crowns seen from the air. Few stand bare or in new, light or bronze leaf on any day
+rainforest_dark: { extends: rainforest_canopy, height_m: [22, 37], crown: [0.52, 0.25], outline: round, irregular: 0.9, clumps: 46, bark: { color: [0.230, 0.185, 0.140], pattern: furrows, tile_m: 0.9 }, leaf: { size_m: 0.10, color: [0.030, 0.064, 0.026], lai: 6 } }
+rainforest_flush: { extends: rainforest_canopy, height_m: [23, 38], crown: [0.60, 0.24], irregular: 1.8, clumps: 24, bark: { color: [0.330, 0.290, 0.235], pattern: smooth, tile_m: 1.6 }, leaf: { size_m: 0.11, color: [0.092, 0.130, 0.042], lai: 3.2 } }
 rainforest_young: { extends: rainforest_canopy, height_m: [7, 18], crown: [0.40, 0.21], outline: oval, buttress: 0, clumps: 22, trunk: 0.009, leaf: { size_m: 0.18, color: [0.042, 0.080, 0.026], cards: 420 } }
 flowering_canopy: { extends: rainforest_canopy, height_m: [22, 36], leaf: { color: [0.050, 0.090, 0.030] }, bloom: { color: [0.64, 0.42, 0.04], day: 52, days: 40, share: 0.85 } }   # ipe: Tabebuia, Handroanthus
 dipterocarp:  # Asian giants: a cauliflower crown far above the canopy
