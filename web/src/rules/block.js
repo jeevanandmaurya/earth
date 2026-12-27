@@ -73,8 +73,8 @@ function share(S, q, h) {
   if (!facing(q, vx, vy)) A = null; if (!facing(q, -vx, -vy)) B = null;
   const most = F.plotD * (1.35 + 1.3 * F.infill);   // plots reach to the middle of the block; in very deep blocks the middle stays common
   if (A && B && D / 2 >= .6 * F.plotD) {
-    const m = (v0 + v1) / 2 + (U(mix(h, 60)) - .5) * .12 * D, depth = Math.min(most, D / 2 * 1.12);
-    let a = cut(q, -vx, -vy, -Math.max(m, v1 - depth), INNER), b = cut(q, vx, vy, Math.min(m, v0 + depth), INNER), mid = v1 - depth > v0 + depth + 1 ? cut(cut(q, vx, vy, v1 - depth, INNER), -vx, -vy, -(v0 + depth), INNER) : null;
+    const m = (v0 + v1) / 2 + (U(mix(h, 60)) - .5) * .12 * D, depth = Math.min(most, D / 2 * 1.12), apart = v1 - depth > v0 + depth + 1;   // rows that do not meet leave common ground; else both end on one line
+    let a = cut(q, -vx, -vy, -(apart ? v1 - depth : m), INNER), b = cut(q, vx, vy, apart ? v0 + depth : m, INNER), mid = apart ? cut(cut(q, vx, vy, v1 - depth, INNER), -vx, -vy, -(v0 + depth), INNER) : null;
     if (mid) S.ground(mid, F.green > .4 ? 'garden' : 'yard', -1); if (a) row(S, a, facing(a, vx, vy) || A, mix(h, 61)); if (b) row(S, b, facing(b, -vx, -vy) || B, mix(h, 62));
   } else { const e = A && B ? (A.l >= B.l ? A : B) : A || B; let a = q; if (!(A && B) && D > most) { const s = e.nx * vx + e.ny * vy > 0 ? 1 : -1, c = s > 0 ? v1 - most : -(v0 + most), far = cut(q, vx * s, vy * s, c, INNER); a = cut(q, -vx * s, -vy * s, -c, INNER); if (far) S.ground(far, F.green > .4 ? 'garden' : 'yard', -1); } if (a) row(S, a, e, mix(h, 63)); }
 }
@@ -85,11 +85,11 @@ function floorsOf(S, h, f = 1) { const F = S.F, own = U(mix(h, 70)) >= F.cornice
 /** what the open ground of a plot is used for */
 function openKind(F, h, front) { const k = U(h), g = F.green, v = F.paved, p = F.parking * (front ? 1.6 : .7), s = Math.max(1, g + v + p); return k < g / s ? 'garden' : k < (g + v) / s ? 'paving' : k < (g + v + p) / s ? 'parking' : 'bare'; }
 function build(S, q, front, h, plot) {
-  const F = S.F, all = area(q.p), nx = -front.nx, ny = -front.ny /* into the plot */, ux = -ny, uy = nx; let Q = q;
+  const F = S.F, all = area(q.p), nx = -front.nx, ny = -front.ny /* into the plot */, ux = -ny, uy = nx; let Q = q, beside = false;
   const strip = (e, d, kind) => { if (!Q || d < .05) return; const inner = cut(Q, e.nx, e.ny, e.c - d, OWN); if (!inner) return; const s = cut(Q, -e.nx, -e.ny, d - e.c, OWN); if (s) S.ground(s, kind, plot); Q = inner; };
   // 1. distance to the street, 2. gaps to the neighbours where the boundary is not built on
   const shade = .8 + .4 * U(mix(h, 1)); for (const e of edges(q, t => t === STREET)) strip(e, (e.i === front.i ? F.front : Math.min(F.front, F.front * .4 + 1)) * shade, openKind(F, mix(h, 2), true));
-  for (const e of edges(q, t => t >= SIDE)) if (!S.built[q.t[e.i] - SIDE]) strip(e, Math.min(F.side * (.7 + .6 * U(mix(h, 3 + e.i))), (reach(Q, e.nx, e.ny)[1] - reach(Q, e.nx, e.ny)[0]) * .3), openKind(F, mix(h, 20), false));
+  for (const e of edges(q, t => t >= SIDE)) if (!S.built[q.t[e.i] - SIDE] && Q) { const [a, b] = reach(Q, e.nx, e.ny), g = Math.min(F.side * (.7 + .6 * U(mix(h, 3 + e.i))), (b - a) * .3); if (g >= .9) beside = true; strip(e, g, openKind(F, mix(h, 20), false)); }
   if (!Q) return; const share = clamp(F.cover * (1 + .22 * (U(mix(h, 5)) - .5)), .03, .97); let T = share * all; const room = area(Q.p), back = openKind(F, mix(h, 6), false), tall = F.tower > 0 && U(mix(h, 7)) < F.tower, n = tall ? Math.max(2, Math.round(F.towerFloors * (.75 + .5 * U(mix(h, 8))))) : floorsOf(S, h), use = S.use(h, front);
   let [w0, w1] = reach(Q, ux, uy), [d0, d1] = reach(Q, nx, ny), w = w1 - w0, d = d1 - d0; const wallish = edges(Q, t => t >= SIDE).some(e => S.built[Q.t[e.i] - SIDE]);
   if (room < 6) { S.ground(Q, back, plot); return; }
@@ -104,19 +104,19 @@ function build(S, q, front, h, plot) {
   }
   // 5. front house as deep as light allows; what is still wanted goes into wings, houses across the yard or a shed
   const g = clamp(T / w, Math.min(4, d), Math.max(4, F.infill > .15 ? Math.min(deep, d) : Math.min(T / w, deep * 1.7, d))), H = cut(Q, nx, ny, d0 + g, OWN); let B = cut(Q, -nx, -ny, -(d0 + g), OWN); if (!H) { S.house(Q, { kind: 'front', floors: n, plot, use }); return; }
-  let R = T - area(H.p), gate = 0; const free = edges(q, t => t >= SIDE && !S.built[t - SIDE]).length && F.side > .9 || edges(q, t => t === STREET).length > 1, pieces = [];
+  let R = T - area(H.p), gate = 0; const pieces = [], door = s => { if (!beside && !edges(s, t => t === STREET).length) gate ||= w > 9 ? 3 : 1.2; };   // a house behind needs a way: a gap beside the front house, its own street side, or a passage
   if (B && F.back > .3) { const far = d1 - d0 - g, y = Math.min(F.back * (.8 + .4 * U(mix(h, 14))), far * .5), s = cut(B, -nx, -ny, -(d1 - y), OWN), i = cut(B, nx, ny, d1 - y, OWN); if (i && s && R < .8 * area(i.p)) { S.ground(s, back, plot); B = i; } }
   if (B && R > 9 && F.infill > 0) {
     let [b0, b1] = reach(B, nx, ny), far = b1 - b0; const corner = edges(B, t => t === STREET)[0];
     if (corner && F.wall > .5) {   // a corner house goes on along the other street
-      const gw = clamp(R / far, 4, Math.min(deep, w * .7)), s = cut(B, -corner.nx, -corner.ny, gw - corner.c, OWN), i = cut(B, corner.nx, corner.ny, corner.c - gw, OWN); if (s && i) { pieces.push([s, 'front', n]); R -= area(s.p); B = i; [b0, b1] = reach(B, nx, ny); far = b1 - b0; }
+      const gw = clamp(R / far, 4, Math.min(deep, w * .7)), s = cut(B, -corner.nx, -corner.ny, gw - corner.c, OWN), i = cut(B, corner.nx, corner.ny, corner.c - gw, OWN); if (s && i) { door(s); pieces.push([s, 'front', n]); R -= area(s.p); B = i; [b0, b1] = reach(B, nx, ny); far = b1 - b0; }
     }
     if (R > 9 && far > 7.5) {   // across the yard, if a court of a fair width is left in front of it
-      const court = clamp(far * .42, 3, 12), gb = Math.min(deep, far - court, R / w); if (gb > 3.2) { const s = cut(B, -nx, -ny, -(b1 - gb), OWN), i = cut(B, nx, ny, b1 - gb, OWN); if (s && i) { pieces.push([s, area(s.p) > 28 && F.wall > .4 ? 'back' : area(s.p) > 40 ? 'back' : 'shed', area(s.p) > 28 ? Math.max(1, Math.round(n * (.6 + .4 * F.infill))) : 1]); R -= area(s.p); B = i; [b0, b1] = reach(B, nx, ny); far = b1 - b0; gate = free ? 0 : w > 9 ? 3 : 1.2; } }
+      const court = clamp(far * .42, 3, 12), gb = Math.min(deep, far - court, R / w); if (gb > 3.2) { const s = cut(B, -nx, -ny, -(b1 - gb), OWN), i = cut(B, nx, ny, b1 - gb, OWN); if (s && i) { pieces.push([s, area(s.p) > 28 && F.wall > .4 ? 'back' : area(s.p) > 40 ? 'back' : 'shed', area(s.p) > 28 ? Math.max(1, Math.round(n * (.6 + .4 * F.infill))) : 1]); R -= area(s.p); door(s); B = i; [b0, b1] = reach(B, nx, ny); far = b1 - b0; } }
     }
     if (R > 9 && far > 3 && w > 6.5) {   // side wing along a boundary that is built on
       const side = edges(B, t => t >= SIDE).sort((a, b) => S.built[B.t[b.i] - SIDE] - S.built[B.t[a.i] - SIDE])[0] || edges(B, t => t >= SIDE || t === INNER).find(e => Math.abs(e.nx * nx + e.ny * ny) < .5);
-      if (side) { const ww = clamp(R / far, 2.6, w * .6), s = cut(B, -side.nx, -side.ny, ww - side.c, OWN), i = cut(B, side.nx, side.ny, side.c - ww, OWN); if (s && i) { pieces.push([s, 'wing', Math.max(1, n - (U(mix(h, 15)) < .5 ? 1 : 0))]); R -= area(s.p); B = i; gate ||= free ? 0 : w > 9 ? 3 : 1.2; } }
+      if (side) { const ww = clamp(R / far, 2.6, w * .6), s = cut(B, -side.nx, -side.ny, ww - side.c, OWN), i = cut(B, side.nx, side.ny, side.c - ww, OWN); if (s && i) { pieces.push([s, 'wing', Math.max(1, n - (U(mix(h, 15)) < .5 ? 1 : 0))]); R -= area(s.p); door(s); B = i; } }
     }
   }
   S.house(H, { kind: tall ? 'tower' : 'front', floors: n, plot, use, gate }); for (const [s, kind, f] of pieces) S.house(s, { kind, floors: kind === 'shed' ? 1 : f, plot, use: kind === 'shed' ? 'work' : use });
