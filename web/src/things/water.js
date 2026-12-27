@@ -101,6 +101,7 @@ function lattice(F, step, salt, f) {
   }
 }
 const DIRS = Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]);
+const RING = Array.from({ length: 24 }, (_, i) => [Math.cos(i * Math.PI / 12), Math.sin(i * Math.PI / 12)]);
 /** what a piece knows of its water. S: { F, tree, where(lat, lon), lived, cities, level } */
 function sea(S) {
   const F = S.F, q = [0, 0, 0, 0], W = (e, n) => (F.at.into(e, n, q), q[3]);
@@ -148,10 +149,11 @@ export function layout(S, emit) {
     const move = a.near - o.B / 2 - 6, x = DIRS[i][0] * move, y = DIRS[i][1] * move; if (floats(e + x, n + y, yaw, o.L, o.B, o.deep)) put(o, e + x, n + y, yaw, { seed: h });
   });
   // cranes, boxes and sheds behind the quays of container and freight ports
-  if (l >= 11 && near.some(p => /[cb]/.test(p.what))) shoreline(S, W, 90, 405, (e, n, nx, ny, h) => {
+  if (l >= 11 && near.some(p => /[cb]/.test(p.what))) shoreline(S, W, 45, 405, (e, n, nx, ny, h) => {
     const p = port(e, n, ['c', 'b'], 1100); if (!p) return; const yaw = Math.atan2(ny, nx), land = (d, o, back = 0) => { const x = e - nx * d, y = n - ny * d, w = W(x - nx * back, y - ny * back); if (o && w > .5 && w < 12) put(o, x, y, yaw, { dry: true, seed: h }); };
-    if (p.what.includes('c')) { land(2, R(h, 1) < .6 ? one('gantry_crane', h) : null, 14); land(70, R(h, 2) < .75 ? one('container_stack', hash(h, 2)) : null); land(120, R(h, 3) < .6 ? one('container_stack', hash(h, 3)) : null); land(210, R(h, 4) < .25 ? one('warehouse_row', hash(h, 4)) : null); } else land(45, R(h, 2) < .35 ? one('warehouse_row', h) : null);
-    const q = one('quay_wall', h); put(q, e, n, yaw, { seed: h }); if (p.size > 2) { const x = e - nx, y = n - ny; if (W(x + nx * 20, y + ny * 20) < 0) put(one('quay_wall', hash(h, 9)), x - ny * 45, y + nx * 45, yaw, { seed: h }); }
+    const often = .5; // a point each 45 m of quay: cranes and boxes at about every second one
+    if (p.what.includes('c')) { land(2, R(h, 1) < .6 * often ? one('gantry_crane', h) : null, 14); land(70, R(h, 2) < .75 * often ? one('container_stack', hash(h, 2)) : null); land(120, R(h, 3) < .6 * often ? one('container_stack', hash(h, 3)) : null); land(210, R(h, 4) < .25 * often ? one('warehouse_row', hash(h, 4)) : null); } else land(45, R(h, 2) < .35 * often ? one('warehouse_row', h) : null);
+    put(one('quay_wall', h), e, n, yaw, { seed: h });
   });
   if (l < 13) return;
 
@@ -194,7 +196,7 @@ function shoreline(S, W, step, salt, f) {
     const w = W(e, n) < 0;
     for (const [i, x, y] of [[0, step, 0], [1, 0, step]]) {
       if ((W(e + x, n + y) < 0) === w) continue; let lo = 0, hi = 1; for (let k = 0; k < 6; k++) { const m = (lo + hi) / 2; if ((W(e + x * m, n + y * m) < 0) === w) lo = m; else hi = m; }
-      const a = e + x * lo, b = n + y * lo; let nx = 0, ny = 0; for (const [c, s] of DIRS) if (W(a + c * 22, b + s * 22) < 0) { nx += c; ny += s; } const d = Math.hypot(nx, ny); if (d > .5) f(a, b, nx / d, ny / d, hash(h, i, 1));
+      const a = e + x * lo, b = n + y * lo; let nx = 0, ny = 0; for (const [c, s] of RING) if (W(a + c * 24, b + s * 24) < 0) { nx += c; ny += s; } const d = Math.hypot(nx, ny); if (d > 1) f(a, b, nx / d, ny / d, hash(h, i, 1));
     }
   });
 }
