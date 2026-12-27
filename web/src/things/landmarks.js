@@ -1,16 +1,13 @@
 // The buildings a place is known by. Every settlement gets the ones its country, part of the country and size call for (data/objects/landmarks.yaml), chosen from the
 // settlement alone, so every piece and level gets the same; they stand beside a street near its middle and houses keep off. The single famous ones of the world stand
 // where they are (data/anthroposphere/famous.yaml). Near: meshes of the parts in lmparts.js; far: the largest of the same parts as thin records.
-import { hash } from '../math.js'; import { Town } from '../townplan.js';
+import { hash, meets, rect } from '../math.js'; import { rgb } from '../kit.js'; import { Town } from '../townplan.js';
 import { mesh, thin, bounds } from './lmparts.js'; import { KINDS } from './lmkinds.js'; import { FAMOUS } from './lmfamous.js';
 const M = 111195, RAD = Math.PI / 180, MECCA = [21.4225 * RAD, 39.826 * RAD];
 /** people of a settlement by its size class (towns.js), and how sure even the smallest is to have a house of faith */
 const PEOPLE = [8, 30, 170, 550, 1700, 5500, 17000, 55000, 220000, 1e6], HAS = [0, .1, .55, .95, 1, 1, 1, 1, 1, 1];
 /** famous ones that enclose or span: houses may stand in them */
 const OPEN = new Set(['fort', 'arch_bridge', 'pylons', 'dam', 'wall_ruin', 'moai', 'henge']);
-const rgb = h => [1, 3, 5].map(i => (parseInt(h.slice(i, i + 2), 16) / 255) ** 2.2);
-/** does the outline R overlap one of the others? (as meets() of things.js, which cannot be imported here: it imports this file) */
-const meets = (list, R) => list.some(H => [H, R].every(P => P.every((p, i) => { const q = P[(i + 1) % P.length], x = q[1] - p[1], y = p[0] - q[0]; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const v of H) { const d = v[0] * x + v[1] * y; a0 = Math.min(a0, d); a1 = Math.max(a1, d); } for (const v of R) { const d = v[0] * x + v[1] * y; b0 = Math.min(b0, d); b1 = Math.max(b1, d); } return a1 >= b0 && b1 >= a0; })));
 // ---------------------------------------------------------------- which buildings a settlement has
 const faithOf = (tree, id) => { while (tree.raw[id].extends !== 'faith') id = tree.raw[id].extends; return id; };
 const weighted = (list, r) => { let t = 0; for (const e of list) t += e[1]; r *= t; for (const e of list) if ((r -= e[1]) < 0) return e[0]; return list.length ? list[list.length - 1][0] : null; };
@@ -51,7 +48,7 @@ function streets(city, s) {
 const SITES = new WeakMap();
 /** puts each building of a settlement beside a street near its middle: adds {e, n (metres from its point), yaw, box} */
 export function sites(city, s, list) {
-  let by = city && SITES.get(city); if (city && !by) SITES.set(city, by = new Map()); const key = s.lat * 1e7 + s.lon; let o = by?.get(key); if (o) return o;
+  let by = city && SITES.get(city); if (city && !by) SITES.set(city, by = new Map()); if (by?.size > 6000) by.clear(); const key = s.lat * 1e7 + s.lon; let o = by?.get(key); if (o) return o;
   const segs = city ? streets(city, s) : [], roads = segs.map(([a, b, c, d, hw]) => { const l = Math.hypot(c - a, d - b) || 1, u = -(d - b) / l * hw, v = (c - a) / l * hw; return { R: [[a + u, b + v], [c + u, d + v], [c - u, d - v], [a - u, b - v]], e: (a + c) / 2, n: (b + d) / 2, r: l / 2 + hw }; }), taken = [];
   const clear = (R, e, n, r) => !meets(taken, R) && !roads.some(q => Math.abs(q.e - e) < q.r + r && Math.abs(q.n - n) < q.r + r && meets([q.R], R));
   o = list.map((b, i) => {
@@ -90,9 +87,11 @@ function around(c, size, margin, f, want) {
   for (const s of [...c.lived.list, ...neighbourhoods(c, half + 450)]) { const [e, n] = c.F.fromLL(s.lat, s.lon); if (Math.abs(e) > half + 450 || Math.abs(n) > half + 450) continue; const list = plan(c.tree, s); if (!list.some(want)) continue;
     for (const b of sites(c.l < 13 ? null : c.city /* from ten kilometres off a few metres do not show, and planning the streets round every village takes long */, s, list)) if (want(b) && Math.abs(e + b.e) < half && Math.abs(n + b.n) < half) f(b, e + b.e, n + b.n, b.box.map(([x, y]) => [e + x, n + y])); }
 }
+/** the ground of the famous ones, near or far */
+export function claim(c) { const l = c.l ?? 14, half = c.size / 2 + 200; if (l > 10 && c.people >= 1) for (const f of famedNear(c)) if (!OPEN.has(f.shape) && Math.abs(f.e) < half && Math.abs(f.n) < half) c.hold(rect(f.e, f.n, f.yaw, f.a, f.b, 3)); }
 export function piece(c) {
-  if (!(c.people >= 1)) return; const near = famedNear(c), half = c.size / 2;
-  for (const f of near) { if (!OPEN.has(f.shape) && Math.abs(f.e) < half + 200 && Math.abs(f.n) < half + 200) c.hold(turn([-f.a / 2, f.a / 2, -f.b / 2, f.b / 2], f.yaw, f.e, f.n, 3)); if (c.F.own(f.e, f.n)) c.props.put(famousId(f), c.F.at(f.e, f.n), f.yaw, 1, 1, 1, 0xffffff); }
+  if (!(c.people >= 1)) return; const near = famedNear(c);
+  for (const f of near) { if (c.F.own(f.e, f.n)) c.props.put(famousId(f), c.F.at(f.e, f.n), f.yaw, 1, 1, 1, 0xffffff); }
   around(c, c.size, 80, (b, e, n, R) => { if (covers(near, e, n)) return; c.hold(R); c.put(`${b.tall < 6 ? 'lmtiny' : b.tall < 13 ? 'lmlow' : 'lmtall'}|${b.id}|${b.W}|${b.L}|${b.H}|${b.roof}`, e, n, b.yaw, b.sx, 1, b.sz, parseInt(b.wall.slice(1), 16)); }, () => true);
 }
 // ---------------------------------------------------------------- far
@@ -108,7 +107,7 @@ export function far(c) {
   if (c.l === 14 || !(c.people >= 1)) return; const tall = c.l === 13 ? 8 : c.l === 12 ? 14 : c.l === 11 ? 22 : 1e9, parts = c.l === 13 ? 9 : c.l === 12 ? 4 : 2, near = famedNear(c);
   for (const f of near) if (c.F.own(f.e, f.n) && (c.l > 10 || f.h >= 40 || f.a >= 120)) stand(c, thinOf(famousId(f), () => famousParts(f)), c.l === 13 ? 40 : c.l === 12 ? 24 : 10, f.e, f.n, f.yaw, 1, 1, null, .02);
   if (c.l < 11) return;
-  around(c, c.size, c.l === 13 ? 80 : 0, (b, e, n, R) => { if (covers(near, e, n)) return; if (c.l > 11) c.hold(R); if (c.F.own(e, n)) stand(c, thinOf(`${b.id}|${b.roof}`, () => KINDS[b.id](b.W, b.L, b.H, b.roof)), parts, e, n, b.yaw, b.sx, b.sz, b.wall, .15); }, b => b.tall >= tall);
+  around(c, c.size, c.l === 13 ? 80 : 0, (b, e, n, R) => { if (covers(near, e, n)) return; if (c.l > 11) c.hold(R); if (b.tall >= tall && c.F.own(e, n)) stand(c, thinOf(`${b.id}|${b.roof}`, () => KINDS[b.id](b.W, b.L, b.H, b.roof)), parts, e, n, b.yaw, b.sx, b.sz, b.wall, .15); }, b => c.l === 13 /* no house stands on the low ones either */ || b.tall >= tall);
 }
 // ---------------------------------------------------------------- near
 const built = (MADE, parts) => mesh(new MADE.Mesh(), parts).done();

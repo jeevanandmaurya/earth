@@ -1,10 +1,9 @@
 // The small things that make a street belong to its country: stalls, goods, cafe tables, signals, bus stops, bins, washing, water pots, heaps, flags; and what takes a
 // plot of its own: petrol stations, markets, toll plazas. How many there are where is written in data/objects/street.yaml; see things.js for what a family exports.
 // A recipe is `shape|form|variant`; colour and size are the instance's. In every shape x runs along the street, y away from it (the front looks to -y), z up from the ground.
-import { hash, clamp, RAD } from '../math.js'; import { SHAPE } from '../thin.js';
+import { hash, part as U, clamp, rect } from '../math.js'; import { SHAPE } from '../thin.js';
 const W3 = [255, 255, 255], DARK = '#242527', STEEL = '#8b8e90', WOOD = '#8f7a5e', CONC = '#a8a49b', WHITE = '#e8e6de';
 const GOODS = ['#d9572a', '#3f8a3a', '#e2b52b', '#8a2a3a', '#c98f4a', '#e8e4d8', '#6a4a8a', '#2f5fa8', '#c9372c'];
-const U = (h, k) => (hash(h, k) & 0xffff) / 65536;
 
 // ---------------------------------------------------------------- shapes
 /** a row of small heaps of goods on a flat top */
@@ -186,7 +185,6 @@ export function road(c) {
 }
 
 // ---------------------------------------------------------------- what takes a plot of its own
-const corners = (e, n, yaw, w, b, m = 0) => { const x = Math.cos(yaw), y = Math.sin(yaw), a = w / 2 + m, d = b / 2 + m; return [[e - x * a + y * d, n - y * a - x * d], [e + x * a + y * d, n + y * a - x * d], [e + x * a - y * d, n + y * a + x * d], [e - x * a - y * d, n - y * a + x * d]]; };
 const townAt = (lived, F, e, n) => (lived?.list || []).some(s => { const [a, b] = F.fromLL(s.lat, s.lon); return Math.hypot(a - e, b - n) < 500 + s.size * 500; });
 /** does the middle line of one of the roads come near the point? */
 const onRoad = (roads, not, e, n, far) => roads.some(r => r !== not && r.P.some((a, i) => { const b = r.P[i + 1]; if (!b) return false; const x = b[0] - a[0], y = b[1] - a[1], t = clamp(((e - a[0]) * x + (n - a[1]) * y) / (x * x + y * y || 1), 0, 1); return Math.hypot(a[0] + x * t - e, a[1] + y * t - n) < far + r.hw; }));
@@ -219,26 +217,37 @@ export function stalls(tree, p, h, [e, n], yaw, w, b, f) {
     const g = hash(h, i, j + 100); if (U(g, 1) < .08) continue; const kind = tree.kind(loose ? ['canopy_stall', 'parasol_stall', 'tarp_goods'][g % 3] : 'canopy_stall'), off = loose ? .35 : .05, U_ = u + (U(g, 2) - .5) * off, V = v + (U(g, 3) - .5) * off;
     f(kind, g, e + x * U_ - y * V, n + y * U_ + x * V, yaw + (j & 1 ? Math.PI : 0) + (U(g, 4) - .5) * off * .6); }
 }
+/** ground that rises less than 1.6 m from corner to corner, and none of it water */
+const dryAt = (F, R) => R.every(q => F.at(q[0], q[1])[3] >= .5), flatAt = (F, R) => { const H = R.map(q => { const g = F.at(q[0], q[1]); return g[0] * F.up[0] + g[1] * F.up[1] + g[2] * F.up[2]; }); return Math.max(...H) - Math.min(...H) < 1.6; };
+/** the ground of a petrol station, or null where it cannot stand */
+const court = (F, k, e, n, yaw) => { const R = rect(e, n, yaw, k.size_m[0], k.size_m[1], 1); return dryAt(F, R) && flatAt(F, R) ? R : null; };
+/** the ground of a market, or null */
+const square = (F, roads, m, yaw, w, b) => { if (onRoad(roads, null, m[0], m[1], Math.min(w, b) / 2)) return null; const R = rect(m[0], m[1], yaw, w, b, 1); return dryAt(F, R) ? R : null; };
+/** no house stands on what far() shows; close by piece() looks at the small streets too and does this itself */
+export function claim(c) {
+  if (c.l !== 12 && c.l !== 13 || !(c.people >= 1) || !c.tree || !c.land) return; const { F, tree, where: p } = c, roads = c.mainRoads();
+  byRoads(tree, p, roads, c.lived, F, c.kit.left ? -1 : 1, (k, r, h, [e, n], yaw) => { const R = k.id !== 'toll_gate' && court(F, k, e, n, yaw); if (R) c.hold(R); });
+  if (c.l === 13) markets(tree, p, c.lived, F, c.size, (h, m, yaw, w, b) => { const R = square(F, roads, m, yaw, w, b); if (R) c.hold(R); });
+}
 export function piece(c) {
-  if (!(c.people >= 1) || !c.tree || !c.where) return; const { tree, where: p, F } = c, left = c.kit.left ? -1 : 1, wet = (e, n) => F.at(e, n)[3] < .5;
+  if (!(c.people >= 1) || !c.tree || !c.where) return; const { tree, where: p, F } = c, left = c.kit.left ? -1 : 1;
   let clear = null; const free = R => { clear ||= c.city ? c.city.clear(c.city.roads(F, c.size / 2, 250, (e, n) => F.at(e, n)[3] < .2)) : () => true; return clear(R); };
-  const dry = R => R.every(q => !wet(q[0], q[1])), flat = R => { const H = R.map(q => { const g = F.at(q[0], q[1]); return g[0] * F.up[0] + g[1] * F.up[1] + g[2] * F.up[2]; }); return Math.max(...H) - Math.min(...H) < 1.6; };
   byRoads(tree, p, c.main, c.lived, F, left, (k, r, h, [e, n], yaw) => {
     const v = colour(tree, p, k, h);
     if (k.id === 'toll_gate') { const wide = 2 * r.hw + 3, x = Math.cos(yaw), y = Math.sin(yaw); c.put('sttoll|roof|0', e, n, yaw, 1, wide, 1, v.paint); const lanes = Math.max(1, Math.round(2 * r.hw / 3.4)); for (let i = 0; i <= lanes; i++) { const u = i === 0 ? r.hw + .7 : i === lanes ? -r.hw - .7 : r.hw - i * 2 * r.hw / lanes; c.put('sttoll|booth|0', e - y * u, n + x * u, yaw, 1, 1, 1, v.paint); } return; }
-    const R = corners(e, n, yaw, k.size_m[0], k.size_m[1], 1); if (!dry(R) || !flat(R) || !free(R)) return; c.hold(R); c.put('stfuel|station|' + h % 3, e, n, yaw, 1, 1, 1, v.paint);
+    const R = court(F, k, e, n, yaw); if (!R || !free(R)) return; c.hold(R); c.put('stfuel|station|' + h % 3, e, n, yaw, 1, 1, 1, v.paint);
   });
   markets(tree, p, c.lived, F, c.size, (h, m, yaw, w, b) => {
-    if (onRoad(c.main, null, m[0], m[1], Math.min(w, b) / 2)) return; const R = corners(m[0], m[1], yaw, w, b, 1); if (!dry(R)) return; c.hold(R);
-    stalls(tree, p, h, m, yaw, w, b, (k, g, e, n, a) => { const S = corners(e, n, a, k.size_m[0], k.size_m[1]); if (!free(S) || !flat(S)) return; const v = colour(tree, p, k, g); c.put(recipeOf(k, g), e, n, a, 1, 1, 1, v.paint); });
+    const R = square(F, c.main, m, yaw, w, b); if (!R) return; c.hold(R);
+    stalls(tree, p, h, m, yaw, w, b, (k, g, e, n, a) => { const S = rect(e, n, a, k.size_m[0], k.size_m[1]); if (!free(S) || !flatAt(F, S)) return; const v = colour(tree, p, k, g); c.put(recipeOf(k, g), e, n, a, 1, 1, 1, v.paint); });
   });
 }
 /** from further off: the roofs of petrol stations and toll plazas, and the cloths of the markets */
 export function far(c) {
-  if (c.l < 12 || c.l > 13 || !(c.people >= 1) || !c.tree || !c.land) return; const { F, thin, tree, where: p } = c, left = c.kit.left ? -1 : 1;
+  if (c.l < 12 || c.l > 13 || !(c.people >= 1) || !c.tree || !c.land) return; const { F, thin, tree, where: p } = c, left = c.kit.left ? -1 : 1, roads = c.mainRoads();
   const lin = v => [v >> 16, v >> 8 & 255, v & 255].map(q => (q / 255) ** 2.2), box = (e, n, yaw, w, d, hi, lift, col, rank) => { if (!F.own(e, n)) return; const g = F.at(e, n); if (g[3] > .5) thin.put(SHAPE.box, g, yaw, w, d, hi, col, col, { lift, rank }); };
-  byRoads(tree, p, c.mainRoads(60), c.lived, F, left, (k, r, h, [e, n], yaw) => { const col = lin(colour(tree, p, k, h).paint); if (k.id === 'toll_gate') box(e, n, yaw, 6.2, 2 * r.hw + 3, .9, 5.5, col, .1); else box(e, n, yaw, 17.2, 10.2, .9, 4.9, col, .1); });
-  if (c.l === 13) markets(tree, p, c.lived, F, c.size, (h, m, yaw, w, b) => { stalls(tree, p, h, m, yaw, w, b, (k, g, e, n, a) => { if (g % 2 || k.id === 'tarp_goods') return; box(e, n, a, k.size_m[0] * 2, k.size_m[1], .25, 2.1, lin(colour(tree, p, k, g).paint), .5); }); });
+  byRoads(tree, p, roads, c.lived, F, left, (k, r, h, [e, n], yaw) => { if (k.id !== 'toll_gate' && !court(F, k, e, n, yaw)) return; const col = lin(colour(tree, p, k, h).paint); if (k.id === 'toll_gate') box(e, n, yaw, 6.2, 2 * r.hw + 3, .9, 5.5, col, .1); else box(e, n, yaw, 17.2, 10.2, .9, 4.9, col, .1); });
+  if (c.l === 13) markets(tree, p, c.lived, F, c.size, (h, m, yaw, w, b) => { if (square(F, roads, m, yaw, w, b)) stalls(tree, p, h, m, yaw, w, b, (k, g, e, n, a) => { if (g % 2 || k.id === 'tarp_goods') return; box(e, n, a, k.size_m[0] * 2, k.size_m[1], .25, 2.1, lin(colour(tree, p, k, g).paint), .5); }); });
 }
 
 export const samples = 'stall|canopy|0 stall|parasol|1 stall|tarp|2 stcart|push|1 stcart|food|0 stshed|tea|1 stkiosk|kiosk|0 stkiosk|vend|0 stkiosk|phone|0 stkiosk|cabinet|1 stgoods|crates|0 stgoods|sacks|1 stgoods|rail|0 stgoods|tyres|1 stgoods|chairs|2 stcafe|set|0 stcafe|shade|1 stsig|post|0 stsig|arm|0 stsig|flat|0 stfur|shelter|1 stfur|flagstop|0 stfur|bench|0 stfur|bin|1 stfur|twin|0 stfur|hydrant|0 stfur|stands|0 sthump|hump|0 stwash|line|1 strest|pots|2 strest|jar|1 strest|cans|0 strest|drum|1 strest|gas|2 strest|flowers|1 stbin|wheelie|0 stbin|big|1 stbin|bags|0 stheap|sand|1 stheap|bricks|0 stheap|pipes|0 stheap|rubbish|2 stlitter|litter|0 stflag|porch|0 stflag|pole|1 stbunt|bunting|0 stbunt|lantern|1 stfuel|station|0 sttoll|roof|0 sttoll|booth|0'.split(' ');

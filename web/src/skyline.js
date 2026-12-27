@@ -1,11 +1,10 @@
 // One plan a city for all its tall buildings (more than about 12 floors, 36 m): where they stand, how high, of which kind. Every piece of ground of every level asks this plan, so the skyline is the same
 // from the street and from the horizon. Facts of single cities: data/anthroposphere/skylines.yaml; the rule for all others and the kinds: data/objects/towers.yaml. Nothing is stored for a single tower.
 // Pure: the plan follows from the facts, the map (water, rivers, real main roads) and seeds. Workers, tests and tools.
-import { hash, clamp, normal, RAD } from './math.js'; import { DRY, TH } from './raster.js'; import { SIZE, WIDTH } from './roads.js';
+import { hash, clamp, normal, rect, RAD } from './math.js'; import { DRY, TH } from './raster.js'; import { SIZE, WIDTH } from './roads.js';
 const M = 111195, G = 250 /* metres: a square of the plan */, LEAST = 36, KEEP = 30000 /* towers a worker remembers */, U = (h, k) => hash(h, k, 77) / 4294967296, key = (a, b) => (a + 4096) * 8192 + b + 4096;
 export const OVER = 100, SLIDE = 48; // metres: what the counts mean by a tower; the furthest a tower moves to make room for a small street
-/** corners of a rectangle w x d around x, y; a: direction of w */
-export const rect = (x, y, a, w, d, more = 0) => { const c = Math.cos(a), s = Math.sin(a), u = w / 2 + more, v = d / 2 + more; return [[x - u * c + v * s, y - u * s - v * c], [x + u * c + v * s, y + u * s - v * c], [x + u * c - v * s, y + u * s + v * c], [x - u * c - v * s, y - u * s + v * c]]; };
+export { rect };
 /** does a line from x0, y0 to x1, y1 come into a rectangle? */
 export function cuts(x, y, a, w, d, x0, y0, x1, y1) { const c = Math.cos(a), s = Math.sin(a), px = (x0 - x) * c + (y0 - y) * s, py = (y0 - y) * c - (x0 - x) * s, dx = (x1 - x0) * c + (y1 - y0) * s, dy = (y1 - y0) * c - (x1 - x0) * s; let t0 = 0, t1 = 1; for (const [p, q, h] of [[px, dx, w / 2], [py, dy, d / 2]]) { if (Math.abs(q) < 1e-9) { if (Math.abs(p) > h) return false; continue; } const u = (-h - p) / q, v = (h - p) / q; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); if (t0 > t1) return false; } return true; }
 const over = (A, B, gap) => { const x = B.x - A.x, y = B.y - A.y, r = (Math.hypot(A.w, A.d) + Math.hypot(B.w, B.d)) / 2 + gap; if (x * x + y * y > r * r) return false; for (const [P, Q] of [[A, B], [B, A]]) { const c = Math.cos(P.a), s = Math.sin(P.a), k = Math.abs(Math.cos(Q.a - P.a)), n = Math.abs(Math.sin(Q.a - P.a)); if (Math.abs(x * c + y * s) > (P.w + Q.w * k + Q.d * n) / 2 + gap || Math.abs(y * c - x * s) > (P.d + Q.w * n + Q.d * k) / 2 + gap) return false; } return true; };

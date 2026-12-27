@@ -1,7 +1,7 @@
 // Streets at walking distance: turns road lines (OpenStreetMap or invented) into surfaces with markings, and lines them with the
 // poles, lamps, signs, fences and vehicles of the country. Pure and deterministic; runs in the chunk workers for levels 15 and deeper.
-import { hash, clamp, RAD, DEG, A, A2, B2, normal, place, toGeo, faceDir, dirFace } from './math.js'; import { ways, bent } from './routes.js'; import { choose, rgb } from './kit.js'; import { Props, pack, FORM } from './house.js'; import { deck, under } from './bridge.js'; import { road as things } from './things.js'; import { roadside } from './clues.js'; import { lit as burns, REACH } from './lamps.js';
-const M = 111320, EN = new Float64Array(4), MO = new Float64Array(2), U = (h, k) => (hash(h, k) & 0xffff) / 65536;
+import { hash, part as U, clamp, RAD, DEG, A, A2, B2, normal, place, toGeo, faceDir, dirFace } from './math.js'; import { ways, bent } from './routes.js'; import { Props, FORM } from './house.js'; import { deck, under } from './bridge.js'; import { road as things } from './things.js'; import { roadside } from './clues.js'; import { lit as burns, REACH } from './lamps.js';
+const EN = new Float64Array(4), MO = new Float64Array(2);
 /** local plane of a chunk: positions on its 65x65 mesh by metres east and north of its centre */
 export function frame(cd, c, pos) {
   const lat = Math.asin(cd[2]) * DEG, lon = Math.atan2(cd[1], cd[0]) * DEG, up = cd, e = [-Math.sin(lon * RAD), Math.cos(lon * RAD), 0], n = [up[1] * e[2] - up[2] * e[1], up[2] * e[0] - up[0] * e[2], up[0] * e[1] - up[1] * e[0]];

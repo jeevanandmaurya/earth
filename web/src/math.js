@@ -32,7 +32,17 @@ export const tanQ = u => Math.tan(u * Q);
 export function dirFace(d) { let f = 0, m = -2; for (let i = 0; i < 6; i++) { const k = dot(d, FACES[i][0]); if (k > m) { m = k; f = i; } } return [f, Math.atan(dot(d, FACES[f][1]) / m) / Q, Math.atan(dot(d, FACES[f][2]) / m) / Q]; }
 // ---- hashing: stable on every machine
 export const hash = (a, b = 0, c = 0, d = 0) => { let h = Math.imul(a | 0, 73856093) ^ Math.imul(b | 0, 19349663) ^ Math.imul(c | 0, 83492791) ^ Math.imul(d | 0, 1640531513); h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); h = Math.imul(h ^ (h >>> 12), 0x297a2d39); return (h ^ (h >>> 15)) >>> 0; };
+/** '18 10 7 ...' as parts of 1 */
+export const percent = s => s.split(' ').map(v => v / 100);
+/** number k of what a hash holds, 0..1 */
+export const part = (h, k) => (hash(h, k) & 0xffff) / 65536;
 export const rng = seed => { let s = seed >>> 0 || 1; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+// ---- outlines on the ground: corners [east, north]
+/** corners of a rectangle w x d around x, y; a: direction of w; more: metres wider on every side */
+export const rect = (x, y, a, w, d, more = 0) => { const c = Math.cos(a), s = Math.sin(a), u = w / 2 + more, v = d / 2 + more; return [[x - u * c + v * s, y - u * s - v * c], [x + u * c + v * s, y + u * s - v * c], [x + u * c - v * s, y + u * s + v * c], [x - u * c - v * s, y - u * s + v * c]]; };
+/** does an outline touch one of those already taken? Judged by boxes turned like the outlines */
+export const meets = (held, R) => held.some(H => !apart(H, R));
+const apart = (A, B) => { for (const P of [A, B]) for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], x = q[1] - p[1], y = p[0] - q[0]; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const v of A) { const d = v[0] * x + v[1] * y; a0 = Math.min(a0, d); a1 = Math.max(a1, d); } for (const v of B) { const d = v[0] * x + v[1] * y; b0 = Math.min(b0, d); b1 = Math.max(b1, d); } if (a1 < b0 || b1 < a0) return true; } return false; };
 // ---- matrices (column major, float)
 export function perspective(fy, asp) { const f = 1 / Math.tan(fy / 2); return [f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, 0, -1, 0, 0, -1, 0]; } // depth is written logarithmically in the shader
 export const viewMatrix = (r, u, b) => [r[0], u[0], b[0], 0, r[1], u[1], b[1], 0, r[2], u[2], b[2], 0, 0, 0, 0, 1];

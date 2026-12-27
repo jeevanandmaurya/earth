@@ -1,6 +1,6 @@
 // Global weather map and clouds. Units: metres relative to the camera; air and clouds in km from Earth's centre.
 import { COMMON } from './common.js';
-import { AIR, SKYFN } from './air.js';
+import { AIR } from './air.js';
 // weather map, two layers. A: cover, top/16 km, rain, high ice cloud. B: base/8 km, layered, streets, morning fog.
 export const WEATHER_FS = COMMON + `
 in vec2 vUV;out uvec4 oo;uniform float uDay;uniform vec3 uWind;uniform vec4 uCyc[18];uniform vec4 uCyc2[18];uniform float uTwist;uniform float uCycTop;uniform sampler2D uDry;uniform sampler2D uLocA;uniform sampler2D uLocB;

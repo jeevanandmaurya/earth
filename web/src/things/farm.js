@@ -1,8 +1,8 @@
 // What stands on fields and farmyards: bales after the harvest, straw stacks, grain bins, silos, sheds, silage clamps, pump houses, wells, wind pumps, centre-pivot arms,
 // greenhouses, hives, scarecrows. Which kinds, where and how many is data/objects/farm.yaml. Things hang on the fields and farmyards of the farm plan (farm.js), so they
 // stand on the painted field whoever asks; greenhouses lie on a grid of their own. A thing that is only there for some weeks carries them in its recipe: see `when`.
-import { hash, clamp, RAD } from '../math.js'; import { SHAPE, from } from '../thin.js'; import { U, gxy } from './energy.js';
-const KM = 111.32, D = Math.PI / 180, rgb = h => [1, 3, 5].map(i => (parseInt(h.slice(i, i + 2), 16) / 255) ** 2.2);
+import { hash, part as U, clamp, rect, RAD } from '../math.js'; import { rgb } from '../kit.js'; import { SHAPE, from } from '../thin.js'; import { gxy } from './energy.js';
+const KM = 111.32, D = Math.PI / 180;
 const facts = T => T.raw.farm_facts.rules;
 /** weeks a bale lies after its field is cut, in months */
 export const LIES = 1.5;
@@ -66,13 +66,13 @@ export function houses(e, merge = 1, all = false) {
 
 /** the ground under glass, also of blocks that reach in from the neighbour */
 export function claim(c) {
-  const l = c.l ?? 14, R = c.tree?.raw.farm_facts?.parts?.greenhouses || c.tree?.raw.farm_facts?.rules?.greenhouses; if (!R || l < 11) return;
-  const e = { T: c.T, tree: c.tree, F: c.F, lat: c.lat, lon: c.lon, size: c.size, main: c.main || c.mainRoads(20), dry: null };
-  for (const s of houses(e, l === 11 ? 2 : 1, true)) { const x = s.w / 2 + 3, y = s.d / 2 + 3, [a, b] = s.p; c.hold([[a - x, b - y], [a + x, b - y], [a + x, b + y], [a - x, b + y]]); }
+  const l = c.l ?? 14; if (!c.tree?.raw.farm_facts || l < 11) return;
+  const e = { T: c.T, tree: c.tree, F: c.F, lat: c.lat, lon: c.lon, size: c.size, main: c.main || c.mainRoads() };
+  for (const s of houses(e, l === 11 ? 2 : 1, true)) c.hold(rect(s.p[0], s.p[1], 0, s.w, s.d, 3));
 }
 export function far(c) {
   if (c.l < 11 || c.l > 14 || !c.land || !c.T.objects?.raw.farm_facts) return; const { T, F, thin, l, grid } = c;
-  const e = { T, tree: c.tree, F, lat: c.lat, lon: c.lon, size: c.size, main: c.mainRoads(20), dry: (E, N) => grid.W[c.of(E, N)] > .5, worked: (E, N) => { const k = c.of(E, N); return grid.W[k] < .5 || grid.URBF[k] > .3 ? -1 : grid.VEG[k * 4 + 3]; } };
+  const e = { T, tree: c.tree, F, lat: c.lat, lon: c.lon, size: c.size, main: c.mainRoads(), dry: (E, N) => grid.W[c.of(E, N)] > .5, worked: (E, N) => { const k = c.of(E, N); return grid.W[k] < .5 || grid.URBF[k] > .3 ? -1 : grid.VEG[k * 4 + 3]; } };
   const put = (shape, p, yaw, w, d, h, a, b, lift, rank) => thin.put(shape, F.at(p[0], p[1]), yaw, w, d, h, a, b, { from: l === 14 ? from(950) : 0, lift, rank, look: 0 });
   for (const s of houses(e, l === 11 ? 2 : 1)) { const col = rgb(s.kind.parts.tone), h = s.kind.size_m[2]; put(SHAPE.box, s.p, 0, s.w, s.d, h * .9, col, col, 0, .25 + .5 * U(Math.round(s.lat * 1e5), Math.round(s.lon * 1e5))); }
   if (l < 13) return;
@@ -85,8 +85,8 @@ export function far(c) {
 export function piece(c) {
   if (!c.tree?.raw.farm_facts) return; const { F } = c, e = { T: c.T, tree: c.tree, F, lat: c.lat, lon: c.lon, size: c.size, main: c.main, dry: (E, N) => F.at(E, N)[3] > .5, worked: (E, N) => { const p = F.at(E, N); if (p[3] < .8) return -1; const v = c.veg(...gxy(F, [E, N])); return v.urb > .15 ? -1 : v.crop; } };
   const stand = (id, p, yaw, sx = 1, sy = 1, sz = 1) => { const q = F.at(p[0], p[1]); if (q[3] < .5) return false; c.props.put(id, q, yaw, sx, sy, sz, 0xffffff); return true; };
-  const hold = (p, rx, ry = rx) => c.hold([[p[0] - rx, p[1] - ry], [p[0] + rx, p[1] - ry], [p[0] + rx, p[1] + ry], [p[0] - rx, p[1] + ry]]);
-  for (const s of houses(e)) { const k = s.kind, [w, d] = k.size_m; if (stand(`ghouse|${k.parts.form}|${k.parts.tone}`, s.p, 0, s.w / w, s.d / d, 1)) hold(s.p, s.w / 2 + 3, s.d / 2 + 3); }
+  const hold = (p, rx, ry = rx) => c.hold(rect(p[0], p[1], 0, 2 * rx, 2 * ry));
+  for (const s of houses(e)) { const k = s.kind, [w, d] = k.size_m; stand(`ghouse|${k.parts.form}|${k.parts.tone}`, s.p, 0, s.w / w, s.d / d, 1); }
   for (const s of things(e)) { const k = s.kind, P = k.parts || {}, z = s.scale || 1;
     if (k.shape === 'bale') stand(`bale|${P.form}|${P.tone}|${s.cut}`, s.p, s.yaw);
     else if (k.shape === 'pivot') stand('pivot|', s.p, s.yaw, s.len);

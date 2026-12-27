@@ -70,7 +70,7 @@ rows of houses on 12, only what is taller than about 40 m on 11 and 100 m on 10.
 | export | when it runs | for |
 |---|---|---|
 | `far(c)` | worker, pieces of level 10 to 14 | thin versions |
-| `claim(c)` | worker, before `far` and `piece` of all families | `c.hold(outline)`: ground that belongs to this family, such as greenhouses and port yards; no house stands there, near or far |
+| `claim(c)` | worker, before `far` and `piece` of all families | `c.hold(outline)`: ground that belongs to this family, such as greenhouses, port yards, power plants, petrol stations and famous buildings; no house stands there, near or far. Whatever `piece` keeps free of houses must be claimed for the far levels too, or houses stand there until one comes near |
 | `piece(c)` | worker, level 14, before the houses | things that stand on the ground for kilometres around: `c.put(id, east, north, yaw, sx, sy, sz, colour)`; `c.hold(outline)` keeps houses off |
 | `road(c)` | worker, level 15 and more, once a road | things along streets: `c.walk(step, (q, s, i) => ...)`, `c.side(q, metres)`, `c.mine(r, p, q)`, `c.props.put(id, c.at(...p), yaw, sx, sy, sz, colour)` |
 | `shapes` | page | `{ name: (MADE, face, ...words) => mesh }`; a thing's id is a recipe: `name\|word\|word`. One mesh a recipe, drawn instanced: so put size and paint into the instance, not into the recipe |
@@ -80,7 +80,7 @@ rows of houses on 12, only what is taller than about 40 m on 11 and 100 m on 10.
 | `samples` | viewer | recipes to look at |
 | `check(raw, need)` | build | rules of its own for its facts |
 
-`c.mainRoads()` gives the real main roads around a piece; they are searched once and shared. Do not search the map yourself: that made cities load 5 seconds longer.
+`c.mainRoads()` gives the real main roads around a piece; they are searched once, on every map tile the piece touches, and shared. Do not search the map yourself: that made cities load 5 seconds longer.
 
 **Night.** Nothing shines by itself. Light on the ground comes only from lamps and windows (`web/src/lamps.js`); how many of them burn in a place is `web/assets/light.bin`, made from the night picture and the built-up ground by `pipeline/light` (`built.mjs`, `rho.py`, `store.py`, run there in this order).
 

@@ -1,11 +1,10 @@
 // Woods from afar. Near trees are drawn one by one by plants.js; where their pictures end, a crown for each group of trees goes on to the horizon. How many trees
 // stand in a square, which kinds and how tall comes from the same facts as the near ones (communities, streets of the province, the farm plan); how they are
 // taken together is written in data/objects/woods.yaml.
-import { SHAPE, TREE, SEASON } from '../thin.js'; import { hash, clamp, lerp, smooth } from '../math.js';
+import { SHAPE, TREE, SEASON } from '../thin.js'; import { hash, part as U, clamp, lerp, smooth } from '../math.js';
 const AS = { conifer: SHAPE.cone, candelabra: SHAPE.umbrella, palm: SHAPE.umbrella, banana: SHAPE.umbrella, bamboo: SHAPE.round, tree: SHAPE.round };
 /** squares along a side of a piece: 25 m wide on pieces of 610 m and 1.2 km, 51 m on those of 2.4 km. A square of 1.2 km is the same square with the same trees on its four parts */
 const PER = { 14: 24, 13: 48, 12: 48 };
-const U = (h, k) => (hash(h, k) & 0xffff) / 65536;
 /** the field, if any, around the middle of every square of a piece: [{ f: Farm.at(), i, j }], made once a piece; houses.js asks too */
 export function fields(c) {
   if (c.fields) return c.fields; const N = PER[c.l], o = c.fields = new Array(N * N).fill(null), { grid, T } = c; if (!T.farm || !(c.people > 0)) return o;

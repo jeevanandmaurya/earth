@@ -2,9 +2,9 @@
 // its measures (and two odd ones: the kangaroo and the seal), loose animals along streets, herds on open ground, and the same herds as dots from further off.
 // A recipe is `name|form|numbers|coat|second colour|pose`; the instance colour is the coat. name: pet (dogs, cats, monkeys), beast (cattle and goats in streets),
 // fowl (birds), herd (farm and wild animals): each has its own reach. x forward, y left, feet on z = 0.
-import { hash, clamp } from '../math.js'; import { pack } from '../house.js'; import { SHAPE, from } from '../thin.js';
+import { hash, part as U, percent, clamp } from '../math.js'; import { pack } from '../house.js'; import { SHAPE, from } from '../thin.js'; import { rgb } from '../kit.js';
 const PLAIN = 0, TINT = 1, W3 = '#ffffff', HOOF = '#211c18', HORN = '#cfc4ac';
-const U = (h, k) => (hash(h, k) & 0xffff) / 65536, D = Math.PI / 180;
+const D = Math.PI / 180;
 const detail = m => { const p = new m.constructor(); p.rod([0, 0, 0], [0, 0, 1], .1, .1, 16, W3, PLAIN, false); return p.T.length >= 24 ? 2 : p.T.length >= 10 ? 1 : 0; };
 /** a body lying along x, through rings [x, z, half width, half height]; paint(ring, side) -> [colour, material] of a face */
 function barrel(m, R, n, paint) {
@@ -81,8 +81,7 @@ const build = (MADE, face, form, ...f) => {
 };
 export const shapes = { pet: build, beast: build, fowl: build, herd: build };
 export const reach = { pet: 170, beast: 320, fowl: 80, herd: 700 };
-const day = s => s.split(' ').map(v => +v / 100);
-export const hours = { pet: day('45 40 40 45 65 90 100 100 85 65 55 50 50 50 55 65 80 100 100 90 80 70 60 50'), beast: day('35 30 30 30 40 60 85 100 100 95 90 85 80 80 85 90 100 100 90 70 55 45 40 35'), fowl: day('0 0 0 0 0 20 90 100 100 90 80 75 70 70 80 90 100 100 60 10 0 0 0 0') };
+export const hours = { pet: percent('45 40 40 45 65 90 100 100 85 65 55 50 50 50 55 65 80 100 100 90 80 70 60 50'), beast: percent('35 30 30 30 40 60 85 100 100 95 90 85 80 80 85 90 100 100 90 70 55 45 40 35'), fowl: percent('0 0 0 0 0 20 90 100 100 90 80 75 70 70 80 90 100 100 60 10 0 0 0 0') };
 export const recipe = (name, k, pose) => { const P = k.parts; return P.form === 'bird' ? `${name}|bird|${P.L},${P.H},${P.W},${P.upright}|${P.second}|${pose}` : P.form === 'quad' ? `${name}|quad|${NUMS.map(q => P[q]).join()}|${P.coat}|${P.second}|${pose}` : `${name}|${P.form}|${pose}`; };
 /** one animal of a kind: [recipe, colour, size factor] */
 function animal(tree, p, name, k, h, pose) { return [recipe(name, k, pose), tree.differ(k, p, hash(h, 9)).coat, .88 + U(h, 3) * .22]; }
@@ -116,7 +115,7 @@ export function road(c) {
 
 // ---------------------------------------------------------------- herds on open ground
 const M = 111320, CELL = 220, PASTURE = new Set(['pasture', 'dry_pasture', 'fallow', 'hay_meadow', 'scrub']);
-const UNITS = new WeakMap();
+const UNITS = new WeakMap(), HERDS = 260; // beasts on one piece of 610 m, near and far alike
 /** what may graze or roam at a place: [{ id, herds a cell, least, most, gap, wild, h: height }] */
 export function units(tree, p) {
   let by = UNITS.get(tree); if (!by) UNITS.set(tree, by = new Map()); const key = p.keys.join(); let o = by.get(key); if (o) return o; o = [];
@@ -157,15 +156,14 @@ function herds(c, look, roads, most, put) {
 export function piece(c) {
   const { tree, where: p, F, props } = c; if (!tree || !p) return; const UP = F.up;
   const look = (e, n) => { const g = F.inv(e, n), V = c.veg(clamp(g[0] * 2, 0, 128), clamp(g[1] * 2, 0, 128)), q = F.at(e, n); return { h: q[3], z: q[0] * UP[0] + q[1] * UP[1] + q[2] * UP[2], urb: V.urb, tree: V.tree, crop: V.crop }; };
-  herds(c, look, c.main || [], 260, (k, e, n, h, pose, yaw) => { const [rec, coat, size] = animal(tree, p, 'herd', k, h, pose); props.put(rec, F.at(e, n), yaw, size, size, size, pack(coat)); });
+  herds(c, look, c.main || [], HERDS, (k, e, n, h, pose, yaw) => { const [rec, coat, size] = animal(tree, p, 'herd', k, h, pose); props.put(rec, F.at(e, n), yaw, size, size, size, pack(coat)); });
 }
-const LINEAR = hex => [1, 3, 5].map(i => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
 /** the same herds as boxes of the size and colour of a body, two or three pixels each, up to some 3 km */
 export function far(c) {
   if (c.l < 13 || !c.tree || !c.land) return; const { tree, where: p, F, thin, grid } = c, UP = F.up, start = from(reach.herd);
   const look = (e, n) => { const k = c.of(e, n), q = F.at(e, n); return { h: q[3], z: q[0] * UP[0] + q[1] * UP[1] + q[2] * UP[2], urb: grid.URBF[k], tree: grid.VEG[k * 4], crop: grid.VEG[k * 4 + 3] }; };
-  herds(c, look, c.mainRoads(40), c.l === 14 ? 200 : 320, (k, e, n, h, pose, yaw) => {
-    const P = k.parts, [w, l, tall] = k.size_m, [, coat, size] = animal(tree, p, 'herd', k, h, pose), a = LINEAR(coat), b = P.coat === 'patches' || P.coat === 'stripes' ? a.map((v, i) => (v + LINEAR(P.second)[i]) / 2) : a;
+  herds(c, look, c.mainRoads(), c.l === 14 ? HERDS : 320, (k, e, n, h, pose, yaw) => {
+    const P = k.parts, [w, l, tall] = k.size_m, [, coat, size] = animal(tree, p, 'herd', k, h, pose), a = rgb(coat), b = P.coat === 'patches' || P.coat === 'stripes' ? a.map((v, i) => (v + rgb(P.second)[i]) / 2) : a;
     const stands = P.form === 'quad' && pose !== 'lie';
     thin.put(SHAPE.box, F.at(e, n), yaw, l * size * .85, Math.max(.3, w * size), tall * size * (stands ? .5 : .4), b, b, { from: start, lift: stands ? tall * size * .35 : 0, rank: .3 + U(h, 8) * .7, seed: h & 127 });
   });

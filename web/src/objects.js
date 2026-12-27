@@ -35,5 +35,3 @@ export class Objects {
   /** what sets one thing apart from the others of its kind, and nothing else: numbers from ranges, one of each list of choices. The same h always gives the same thing */
   differ(kind, p, h) { const o = {}; let i = 0; for (const k in kind.vary) { const v = this.value(kind.vary[k], p), r = hash(h, 201 + i++) / 4294967296; o[k] = Array.isArray(v) ? typeof v[0] === 'number' ? v[0] + (v[1] - v[0]) * r : v[Math.min(v.length - 1, Math.floor(r * v.length))] : plain(v) ? choose(v, r) : v; } return o; }
 }
-/** which version of a thing is worth drawing when it is px pixels high: 3 its own shape with everything, 2 its own shape, 1 the thin one, 0 only colour on the ground */
-export const rung = px => px > 40 ? 3 : px > 5 ? 2 : px > .7 ? 1 : 0;

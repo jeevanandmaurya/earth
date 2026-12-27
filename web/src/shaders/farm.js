@@ -1,5 +1,5 @@
 // The field plan of farm.js, evaluated per pixel. Integer hashes and byte parameters are shared, so paint and plants agree.
-import { MAPH, WIDE, ROW0, SLOT0, SLOTN, M, TRACT, TOWN } from '../farm.js';
+import { MAPH, WIDE, ROW0, M, TRACT, TOWN } from '../farm.js';
 const fl = v => Number.isInteger(v) ? v + '.' : '' + v;
 export const FARM = `
 uint hs(int a,int b,int c,int d){uint h=uint(a)*73856093u^uint(b)*19349663u^uint(c)*83492791u^uint(d)*1640531513u;h=(h^(h>>15))*0x2c1b3c6du;h=(h^(h>>12))*0x297a2d39u;return h^(h>>15);}

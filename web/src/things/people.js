@@ -3,9 +3,8 @@
 // A body is the recipe `folk|form|pose|tone` (folkh: where the day has a hot hour at noon), what is worn or carried `wear|what|low`. The instance colour is the upper
 // garment; trousers, skin and hair are chosen in the shader from the place's mean (shaders/street.js, materials CLOTH, SKIN, HAIR), so they cost no recipe.
 // x forward, y left, feet on z = 0. Every body is 1.7 m: the height of a person is the scale of the instance, so one hat fits all.
-import { hash, clamp } from '../math.js'; import { pack } from '../house.js';
+import { hash, part as U, clamp } from '../math.js'; import { pack } from '../house.js';
 const PLAIN = 0, TINT = 1, SKIN = 15, CLOTH = 16, HAIR = 17, W3 = '#ffffff', SHOE = '#1c1a19', DARK = '#232530';
-const U = (h, k) => (hash(h, k) & 0xffff) / 65536;
 /** sides a round thing of this mesh is given when it is asked to be simpler: 2 all of it, 1 less, 0 the least */
 const detail = m => { const p = new m.constructor(); p.rod([0, 0, 0], [0, 0, 1], .1, .1, 16, W3, PLAIN, false); return p.T.length >= 24 ? 2 : p.T.length >= 10 ? 1 : 0; };
 /** a tube through rings [z, x, half depth, half width, y], n corners; closed at both ends when cap */
@@ -123,7 +122,7 @@ export function person(tree, p, f, h, pose, child = false) {
   if (form === 'old' && !sit && R(17) < .35) put('stick', ['#6a4a30'], false);
   if (walk && !young && R(18) < f.loads * (W ? 1.6 : .5) && !worn.length) put('load', LOADS, false);
   else if (walk && R(19) < f.sunshade * (W ? 1 : .2) && !worn.some(w => w[0].includes('cone'))) put('umbrella', UMBRELLA, false);
-  else if (R(20) < f.bags * (young ? .5 : .5) && !sit) { if (R(21) < .4 || young) put('backpack', PACKS, false); else if (walk || R(22) < .5) put('bag', BAGS, false); }
+  else if (R(20) < f.bags * .5 && !sit) { if (R(21) < .4 || young) put('backpack', PACKS, false); else if (walk || R(22) < .5) put('bag', BAGS, false); }
   return [`${f.name}|${form}|${pose}|${f.tone}`, pack(colour), across, up, worn];
 }
 /** how large a group is: 1..4, so that half of the people are alone, a third in pairs (life.yaml people_groups) */
@@ -155,7 +154,7 @@ export function road(c) {
     const lambda = per * STEP / 100 / 1.4; // groups expected on this stretch, both sides together
     const hs = hash(sd, i, 901), many = Math.floor(lambda + U(hs, 1));
     for (let g = 0; g < many; g++) {
-      const h = hash(sd, i, g, 903), R = k => U(h, k), d = R(1) < .5 ? -1 : 1, a = R(2), lvl = f.busy === 3, what = !town || a < (lvl ? .45 : .58) ? 'walk' : a < (lvl ? .77 : .82) ? 'stand' : a < (lvl ? .98 : .98) ? 'sit' : 'wait';
+      const h = hash(sd, i, g, 903), R = k => U(h, k), d = R(1) < .5 ? -1 : 1, a = R(2), lvl = f.busy === 3, what = !town || a < (lvl ? .45 : .58) ? 'walk' : a < (lvl ? .77 : .82) ? 'stand' : a < .98 ? 'sit' : 'wait';
       const qq = c.on(r, s + (R(3) - .5) * STEP) || q, edge = what === 'walk' ? pave ? hw + .45 + R(4) * Math.max(.1, pw - .9) : hw - .3 + R(4) * .8 : pave ? (what === 'sit' ? hw + pw - .25 : hw + pw - .35 - R(4) * .5) : hw + .5 + R(4) * 1.1;
       let size = group(R(5)); if (what === 'sit') size = Math.min(size, 2);
       let u = d * edge; const z = c.side(qq, u); if (G.get(z[0], z[1]) & 1) u = d * Math.max(hw, edge - 1.1); // not inside a wall

@@ -1,6 +1,6 @@
 // Towers: the plan of web/src/skyline.js as shapes. Near by (pieces of level 14) a tower gets walls with windows, a foot, setbacks, balconies, a crown and what stands on roofs; far away (levels 13 to 10)
 // it is one box or a few, from the same body() and therefore of the same size, place and colours. Which kinds there are and what they look like: data/objects/towers.yaml.
-import { SHAPE, LOOK } from '../thin.js'; import { hash, clamp, lerp } from '../math.js'; import { rgb } from '../kit.js';
+import { SHAPE, LOOK } from '../thin.js'; import { hash, clamp, lerp, rect } from '../math.js'; import { rgb } from '../kit.js';
 const R = (h, k) => hash(h, k, 41) / 4294967296, POW = 1 / 2.2, ink = c => [Math.pow(c[0], POW) * 255, Math.pow(c[1], POW) * 255, Math.pow(c[2], POW) * 255], mul = (c, f) => [c[0] * f, c[1] * f, c[2] * f], mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const box = (x, y) => [[-x, -y], [x, -y], [x, y], [-x, y]], cut = (x, y, k) => { const c = Math.min(x, y) * k; return [[-x + c, -y], [x - c, -y], [x, -y + c], [x, y - c], [x - c, y], [-x + c, y], [-x, y - c], [-x, -y + c]]; }, round = (x, y, n = 12) => Array.from({ length: n }, (_, i) => { const a = (i + .5) / n * 2 * Math.PI; return [Math.cos(a) * x, Math.sin(a) * y]; }), cross = (x, y, k = .42) => { const a = x * k, b = y * k; return [[-a, -y], [a, -y], [a, -b], [x, -b], [x, b], [a, b], [a, y], [-a, y], [-a, b], [-x, b], [-x, -b], [-a, -b]]; };
 /** ground plans. Each gives the storeys from z0 up to z1 as rings: [[ring at the foot, ring at the top (or null: the same), z0, z1, half width, half depth, turn]]. x, y: half width and depth */
@@ -13,15 +13,16 @@ export const FORMS = {
   twist: (x, y, z0, z1, h) => { const n = clamp(Math.round((z1 - z0) / 11), 6, 26), all = (.8 + .9 * R(h, 1)) * (R(h, 2) < .5 ? 1 : -1), o = [], at = t => { const c = Math.cos(all * t), s = Math.sin(all * t), q = 1 - .12 * t; return cut(x * q, y * q, .3).map(([a, b]) => [a * c - b * s, a * s + b * c]); }; for (let i = 0; i < n; i++) o.push([at(i / n), at((i + 1) / n), lerp(z0, z1, i / n), lerp(z0, z1, (i + 1) / n), x * .94, y * .94, all * (i + .5) / n]); return o; },
 };
 const CROWN = { pyramid: s => s * 1.1, spire: s => s * 1.7, lantern: s => 5 + s * .5, screen: () => 5, slope: s => s * .9, sign: () => 4, slab: () => 2.4 };
-/** everything both the near and the far shape need: storeys, crown, colours. t: a tower of the plan, s: where it stands and how big it is there */
 /* 7 bits both shapes give the shader for the light at night: the last one says offices and hotels */
 const number = t => t.seed & 126 | (t.kind.extends === 'office' ? 1 : 0);
+/** everything both the near and the far shape need: storeys, crown, colours. t: a tower of the plan, s: where it stands and how big it is there */
 export function body(t, s, facades) {
   const K = t.kind, P = K.parts, h = t.seed, v = t.vary, foot = P.podium ? 1 / 1.3 : 1, x = s.w / 2 * foot, y = s.d / 2 * foot, small = Math.min(x, y), pod = P.podium ? 1.2 + P.podium * 4.4 : 0, crown = v.crown || 'plant', tip = CROWN[crown] ? Math.min(t.h * .22, CROWN[crown](small * (P.form === 'taper' ? .55 : P.form === 'shoulder' ? .5 : P.form === 'steps' ? .45 : 1))) : 0;
   const lobby = pod || P.form === 'stilts' || t.row ? pod : Math.min(6, t.h * .1), top = t.h - tip, floors = Math.max(3, Math.round((top - lobby) / P.floor_m)), st = (top - lobby) / floors, tiers = FORMS[P.form](x, y, lobby, top, t.look), f = facades[v.facade], paint = rgb(v.walls), g0 = paint[0] * .3 + paint[1] * .55 + paint[2] * .15, wall = mul(mix(paint, [g0, g0, g0], v.facade === 'glass_tower' ? .62 : .3), .8 + .35 * R(t.look, 60)), share = clamp(f.window[0] * f.window[1] / (f.bay * st), .1, .85), glass = v.facade === 'glass_tower';
   return { x, y, pod, lobby, top, floors, st, tiers, crown, tip, wall, glass, facade: v.facade, bay: f.bay, distant: mix(mul(wall, .93), glass ? [.085, .095, .105] : [.05, .055, .06], share * .8), roof: mul([.24, .235, .225], .7 + .7 * R(h, 61)), mast: v.mast === 'yes' || K.parts.form === 'taper' && t.h > 300 };
 }
-const OPEN = { near: 0, 13: 0, 12: 0, 11: 40, 10: 100 };
+/** metres from which a tower shows on the pieces of a level */
+const OPEN = { 13: 0, 12: 0, 11: 40, 10: 100 };
 export function far(c) {
   const sky = c.T.skyline; if (!sky || c.l > 13 || c.l < 10 || !(c.people > 0)) return; const F = c.F, facades = c.T.tree.spheres.anthroposphere.facades, l = c.l, q = [0, 0];
   sky.each(F.lat, F.lon, F.size * .72 / 1000 + .05, l > 12 ? c.city : null, (t, s, la, lo) => {
@@ -32,7 +33,7 @@ export function far(c) {
   });
 }
 const SHARP = { pyramid: 1, spire: 1, lantern: 1, slope: 0 };
-const corners = (e, n, s, more = 0) => { const c = Math.cos(s.a), k = Math.sin(s.a), u = s.w / 2 + more, v = s.d / 2 + more; return [[-u, -v], [u, -v], [u, v], [-u, v]].map(([x, y]) => [e + x * c - y * k, n + x * k + y * c]); };
+const corners = (e, n, s, more = 0) => rect(e, n, s.a, s.w, s.d, more);
 /** near shape, with the brush of house.js */
 export function piece(c) {
   const sky = c.T.skyline; if (!sky || !(c.people > 0)) return; const F = c.F, S = c.T.tree.spheres.anthroposphere, names = c.T.kits.facades, q = [0, 0], kit = c.kit, pave = rgb(kit.pavement.tone);

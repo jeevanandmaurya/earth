@@ -1,9 +1,9 @@
 // Cars, motorbikes, bicycles, rickshaws, lorries, buses, carts. What kinds there are, how many where and how large: data/objects/vehicles.yaml. Here: a few builders
 // that make every kind from the `parts` of its facts, and the rules that set them on and beside the road. See things.js for what a family exports.
 // A recipe is `name|form|numbers|extras|plate words`: paint is the instance colour, so one mesh serves many. x forward, y left, wheels on z = 0.
-import { hash, clamp, lerp, RAD } from '../math.js'; import { pack } from '../house.js'; import { SHAPE, from } from '../thin.js';
+import { hash, part as U, percent, clamp, lerp } from '../math.js'; import { pack } from '../house.js'; import { SHAPE, from } from '../thin.js';
 const W3 = [255, 255, 255], DARK = '#17181a', TYRE = '#141415', HUB = '#a3a6a9', TRIM = '#242527', LAMP = '#e8ecee', RED = '#a01210', CHROME = '#c4c7ca';
-const U = (h, k) => (hash(h, k) & 0xffff) / 65536, D = Math.PI / 180;
+const D = Math.PI / 180;
 
 // ---------------------------------------------------------------- pieces every builder uses. o = { m, PAINT, GLASS, METAL, LIGHT, TAIL, PLAIN, TINT, SIGN, moving, face, plate }
 /** a flat four-cornered face whose front looks towards `out`, so that its shading is smooth with its neighbours */
@@ -292,8 +292,7 @@ export const shapes = { car: build(false), drive: build(true), truck: build(true
 export const reach = { car: 430, drive: 430, truck: 700, bus: 700, slow: 260, ride: 230, moto: 130 };
 /** nearer than this to the eye nothing of it is drawn: nobody stands inside a car */
 export const near = { car: 3.4, drive: 3.4, truck: 4.5, bus: 4.5, slow: 2.2, ride: 2.2, moto: 1.6 };
-const day = s => s.split(' ').map(v => +v / 100);
-export const hours = { drive: day('18 10 7 7 12 32 66 95 100 80 72 72 75 74 76 85 95 100 90 68 52 42 32 22'), ride: day('10 5 3 3 6 25 65 95 100 80 70 70 75 72 72 85 95 100 90 65 45 32 22 14'), truck: day('35 30 28 30 40 55 75 85 90 100 100 95 85 90 95 90 80 70 60 55 50 45 42 38'), bus: day('5 2 2 2 8 45 80 100 100 75 65 65 70 70 75 85 100 100 85 65 50 40 25 12'), slow: day('5 3 2 3 10 35 70 90 100 90 80 70 60 70 80 90 100 90 70 40 25 15 10 6') };
+export const hours = { drive: percent('18 10 7 7 12 32 66 95 100 80 72 72 75 74 76 85 95 100 90 68 52 42 32 22'), ride: percent('10 5 3 3 6 25 65 95 100 80 70 70 75 72 72 85 95 100 90 65 45 32 22 14'), truck: percent('35 30 28 30 40 55 75 85 90 100 100 95 85 90 95 90 80 70 60 55 50 45 42 38'), bus: percent('5 2 2 2 8 45 80 100 100 75 65 65 70 70 75 85 100 100 85 65 50 40 25 12'), slow: percent('5 3 2 3 10 35 70 90 100 90 80 70 60 70 80 90 100 90 70 40 25 15 10 6') };
 
 // ---------------------------------------------------------------- where they stand and go
 const NAME = { truck: 'truck', bus: 'bus', cart: 'slow' };
@@ -355,6 +354,12 @@ const SPAN = 14; // metres of a lane that one vehicle of four wheels has to itse
 function inLane(tree, p, f, X, r, i, l, d, lanes) {
   const h = hash(r.id, i, d * 16 + l + 40), chance = X.per * (r.oneway ? 1 : .5) * SPAN / 1000 * (1 - X.two) / lanes; if (U(h, 1) >= Math.min(.85, chance)) return null; const k = choose(tree, p, X.w, h, 'two_wheeler'); return k && { h, k, s: i * SPAN + (U(h, 2) - .5) * 4 };
 }
+/** the same, as the kind that may go there: nothing long right behind another */
+function mover(tree, p, f, X, r, i, l, d, lanes, town) {
+  const v = inLane(tree, p, f, X, r, i, l, d, lanes); if (!v) return null; const k = fitted(tree, p, v.k, r, town); if (!k) return null;
+  if (lanes > 1 && (k.parts.form === 'cart' || k.extends === 'three_wheeler') && l < lanes - 1) return null; // the slow ones keep to the kerb
+  v.k = k.size_m[1] > 9 && inLane(tree, p, f, X, r, i - 1, l, d, lanes) ? tree.pick('car', p, v.h) : k; return v;
+}
 const lanesOf = (r, hw) => clamp(Math.floor((r.oneway ? 2 * hw : hw) / 2.7), 1, 3);
 /** across the road: metres right of the middle of the road line for a vehicle heading dir (+1 along the road), t 0..1 from the middle outwards in its half */
 const across = (r, hw, left, dir, t) => r.oneway ? (t * 2 - 1) * hw * (dir * left) : dir * left * t * hw;
@@ -367,8 +372,8 @@ export function road(c) {
   const at = town => { if (M.town !== town) { M.town = town; M.X = mix(f, r.rank, town, r.dirt); } return M.X; };
   // ---- on the move: four and three wheels in their lanes
   if (!path && hw >= 1.6) c.walk(SPAN, (q0, s0, i) => { const town = !!c.townAt(q0), X = at(town); for (const d of dirs) for (let l = 0; l < lanes; l++) {
-    const v = inLane(tree, p, f, X, r, i, l, d, lanes); if (!v) continue; let kind = fitted(tree, p, v.k, r, town); if (!kind) continue; if (lanes > 1 && (kind.parts.form === 'cart' || kind.extends === 'three_wheeler') && l < lanes - 1) continue; // the slow ones keep to the kerb
-    const q = c.on(r, v.s); if (!q || c.mouth(r, v.s) < 4) continue; const long = kind.size_m[1]; if (long > 9 && inLane(tree, p, f, X, r, i - 1, l, d, lanes)) kind = tree.pick('car', p, v.h); const wide = kind.size_m[0], room = r.oneway ? 2 * hw : hw, lane = room / lanes, t = (l + .5) / lanes + (U(v.h, 6) - .5) * Math.min(lane * .35, .15 + 1.1 * (1 - f.discipline)) / room, u = across(r, hw, left, d, t), pos = c.side(q, Math.sign(u) * Math.min(Math.abs(u), hw + .3 - wide / 2));
+    const v = mover(tree, p, f, X, r, i, l, d, lanes, town); if (!v) continue; const kind = v.k;
+    const q = c.on(r, v.s); if (!q || c.mouth(r, v.s) < 4) continue; const wide = kind.size_m[0], room = r.oneway ? 2 * hw : hw, lane = room / lanes, t = (l + .5) / lanes + (U(v.h, 6) - .5) * Math.min(lane * .35, .15 + 1.1 * (1 - f.discipline)) / room, u = across(r, hw, left, d, t), pos = c.side(q, Math.sign(u) * Math.min(Math.abs(u), hw + .3 - wide / 2));
     if (!c.mine(r, pos, q)) continue; const A = dress(tree, p, f, kit, kind, v.h, { moving: true, town, taxi: U(v.h, 7) < taxiShare(town) }); put(A, pos, c.ang(q) + (d > 0 ? 0 : Math.PI) + (U(v.h, 8) - .5) * (.03 + .12 * (1 - f.discipline))); } });
   // ---- two-wheelers: a stream of their own, between the cars and at the edge, and in a knot before the junctions
   if (f.w.two_wheeler) {
@@ -394,12 +399,12 @@ export function road(c) {
 
 /** from further off: what moves on the main roads, a box each, in the very places where the near ones stand */
 export function far(c) {
-  if (c.l < 13 || !(c.people > 0) || !c.tree || !c.land) return; const { F, thin, tree, where: p, kit } = c, half = F.size / 2, roads = c.mainRoads(40); if (!roads.length) return;
+  if (c.l < 13 || !(c.people > 0) || !c.tree || !c.land) return; const { F, thin, tree, where: p, kit } = c, half = F.size / 2, roads = c.mainRoads(); if (!roads.length) return;
   const f = facts(tree, p, kit), left = kit.left ? -1 : 1, start = from(reach.drive), heavy = from(reach.truck), tone = [.03, .035, .04], P = {};
   for (const r of roads) { const P_ = r.P; if (P_.length < 2) continue; if (r.twin) r.oneway = r.twin * left; const hw = r.hw, lanes = lanesOf(r, hw), dirs = r.oneway ? [r.oneway > 0 ? 1 : -1] : [1, -1]; let j = 1;
     for (let i = Math.ceil(P_[0][2] / SPAN); i * SPAN <= P_[P_.length - 1][2]; i++) { const s = i * SPAN; while (j < P_.length - 1 && P_[j][2] < s) j++; const a = P_[j - 1], b = P_[j], t = (s - a[2]) / (b[2] - a[2] || 1), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = (b[0] - a[0]) / l, y = (b[1] - a[1]) / l, e = a[0] + (b[0] - a[0]) * t, n = a[1] + (b[1] - a[1]) * t; if (!F.own(e, n)) continue;
       const town = c.grid.URBF[c.of(e, n)] > .2, X = P[r.rank + (town ? 8 : 0)] ||= mix(f, r.rank, town, false);
-      for (const d of dirs) for (let l_ = 0; l_ < lanes; l_++) { const v = inLane(tree, p, f, X, r, i, l_, d, lanes); if (!v) continue; const k = fitted(tree, p, v.k, r, town); if (!k || k.parts.form === 'three' || k.parts.form === 'cart') continue; const ds = v.s - s, u = across(r, hw, left, d, (l_ + .5) / lanes), at = F.at(e + x * ds + y * u, n + y * ds - x * u); if (at[3] < .5) continue;
+      for (const d of dirs) for (let l_ = 0; l_ < lanes; l_++) { const v = mover(tree, p, f, X, r, i, l_, d, lanes, town), k = v?.k; if (!k || k.parts.form === 'three' || k.parts.form === 'cart') continue; const ds = v.s - s, u = across(r, hw, left, d, (l_ + .5) / lanes), at = F.at(e + x * ds + y * u, n + y * ds - x * u); if (at[3] < .5) continue;
         const [w, len, hi] = k.size_m, big = len > 6.5, A = dress(tree, p, f, kit, k, v.h, { moving: true, town, taxi: U(v.h, 7) < (town ? f.taxis : .01) }), col = [(A.paint >> 16) / 255, (A.paint >> 8 & 255) / 255, (A.paint & 255) / 255].map(q => q * q);
         thin.put(SHAPE.box, at, Math.atan2(y, x) + (d > 0 ? 0 : Math.PI), len, w, hi * .92, col.map((q, z) => q * .55 + tone[z]), col, { from: big ? heavy : start, rank: big ? .55 : .8 + U(v.h, 9) * .2, look: 1, lift: .15, seed: v.h & 127 }); } } }
 }

@@ -20,10 +20,14 @@ export class Piece {
     this.T = T; this.f = c.f; this.l = c.l; this.x = Math.round((c.u0 + 1) / c.S); this.y = Math.round((c.v0 + 1) / c.S); this.cell = c.cell; this.size = c.cell * 128; this.grid = grid; this.biome = biome; const F = this.F = frame(c.cd, ctr, pos); this.lat = F.lat; this.lon = F.lon; this.thin = new Thin(F); this.lived = T.lived; this.kinds = grid.kinds; this.city = c.city; this.people = T.epoch.people; this.held = []; this.ground_ = c;
     this.tree = T.objects; this.where = T.objects?.place(F.lat, F.lon, climate, biome); this.kit = T.kits.at(F.lat, F.lon); this.style = T.towns.style(F.lat, F.lon); this.cities = this.people > 0 ? T.towns.near(F.lat, F.lon) : []; this.land = c.maxH > -.5 && grid.W[GB * 65 + 65] > -400;
   }
-  /** the main roads of the map around this piece, as the streets close by draw them */
   /** the real main roads to 60 m round the piece: searched once, for every family */
   mainRoads() { return this.roads_ ||= this.findRoads(60); }
-  findRoads(pad) { const c = this.ground_, t = c.tileAt?.((this.lon + 180) / 7.5 | 0, (90 - this.lat) / 7.5 | 0); return t ? mapRoads(t, this.F, this.f, this.size / 2, pad) : []; }
+  /** a piece may lie on up to four tiles of the map, and each knows only its own part of a road */
+  findRoads(pad) {
+    const { tileAt } = this.ground_, half = this.size / 2 + pad, seen = new Set(), out = []; if (!tileAt) return out;
+    for (const [e, n] of [[0, 0], [-half, -half], [half, -half], [-half, half], [half, half]]) { const g = this.F.toLL(e, n), tx = (Math.floor((g.lon + 180) / 7.5) + 48) % 48, ty = Math.min(23, Math.max(0, (90 - g.lat) / 7.5 | 0)); if (seen.has(ty * 48 + tx)) continue; seen.add(ty * 48 + tx); const t = tileAt(tx, ty); if (t) mapRoads(t, this.F, this.f, this.size / 2, pad, out); }
+    return out;
+  }
   /** keep houses off an outline */
   hold(R) { this.held.push(R); }
   /** index in the grid of a point: steps of a cell from the corner of the piece, 0..128 */
@@ -37,9 +41,7 @@ export class Piece {
   /** 0..1, how much the middle of a large city this is */
   core(lat, lon) { return this.cities.length ? this.T.towns.core(this.cities, lat, lon) : 0; }
 }
-/** does an outline touch one of those already taken? Both are corners [east, north]; judged by boxes turned like the outlines */
-export const meets = (held, R) => held.some(H => apart(H, R) === false);
-const apart = (A, B) => { for (const P of [A, B]) for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], x = q[1] - p[1], y = p[0] - q[0]; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const v of A) { const d = v[0] * x + v[1] * y; a0 = Math.min(a0, d); a1 = Math.max(a1, d); } for (const v of B) { const d = v[0] * x + v[1] * y; b0 = Math.min(b0, d); b1 = Math.max(b1, d); } if (a1 < b0 || b1 < a0) return true; } return false; };
+export { meets } from './math.js';
 /** the thin things of a piece, or null */
 export function far(T, c, pos, ctr, grid, biome, climate) { const p = new Piece(T, c, pos, ctr, grid, biome, climate); each('claim', p); each('far', p); return p.thin.done(); }
 export const piece = c => { each('claim', c); each('piece', c); }, road = c => each('road', c);

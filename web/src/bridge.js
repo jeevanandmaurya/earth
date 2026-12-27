@@ -1,5 +1,5 @@
 // Where a road leaves the ground: long bridges get a deck of their own, long tunnels vanish, and a road the map puts into water is lifted out of it.
-import { A, clamp, smooth, lerp, normal, toGeo } from './math.js';
+import { A, clamp, smooth, lerp, normal } from './math.js';
 /** ground beside or under a road that would be wet: raised to 1.5 m above the water, sloping away. half: half the road, d: distance from its middle */
 export const lift = (h, level, half, d, cell) => { const e = half + cell * .5 + 1, t = 1 - smooth(e, e + 6 + cell * .5, d); return Math.max(h, lerp(h, level + 1.5, t)); };
 /** not drawn on the ground: tunnels; bridges where the street builder draws them (chunks deeper than level 14) */

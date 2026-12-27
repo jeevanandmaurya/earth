@@ -1,9 +1,9 @@
 // Crops standing around the viewer: real plants on the rows the ground shader paints, coloured by today's stage of growth.
 // Up to a few thousand instances of small meshes, one draw call per field in reach. Shares the plant shader.
-import { rng, hash, clamp, sub, enu, normal, add, toGeo, RAD } from './math.js';
+import { rng, hash, part as U, clamp, sub, enu, normal, add, RAD } from './math.js';
 import { texture, buffer } from './gl.js';
 import { M } from './farm.js';
-const TAU = Math.PI * 2, U = (h, k) => (hash(h, k) & 0xffff) / 65536;
+const TAU = Math.PI * 2;
 /** meshes of height 1. part 0 = stem (stem colour), 1 = leaf or ear (crop colour). */
 export function cropMesh(habit, far) {
   const V = [], I = [], r = rng(hash(habit.length, habit.charCodeAt(0), far ? 6 : 5)), put = (p, n, part) => { V.push(...p, ...n, part ? 1 : 0, clamp(.4 + p[2] * .65, .4, 1), r()); return V.length / 9 - 1; };

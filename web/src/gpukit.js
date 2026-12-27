@@ -2,9 +2,9 @@
 // rivers, roads, towns and their streets drawn on the piece's grid by the processor. Runs in the chunk workers, see gpuground.js.
 // A graphics card counts in 32-bit floats, about half a metre at the size of the Earth. So everything is handed over relative to the
 // middle of the piece: map positions and noise lattices as a whole number and a rest, both worked out here in double precision.
-import { A, A2, B2, RAD, DEG, clamp, lerp, smooth, hash, faceDir, place } from './math.js';
-import { noise } from './noise.js'; import { BW, BH, T as TM, TB, TF, TH, DRY, bilin, expand } from './raster.js';
-import { LAM, OCT, L0, L1, P as NUM } from './landform.js'; import { finder } from './towns.js'; import { tint, share } from './city.js'; import { M, TRACT } from './farm.js';
+import { A, A2, B2, RAD, DEG, clamp, faceDir, place } from './math.js';
+import { noise } from './noise.js'; import { BW, BH, T as TM, TB, TF, TH, expand } from './raster.js';
+import { LAM, OCT, L0, L1 } from './landform.js'; import { finder } from './towns.js'; import { tint, share } from './city.js'; import { M, TRACT } from './farm.js';
 
 export const GB = 131, NODES = 133, FORMS = 24, OWN = 6, WIN = 512, ROWS = 512, FROWS = 384, TABW = 1024, TABH = 2, FIRST = 5, LAST = 13;
 // ---- the table of a piece, in texels of four numbers

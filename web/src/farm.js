@@ -1,11 +1,11 @@
 // Farmland and soil: which farm system owns a place, how its land is divided, what every field looks like today.
 // The same field plan is computed here (trees, houses, tests) and in shaders/farm.js (paint). Both use whole-number
 // hashes and the same quantised parameters, so a hedge oak stands on the painted hedge.
-import { clamp, lerp, hash, RAD, DEG, toGeo } from './math.js';
+import { clamp, lerp, hash, part as U, RAD, DEG, toGeo } from './math.js';
 import { BW, BH } from './raster.js';
 export const MAPW = 720, MAPH = 360, ROW0 = 316, SLOT0 = 16, SLOTS = 16, SLOTN = 5, WIDE = SLOT0 + SLOTS * SLOTN; // half-degree map; parameters live in its Antarctic rows
 export const M = 111320, TRACT = 38624, TOWN = 9656; // metres per degree; a survey tract is 24 miles, a township 6
-const U = (h, k) => (hash(h, k) & 0xffff) / 65536, b8 = v => clamp(Math.round(v), 0, 255), lg = (v, k) => v > 0 ? b8(Math.log2(v) * k) : 0, q2 = v => b8(Math.sqrt(clamp(v, 0, 1)) * 255);
+const b8 = v => clamp(Math.round(v), 0, 255), lg = (v, k) => v > 0 ? b8(Math.log2(v) * k) : 0, q2 = v => b8(Math.sqrt(clamp(v, 0, 1)) * 255);
 const EDGE = ['none', 'path', 'bund', 'hedge', 'ditch', 'wall', 'belt'];
 /** Munsell [hue, value, chroma] of dry soil -> linear rgb. ASTM D1535 value curve; red and blue against brightness fitted to the renotation colours of the 35 soil classes in docs/features/ground.yaml (worst error 7 %). */
 export function munsell([hue, V, C]) {

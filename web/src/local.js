@@ -1,6 +1,6 @@
 // The air, clouds and sea of any place in any month, looked up from the data tree. Pure: (tree, climate maps, month) -> values.
 // Nodes say where they apply (grammar: data/atmosphere/haze.yaml); this file turns that into 1 degree grids for the shaders and `at()` for one point.
-import { BW, BH, expand } from './raster.js';
+import { BW, expand } from './raster.js';
 import { clamp, lerp } from './math.js';
 export const LW = 360, LH = 180; const N = LW * LH, HALF = Math.LN2;
 const cyc = d => { d = ((d % 12) + 12) % 12; return Math.min(d, 12 - d); }, PEAK = { summer: 7.5, winter: 1.5, spring: 4.5, autumn: 10.5 };

@@ -1,9 +1,8 @@
 // Power lines, wind turbines, masts, chimneys, cooling towers, solar fields, oil pumps and flares. The facts (kinds, shares by country, the large plants of the world,
 // densities) are data/objects/energy.yaml; here are the few shapes and the rules that place them. Everything is laid out on global grids of its own, so every piece
 // of every level finds the same pylon on the same spot without asking a neighbour. See things.js for what a family exports.
-import { hash, clamp, smooth, RAD } from '../math.js'; import { SHAPE, from } from '../thin.js';
-export const U = (h, k) => (hash(h, k) & 0xffff) / 65536;
-const D = Math.PI / 180, KM = 111.32, GRID = .2 /* degrees of latitude between the knots of the power net */, rgb = h => [1, 3, 5].map(i => (parseInt(h.slice(i, i + 2), 16) / 255) ** 2.2);
+import { hash, part as U, clamp, smooth, rect, RAD } from '../math.js'; import { rgb } from '../kit.js'; import { SHAPE, from } from '../thin.js';
+const D = Math.PI / 180, KM = 111.32, GRID = .2 /* degrees of latitude between the knots of the power net */;
 const rows = new Map(), /* longitude step of a row of cells, so that cells stay about square */ lonStep = (j, d) => { const k = j + ':' + d; let v = rows.get(k); if (!v) rows.set(k, v = d / Math.max(.2, Math.cos((j + .5) * d * RAD))); return v; };
 /** every cell of a global grid of d degrees whose ground may come within `pad` km of a point */
 export function cells(lat, lon, pad, d, f) {
@@ -110,41 +109,48 @@ export function works(e) {
   return o;
 }
 
+/** what a piece knows, for the rules above, and what they give: worked out once, though claim() and far() or piece() both ask */
+const known = c => c.energy_ ||= { T: c.T, tree: c.tree, F: c.F, lat: c.lat, lon: c.lon, size: c.size, cities: c.cities, main: c.main || c.mainRoads() }, once = (e, f) => (e.had ||= new Map()).get(f) || e.had.set(f, f(e)).get(f);
+/** the ground under pylons, turbines, works and fields of panels: no house stands there, near or far */
+export function claim(c) {
+  const l = c.l ?? 14; if (l < 12 || !c.tree?.raw.energy_facts) return; const e = known(c), dry = p => c.F.at(p[0], p[1])[3] >= .5, hold = (p, rx, ry = rx) => c.hold(rect(p[0], p[1], 0, 2 * rx, 2 * ry));
+  for (const s of once(e, pylons)) if (dry(s.p)) hold(s.p, s.L.wide * .45); for (const s of once(e, turbines)) if (!s.sea && dry(s.p)) hold(s.p, 9); for (const s of once(e, singles)) if (dry(s.p)) hold(s.p, 8);
+  for (const s of once(e, works)) if (dry(s.p)) hold(s.p, s.kind.size_m[0] * s.scale * .6, s.kind.size_m[1] * s.scale * .6); if (l < 14) for (const s of panels(e, 80)) if (dry(s.p)) hold(s.p, 40);
+}
 // ---------------------------------------------------------------- from far: a few thin things each
 const STEEL = rgb('#8b9093'), WHITE = rgb('#e8eaea'), RED = rgb('#b0362a'), CONCRETE = rgb('#b9b5aa'), PV = rgb('#1c2a45'), BRICK = rgb('#8d6a58'), HALL = rgb('#a3a7a8'), BLACK = rgb('#26241f');
 export function far(c) {
   if (c.l < 10 || c.l > 14 || !c.T.objects?.raw.energy_facts) return; const { T, F, thin, l } = c, near = l === 14;
-  const e = { T, tree: c.tree, F, lat: c.lat, lon: c.lon, size: c.size, cities: c.cities, main: c.mainRoads(20) }, W = c.grid.W, dry = p => W[c.of(p[0], p[1])] > .5;
+  const e = known(c), W = c.grid.W, dry = p => W[c.of(p[0], p[1])] > .5;
   const put = (shape, p, yaw, w, d, h, a, b, lift, rank, reach, seed = 0) => { const q = F.at(p[0], p[1]); thin.put(shape, q, yaw, w, d, h, a, b, { from: near ? from(reach) : 0, lift: lift + Math.max(0, -q[3]), rank, seed }); };
-  if (l >= 11) for (const s of pylons(e)) { if (!dry(s.p)) continue; const { L } = s, col = L.kind.parts.paint === 'red_white' ? RED : L.kind.parts.form === 'wood' ? BRICK : STEEL, rank = .25 + .5 * U(hash(s.k, Math.round(s.lat * 1e4)), 1);
+  if (l >= 11) for (const s of once(e, pylons)) { if (!dry(s.p)) continue; const { L } = s, col = L.kind.parts.paint === 'red_white' ? RED : L.kind.parts.form === 'wood' ? BRICK : STEEL, rank = .25 + .5 * U(hash(s.k, Math.round(s.lat * 1e4)), 1);
     put(SHAPE.line, s.p, 0, L.wide * .2, L.wide * .2, L.H, col, col, 0, rank, 1600); if (l >= 12) put(SHAPE.box, s.p, s.yaw + Math.PI / 2, L.wide, .7, .9, col, col, L.H * .84, rank + .05, 1600); }
-  for (const s of turbines(e)) { if (!s.sea && !dry(s.p)) continue; const P = s.kind.parts, H = P.hub_m, R = P.rotor_m / 2, rank = .02 + .2 * U(s.phase + Math.round(s.lat * 1e4), 2), axis = s.yaw + Math.PI / 2;
+  for (const s of once(e, turbines)) { if (!s.sea && !dry(s.p)) continue; const P = s.kind.parts, H = P.hub_m, R = P.rotor_m / 2, rank = .02 + .2 * U(s.phase + Math.round(s.lat * 1e4), 2), axis = s.yaw + Math.PI / 2;
     const thick = l === 14 ? .045 : .075; /* a mast thinner than a pixel fades into the haze, and a park must not */ put(SHAPE.line, s.p, 0, H * thick, H * thick, H, WHITE, WHITE, 0, rank, 1600); put(SHAPE.line, s.p, 0, R * thick, R * thick, R, WHITE, WHITE, H, rank, 1600);
     if (l >= 11) for (const d of [-1, 1]) for (const [a, z] of [[.24, -.14], [.62, -.36]]) put(SHAPE.box, [s.p[0] + Math.cos(axis) * d * a * R, s.p[1] + Math.sin(axis) * d * a * R], axis, R * .4, 1.2, R * .07, WHITE, WHITE, H + z * R, rank + .3, 1600); }
-  for (const s of works(e)) { const k = s.kind, [w, d, h] = k.size_m.map(v => v * s.scale), id = k.id; if (!dry(s.p)) continue;
+  for (const s of once(e, works)) { const k = s.kind, [w, d, h] = k.size_m.map(v => v * s.scale), id = k.id; if (!dry(s.p)) continue;
     if (id === 'cooling_tower') { for (const [wide, z0, z1] of [[.82, 0, .45], [.56, .45, .87], [.63, .87, 1]]) for (const turn of [0, .785]) put(SHAPE.line, s.p, turn, w * wide, d * wide, h * (z1 - z0), CONCRETE, CONCRETE, h * z0, .01, 1600); } /* two boxes turned by an eighth read as round */
     else if (id === 'tall_chimney' || id === 'steel_stack') { put(SHAPE.line, s.p, 0, w, d, h, id === 'steel_stack' ? STEEL : CONCRETE, CONCRETE, 0, .01, 1600); if (id === 'tall_chimney') put(SHAPE.line, s.p, 0, w * 1.05, d * 1.05, h * .08, RED, RED, h * .88, .02, 1600); }
     else if (l >= 11) { if (id === 'reactor') { put(SHAPE.line, s.p, 0, w, d, h * .72, CONCRETE, CONCRETE, 0, .05, 1600); put(SHAPE.dome, s.p, 0, w, d, h * .28, CONCRETE, CONCRETE, h * .72, .05, 1600); } else put(id === 'coal_pile' ? SHAPE.hip : SHAPE.box, s.p, s.yaw, w, d, id === 'switchyard' ? 5 : h, id === 'coal_pile' ? BLACK : HALL, id === 'coal_pile' ? BLACK : id === 'boiler_hall' ? BRICK : HALL, 0, .1, 1600); } }
-  if (l >= 11) for (const s of singles(e)) { if (!dry(s.p) || s.t === 'pump') continue; const H = s.kind.size_m[2], red = s.kind.parts?.paint === 'red_white';
+  if (l >= 11) for (const s of once(e, singles)) { if (!dry(s.p) || s.t === 'pump') continue; const H = s.kind.size_m[2], red = s.kind.parts?.paint === 'red_white';
     put(SHAPE.line, s.p, 0, s.kind.size_m[0] * .5, s.kind.size_m[0] * .5, H, red ? RED : STEEL, STEEL, 0, .35, 950); if (red) put(SHAPE.line, s.p, 0, s.kind.size_m[0] * .52, s.kind.size_m[0] * .52, H * .2, WHITE, WHITE, H * .6, .4, 950); }
   if (l >= 11) { const step = l === 11 ? 160 : 80; for (const s of panels(e, step)) if (dry(s.p)) put(SHAPE.box, s.p, 0, step * .92, step * .84, 2.2, PV, PV, 0, .3 + .5 * U(Math.round(s.lat * 1e5), Math.round(s.lon * 1e5)), 950); }
 }
 
 // ---------------------------------------------------------------- near: the shapes themselves, standing on their own ground
 export function piece(c) {
-  if (!c.tree?.raw.energy_facts) return; const { F } = c, e = { T: c.T, tree: c.tree, F, lat: c.lat, lon: c.lon, size: c.size, cities: c.cities, main: c.main };
+  if (!c.tree?.raw.energy_facts) return; const { F } = c, e = known(c);
   const stand = (id, p, yaw, sx = 1, sy = 1, sz = 1, col = 0xffffff, sea = false) => { const q = F.at(p[0], p[1]); if (q[3] < .5 && !sea) return null; if (q[3] < 0) for (let k = 0; k < 3; k++) q[k] -= F.up[k] * q[3]; c.props.put(id, q, yaw, sx, sy, sz, col); return q; };
-  const hold = (p, rx, ry = rx) => c.hold([[p[0] - rx, p[1] - ry], [p[0] + rx, p[1] - ry], [p[0] + rx, p[1] + ry], [p[0] - rx, p[1] + ry]]);
-  for (const s of pylons(e)) {
-    const { L } = s, P = L.kind.parts, H = Math.round(L.H), w = +L.wide.toFixed(1), at = stand(`pylon|${P.form}|${H}|${w}|${P.paint || 'grey'}`, s.p, s.yaw); if (at) hold(s.p, w * .45);
+  for (const s of once(e, pylons)) {
+    const { L } = s, P = L.kind.parts, H = Math.round(L.H), w = +L.wide.toFixed(1); stand(`pylon|${P.form}|${H}|${w}|${P.paint || 'grey'}`, s.p, s.yaw);
     if (!s.q) continue; const a = F.at(s.p[0], s.p[1]), b = F.at(s.q[0], s.q[1]), dx = s.q[0] - s.p[0], dy = s.q[1] - s.p[1], len = Math.hypot(dx, dy); if (len < 10 || a[3] < -.5 && b[3] < -.5) continue;
     const slope = ((b[0] - a[0]) * F.up[0] + (b[1] - a[1]) * F.up[1] + (b[2] - a[2]) * F.up[2]) / len, mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], yaw = Math.atan2(dy, dx);
     c.props.put(`span|${P.form}|${H}|${w}`, mid, lean(yaw, slope), len, 1, 1, 0xffffff);
   }
-  for (const s of turbines(e)) { const P = s.kind.parts; if (stand(`turbine|${P.hub_m}|${P.rotor_m}|${s.phase}|${P.tower || 'tube'}`, s.p, s.yaw, 1, 1, 1, 0xffffff, s.sea)) hold(s.p, 9); }
-  for (const s of works(e)) { const k = s.kind, z = +s.scale.toFixed(2); if (stand(`${k.shape}|${k.parts?.form || ''}`, s.p, s.yaw, z, z, z)) hold(s.p, k.size_m[0] * z * .6, k.size_m[1] * z * .6); }
-  for (const s of singles(e)) { const k = s.kind; if (stand(k.shape === 'radio' ? `radio|${k.parts.form}|${k.size_m[2]}|${k.parts.paint || 'grey'}` : k.shape + '|', s.p, s.yaw)) hold(s.p, 8); }
-  for (const s of panels(e, 24)) if (c.veg(...gxy(F, s.p)).urb < .3 && stand('pvrow|', s.p, s.yaw)) hold(s.p, 12);
+  for (const s of once(e, turbines)) { const P = s.kind.parts; stand(`turbine|${P.hub_m}|${P.rotor_m}|${s.phase}|${P.tower || 'tube'}`, s.p, s.yaw, 1, 1, 1, 0xffffff, s.sea); }
+  for (const s of once(e, works)) { const k = s.kind, z = +s.scale.toFixed(2); stand(`${k.shape}|${k.parts?.form || ''}`, s.p, s.yaw, z, z, z); }
+  for (const s of once(e, singles)) { const k = s.kind; stand(k.shape === 'radio' ? `radio|${k.parts.form}|${k.size_m[2]}|${k.parts.paint || 'grey'}` : k.shape + '|', s.p, s.yaw); }
+  for (const s of panels(e, 24)) if (c.veg(...gxy(F, s.p)).urb < .3 && stand('pvrow|', s.p, s.yaw)) c.hold(rect(s.p[0], s.p[1], 0, 24, 24));
 }
 /** steps of the piece's grid, inside it */
 export const gxy = (F, p) => { const g = F.inv(p[0], p[1]); return [clamp(g[0] * 2, 0, 127.9), clamp(g[1] * 2, 0, 127.9)]; };

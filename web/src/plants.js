@@ -1,6 +1,6 @@
 // Draws the living world: grows a kind of plant the first time it is needed, bakes its distant pictures, keeps the
 // lists of near trees, shrubs and grass around the camera, and runs the calendar. What grows where: flora.js.
-import { rng, lerp, clamp, smooth, sub, dot, enu, norm, faceDir, hash } from './math.js';
+import { rng, lerp, clamp, smooth, sub, enu, faceDir, hash } from './math.js';
 import { program, texture, buffer } from './gl.js';
 import { grow, leafImage, coverMips, barkImage, STRIDE, LADDER } from './grow.js'; import { fit } from './budget.js';
 import { Flora, leafState, bloom } from './flora.js';

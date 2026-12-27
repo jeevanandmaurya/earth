@@ -1,5 +1,5 @@
 // Houses. Near ones are built by house.js; these are the same houses from further away, a box with a roof each, and further out a whole row of them in one.
-import { SHAPE } from '../thin.js'; import { hash, clamp, lerp } from '../math.js'; import { distant } from '../house.js'; import { meets } from '../things.js'; import { fields, back } from './woods.js'; import { roadWidth } from '../street.js'; import { BLOCK } from '../townplan.js';
+import { hash, clamp, lerp, meets, rect } from '../math.js'; import { distant } from '../house.js'; import { fields, back } from './woods.js'; import { roadWidth } from '../street.js'; import { BLOCK } from '../townplan.js';
 /** half the width of a square around the middle that holds the whole piece: pieces are slanted away from the middle of a cube face */
 const reach = F => { let m = 0; for (const [a, b] of [[0, 0], [64, 0], [0, 64], [64, 64]]) { const p = F.toEN(a, b); m = Math.max(m, Math.abs(p[0]), Math.abs(p[1])); } return m; };
 /** steps of the grid that towers and landmarks stand on: no small house there. room: metres */
@@ -11,7 +11,7 @@ function taken(c, room) {
 export function far(c) {
   if (c.l === 11) return blocks(c); if (!c.city || !(c.people > 0)) return; const { F, thin } = c, way = c.grid.way, size = (q, w) => clamp((q.h * Math.sqrt(w)) / 400, 0, 1), rank = (q, w, sd) => .55 * (1 - size(q, w)) + .4 * (hash(sd, 91) & 255) / 255 * (size(q, w) < .9 ? 1 : 0); // small ones go first, but some of every quarter stay
   const road = (k, room) => way && way.w[k] > 0 && way.d[k] < roadWidth(way.w[k]) / 2 + room; // no house on a main road
-  if (c.l === 13) farms(c);
+  if (c.l === 13) farms(c, road);
   if (c.l === 13) c.T.houses(F, reach(F), 0, h => { // one by one, at the very places where they will be built
     if (!F.own(h.e, h.n) || c.held.length && meets(c.held, h.R)) return; const p = F.at(h.e, h.n); if (p[3] < .5) return; const o = h.lot; if (road(c.of(h.e, h.n), Math.min(o.w, o.d) * .5)) return; const q = distant({ sd: h.sd, floors: h.floors, area: o.w * o.d, wide: Math.min(o.w, o.d), tower: h.tower }, c.kit), long = o.w >= o.d;
     thin.put(q.shape, p, o.a + (long ? 0 : Math.PI / 2), long ? o.w : o.d, long ? o.d : o.w, q.h, q.roof, q.wall, { seed: h.sd >>> 9, rank: rank(q, o.w * o.d, h.sd) });
@@ -23,10 +23,10 @@ export function far(c) {
     } }
 }
 /** the houses of single farms, on the 24 m squares where Farm.grow() puts them */
-function farms(c) {
+function farms(c, road) {
   const seen = new Set(); for (const e of fields(c)) { if (!e || !(e.f.yard > 0)) continue; const { f } = e, big = f.P.hr > 40, m = c.F.toEN(e.gx / 2, e.gy / 2);
     for (let a = -1; a < 1; a++) for (let b = -1; b < 1; b++) { const h = hash(f.ph, a, b, f.id), key = h + ',' + f.ph; if (seen.has(key)) continue; seen.add(key); if ((hash(h, 1) & 0xffff) / 65536 >= (a === 0 && b === 0 ? 1 : big ? .7 : .35)) continue;
-      const [x, y] = back(f, (a + .5) * 24 - f.hx, (b + .5) * 24 - f.hy), E = m[0] + x, N = m[1] + y; if (!c.F.own(E, N)) continue; const p = c.F.at(E, N); if (p[3] < 1) continue; const [w, d, t] = big && a !== 0 ? [15, 28, 7.5] : f.P.hr < 30 ? [6, 8, 3.6] : [9, 12.5, 6.2], q = distant({ sd: h, floors: Math.max(1, Math.round(t * .8 / 3)), area: w * d, wide: w }, c.kit); c.thin.put(q.shape, p, Math.atan2(f.c, f.s), d, w, q.h, q.roof, q.wall, { seed: h >>> 9, rank: .1 }); } }
+      const [x, y] = back(f, (a + .5) * 24 - f.hx, (b + .5) * 24 - f.hy), E = m[0] + x, N = m[1] + y; if (!c.F.own(E, N)) continue; const p = c.F.at(E, N); if (p[3] < 1) continue; const [w, d, t] = big && a !== 0 ? [15, 28, 7.5] : f.P.hr < 30 ? [6, 8, 3.6] : [9, 12.5, 6.2], a_ = Math.atan2(f.c, f.s); if (road(c.of(E, N), w * .5) || c.held.length && meets(c.held, rect(E, N, a_, d, w))) continue; const q = distant({ sd: h, floors: Math.max(1, Math.round(t * .8 / 3)), area: w * d, wide: w }, c.kit); c.thin.put(q.shape, p, a_, d, w, q.h, q.roof, q.wall, { seed: h >>> 9, rank: .1 }); } }
 }
 /** from 22 to 45 km a pixel is 20 to 40 m: whole blocks of houses, 60 to 130 m wide, one for a square of 76 m at most. As much roof as the map of roofs has there, as high as the kind of quarter (patterns.bin), in the mean colours of a few houses */
 function blocks(c) {

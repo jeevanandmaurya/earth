@@ -1,5 +1,5 @@
 // OpenStreetMap vector tiles: a small MVT reader, canvas painter for roads and water, and building meshes.
-import { hash, RAD, clamp } from './math.js'; import { Builder } from './house.js';
+import { hash, RAD } from './math.js'; import { Builder } from './house.js';
 const dec = new TextDecoder();
 export function readMVT(b, want) {
   let p = 0; const vi = () => { let r = 0, s = 1, c; do { c = b[p++]; r += (c & 127) * s; s *= 128; } while (c & 128); return r; }, skip = w => { if (w === 0) vi(); else if (w === 1) p += 8; else if (w === 2) { const n = vi(); p += n; } else if (w === 5) p += 4; }; const dv = new DataView(b.buffer, b.byteOffset, b.byteLength), out = {};

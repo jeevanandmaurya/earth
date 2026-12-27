@@ -2,7 +2,7 @@
 // towns on the grid (gpukit.js); here a batch of up to eight pieces goes through the shaders of shaders/gpuground.js side by side, and the
 // finished layers are copied into the planet's texture arrays. The processor still needs heights (camera, plants, what hides what): they come
 // back through a pixel buffer that is only opened once a fence says that the card is done, so nothing waits.
-import { program } from './gl.js'; import { TAB, TABW, TABH, WIN, ROWS, FROWS, GB, NODES } from './gpukit.js'; import * as S from './shaders/gpuground.js';
+import { program } from './gl.js'; import { TABW, TABH, WIN, ROWS, FROWS, GB, NODES } from './gpukit.js'; import * as S from './shaders/gpuground.js';
 const BATCH = 8, RINGS = 4, G1 = 129, N1 = 257, MESH = 65;
 /** is it asked for, and can this card do it? */
 export const wanted = (gl, search = globalThis.location?.search || '') => new URLSearchParams(search).get('gpu') === '1' && !!gl.getExtension('EXT_color_buffer_float') && gl.getParameter(gl.MAX_DRAW_BUFFERS) >= 6 && gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) >= 16;

@@ -1,5 +1,5 @@
 // Quadtree of terrain chunks: decides what to load, keeps it in a fixed GPU pool, draws all of it in one instanced call.
-import { faceDir, dirFace, place, sub, len, dot, norm, clamp, A, toGeo, hash } from './math.js';
+import { faceDir, dirFace, place, sub, len, dot, clamp, A, toGeo, hash } from './math.js';
 import { texture, buffer } from './gl.js';
 import { SCATTER } from './terrain.js';
 import { anchor } from './farm.js';
