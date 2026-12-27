@@ -55,8 +55,17 @@
 <p id="info"></p>
 <p id="credit">Roads and town patterns © OpenStreetMap contributors. ESA WorldCover, SoilGrids, NASA, GEBCO, NOAA, USGS, Natural Earth, Overture Maps Foundation, GeoNames, GRWL, RiverATLAS, Copernicus WorldDEM-30 © DLR, Airbus (credits.txt)</p>
 <script type="module">
-// Modules are cached for ten minutes by the host. After an update, refresh them all first so old and new files never mix.
-try { const v = await (await fetch('version.json', { cache: 'no-store' })).json(); if (localStorage.earthVersion !== v.id) { await Promise.all(v.files.map(f => fetch(f, { cache: 'reload' }))); localStorage.earthVersion = v.id; } } catch { /* offline or private mode */ }
+// The bar moves from the first moment: what has come of all that is needed, then the steps of the start. After an update only the files that changed are fetched, all before the app starts, so old and new never mix.
+const $ = i => document.getElementById(i), need = new Map(), have = new Map(); let shown = 0; const bar = v => { $('bar').value = shown = Math.max(shown, v); };
+const start = window.earthStart = {
+  got(f, part) { if (need.has(f)) { have.set(f, Math.max(part, have.get(f) || 0)); this.show(); } },
+  show() { let all = 0, n = 0; for (const [f, kb] of need) { all += kb; n += kb * (have.get(f) || 0); } this.done = n >= all * .995; if (!all) return; bar(.6 * n / all); if (!this.done) $('msg').textContent = `Downloading ${(n / 1024).toFixed(1)} of ${(all / 1024).toFixed(1)} MB`; },
+  step(v, m) { bar(.6 + .4 * v); if (this.done !== false) $('msg').textContent = m; } };
+try {
+  const v = await (await fetch('version.json', { cache: 'no-store' })).json(); let old = {}; try { old = JSON.parse(localStorage.earthFiles || '{}'); } catch { /* as if new */ }
+  const todo = v.files.filter(([f, mark]) => old[f] !== mark); for (const [f, , kb] of todo) need.set(f, kb); if (!localStorage.earthVersion) for (const [f, kb] of v.first) need.set(f, kb);
+  if (todo.length) { start.show(); await Promise.all(todo.map(async ([f]) => { const r = await fetch(f, { cache: 'reload' }); if (!r.ok) throw Error(f); await r.arrayBuffer(); start.got(f, 1); })); localStorage.earthFiles = JSON.stringify(Object.fromEntries(v.files)); } localStorage.earthVersion = v.id;
+} catch { /* offline or private mode */ }
 await import('./src/app.js');
 </script>
 </body>

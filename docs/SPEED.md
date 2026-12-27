@@ -74,3 +74,12 @@ What was learned on the way:
 - Shadow edges can differ between two loads of the same view: the size of the shadow maps (`shB`) keeps the first value within 25 %.
 
 Open: the weather shader (4 s alone, about 20 s while the app runs, once per browser); the compact town form (`form.js`) is not drawn yet.
+
+## Phones and the first visit (27 December 2026)
+
+Measured on a phone with 4 GB of memory (Mali-G57), where the old version lost its graphics in 2 of 4 visits to Paris.
+
+- Graphics memory at phone size: quality `low` 393 MB at the start and 600 MB in Tokyo; the new `lite` 199 and 301 MB. The ground is painted through seven full-size layers of 16 bytes a pixel, so the number of pixels counts most. `lite` is taken on touch devices that report 4 GB or less, or do not say.
+- When the graphics are lost, nothing made before can be used again. The page remembers place, time and direction, starts anew one step lighter, and after three times within three minutes leaves the decision to the visitor (`restart` in app.js).
+- places.bin (26 MB) is no longer fetched whole: a region is about 20 KB, and each part is kept on the device (`from` in places.js). The server must know ranges.
+- First visit: 6.9 MB until the globe is complete, 15.8 MB with Paris, instead of about 33 and 42 MB. After an update only changed program files are fetched (marks in version.json).

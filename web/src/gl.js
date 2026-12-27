@@ -1,7 +1,8 @@
 // Thin WebGL2 layer: programs, textures, targets.
-export function context(canvas) {
-  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
-  if (!gl) throw Error('This browser has no WebGL2.'); gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear'); return gl;
+/** after a crash of the graphics a browser says no for a moment: asked again a few times before giving up */
+export async function context(canvas) {
+  if (!globalThis.WebGL2RenderingContext) throw Object.assign(Error('no WebGL2'), { why: 'old' }); let gl = null; for (let k = 0; k < 5 && !gl; k++) { if (k) await new Promise(r => setTimeout(r, 500 * k)); gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance', preserveDrawingBuffer: false }); }
+  if (!gl) throw Object.assign(Error('no graphics'), { why: 'busy' }); gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear'); return gl;
 }
 const HEAD = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;precision highp sampler3D;precision highp sampler2DArray;precision highp sampler2DShadow;\n';
 /** first: a simpler program that draws in place of this one until the driver has finished it (and as long as `hold` is set), so that nothing has to wait */

@@ -4,6 +4,6 @@ test('the app never asks another site for anything', () => {
   for (const f of [...code, join(W, 'index.html'), join(W, '../build/earth.json')]) assert.doesNotMatch(readFileSync(f, 'utf8'), /(https?|wss?):\/\/(?!www\.w3\.org)/, f);
 });
 test('the update list names every program file, and each exists', () => {
-  const { files } = JSON.parse(readFileSync(join(W, 'version.json'))); for (const f of files) assert.ok(existsSync(join(W, f)), f);
-  for (const f of code) assert.ok(files.some(q => join(W, q) === f), f + ' is not in version.json: run npm run data');
+  const { files } = JSON.parse(readFileSync(join(W, 'version.json'))); for (const [f, mark, kb] of files) assert.ok(existsSync(join(W, f)) && /^[0-9a-f]{8}$/.test(mark) && kb > 0, f);
+  for (const f of code) assert.ok(files.some(([q]) => join(W, q) === f), f + ' is not in version.json: run npm run data');
 });
