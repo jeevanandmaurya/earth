@@ -1087,7 +1087,7 @@ features:
     recipe: "Keep the deck straight or smoothly humped between abutments, never on the water surface. Slab, edge beam 0.3 m, railing by country (concrete posts with two rails in India, steel tube in Europe), abutment walls, piers every span, water passes below. Dark joint line at each pier. Weight or width sign before old ones."
     clue: 1
     status: partly
-    now: "web/src/street.js carries the bridge flag and lifts the road; no railing, piers or beam in web/src/props.js"
+    now: "web/src/bridge.js draws deck, sides and piers, and web/src/solid.js makes the deck walkable with a parapet; a bridge over a road or railway clears it and the roads to it climb (web/src/rules/levels.js); no drawn railing or beam"
     check: "every deck is at least 0.6 m above the water at all points and has a parapet on both sides (except fords)"
     sure: measured
     sources: [2]
