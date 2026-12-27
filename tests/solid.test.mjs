@@ -3,8 +3,8 @@ const { Solid, Build, STEP } = await import('../web/src/solid.js'); const { walk
 const M = 111320, c = place(normal(0, 0), 0), F = { e: [0, 1, 0], n: [0, 0, 1], up: [1, 0, 0] }, at = (e, n, u) => [u, e, n], lon = e => e / M, lat = n => n / M, flat = () => 0;
 /** a bridge along the eastward axis, 120 m long, 8 m wide: 40 m up to 5 m, 40 m level, 40 m down */
 const height = e => 5 * Math.max(0, Math.min(1, e / 40, (120 - e) / 40));
-function bridge() {
-  const r = { P: [[0, 0, 0], [40, 0, 40], [80, 0, 80], [120, 0, 120]], deck: (f, e, n) => { const u = height(e); return [...at(e, n, u), u, u]; } };
+function bridge(bank = false) {
+  const r = { bridge: bank !== true, P: [[0, 0, 0], [40, 0, 40], [80, 0, 80], [120, 0, 120]], deck: (f, e, n) => { const u = height(e); return [...at(e, n, u), u, u]; } };
   const b = new Build([F.e, F.n, F.up]); walkway(F, r, 4, b, [-500, -500, 500, 500]); const s = new Solid(); s.add('a', b.done(), c); return s;
 }
 /** walks in steps of d metres, returns where he ends */
@@ -17,6 +17,7 @@ test('running does not miss the ramp', () => { const s = bridge(), p = go(s, -5,
 test('the parapet keeps one on the deck', () => { const s = bridge(), p = go(s, 60, 0, 5, 0, .2, 100); assert.ok(p.n < 4 - .25 && p.n > 3 && Math.abs(p.h - 5) < .05, `${p.n} ${p.h}`); });
 test('under the bridge one walks on the ground, straight through', () => { const s = bridge(); const p = go(s, 60, -20, 0, 0, .2, 200); assert.ok(p.n > 19 && Math.abs(p.h) < .05, `${p.n} ${p.h}`); assert.equal(s.stand(0, lon(60), 0, 0).on, 'ground'); assert.equal(s.stand(0, lon(60), 5.1, 0).on, 'floor'); });
 test('the side of a low ramp stops one', () => { const s = bridge(), p = go(s, 8, -20, 0, 0, .2, 200); assert.ok(p.n < -4 && p.h < .05, `${p.n} ${p.h}`); });
+test('a bank that climbs to a bridge is solid to the ground', () => { const s = bridge(true), p = go(s, 60, -20, 0, 0, .2, 200); assert.ok(p.n < -4 && p.h < .05, `${p.n} ${p.h}`); const q = go(s, -5, 0, 0, .1, 0, 650); assert.ok(Math.abs(q.h - 5) < .05, `and walked up: ${q.h}`); });
 test('nobody walks into the underside of a ramp', () => { const s = bridge(), p = go(s, 60, 0, 0, -.2, 0, 260); assert.ok(p.e > 10 && p.h < .05, `${p.e} ${p.h}`); });
 test('without pieces the ground alone decides, a bank too steep stops', () => {
   const s = new Solid(), land = (la, lo) => lo * M > 10 ? 3 : 0; let e = 0; for (let i = 0; i < 100; i++) e += s.walk(0, lon(e), 0, .2, 0, land).de; assert.ok(e <= 10.01, `${e}`);

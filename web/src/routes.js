@@ -1,7 +1,7 @@
 // Roads the way road builders lay them. The bundled map draws a road as a coarse line that runs straight over ridges; here every line that
 // crosses hilly ground first looks for a gentler way within a few kilometres and then gets a height profile no steeper than a main road.
 // Pure, and decided by one tile alone, so every chunk and every worker gets the same road.
-import { A, DEG, clamp, normal, dirFace, faceDir } from './math.js'; import { noise } from './noise.js'; import { DRY } from './raster.js';
+import { A, DEG, clamp, normal, dirFace, faceDir } from './math.js'; import { lifts } from './rules/levels.js'; import { noise } from './noise.js'; import { DRY } from './raster.js';
 const M = 111320, SWAY = .45, Q = A * Math.PI / 4, STEP = 70, WALK = 350, LANE = 300, LANES = 12, PIECE = 24;
 export const GRADE = .075;
 /** the bends of a few hundred metres that the map line lacks, in the coordinates of a cube face */
@@ -38,9 +38,10 @@ function wet(t, lat, lon) {
   const k = Math.cos(lat / DEG), X = (lon + 180) / 7.5 - t.tx, Y = (90 - lat) / 7.5 - t.ty; for (const r of t.rivers) { const b = r.span || (r.span = reach(r)); if (X < b[0] - .003 || X > b[2] + .003 || Y < b[1] - .003 || Y > b[3] + .003) continue; let px = NaN, py = 0; for (let i = 0; i < r.p.length; i += 2) { const [x, y] = r.W ? unstep(r.p, i) : [r.p[i], r.p[i + 1]], w = r.W ? r.W[i / 2] : r.w; if (px === px) { const ex = (x - px) * k, ey = y - py, ux = (X - px) * k, uy = Y - py, s = clamp((ux * ex + uy * ey) / (ex * ex + ey * ey || 1e-18), 0, 1); if (Math.hypot(ux - ex * s, uy - ey * s) * 7.5 * M < w / 2 + 40) return true; } px = x; py = y; } } return false;
 }
 const reach = r => { const b = [9, 9, -9, -9]; for (let i = 0; i < r.p.length; i += 2) { const [x, y] = r.W ? unstep(r.p, i) : [r.p[i], r.p[i + 1]]; b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); } return b; };
-/** a real road stays on its line; in hilly ground it gets a height profile. Bridges and tunnels stay whole */
+/** a real road stays on its line; in hilly ground it gets a height profile. Bridges and tunnels stay whole,
+ *  and so does a road that climbs to a bridge over another road or a railway (r.lift, rules/levels.js) */
 function real(t, r) {
-  const N = r.p.length / 2, same = { rail: false, real: true, w: r.w, ref: r.ref, twin: r.twin, apart: r.apart, bridge: r.bridge, tunnel: r.tunnel, S: 0 }, flat = [{ ...same, p: r.p, Z: null, G: null, s0: r.s || 0, first: true }]; if (r.tunnel || r.bridge && spans(t, r)) return flat; same.bridge = flat[0].bridge = false;
+  const N = r.p.length / 2, same = { rail: false, real: true, w: r.w, ref: r.ref, twin: r.twin, apart: r.apart, bridge: r.bridge, tunnel: r.tunnel, S: 0 }, flat = [{ ...same, p: r.p, Z: null, G: null, s0: r.s || 0, first: true }]; flat[0].lift = r.lift; if (r.tunnel || r.bridge && (r.lift || spans(t, r))) return flat; same.bridge = flat[0].bridge = false; if (r.lift) return flat;
   let la = 0; for (let i = 0; i < N; i++) la += r.p[i * 2 + 1] / N; const kx = 7.5 * M * Math.cos((90 - (la + t.ty) * 7.5) / DEG), ky = 7.5 * M, X = [r.p[0]], Y = [r.p[1]], D = [0];
   for (let i = 1; i < N; i++) { const x = r.p[i * 2 - 2], y = r.p[i * 2 - 1], u = r.p[i * 2] - x, v = r.p[i * 2 + 1] - y, l = Math.hypot(u * kx, v * ky), n = Math.max(1, Math.ceil(l / STEP)); for (let j = 1; j <= n; j++) { X.push(x + u * j / n); Y.push(y + v * j / n); D.push(D[D.length - 1] + l / n); } }
   const m = X.length; if (m < 4) return flat; const g = Float64Array.from(X, (x, i) => t.height(90 - (Y[i] + t.ty) * 7.5, (x + t.tx) * 7.5 - 180)), a = g.slice(), b = g.slice(); for (let i = 1; i < m; i++) { const k = GRADE * (D[i] - D[i - 1]); a[i] = Math.min(a[i], a[i - 1] + k); b[i] = Math.max(b[i], b[i - 1] - k); } for (let i = m - 2; i >= 0; i--) { const k = GRADE * (D[i + 1] - D[i]); a[i] = Math.min(a[i], a[i + 1] + k); b[i] = Math.max(b[i], b[i + 1] - k); }
@@ -70,8 +71,13 @@ function lay(t, r) {
 }
 const box = (t, p) => { let a = 9, b = 9, c = -9, d = -9; for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]); b = Math.min(b, p[i + 1]); c = Math.max(c, p[i]); d = Math.max(d, p[i + 1]); } const at = (x, y) => normal(90 - (y + t.ty) * 7.5, (x + t.tx) * 7.5 - 180), n = at((a + c) / 2, (b + d) / 2); let r = 0; for (const q of [at(a, b), at(c, b), at(a, d), at(c, d), at((a + c) / 2, b), at((a + c) / 2, d)]) r = Math.max(r, Math.hypot(q[0] - n[0], q[1] - n[1], q[2] - n[2])); return { n, r: r * A * 1.01 }; };
 const far = (b, n, d) => Math.hypot(b.n[0] - n[0], b.n[1] - n[1], b.n[2] - n[2]) * A > b.r + d;
+/** which roads of a tile are raised, and how high */
+function levels(t) {
+  const ky = 7.5 * M, L = lifts(t.roads, y => [ky * Math.cos((90 - (y + t.ty) * 7.5) / DEG), ky]);
+  for (const r of t.roads) { const v = L.get(r), was = r.lift; if (v || was) { if (JSON.stringify(v) !== JSON.stringify(was)) { r.lift = v; r.ways = null; } } }
+}
 /** the pieces of road that may pass within d metres of n: { w, rail, id, p, S (bend still to be added), Z, G (height of the roadbed and how much it counts), s0, src (its road) } */
 export function ways(t, n, d) {
-  const out = [], R = t.roads, N = R.length; let I = t.index; /* middle and reach of every road, side by side: this is asked for each piece of ground, and there are thousands */ if (I?.of !== R || I.n !== N) { const b = new Float64Array(N * 4); for (let i = 0; i < N; i++) { const r = R[i], q = r.box || (r.box = r.real ? { n: r.n, r: r.r * 1.01 } : box(t, r.p)); b[i * 4] = q.n[0]; b[i * 4 + 1] = q.n[1]; b[i * 4 + 2] = q.n[2]; b[i * 4 + 3] = (q.r + (r.real ? 400 : 8000)) / A; } I = t.index = { of: R, n: N, b }; }
+  const out = [], R = t.roads, N = R.length; let I = t.index; /* middle and reach of every road, side by side: this is asked for each piece of ground, and there are thousands */ if (I?.of !== R || I.n !== N) { const b = new Float64Array(N * 4); for (let i = 0; i < N; i++) { const r = R[i], q = r.box || (r.box = r.real ? { n: r.n, r: r.r * 1.01 } : box(t, r.p)); b[i * 4] = q.n[0]; b[i * 4 + 1] = q.n[1]; b[i * 4 + 2] = q.n[2]; b[i * 4 + 3] = (q.r + (r.real ? 400 : 8000)) / A; } I = t.index = { of: R, n: N, b }; levels(t); }
   const B = I.b, [nx, ny, nz] = n, D = d / A; for (let i = 0; i < N; i++) { const k = i * 4, X = B[k] - nx, Y = B[k + 1] - ny, Z = B[k + 2] - nz, q = B[k + 3] + D; if (X * X + Y * Y + Z * Z > q * q) continue; const r = R[i]; if (!r.ways) { const was = t.far; t.far = false; r.ways = r.real ? real(t, r) : lay(t, r); t.far = was; for (const w of r.ways) { w.id = r.real ? r.id : i + 1; w.src = r; w.box = box(t, w.p); } } for (const w of r.ways) if (!far(w.box, n, d + 400)) out.push(w); } return out;
 }
