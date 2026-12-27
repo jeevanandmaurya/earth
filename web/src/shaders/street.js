@@ -51,12 +51,15 @@ uniform mat4 uVP;uniform float uLog;uniform vec3 uUp;uniform vec3 uEast;uniform 
 void main(){float yaw=iP.w;vec2 tip=vec2(0);if(yaw>500.){float w=yaw-1000.,k=floor((w+.5)/512.),kb=floor((k+.5)/481.);yaw=(w-512.*k)*.012271846;tip=vec2((k-481.*kb-240.)*.002,(kb-30.)*.012);} /* a vehicle on a slope: lean() of things/vehicles.js */float c=cos(yaw),s=sin(yaw);vec3 q=aPos*iS.xyz,m=aNor/iS.xyz;q.z+=dot(q.xy,tip);vec3 p=vec3(q.x*c-q.y*s,q.x*s+q.y*c,q.z),n=vec3(m.x*c-m.y*s,m.x*s+m.y*c,m.z);vP=uBase+iP.xyz+uEast*p.x+uNorth*p.y+uUp*p.z;vN=normalize(uEast*n.x+uNorth*n.y+uUp*n.z);vC=aCol;vUV=aUV;vL=q;float k=iS.w;vT=lin(vec3(floor(k/65536.),mod(floor(k/256.),256.),mod(k,256.))/255.);vR=hash1(iP.xy*.37+yaw);gl_Position=uVP*vec4(vP,1.);if(uLog>.5)gl_Position=logz(gl_Position);if(length(uBase+iP.xyz)<uNear)gl_Position=vec4(9.,9.,9.,1.);}`; // nobody stands inside a car
 export const PROP_FS = COMMON + LIGHT + `
 in vec3 vP;in vec3 vN;in vec4 vC;in vec2 vUV;in vec3 vL;flat in vec3 vT;flat in float vR;out vec4 o;uniform float uDepthOnly;uniform float uLampsHere;uniform vec3 uUp;uniform float uSnowT;uniform sampler2D uNoise;uniform sampler2D uAtlas;
-void main(){int m=int(vC.a*255./10.+.5);vec4 tx=vec4(1);if(m==9||m>12)tx=texture(uAtlas,vUV);if(m==9&&tx.a<.5)discard;
+void main(){int m=int(vC.a*255./10.+.5);vec4 tx=vec4(1);if(m==9||m==13||m==14)tx=texture(uAtlas,vUV);if(m==9&&tx.a<.5)discard;
 #ifdef DEPTH
  o=vec4(1);}
 #else
  vec3 n=normalize(vN),V=-normalize(vP);float mu=dot(uUp,uSun),dist=length(vP),px=dist*uPix;if(dot(n,V)<0.)n=-n;vec3 c=lin(vC.rgb),glow=vec3(0);float gloss=0.,spec=60.,nt=smoothstep(.04,-.06,mu),thin=0.;vec4 nz=texture(uNoise,(abs(dot(n,uUp))>.6?vL.xy:vL.xz+vL.yy)/3.+vR);
  if(m==0)c*=.88+.24*nz.r;                                    // plain
+  else if(m==15){float t=clamp(vC.r*6.+(fract(vR*7.31)-.5)*vC.g*4.,0.,6.);c=lin(t<3.?mix(vec3(.94,.80,.73),vec3(.71,.48,.32),t/3.):mix(vec3(.71,.48,.32),vec3(.27,.16,.10),t/3.-1.));} // skin of people: mean and spread of the place are in the colour of the mesh, each one has a shade of their own
+  else if(m==16){vec3 P[6]=vec3[6](vec3(.14,.15,.18),vec3(.18,.25,.36),vec3(.36,.42,.50),vec3(.54,.48,.37),vec3(.33,.32,.30),vec3(.25,.27,.21));c=lin(P[int(fract(vR*13.7)*6.)])*(.85+.3*nz.r);} // trousers and skirts
+  else if(m==17){float t=vC.r*6.,k=fract(vR*3.17);c=lin(t<1.6&&k<.5?(k<.14?vec3(.54,.42,.26):k<.3?vec3(.30,.20,.13):vec3(.17,.11,.08)):vec3(.09,.07,.055));} // hair
  else if(m==1)c*=vT*(.85+.3*nz.r);                           // takes the instance colour
  else if(m==2){c*=mix(vT,vec3(dot(vT,vec3(.3,.55,.15))),.3);gloss=.55;spec=500.;}                   // car paint
  else if(m==3){c=vec3(.018,.022,.026);gloss=1.;spec=900.;}   // glass

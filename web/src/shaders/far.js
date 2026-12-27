@@ -30,7 +30,7 @@ void main(){int v=gl_VertexID%NV,r=gl_VertexID/NV,p=int(iPage.y);gl_Position=vec
  vec3 S=vec3(sq(R.z&255u)*${WIDE}.,sq((R.z>>8)&255u)*${WIDE}.,sq((R.z>>16)&255u)*${HIGH}.),ca=c565(R.w&65535u),cb=c565(R.w>>16);float dist=length(foot),px=dist*uPix,go=D.w; // a pixel in metres; how much of it stands already
  float id=fract(float(r)*.7548777+seed*3.17);if(O.w<0.?id<-O.w:id>O.w)return; // one after the other comes or goes
  if(from==7u){float u=mix(.42,1.,fract(float(r)*.5698403+seed*5.3));go*=smoothstep(u-.05,u+.03,dist/(uTreeFar*clamp(.18+S.z*1.2/22.,.25,1.15)));} /* pictures of trees thin out over this stretch: as many crowns take over */
- else if(from>0u&&from<7u)go*=smoothstep(.86,1.,dist/(FROM[from]*uReach));if(go<=0.||S.z<uLeast)return;S.xy*=O.z;S.z*=go;
+ else if(from>0u&&from<7u)go*=smoothstep(.86,1.,dist/(FROM[from]*uReach));if(go<=0.||S.z<uLeast)return;S.xy*=O.z;S.z*=go;if(S.z<2.2)vL.x=-1.; /* too low for a room: a beast or a car has no lit window at night */
  vec3 eye=dot(uEye,uEye)>.5?uEye:-foot/dist,X,n=U;float a=1.,ht=0.;vec2 g=geoUV(normalize(uCam+foot));
  if(s==6u){vec3 T=normalize(cross(U,eye)+vec3(1e-5));float w=max(S.x,px*1.05);a=min(1.,S.x/w);float x=(v==0||v==3)?-.5:.5,y=v<2?0.:1.;X=foot+T*x*w+U*y*S.z;n=normalize(eye+U*.2);fN=n;fC=mix(cb,ca,y);ht=1.;vL.x=-1.;}
  else if(s>2u&&s<6u){ // crowns: the outline of an egg, whatever side it is seen from

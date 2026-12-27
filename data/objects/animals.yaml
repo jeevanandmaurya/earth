@@ -1,3 +1,290 @@
-# Animals in streets, on farms and in the wild.
-animal: { group: true, what: Animals, far: { as: dot, until_m: 900 }, priority: 4 }
-cow: { extends: animal, what: Cow or ox, size_m: [0.6, 2.2, 1.4], where: { not: [EF] }, sure: estimated }
+# Animals in streets, on farms and in the wild. Head counts: table cattle_thousand of docs/features/farms.yaml over the land area; other densities and every body measure are
+# estimates after the features of docs/features/life.yaml and farms.yaml. things/animals.js builds them from parts: form names the builder, then lengths in metres.
+animal:
+  group: true
+  what: Animals
+  far: {as: dot, until_m: 3000}
+  priority: 4
+  sure: estimated
+street_animal:
+  extends: animal
+  group: true
+  what: Animals loose in streets
+st_dog:
+  extends: street_animal
+  what: Street dog
+  size_m: [0.25, 0.8, 0.65]
+  parts: {form: quad, H: 0.5, L: 0.55, D: 0.2, W: 0.17, neck: 0.18, up: 50, head: 0.21, leg: 0.03, ears: 0.09, horn: 0, hump: 0, tail: 0.33, coat: plain, second: '#efe9df', shag: 0, udder: 0}
+  vary: {coat: {'#a9794a': 4, '#c9a878': 2, '#2a2320': 1, '#e6dcc8': 1, '#7a5638': 1}}
+  amount: {per_km: {default: 1, AFG ASM CHL COK CPV ERI ETH FJI FSM GEO GTM GUM HND LKA MEX MNP NIC NIU PAK PHL PYF SLV TON TUR WSM: 4, ALB ARM HTI IRQ KHM KOS LAO MDG MNG MUS NCL PLW PNG SLB THA TLS VUT: 3, BGD EGY KIR MHL NPL TUV: 5, AND ATA ATF AUS AUT BEL BLR CAN CHE DEU DNK ESP FIN FLK FRA FRO GBR GIB GRL HKG IMN IRL ISL JEY JPN KOR LIE LUX MAC MCO MDV MLT NLD NOR NZL SGP SGS SMR SWE USA: 0, ITA: 0.15, CYP PRT: 0.2, GRC MOZ MWI ZMB ZWE: 1.2, BGR BIH HRV KGZ SVN TJK UZB: 0.8, ARG COM CUB LSO PAN SDN SDS SRB STP SYC TUN VEN YEM: 2, AGO AZE BEN BFA CAF CIV CMR COD COG DZA GAB GHA GIN GMB GNB GNQ LBN LBR LBY MAR MDA MLI MNE MRT NER NGA PSX SAH SEN SLE SYR TCD TGO: 1.5, BLZ BRA COL DOM ECU GUY MKD PRY SUR: 2.5, ARE BHR CZE EST HUN ISR KWT LTU LVA OMN POL PRK QAT SAU SVK: 0.1, ROU TWN: 0.4, RUS: 0.5, BRN CHN RWA TKM: 0.3, BOL BTN PER: 6, BWA IRN NAM SWZ ZAF: 0.7, IND: 8, MMR: 7}}
+  where: {not: [DEU, NLD, GBR, CHE, SWE, NOR, DNK, FIN, AUT, BEL, LUX, JPN, KOR, AUS, NZL, SGP, ISL, IRL, FRA, USA, CAN, ATA, ATF]}
+st_cat:
+  extends: street_animal
+  what: Street cat
+  size_m: [0.15, 0.5, 0.35]
+  parts: {form: quad, H: 0.25, L: 0.34, D: 0.13, W: 0.11, neck: 0.07, up: 60, head: 0.1, leg: 0.018, ears: 0.05, horn: 0, hump: 0, tail: 0.28, coat: plain, second: '#efe9df', shag: 0, udder: 0}
+  vary: {coat: {'#8a7a68': 3, '#d08a4a': 2, '#1d1b1a': 2, '#e8e4dc': 1, '#6f6258': 2}}
+  amount: {per_km: {default: 0, CYP: 8, EGY: 6, ESP: 1, GRC: 7, HRV: 4, IDN MYS: 3, ITA: 1.5, JPN: 0.5, MAR: 9, MLT: 6, TUN: 7, TUR: 12, SAU ARE QAT KWT BHR OMN: 4, DZA MNE ISR PSX LBN JOR SYR IRN PRT: 3, THA KEN MDV BRN: 2}}
+st_cow:
+  extends: street_animal
+  what: Zebu cow or bull loose in the street
+  size_m: [0.6, 1.9, 1.4]
+  parts: {form: quad, H: 1.22, L: 1.35, D: 0.65, W: 0.5, neck: 0.45, up: 30, head: 0.45, leg: 0.06, ears: 0.2, horn: 0.2, hump: 0.14, tail: 0.9, coat: plain, second: '#efe9df', shag: 0, udder: 0}
+  vary: {coat: {'#e4dccf': 4, '#c9bfae': 2, '#8a5a36': 2, '#4a3a30': 1}}
+  amount: {per_km: {default: 0, IND: 3, NPL: 1.5, BGD PAK: 0.2, LKA MMR: 0.5, ETH SDN SDS SOM TCD NER MLI: 0.8}}
+st_goat:
+  extends: street_animal
+  what: Goat loose in the street
+  size_m: [0.3, 0.85, 0.75]
+  parts: {form: quad, H: 0.58, L: 0.6, D: 0.28, W: 0.22, neck: 0.22, up: 55, head: 0.2, leg: 0.028, ears: 0.12, horn: 0.12, hump: 0, tail: 0.12, coat: plain, second: '#efe9df', shag: 0, udder: 0}
+  vary: {coat: {'#6a4a34': 3, '#1f1b19': 3, '#e6ddcc': 2, '#a9794a': 2}}
+  amount: {per_km: {default: 0, BGD ETH HTI: 3, IND: 2, PAK: 2.5, SEN GMB MLI BFA NER NGA TCD MRT SDN: 8, NPL SDS SOM SOL DJI KEN UGA TZA MDG YEM GHA CMR BEN TGO GIN SLE LBR GNB ERI LKA: 1.5}}
+monkey:
+  extends: street_animal
+  what: Monkey in town
+  size_m: [0.25, 0.6, 0.55]
+  parts: {form: quad, H: 0.42, L: 0.4, D: 0.2, W: 0.18, neck: 0.08, up: 70, head: 0.14, leg: 0.025, ears: 0.05, horn: 0, hump: 0, tail: 0.6, coat: plain, second: '#efe9df', shag: 0, udder: 0}
+  vary: {coat: {'#8f7a5a': 2, '#a08a68': 2, '#c9c4ba': 1}}
+  amount: {per_km: {default: 0, IND NPL: 0.4, LKA: 0.3, THA BTN: 0.15, IDN MYS KHM: 0.1, GIB: 3}}
+pigeon:
+  extends: street_animal
+  what: Pigeon
+  size_m: [0.16, 0.33, 0.3]
+  parts: {form: bird, L: 0.33, H: 0.3, W: 0.16, second: '#3f6a5a', upright: 0}
+  vary: {coat: {'#7f8790': 5, '#5a6068': 2, '#b9bcc0': 1, '#3a3d42': 1}}
+  amount: {per_km: {default: 60, IND BGD PAK EGY MAR TUN TUR: 90, NOR SWE FIN ISL: 25}}
+  where: {not: [EF]}
+crow:
+  extends: street_animal
+  what: Crow
+  size_m: [0.18, 0.45, 0.35]
+  parts: {form: bird, L: 0.45, H: 0.35, W: 0.18, second: '#6a6662', upright: 0}
+  vary: {coat: {'#1d1c1d': 1}}
+  amount: {per_km: {default: 6, IND BGD LKA MMR PAK NPL: 30, JPN: 15}}
+  where: {not: [EF]}
+chicken:
+  extends: street_animal
+  what: Hen or cockerel by a house
+  size_m: [0.2, 0.4, 0.4]
+  parts: {form: bird, L: 0.4, H: 0.4, W: 0.2, second: '#a8241c', upright: 0}
+  vary: {coat: {'#8a4a24': 3, '#e8e2d4': 2, '#1f1b19': 1}}
+  amount: {per_km: {default: 0, africa: 15, south_asia southeast_asia: 12, latin_america PNG: 5}}
+farm_animal:
+  extends: animal
+  group: true
+  what: Animals kept on farms and pastures
+cattle:
+  extends: farm_animal
+  group: true
+  what: Cattle
+  amount: {per_km2: {default: 8, AGO BLZ CHL MNG NAM YEM: 4, ALB BOL BTN GHA HUN LTU USA ZAF: 10, ARE CAN COD COG DZA ISL RUS: 1, ARG ARM BEN LSO PAN SEN VEN VNM: 20, AUS EGY FIN IRN MDA MOZ SWE TUN: 3, AUT NGA SVN: 23, AZE: 30, BDI: 45, BEL: 76, BFA: 36, BGD: 120, BGR GRC IRQ PER SYR TKM UKR: 5, BIH MAR MKD: 7, BLR ERI ITA POL: 21, BRA TCD: 28, BWA KAZ MRT NOR: 2, CHE GIN: 38, CIV EST LVA ZMB: 6, CMR: 12, COL: 27, CRI: 29, CUB: 34, CZE LKA TJK: 18, DEU: 32, DNK KEN NZL: 37, DOM: 63, ECU KHM SDN: 16, ESP GEO: 13, ETH: 60, FRA: 31, GBR: 40, GTM: 39, HND ISR: 26, HTI: 54, IDN KGZ PHL SRB SVK TGO THA: 9, IND: 65, IRL: 95, JPN LAO MDG MLI: 11, KOR: 42, MEX: 19, MMR PRT: 17, MWI SDS TUR: 22, NER ZWE: 14, NIC: 46, NLD: 110, NPL: 52, PAK: 69, PRY SWZ UZB: 33, RWA: 57, SAU: 0, TZA: 41, UGA: 73, URY: 66}}
+  parts: {herd: {default: [8, 40], IND BGD NPL PAK LKA CHN VNM: [1, 4], BRA ARG URY PRY AUS: [20, 90], USA CAN MEX COL VEN: [8, 45], ETH KEN TZA SDN SDS TCD NER MLI NGA: [15, 60], NLD BEL DEU DNK IRL GBR FRA NZL CHE: [12, 60]}, gap: 8}
+friesian:
+  extends: cattle
+  what: Black and white dairy cow
+  size_m: [0.7, 2.3, 1.5]
+  parts: {form: quad, H: 1.45, L: 1.6, D: 0.8, W: 0.6, neck: 0.55, up: 20, head: 0.55, leg: 0.07, ears: 0.2, horn: 0.05, hump: 0, tail: 1.0, coat: patches, second: '#1c1c1c', shag: 0, udder: 1}
+  vary: {coat: {'#efede8': 1}}
+  share: {default: 6, NLD BEL DEU DNK IRL GBR FRA CHE AUT LUX POL CZE: 60, NZL: 45, USA CAN JPN KOR ISR: 30, IND BGD PAK: 4, africa brazil BRA: 1, MNG: 0}
+zebu:
+  extends: cattle
+  what: Humped zebu
+  size_m: [0.6, 2.0, 1.45]
+  parts: {form: quad, H: 1.28, L: 1.4, D: 0.65, W: 0.5, neck: 0.5, up: 30, head: 0.46, leg: 0.06, ears: 0.22, horn: 0.25, hump: 0.18, tail: 0.95, coat: plain, second: '#efe9df', shag: 0, udder: 0}
+  vary: {coat: {'#e4dccf': 4, '#c9bfae': 2, '#8a5a36': 2, '#d6d1c6': 2}}
+  share: {default: 0, IND BGD PAK NPL LKA MMR: 80, africa: 55, BRA: 70, COL VEN PRY BOL: 50, KHM LAO VNM THA IDN PHL: 60, MEX: 20, CHN: 10, YEM OMN: 50}
+highland:
+  extends: cattle
+  what: Shaggy long-horned cattle of cold hills
+  size_m: [0.75, 2.0, 1.25]
+  parts: {form: quad, H: 1.15, L: 1.4, D: 0.75, W: 0.62, neck: 0.35, up: 15, head: 0.45, leg: 0.07, ears: 0.12, horn: 0.6, hump: 0, tail: 0.8, coat: plain, second: '#efe9df', shag: 1, udder: 0}
+  vary: {coat: {'#a5602e': 5, '#2a2320': 1, '#d8b878': 1}}
+  share: {default: 0, GBR: 8, NOR ISL: 4}
+hereford:
+  extends: cattle
+  what: Red beef cattle with a white face
+  size_m: [0.75, 2.2, 1.35]
+  parts: {form: quad, H: 1.32, L: 1.6, D: 0.78, W: 0.62, neck: 0.45, up: 15, head: 0.5, leg: 0.07, ears: 0.18, horn: 0.12, hump: 0, tail: 0.9, coat: face, second: '#efe9df', shag: 0, udder: 0}
+  vary: {coat: {'#8a3f24': 3, '#6a3020': 1}}
+  share: {default: 6, USA CAN AUS: 30, NZL ARG URY GBR IRL: 25, IND BGD PAK NPL africa: 0, mongolia MNG KAZ: 20}
+black_cattle:
+  extends: cattle
+  what: Black beef cattle
+  size_m: [0.75, 2.2, 1.3]
+  parts: {form: quad, H: 1.3, L: 1.6, D: 0.78, W: 0.62, neck: 0.45, up: 15, head: 0.48, leg: 0.07, ears: 0.18, horn: 0, hump: 0, tail: 0.9, coat: plain, second: '#efe9df', shag: 0, udder: 0}
+  vary: {coat: {'#1a1817': 1}}
+  share: {default: 8, USA CAN AUS: 35, ARG URY NZL GBR IRL JPN: 25, IND BGD PAK NPL: 3, africa: 8}
+brown_cattle:
+  extends: cattle
+  what: Brown, tan or cream cattle
+  size_m: [0.7, 2.2, 1.35]
+  parts: {form: quad, H: 1.35, L: 1.55, D: 0.75, W: 0.58, neck: 0.5, up: 20, head: 0.5, leg: 0.065, ears: 0.18, horn: 0.2, hump: 0, tail: 0.95, coat: plain, second: '#efe9df', shag: 0, udder: 0}
+  vary: {coat: {'#c08a52': 3, '#e6dcc6': 2, '#8d7d6a': 2, '#a8683a': 2, '#b08452': 1}}
+  share: {default: 30, IND BGD PAK NPL: 12, africa: 35, CHE AUT FRA ITA ESP DEU: 40}
+buffalo:
+  extends: farm_animal
+  what: Water buffalo
+  size_m: [0.75, 2.4, 1.45]
+  parts: {form: quad, H: 1.35, L: 1.6, D: 0.75, W: 0.65, neck: 0.45, up: 5, head: 0.52, leg: 0.085, ears: 0.18, horn: 0.5, hump: 0, tail: 0.8, coat: plain, second: '#efe9df', shag: 0, udder: 0, herd: {default: [2, 12], IND BGD NPL PAK LKA: [1, 5]}, gap: 6}
+  vary: {coat: {'#201e1e': 5, '#5a5552': 2}}
+  amount: {per_km2: {default: 0, IND: 37, PAK: 50, NPL: 35, BGD: 11, LKA MMR: 6, VNM: 8, THA KHM LAO PHL: 5, CHN: 3, EGY: 4, ITA ROU TUR AZE IRN IRQ BRA IDN MYS: 0.3}}
+sheep:
+  extends: farm_animal
+  what: Sheep
+  size_m: [0.45, 1.1, 0.85]
+  parts: {form: quad, H: 0.68, L: 0.8, D: 0.45, W: 0.42, neck: 0.16, up: 40, head: 0.24, leg: 0.035, ears: 0.1, horn: 0, hump: 0, tail: 0.18, coat: face, second: '#3a332c', shag: 1, udder: 0, herd: [15, 90], gap: 3.5}
+  vary: {coat: {'#e6e0d2': 6, '#b8ab95': 3, '#d9cdb8': 1}}
+  amount: {per_km2: {default: 6, NZL: 100, GBR: 135, IRL: 75, AUS: 9, MNG: 20, TUR: 55, IRN ZAF: 25, CHN: 18, IND: 23, MAR GRC: 50, ESP URY ROU ETH KEN NGA: 35, NLD DZA SDN SOM: 20, FRA ARG PER BOL NOR ISL: 9, BRA USA CAN VNM THA IDN PHL JPN KOR: 0.6}}
+goat:
+  extends: farm_animal
+  what: Goat in a flock
+  size_m: [0.35, 0.95, 0.8]
+  parts: {form: quad, H: 0.62, L: 0.65, D: 0.3, W: 0.24, neck: 0.22, up: 50, head: 0.2, leg: 0.028, ears: 0.13, horn: 0.14, hump: 0, tail: 0.12, coat: plain, second: '#efe9df', shag: 0, udder: 0, herd: [6, 40], gap: 3}
+  vary: {coat: {'#6a4a34': 3, '#1f1b19': 3, '#e6ddcc': 2, '#a9794a': 2}}
+  amount: {per_km2: {default: 2, IND BGD: 50, PAK NGA: 90, ETH KEN SDN SOM NER MLI BFA YEM NPL: 35, CHN MNG IRN TUR GRC MAR: 15, NLD DEU GBR IRL USA CAN AUS NZL JPN: 0.5}}
+pig:
+  extends: farm_animal
+  what: Pig kept in the open
+  size_m: [0.45, 1.4, 0.8]
+  parts: {form: quad, H: 0.6, L: 1.0, D: 0.48, W: 0.38, neck: 0.12, up: 0, head: 0.32, leg: 0.045, ears: 0.12, horn: 0, hump: 0, tail: 0.2, coat: plain, second: '#efe9df', shag: 0, udder: 0, herd: [1, 8], gap: 3}
+  vary: {coat: {'#d8a896': 2, '#2a2626': 2, '#7a5a48': 1}}
+  amount: {per_km2: {default: 0, PNG: 6, VUT TLS HTI: 8, LAO MDG VNM: 2, GBR DNK: 1, PHL BOL PER: 1.5}}
+  where: {not: [SAU, IRN, AFG, PAK, YEM, SOM, MRT, LBY, DZA, MAR, KWT, QAT, MDV, EGY, TUR, ISR]}
+horse:
+  extends: farm_animal
+  what: Horse
+  size_m: [0.55, 2.3, 1.65]
+  parts: {form: quad, H: 1.5, L: 1.55, D: 0.65, W: 0.5, neck: 0.65, up: 50, head: 0.55, leg: 0.05, ears: 0.14, horn: 0, hump: 0, tail: 0.85, coat: mane, second: '#1d1612', shag: 0, udder: 0, herd: [2, 9], gap: 6}
+  vary: {coat: {'#6a3a22': 4, '#2a1f1a': 2, '#a8703a': 2, '#d8d4cc': 1, '#8a7a6a': 1}}
+  amount: {per_km2: {default: 0.3, MNG: 2.8, KGZ: 2.6, KAZ: 1.3, USA ARG: 1.1, BRA ISL MEX: 0.7, GBR NLD BEL DEU: 1.5, IDN BGD JPN: 0.02}}
+donkey:
+  extends: farm_animal
+  what: Donkey
+  size_m: [0.4, 1.6, 1.15]
+  parts: {form: quad, H: 1.05, L: 1.05, D: 0.45, W: 0.34, neck: 0.4, up: 40, head: 0.42, leg: 0.035, ears: 0.28, horn: 0, hump: 0, tail: 0.55, coat: mane, second: '#3a322c', shag: 0, udder: 0, herd: [1, 4], gap: 4}
+  vary: {coat: {'#8d8680': 3, '#5c4a3d': 2}}
+  amount: {per_km2: {default: 0, ETH: 8, PAK: 6, EGY: 3, NER MLI BFA TCD SDN MAR YEM: 1.5, AFG: 2.3, CHN IRN IND PER BOL MEX SEN KEN TZA: 0.5}}
+dromedary:
+  extends: farm_animal
+  what: One-humped camel
+  size_m: [0.7, 2.8, 2.2]
+  parts: {form: quad, H: 1.85, L: 1.7, D: 0.75, W: 0.55, neck: 1.0, up: 55, head: 0.5, leg: 0.06, ears: 0.1, horn: 0, hump: 0.42, tail: 0.6, coat: plain, second: '#efe9df', shag: 0, udder: 0, herd: [4, 25], gap: 9}
+  vary: {coat: {'#c49a68': 4, '#8a6844': 2, '#e0d2b8': 1}}
+  amount: {per_km2: {default: 0, SOM: 11, KEN: 4, ARE: 5, SDN MRT: 2.2, ETH NER TCD SAU OMN YEM MLI: 1, PAK TUN: 0.8, IND EGY DZA MAR: 0.15, AUS: 0.03}}
+  where: {not: [Af, Am]}
+bactrian:
+  extends: farm_animal
+  what: Two-humped camel
+  size_m: [0.8, 2.8, 2.1]
+  parts: {form: quad, H: 1.7, L: 1.7, D: 0.8, W: 0.6, neck: 0.9, up: 50, head: 0.5, leg: 0.065, ears: 0.1, horn: 0, hump: -0.4, tail: 0.6, coat: plain, second: '#efe9df', shag: 1, udder: 0, herd: [4, 25], gap: 9}
+  vary: {coat: {'#8a6a44': 2, '#a8885a': 2, '#6a4a30': 1}}
+  amount: {per_km2: {default: 0, MNG: 0.35, CHN KAZ: 0.05}}
+  where: {in: [BSk, BWk, BSh, Dw, ET, Dfa, Dfb]}
+llama:
+  extends: farm_animal
+  what: Llama or alpaca
+  size_m: [0.45, 1.6, 1.6]
+  parts: {form: quad, H: 1.05, L: 1.0, D: 0.5, W: 0.4, neck: 0.65, up: 75, head: 0.25, leg: 0.035, ears: 0.16, horn: 0, hump: 0, tail: 0.18, coat: plain, second: '#efe9df', shag: 1, udder: 0, herd: [12, 60], gap: 4}
+  vary: {coat: {'#efe8dc': 3, '#6a4632': 2, '#2a2422': 1}}
+  amount: {per_km2: {default: 0, PER: 3, BOL: 3, CHL ARG ECU: 0.2}}
+  where: {in: [ET, BSk, BWk, Cwb, Cwc, Dwc], not: [europe, africa]}
+yak:
+  extends: farm_animal
+  what: Yak
+  size_m: [0.7, 2.3, 1.35]
+  parts: {form: quad, H: 1.2, L: 1.5, D: 0.75, W: 0.6, neck: 0.4, up: -5, head: 0.45, leg: 0.065, ears: 0.1, horn: 0.45, hump: 0.1, tail: 0.9, coat: plain, second: '#efe9df', shag: 2, udder: 0, herd: [10, 45], gap: 6}
+  vary: {coat: {'#221d1b': 5, '#5a4436': 2, '#d8d2c8': 1}}
+  amount: {per_km2: {default: 0, CHN: 8, NPL BTN: 6, MNG: 0.5, TJK KGZ: 1}}
+  where: {in: [ET, Dwc, Dwd, Dsc]}
+reindeer:
+  extends: farm_animal
+  what: Reindeer
+  size_m: [0.5, 1.7, 1.4]
+  parts: {form: quad, H: 1.05, L: 1.25, D: 0.55, W: 0.42, neck: 0.45, up: 30, head: 0.36, leg: 0.04, ears: 0.1, horn: -0.7, hump: 0, tail: 0.14, coat: plain, second: '#efe9df', shag: 0, udder: 0, herd: [8, 60], gap: 6}
+  vary: {coat: {'#8b7c6c': 3, '#d8d2c8': 1, '#5a4a3c': 2}}
+  amount: {per_km2: {default: 0, NOR: 1.5, FIN: 2, SWE: 1.2, RUS: 0.4}}
+  where: {in: [Dfc, ET, Dfd]}
+wild_animal:
+  extends: animal
+  group: true
+  what: Wild animals that are a common sight where they live
+elephant:
+  extends: wild_animal
+  what: African elephant
+  size_m: [1.9, 4.8, 3.2]
+  parts: {form: quad, H: 2.9, L: 2.9, D: 1.5, W: 1.3, neck: 0.5, up: 10, head: 0.9, leg: 0.22, ears: 0.9, horn: 0, hump: 0, tail: 1.1, coat: trunk, second: '#e8e2d0', shag: 0, udder: 0, herd: [3, 14], gap: 8}
+  vary: {coat: {'#7d736b': 3, '#9c6248': 1}}
+  amount: {per_km2: {default: 0.2, BWA: 2, KEN TZA ZMB ZWE: 0.8}}
+  where: {in: [KEN, TZA, UGA, ZAF, BWA, NAM, ZMB, ZWE, MWI, MOZ, SDS, RWA, ETH, SWZ, AGO, TCD, CAF, CMR, BEN, BFA, SEN], not: [Af, Am]}
+zebra:
+  extends: wild_animal
+  what: Plains zebra
+  size_m: [0.55, 2.2, 1.5]
+  parts: {form: quad, H: 1.3, L: 1.4, D: 0.65, W: 0.5, neck: 0.55, up: 45, head: 0.5, leg: 0.05, ears: 0.16, horn: 0, hump: 0, tail: 0.6, coat: stripes, second: '#1b1a19', shag: 0, udder: 0, herd: [5, 20], gap: 4}
+  vary: {coat: {'#efece4': 1}}
+  amount: {per_km2: {default: 2, KEN TZA: 8}}
+  where: {in: [KEN, TZA, UGA, ZAF, BWA, NAM, ZMB, ZWE, MWI, MOZ, SDS, RWA, ETH, SWZ, AGO, TCD, CAF, CMR, BEN, BFA, SEN], not: [Af, Am]}
+giraffe:
+  extends: wild_animal
+  what: Giraffe
+  size_m: [1.1, 3.6, 4.9]
+  parts: {form: quad, H: 3.0, L: 2.0, D: 0.95, W: 0.75, neck: 2.2, up: 65, head: 0.65, leg: 0.09, ears: 0.2, horn: 0.2, hump: 0, tail: 1.0, coat: blotches, second: '#e6d3ad', shag: 0, udder: 0, herd: [2, 9], gap: 12}
+  vary: {coat: {'#c08a4e': 1, '#a87038': 1}}
+  amount: {per_km2: {default: 0.2, KEN TZA: 1.2}}
+  where: {in: [KEN, TZA, UGA, ZAF, BWA, NAM, ZMB, ZWE, MWI, MOZ, SDS, RWA, ETH, SWZ, AGO, TCD, CAF, CMR, BEN, BFA, SEN], not: [Af, Am]}
+wildebeest:
+  extends: wild_animal
+  what: Wildebeest
+  size_m: [0.6, 2.1, 1.45]
+  parts: {form: quad, H: 1.3, L: 1.35, D: 0.65, W: 0.45, neck: 0.45, up: 5, head: 0.55, leg: 0.045, ears: 0.14, horn: 0.35, hump: 0.12, tail: 0.6, coat: mane, second: '#1d1916', shag: 0, udder: 0, herd: [10, 120], gap: 3.5}
+  vary: {coat: {'#57504d': 3, '#4a3f38': 1}}
+  amount: {per_km2: {default: 1, TZA: 12, KEN: 8, BWA: 3}}
+  where: {in: [KEN, TZA, UGA, ZAF, BWA, NAM, ZMB, ZWE, MWI, MOZ, SDS, RWA, ETH, SWZ, AGO, TCD, CAF, CMR, BEN, BFA, SEN], not: [Af, Am]}
+antelope:
+  extends: wild_animal
+  what: Impala, gazelle or springbok
+  size_m: [0.3, 1.35, 1.0]
+  parts: {form: quad, H: 0.85, L: 0.85, D: 0.36, W: 0.28, neck: 0.35, up: 55, head: 0.26, leg: 0.025, ears: 0.14, horn: 0.45, hump: 0, tail: 0.25, coat: belly, second: '#efe9df', shag: 0, udder: 0, herd: [6, 40], gap: 3}
+  vary: {coat: {'#a8683c': 3, '#c08a4e': 2}}
+  amount: {per_km2: {default: 5, KEN TZA: 15, ZAF NAM BWA: 8}}
+  where: {in: [KEN, TZA, UGA, ZAF, BWA, NAM, ZMB, ZWE, MWI, MOZ, SDS, RWA, ETH, SWZ, AGO, TCD, CAF, CMR, BEN, BFA, SEN], not: [Af, Am]}
+kangaroo:
+  extends: wild_animal
+  what: Kangaroo
+  size_m: [0.55, 1.8, 1.4]
+  parts: {form: roo, H: 1.35, L: 1.0, herd: [2, 12], gap: 5}
+  vary: {coat: {'#9a7a5a': 2, '#8a8078': 2, '#a8603a': 1}}
+  amount: {per_km2: {default: 6}}
+  where: {in: [AUS], not: [Af, Am]}
+bison:
+  extends: wild_animal
+  what: American bison
+  size_m: [1.1, 3.0, 1.8]
+  parts: {form: quad, H: 1.65, L: 2.0, D: 1.0, W: 0.8, neck: 0.4, up: -15, head: 0.65, leg: 0.1, ears: 0.12, horn: 0.2, hump: 0.3, tail: 0.5, coat: plain, second: '#efe9df', shag: 1, udder: 0, herd: [10, 60], gap: 6}
+  vary: {coat: {'#3a2a1e': 1}}
+  amount: {per_km2: {default: 0.04}}
+  where: {in: [USA, CAN], not: [Af, Am, BWh, ET, EF]}
+guanaco:
+  extends: wild_animal
+  what: Guanaco
+  size_m: [0.4, 1.6, 1.6]
+  parts: {form: quad, H: 1.1, L: 1.05, D: 0.45, W: 0.34, neck: 0.7, up: 70, head: 0.24, leg: 0.032, ears: 0.14, horn: 0, hump: 0, tail: 0.22, coat: belly, second: '#efe9df', shag: 0, udder: 0, herd: [4, 20], gap: 6}
+  vary: {coat: {'#b07a48': 1}}
+  amount: {per_km2: {default: 1.5}}
+  where: {in: [ARG, CHL], not: [Af, Am, Cfa]}
+penguin:
+  extends: wild_animal
+  what: Penguin colony
+  size_m: [0.3, 0.35, 0.75]
+  parts: {form: bird, L: 0.35, H: 0.75, W: 0.3, second: '#f0eee8', upright: 1, herd: [30, 120], gap: 1.2}
+  vary: {coat: {'#1b1d22': 1}}
+  amount: {per_km2: {default: 400}}
+  where: {in: [ATA, FLK, SGS, ATF]}
+seal:
+  extends: wild_animal
+  what: Seals lying on a shore
+  size_m: [0.6, 2.0, 0.5]
+  parts: {form: seal, H: 0.55, L: 2.0, herd: [5, 40], gap: 2.5}
+  vary: {coat: {'#6a6258': 2, '#4a4238': 1, '#8a8278': 1}}
+  amount: {per_km2: {default: 8}}
+  where: {in: [ATA, FLK, SGS, ATF, NZL, NAM, ZAF, ISL, CHL]}
