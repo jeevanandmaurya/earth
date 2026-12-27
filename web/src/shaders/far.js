@@ -66,7 +66,7 @@ void main(){int v=gl_VertexID%NV,r=gl_VertexID/NV,p=int(iPage.y);gl_Position=vec
   bool roof=v==3||v==5||(v==7&&in_>0.);fN=n;fC=(roof?ca:cb)*(.86+.28*fract(seed*5.3));ht=roof?1.:smoothstep(-.02,.75,z/max(t,1.));if(s==7u){fN=normalize(X-foot+U*.1);fC=ca;}}
  {float T=tempAt(g,uCam+foot);vS=1.-smoothstep(uSnow.x,uSnow.y,T);}if(vK.x<.5){vC=vec3(ht,0.,0.);vL.y=id*97.+seed*13.;if(s<3u)vQ=vec2(v==0||v==3?S.x:v==6||v==7?S.y:0.,v==2||v==3||v==7?S.z:0.);}
 #endif
- vP=X;vN=n;vK.y=float((R.z>>24)&1u)+(s==0u&&S.z>34.?2.:0.); /* 2: a tower, lit like the near ones */vK.z=a;if(vK.x<.5)vK.w=seed;gl_Position=uVP*vec4(X,1.);if(uLog>.5)gl_Position=logz(gl_Position);}`;
+ vP=X;vN=n;vK.y=float((R.z>>24)&1u)+(s==0u&&S.z>34.?2.:0.); /* 2: a tower, lit like the near ones */vK.z=a;if(vK.x<.5)vK.w=s<3u&&S.z<=34.&&S.x>54.?.58+.1*seed:seed; /* a whole block shines as many houses do together, none is dark or bright by itself */gl_Position=uVP*vec4(X,1.);if(uLog>.5)gl_Position=logz(gl_Position);}`;
 export const FAR_FS = COMMON + LIGHT + NIGHT + FOLIAGE + `
 in vec3 vP;in vec3 vN;flat in vec3 fN;flat in vec3 fC;in vec3 vC;in vec2 vQ;flat in vec2 vL;flat in vec4 vK;flat in float vS;out vec4 o;uniform vec3 uUp;uniform float uLampOn;
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash1(i),hash1(i+vec2(1,0)),f.x),mix(hash1(i+vec2(0,1)),hash1(i+1.),f.x),f.y);}
