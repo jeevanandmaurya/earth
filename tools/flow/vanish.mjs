@@ -58,7 +58,9 @@ const townAt = async () => {
   const H = [], q = M.dirFace(M.normal(LA, LO)), S = 1 << 13, x0 = (q[1] + 1) / 2 * S | 0, y0 = (q[2] + 1) / 2 * S | 0;
   for (let y = y0 - 2; y <= y0 + 2; y++) for (let x = x0 - 2; x <= x0 + 2; x++) { if (!near(q[0], 13, x, y)) continue; const p = await real(q[0], 13, x, y); if (!p.far) continue; const B = p.far.basis, E = [B[0], B[1], B[2]], N = [B[3], B[4], B[5]], U = [B[6], B[7], B[8]];
     for (let i = 0; i < p.far.data.length / RECORD; i++) { const r = read(p.far, i); if (!(r.shape < 3 && r.from === 0 && r.w > 3 && r.d > 3 && r.h > 2.5)) continue; const g = add(add(add(p.center, E, r.e), N, r.n), U, r.z); if (len(sub(g, C0)) > 900) continue; const gg = M.toGeo(g), d = M.dirFace(M.normal(gg.lat, gg.lon)) /* pieces are addressed by the upright, not by the line to the middle of the Earth */, at = l => `${d[0]}/${l}/${(d[1] + 1) / 2 * (1 << l) | 0}/${(d[2] + 1) / 2 * (1 << l) | 0}`; H.push({ p: g, h: r.h, w: Math.max(r.w, r.d), e: r.e, n: r.n, i, a13: `${q[0]}/13/${x}/${y}`, a12: at(12), a14: at(14), seed: r.seed, U: U, had: false, lack: 0, run: 0, gaps: [], last: null, back: 0 }); } }
-  return H;
+  const G = await wallGrid(); // the two levels do not build quite the same houses: only those that stand in both are things that can lose their form
+  const both = H.filter(h => { const [x, y] = local(h.p), r = h.w * .5 + 1.5; for (let X = Math.floor((x - r) / BIN); X <= Math.floor((x + r) / BIN); X++) for (let Y = Math.floor((y - r) / BIN); Y <= Math.floor((y + r) / BIN); Y++) for (const [a, b, c, d] of G.get(X * 4096 + Y) || []) { const ex = c - a, ey = d - b, t = Math.min(1, Math.max(0, ((x - a) * ex + (y - b) * ey) / (ex * ex + ey * ey || 1))); if (Math.hypot(x - a - ex * t, y - b - ey * t) < r) return true; } return false; }); both.farOnly = H.length - both.length;
+  return both;
 };
 const key = n => `${n.f}/${n.l}/${n.x}/${n.y}`;
 /** is the thin record i of piece a drawn by this row of the piece table? The rules of shaders/far.js */
@@ -130,7 +132,7 @@ export async function run(name, H, { settle = 260 } = {}) {
 }
 export async function houses() { return townAt(); }
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
-  const t0 = Date.now(), H = await townAt(); console.log(`${H.length} houses within 900 m of ${LA}, ${LO} (${((Date.now() - t0) / 1000).toFixed(0)} s), code from ${SRC}`);
+  const t0 = Date.now(), H = await townAt(); console.log(`${H.length} houses within 900 m of ${LA}, ${LO} that stand on both levels (${H.farOnly} more only in the far one) (${((Date.now() - t0) / 1000).toFixed(0)} s), code from ${SRC}`);
   const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(PATHS); const all = [];
   for (const n of names) { const s = await run(n, H); all.push(s); console.log(`\n${n}: ${s.pictures} pictures, ${s.asked} house-pictures in view that had been shown; ${s.lack} without any form (${(100 * s.lack / Math.max(1, s.asked)).toFixed(2)} %) of ${s.lackHouses} houses; came back ${s.gaps} times (${s.short} after less than half a second), real-thin-real ${s.flips}, two forms ${s.twice}, only as a row ${s.row}`); for (const [why, k] of [...s.causes].sort((a, b) => b[1] - a[1]).slice(0, 6)) console.log(`   ${String(k).padStart(7)}  ${why}`); }
   console.log(`\n${((Date.now() - t0) / 1000).toFixed(0)} s`); process.exit(0);

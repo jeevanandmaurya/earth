@@ -26,7 +26,7 @@ export class Far {
    *  near: houses and trees are drawn in their own shape in this view */
   gather(C, near = true) {
     const T = this.table, now = performance.now(), F = this.planet.frame, L = []; let want = 0;
-    const lend = (n, l, w) => { let a = n; while (a && a.l > l) a = a.up; if (!a?.thin) return; const k = 1 / (1 << n.l - l), s = 64 * k, W = [(n.x - a.x / k) * s, (n.y - a.y / k) * s, k]; if (w) { W[0] += w[0] * k; W[1] += w[1] * k; W[2] *= w[2]; } a.used = F; L.push([a, W, n, w]); want += a.thin.n * W[2] * W[2]; };
+    const lend = (n, l, w) => { let a = n; while (a && (a.l > l || l === 13 && !a.thin && a.l > 11)) a = a.up; /* houses: rows of level 12 stand in until 13 is there */ if (!a?.thin) return; const k = 1 / (1 << n.l - a.l), s = 64 * k, W = [(n.x - a.x / k) * s, (n.y - a.y / k) * s, k]; if (w) { W[0] += w[0] * k; W[1] += w[1] * k; W[2] *= w[2]; } a.used = F; L.push([a, W, n, w]); want += a.thin.n * W[2] * W[2]; };
     for (const [n, d, v, w] of this.planet.list) { if (v !== 2) continue; if (n.l > 14) { lend(n, 14, w); if (!near) lend(n, 13, w); continue; } if (n.thin) { L.push([n, w || null, n, w]); want += n.thin.n * (w ? w[2] * w[2] : 1); } if (n.l === 14 && (!near || n.patch?.wait && !n.patch.real)) lend(n, 13, w); }
     // what is new here and what it takes the place of
     const next = new Map(), fresh = [], { shown } = this; for (const e of L) { const [a, , n, w] = e, k = w ? a.id + ',' + n.id + ',' + w : a.id * 67108864 + n.id; let s = shown.get(k); if (!s || s.t !== a.thin) { const q = 1 / (1 << n.l); s = { a, t: a.thin, W: e[1], f: n.f, x: (n.x + (w ? w[0] / 64 : 0)) * q, y: (n.y + (w ? w[1] / 64 : 0)) * q, s: q * (w ? w[2] : 1), since: 0 }; fresh.push(s); } next.set(k, s); e.s = s; }
