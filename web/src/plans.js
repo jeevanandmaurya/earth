@@ -1,18 +1,18 @@
 // Grown squares of a town, handed from worker to worker. Growing 1.2 km of streets takes 3 to 10 ms and 600 m of houses about as long, and after a jump every worker needs the same ones.
 // So whoever begins a square says so, the others take another meanwhile, and what is ready goes to all as one small block of numbers; it is also kept on the device (ground.js), by the worker that grew it.
 // Nobody depends on an answer: a square that somebody began and that does not come is grown again after a quarter of a second, and a square that nobody prepared is grown on the spot.
-const LATE = 250, KEPT = 160;   // milliseconds; blocks in memory that were not looked at yet (about 50 kB each)
+const LATE = 250, KEPT = 300;   // milliseconds; blocks in memory that were not looked at yet (about 40 kB each). What does not fit is asked for again from the worker that has it on the device
 export class Plans {
-  constructor() { this.port = null; this.disk = null; this.mail = new Map(); this.begun = new Map(); this.held = new Set(); this.mine = new Set(); this.me = 0; this.ears = []; this.grew = this.got = 0; }
+  constructor() { this.port = null; this.disk = null; this.mail = new Map(); this.begun = new Map(); this.held = new Set(); this.mine = new Set(); this.me = 0; this.ears = []; this.grew = this.got = this.idle = 0; }
   /** port: a BroadcastChannel, or anything like it, that reaches the other workers; me: the number of this one */
   join(port, me = 0) { this.port = port; this.me = me; port.onmessage = e => this.hear(e.data); port.postMessage({ hello: 1 }); }
   hear(d) {
     if (d.hello) { if (this.disk?.at.size) this.port?.postMessage({ have: [...this.disk.at.keys()].map(Number) }); return; } if (d.have) { for (const k of d.have) this.held.add(k); return; }
-    if (d.ask) { const p = this.disk?.at.has(d.ask + '') && this.disk.get(d.ask + ''); if (p) this.port?.postMessage({ k: d.ask, p }); return; }
-    if (!d.p) { if (!(this.mine.has(d.k) && this.me < d.me)) this.begun.set(d.k, performance.now()); /* two at once: the lower number goes on */ return; } this.begun.delete(d.k); this.held.delete(d.k); this.store(d.k, d.p); this.tell();
+    if (d.ask) { const p = this.disk?.at.has(d.ask + '') && this.disk.get(d.ask + ''); if (p) this.port?.postMessage({ k: d.ask, p, kept: 1 }); return; }
+    if (!d.p) { if (!(this.mine.has(d.k) && this.me < d.me)) this.begun.set(d.k, performance.now()); /* two at once: the lower number goes on */ return; } this.begun.delete(d.k); this.store(d.k, d.p, d.kept); this.tell();
   }
   tell() { const E = this.ears; this.ears = []; for (const f of E) f(); }
-  store(k, p) { this.mail.delete(k); this.mail.set(k, p); if (this.mail.size > KEPT) this.mail.delete(this.mail.keys().next().value); }
+  store(k, p, kept) { this.mail.delete(k); this.mail.set(k, p); if (kept) this.held.add(k); if (this.mail.size > KEPT) this.mail.delete(this.mail.keys().next().value); }
   /** squares of an earlier visit: a Ground of ground.js */
   open(disk) { this.disk = disk; this.hear({ hello: 1 }); }
   /** is it here? */
@@ -26,9 +26,9 @@ export class Plans {
   begin(k) { this.grew++; if (!this.mine.has(k)) this.port?.postMessage({ k, me: this.me }); }
   done(k) { this.mine.delete(k); this.tell(); }
   /** make() -> the block, only asked for if somebody wants it */
-  give(k, make) { if (!this.port && !this.save) return; const p = make(); this.port?.postMessage({ k, p }); this.save?.(k, p); }
+  give(k, make) { if (!this.port && !this.save) return; const p = make(); this.port?.postMessage({ k, p, kept: this.save ? 1 : 0 }); this.save?.(k, p); }
   /** until something arrives, or ms have gone by */
-  news(ms) { return new Promise(r => { this.ears.push(r); setTimeout(r, ms); }); }
+  news(ms) { const t = performance.now(); return new Promise(r => { this.ears.push(r); setTimeout(r, ms); }).then(() => { this.idle += performance.now() - t; }); }
   close() { this.port?.close?.(); this.port = null; this.save = null; this.disk?.close(); this.disk = null; }
 }
 // One block of memory: numbers of 8, 4 and 1 bytes one after another, n: how many things there are. Building types come as text: there are only a few in a square.

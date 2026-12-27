@@ -28,3 +28,7 @@ test('a plan does not depend on what was planned before, and is quick', async ()
 test('towns without facts: many towers in China, hardly any in India or France', async () => {
   const some = async (la0, la1, lo0, lo1) => { let n = 0, p = 0; for (const c of K.cities.filter(c => !c.fact && c.people > .3 && c.people < 1 && c.lat > la0 && c.lat < la1 && c.lon > lo0 && c.lon < lo1).slice(0, 8)) { n += plan(c, K.O, await K.load(c, get)).list.filter(t => t.h > 100).length; p += c.people; } return n / p; }; const cn = await some(28, 36, 108, 118), ind = await some(12, 26, 74, 82), fr = await some(43, 50, -1, 6); assert.ok(cn > 15 && ind < 6 && fr < 4, [cn, ind, fr].join());
 });
+test('light at night: the hour of the sun, a fifth to a half of the windows in the evening, few after midnight', async () => {
+  const { sunHour, litShare } = await import('../web/src/shaders/night.js'), { normal } = await import('../web/src/math.js'), raw = T.tree.spheres.objects.towers; assert.ok(Math.abs(sunHour(normal(40, -74), normal(10, -74)) - 12) < 1e-6); assert.ok(Math.abs(sunHour(normal(40, 10), normal(10, -80)) - 18) < 1e-6);
+  for (const h of [20, 21, 22]) for (const s of litShare(raw, h)) assert.ok(s >= .2 && s <= .5, `${h} h: ${s}`); for (const h of [1.5, 3]) for (const s of litShare(raw, h)) assert.ok(s < .1, `${h} h: ${s}`);
+});

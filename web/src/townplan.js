@@ -211,6 +211,7 @@ export function plots(town, style, bx, by, box, lines) {
       }
     }
   }
+  if (!nh) return [];
   // where two want the same ground, the front row wins, then the lower random number; three rounds, so the outcome never depends on the piece asked for
   const x = PX, y = PY, c = PC, n = PN, w = PW, d = PD, r = PR, h = PH, row = PROW, line = PL, state = PS, stands = PK, from = F0, to = F1, after = PNEXT; /* a list of the function itself is read faster */ state.fill(0, 0, nh); stands.fill(0, 0, nh); from.fill(-1, 0, nh); let nf = 0;
   // Asked from the box outwards: what happens to a house after three rounds depends on its rivals, their rivals and the rivals of those, and on no house beyond
