@@ -22,7 +22,7 @@ export function lifts(lines, scale) {
   for (const r of bridges) for (let i = 0; i + 3 < r.p.length; i += 2) each(r.p, i, k => { const a = boxes.get(k); a ? a.push([r, i]) : boxes.set(k, [[r, i]]); });
   const measure = r => { const [kx, ky] = scale(r.p[1]), D = [0]; for (let i = 2; i < r.p.length; i += 2) D.push(D[D.length - 1] + Math.hypot((r.p[i] - r.p[i - 2]) * kx, (r.p[i + 1] - r.p[i - 1]) * ky)); return D; };
   const M = new Map(), of = r => { let v = M.get(r); if (!v) { const D = measure(r); M.set(r, v = { D, a: 0, b: 0, L: D[D.length - 1], g: grade(r.w), needs: [], pa: false, pb: false }); } return v; };
-  const node = new Map(), name = (r, i) => { const [kx, ky] = scale(r.p[1]); return Math.round(r.p[i] * kx / END) + ',' + Math.round(r.p[i + 1] * ky / END); };
+  const node = new Map(), name = (r, i) => Math.round(r.p[i] * KX / END) + ',' + Math.round(r.p[i + 1] * KY / END) /* one scale for all, or shared ends would get two names */;
   for (const r of lines) if (!r.tunnel && !r.rail && r.p.length >= 4) for (const i of [0, r.p.length - 2]) { const k = name(r, i), a = node.get(k); a ? a.push([r, i]) : node.set(k, [[r, i]]); }
   const under = new Set(), over = new Set();
   for (const q of lines) if (!q.tunnel && !q.bridge) for (let j = 0; j + 3 < q.p.length; j += 2) each(q.p, j, k => {
@@ -44,11 +44,12 @@ export function lifts(lines, scale) {
     let m = 0; for (let i = 1; i < todo.length; i++) if (h.get(todo[i]) > h.get(todo[m])) m = i; const k = todo[m]; todo[m] = todo[todo.length - 1]; todo.pop();
     for (const [r, i] of node.get(k) || []) { if (under.has(r) && !over.has(r)) continue; const v = of(r); if (i) v.b = h.get(k); else v.a = h.get(k); raise(name(r, i ? 0 : r.p.length - 2), h.get(k) - v.g * v.L); }
   }
-  for (const [r, v] of M) { if (r.rail || under.has(r) && !over.has(r)) continue; v.pa = tied.has(name(r, 0)); v.pb = tied.has(name(r, r.p.length - 2)); if (v.a || v.b || v.needs.length) out.set(r, v); }
+  for (const [r, v] of M) { if (r.rail || under.has(r) && !over.has(r)) continue; const down = k => tied.has(k) || !node.get(k)?.some(([o]) => o !== r && (!under.has(o) || over.has(o))) /* no road goes on from here */; v.pa = down(name(r, 0)); v.pb = down(name(r, r.p.length - 2)); if (v.a || v.b || v.needs.length) out.set(r, v); }
   return out;
 }
 /** height above the ground at s metres along a lifted line */
 export function liftAt(v, s) {
   let z = Math.max(0, v.a - v.g * s, v.b - v.g * (v.L - s)); for (const [at, top, flat] of v.needs) z = Math.max(z, top - v.g * Math.max(0, Math.abs(s - at) - flat));
-  const needed = v.needs.some(([at, , flat]) => Math.abs(s - at) <= flat); if (!needed) { if (v.pa) z = Math.min(z, STEEP * Math.max(0, s)); if (v.pb) z = Math.min(z, STEEP * Math.max(0, v.L - s)); } return z;
+  if (!v.pa && !v.pb) return z; let must = 0; for (const [at, top, flat] of v.needs) must = Math.max(must, top - STEEP * Math.max(0, Math.abs(s - at) - flat)); // what passes below counts before the way down
+  if (v.pa) z = Math.min(z, Math.max(must, STEEP * Math.max(0, s))); if (v.pb) z = Math.min(z, Math.max(must, STEEP * Math.max(0, v.L - s))); return z;
 }

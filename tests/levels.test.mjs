@@ -10,6 +10,8 @@ test('a bridge clears the road below, and its approaches climb to it', () => {
   assert.equal(liftAt(L.get(w), 0), 0); for (let s = 1; s <= 280; s++) assert.ok(Math.abs(liftAt(L.get(w), s) - liftAt(L.get(w), s - 1)) <= grade(8) + 1e-9, 'never steeper than its class');
 });
 test('over a railway it goes higher', () => { const { b, L } = world(rail); assert.ok(Math.abs(liftAt(L.get(b), 20) - CLEAR.rail - DECK) < .01); });
+test('a bridge with nothing joined to it still comes down, and nowhere is there a cliff', () => { const b = line([0, 0, 200, 0], { bridge: true }), L = lifts([b, line([100, -300, 100, 300])], S), v = L.get(b); assert.ok(liftAt(v, 100) >= CLEAR.road + DECK - .01 && liftAt(v, 0) < .01 && liftAt(v, 200) < .01); for (let s = 1; s <= 200; s++) assert.ok(Math.abs(liftAt(v, s) - liftAt(v, s - 1)) <= STEEP + 1e-9); });
+test('shared ends are found wherever on the earth they are', () => { const at = 4e5, b = line([at + 180, 9000, at + 220, 9000], { bridge: true }), w = line([at - 100, 9003, at + 180, 9000]), L = lifts([b, w, line([at + 200, 8700, at + 200, 9300])], y => [1 + (y - 9000) * 1e-4, 1]); assert.ok(L.has(w)); });
 test('a bridge over nothing the map knows is left alone', () => { const { L } = world(line([900, 900, 950, 950])); assert.equal(L.size, 0); });
 test('a slip road down to the road below ends on the ground', () => {
   const b = line([180, 0, 220, 0], { bridge: true }), below = line([200, -300, 200, -60]), below2 = line([200, -60, 200, 300]), slip = line([220, 0, 230, -30, 200, -60]), L = lifts([b, below, below2, slip], S);
