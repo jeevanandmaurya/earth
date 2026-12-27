@@ -1,0 +1,900 @@
+# Africa south of the Sahara and the Nile valley south of the first cataract. Format: FORMAT.md.
+# Extra keys here:  plan: round | rectangular | court
+#                   size_m: measures the front cannot say (diameter of a round house, depth of a room or house, wall thickness), metres
+# Round houses: front.bay_m is the diameter of one house, front.storey_m the height of its wall from ground to eave.
+new_words:
+  rain_spout: crest; short channel of wood, clay or tin that stands out of a parapet and throws the rain clear of the wall
+  roof_pot: crest; clay pot or bound grass tip that closes the point of a thatched cone
+  plate_inset: pattern; glazed plates or bowls set flush in plaster, as a row or as a cross of five
+  comb_field: pattern; squares of parallel furrows combed into wet plaster, the direction turning from square to square, mirrored in fours
+  screen_block: pattern; pierced concrete blocks laid as a grid in an opening or a verandah wall
+  niche_grid: pattern; rows and columns of small square hollows sunk in a mud wall
+traditions:
+  sahel_mud:
+    name: Mud building of the Niger bend
+    family: africa
+    from: []
+    plan: court
+    when: [1200, 2100]
+    again: []
+    where: { default: 0, MLI: 3.5, NER: 1.5, BFA: 1.5, MRT: 0.7, GIN: 0.4, CIV: 0.4, GHA: 0.3 }
+    boxes: [[-9, 9, 4.5, 18]]
+    climate: [BSh, BWh, Aw]
+    use: { faith: 0.9, palace: 0.5, civic: 0.1, shop: 0.2, house: 0.8, flats: 0, work: 0.1 }
+    wealth: [0, 0.8]
+    town: { centre: 1, ring: 0.6, edge: 0.4, village: 0.9 }
+    front: { storeys: [1, 2], storey_m: [2.7, 3.5], storey_ratio: 0.85, bay_m: [2.2, 3.6], bays: [1, 4], symmetry: 0.5, rhythm: ABA, base: 0.08, top: 0.15, solid: 0.93 }
+    window: { wide: 0.2, ratio: 1.2, sill_m: 1.4, panes: [1, 1], shutter: board, screen: none }
+    arch: { flat: 0.92, parabolic: 0.05, pointed: 0.03 }
+    arch_rise: 1.4
+    column: { mud_pier: 1 }
+    column_ratio: 5
+    column_gap: 2
+    roof: { flat: 0.95, terrace: 0.05 }
+    pitch_deg: [0, 3]
+    eave_m: 0
+    lift: 0
+    dome: {}
+    crest: { pinnacle: 0.3, toron_spikes: 0.12, rain_spout: 0.8 }
+    corner: buttress
+    cornice: { kind: parapet, high: 0.12, out_m: 0.05 }
+    bands: { mud_relief: 0.12, triangle_row: 0.08, niche_grid: 0.08 }
+    fields: { mud_relief: 0.1, lattice_square: 0.05 }
+    relief_m: 0.15
+    wall: { mud: 0.92, render: 0.05, stone: 0.03 }
+    colours: { wall: ['#b3926a', '#a5845d', '#bda07a'], trim: ['#9c7c56'], accent: ['#6a4a30'], roof: ['#a48a66'] }
+    materials_roof: { flat: 1 }
+    everyday: { arch: 0.02, column: 0.05, cornice: 0.4, bands: 0.05, fields: 0.03, roof: 1, colours: 1, window: 0.8 }
+    everyday_words: Flat box of banco bricks smoothed by hand, one storey and a roof one can walk on, a blind street wall with one plank door and few fist-high windows, clay or wooden spouts along the edge of the roof.
+    tell: Rounded mud ribs run up the front and end as cones above a flat roof; the wall has no colour other than the soil of the place.
+    respect: The spikes, towers and ostrich eggs of mosques stay with mosques; houses have ribs and cones only.
+    note: Front numbers describe a merchant house or an ordinary house in an old quarter; ribs and cones belong to the richer one.
+    guess: [where, use, wealth, town, solid, bays, bands, fields, everyday, colours]
+    sure: estimated
+    src: []
+  savanna_round_house:
+    name: Round compound house of the West and Central African savanna
+    family: africa
+    from: []
+    plan: round
+    size_m: { diameter: [3, 5], wall_thick: [0.15, 0.3] }
+    when: [500, 2100]
+    again: []
+    where: { default: 0, SEN: 1, GMB: 1, GIN: 2, GNB: 1, SLE: 0.8, MLI: 1, BFA: 2, CIV: 1, GHA: 1, TGO: 1.5, BEN: 1, NER: 0.7, NGA: 0.8, CMR: 1.2, TCD: 3.5, CAF: 2.5, SDS: 4, SDN: 1.5 }
+    climate: [Aw, BSh]
+    use: { faith: 0.1, palace: 0.2, civic: 0, shop: 0, house: 0.8, flats: 0, work: 0.2 }
+    wealth: [0, 0.4]
+    town: { centre: 0.05, ring: 0.1, edge: 0.3, village: 1 }
+    front: { storeys: [1, 1], storey_m: [1.8, 2.3], storey_ratio: 1, bay_m: [3, 5], bays: [1, 1], symmetry: 0.9, rhythm: A, base: 0.05, top: 0, solid: 0.92 }
+    window: { wide: 0.06, ratio: 1, sill_m: 1.2, panes: [1, 1], shutter: none, screen: none }
+    arch: { flat: 0.8, round: 0.2 }
+    arch_rise: 0.8
+    column: { plain_post: 0.1 }
+    column_ratio: 14
+    column_gap: 10
+    roof: { cone: 1 }
+    pitch_deg: [38, 50]
+    eave_m: 0.5
+    lift: 0
+    dome: {}
+    crest: { roof_pot: 0.3 }
+    corner: rounded
+    cornice: { kind: overhang, high: 0.05, out_m: 0.5 }
+    bands: { mud_relief: 0.05, triangle_row: 0.05 }
+    fields: {}
+    relief_m: 0.02
+    wall: { mud: 0.93, stone: 0.04, thatch: 0.03 }
+    colours: { wall: ['#a9825a', '#9a6f4a', '#b8946a'], trim: ['#8a6242'], accent: ['#5a4030'], roof: ['#8d7a56', '#a08c64', '#6f6250'] }
+    materials_roof: { thatch: 1 }
+    everyday: { arch: 0.1, column: 0.05, cornice: 1, bands: 0.05, fields: 0, roof: 1, colours: 1, window: 1 }
+    everyday_words: Several round mud rooms three to five metres wide stand in a ring, tied by a waist- to head-high mud or straw wall; one room per adult, granaries on stones between them, straw cones for roofs.
+    tell: Small round houses joined by a wall to a closed ring, with narrow granaries among them; no paint and no windows.
+    note: Front numbers describe one house of a compound of 5 to 15.
+    guess: [where, use, wealth, town, solid, bands, everyday, colours, pitch_deg, eave_m]
+    sure: estimated
+    src: []
+  hausa_mud:
+    name: Hausa mud building
+    family: africa
+    from: []
+    plan: court
+    when: [1400, 2100]
+    again: []
+    where: { default: 0, NGA: 2.5, NER: 3, BEN: 0.2, CMR: 0.3 }
+    boxes: [[3.5, 10, 14, 17.5]]
+    climate: [BSh, BWh, Aw]
+    use: { faith: 0.6, palace: 0.8, civic: 0.2, shop: 0.2, house: 0.7, flats: 0, work: 0.1 }
+    wealth: [0, 0.9]
+    town: { centre: 1, ring: 0.4, edge: 0.2, village: 0.7 }
+    front: { storeys: [1, 2], storey_m: [2.8, 3.8], storey_ratio: 0.85, bay_m: [2.6, 4.2], bays: [1, 3], symmetry: 0.6, rhythm: ABA, base: 0.06, top: 0.15, solid: 0.93 }
+    window: { wide: 0.16, ratio: 1.3, sill_m: 1.5, panes: [1, 1], shutter: board, screen: none }
+    arch: { flat: 0.8, round: 0.1, parabolic: 0.06, pointed: 0.04 }
+    arch_rise: 1.1
+    column: { mud_pier: 1 }
+    column_ratio: 5
+    column_gap: 2
+    roof: { flat: 0.85, dome_roof: 0.1, vault: 0.05 }
+    pitch_deg: [0, 5]
+    eave_m: 0
+    lift: 0
+    dome: { saucer: 0.15, ribbed: 0.05 }
+    crest: { horn_finial: 0.4, rain_spout: 0.6 }
+    corner: horn
+    cornice: { kind: parapet, high: 0.12, out_m: 0.03 }
+    bands: { mud_relief: 0.2, interlace: 0.08, zigzag: 0.08 }
+    fields: { mud_relief: 0.25, interlace: 0.12, knot: 0.12, arabesque: 0.08 }
+    relief_m: 0.04
+    wall: { mud: 0.8, render: 0.2 }
+    colours: { wall: ['#b58e62', '#c3a076', '#a67d54'], trim: ['#e2d7c0'], accent: ['#4b8390', '#c49a3c', '#8a4a34'], roof: ['#a98a62'] }
+    materials_roof: { flat: 0.9, corrugated: 0.1 }
+    everyday: { arch: 0.05, column: 0.02, cornice: 0.4, bands: 0.1, fields: 0.12, roof: 0.9, colours: 0.9, window: 0.9 }
+    everyday_words: Blind mud wall with one entrance room, flat roof, clay or tin spouts and a small horn of mud at each corner of the roof; round thatched rooms may stand in the yard behind.
+    tell: Pointed mud horns on the corners of the roof and, on good houses, knots and interlace in raised plaster around the door, sometimes painted.
+    respect: No writing and no figures on houses of worship; raised knots are secular house ornament.
+    note: Front numbers describe the entrance house of a compound in an old quarter.
+    guess: [where, use, wealth, town, solid, bays, bands, fields, everyday, colours]
+    sure: estimated
+    src: []
+  ashanti_volta:
+    name: Akan relief courtyard house of the forest
+    family: africa
+    from: []
+    plan: court
+    when: [1700, 1910]
+    again: []
+    where: { default: 0, GHA: 2.5, CIV: 0.8 }
+    boxes: [[-4.5, 5.2, 0.4, 8]]
+    climate: [Aw, Am, Af]
+    use: { faith: 0.6, palace: 0.8, civic: 0.1, shop: 0, house: 0.5, flats: 0, work: 0 }
+    wealth: [0.2, 1]
+    town: { centre: 1, ring: 0.6, edge: 0.4, village: 0.8 }
+    front: { storeys: [1, 1], storey_m: [2.3, 3.0], storey_ratio: 0.9, bay_m: [2.2, 3.5], bays: [1, 3], symmetry: 0.6, rhythm: ABA, base: 0.3, top: 0.05, solid: 0.75 }
+    window: { wide: 0.35, ratio: 0.9, sill_m: 0.9, panes: [1, 1], shutter: none, screen: lattice }
+    arch: { flat: 1 }
+    arch_rise: 0
+    column: { square: 0.8, plain_post: 0.2 }
+    column_ratio: 7
+    column_gap: 4
+    roof: { gable: 0.6, hip: 0.4 }
+    pitch_deg: [45, 60]
+    eave_m: 0.6
+    lift: 0
+    dome: {}
+    crest: {}
+    corner: plain
+    cornice: { kind: overhang, high: 0.03, out_m: 0.6 }
+    bands: { mud_relief: 0.4, scroll: 0.3, meander: 0.1 }
+    fields: { mud_relief: 0.3, arabesque: 0.2, interlace: 0.2, lattice_diagonal: 0.15 }
+    relief_m: 0.05
+    wall: { mud: 1 }
+    colours: { wall: ['#e2d8c4', '#d6c7ab'], trim: ['#9b4e30'], accent: ['#8a3f26'], roof: ['#7d6b4c', '#8f7c58'] }
+    materials_roof: { thatch: 0.9, corrugated: 0.1 }
+    everyday: { arch: 0, column: 0.3, cornice: 0.8, bands: 0.15, fields: 0.05, roof: 1, colours: 0.7, window: 0.4 }
+    everyday_words: Four low rooms around a small square court, some open to it like a stage; the lower third of the wall is polished red-brown clay, the upper part white or bare, under a steep palm roof.
+    tell: Red-brown polished plinth with raised spirals below a white wall and a very steep leaf roof.
+    respect: Shrine reliefs carry meaning; use abstract spirals and bands, no copied emblem signs.
+    note: Front numbers describe one side of the courtyard.
+    guess: [where, use, wealth, town, solid, base, bays, everyday, colours, pitch_deg]
+    sure: estimated
+    src: []
+  gurunsi_painted:
+    name: Painted earth compound of the upper Volta border
+    family: africa
+    from: [savanna_round_house]
+    plan: round
+    size_m: { diameter: [3, 4.5], wall_thick: [0.2, 0.35] }
+    when: [1500, 2100]
+    again: []
+    where: { default: 0, BFA: 3, GHA: 2.5 }
+    boxes: [[-2.9, 10.3, 0.2, 11.7]]
+    climate: [Aw, BSh]
+    use: { faith: 0, palace: 0.6, civic: 0, shop: 0, house: 0.6, flats: 0, work: 0.1 }
+    wealth: [0, 0.6]
+    town: { centre: 0.2, ring: 0.1, edge: 0.2, village: 1 }
+    front: { storeys: [1, 1], storey_m: [2.0, 2.8], storey_ratio: 1, bay_m: [3, 4.5], bays: [1, 2], symmetry: 0.4, rhythm: free, base: 0.15, top: 0.1, solid: 0.95 }
+    window: { wide: 0.06, ratio: 1, sill_m: 1.4, panes: [1, 1], shutter: none, screen: none }
+    arch: { flat: 0.6, round: 0.4 }
+    arch_rise: 1
+    column: { tree_trunk: 0.1 }
+    column_ratio: 8
+    column_gap: 8
+    roof: { flat: 0.65, cone: 0.35 }
+    pitch_deg: [0, 45]
+    eave_m: 0.1
+    lift: 0
+    dome: {}
+    crest: { rain_spout: 0.4 }
+    corner: rounded
+    cornice: { kind: parapet, high: 0.08, out_m: 0.02 }
+    bands: { triangle_row: 0.5, zigzag: 0.35, lozenge: 0.3, checker: 0.15 }
+    fields: { triangle_row: 0.4, lattice_diagonal: 0.3, herringbone: 0.15, mud_relief: 0.2 }
+    relief_m: 0.02
+    wall: { mud: 1 }
+    colours: { wall: ['#8f5138', '#a4704c', '#7a4632'], trim: ['#d9d0bc'], accent: ['#2c2724', '#ded6c4', '#7d3626'], roof: ['#9a7a58', '#8d7a56'] }
+    materials_roof: { flat: 0.65, thatch: 0.35 }
+    everyday: { arch: 0.3, column: 0.1, cornice: 0.8, bands: 0.3, fields: 0.25, roof: 1, colours: 0.8, window: 0.9 }
+    everyday_words: Windowless rounded mud rooms grown together like cells, entered through a low door, with flat roofs used as a floor for drying grain; the women repaint the walls after the harvest in earth red, soot black and chalk white.
+    tell: Whole mud walls covered with rows of triangles, nets and lozenges in red, black and white only.
+    note: Front numbers describe one room of a compound.
+    guess: [where, use, wealth, town, solid, bays, everyday, colours, crest]
+    sure: estimated
+    src: []
+  dogon_cliff:
+    name: Dogon cliff and plateau village
+    family: africa
+    from: [sahel_mud]
+    plan: court
+    size_m: { granary_side: [1.5, 2.5], granary_high: [3, 5], wall_thick: [0.2, 0.4] }
+    when: [1400, 2100]
+    again: []
+    where: { default: 0, MLI: 4, BFA: 0.5 }
+    boxes: [[-4.4, 13.6, -1.8, 15.4]]
+    climate: [BSh, Aw]
+    use: { faith: 0.3, palace: 0.2, civic: 0.3, shop: 0, house: 0.9, flats: 0, work: 0.8 }
+    wealth: [0, 0.7]
+    town: { centre: 1, ring: 0.8, edge: 0.6, village: 1 }
+    front: { storeys: [1, 2], storey_m: [2.0, 2.8], storey_ratio: 0.9, bay_m: [1.5, 3], bays: [1, 2], symmetry: 0.6, rhythm: ABA, base: 0.1, top: 0.08, solid: 0.94 }
+    window: { wide: 0.18, ratio: 1.1, sill_m: 1.2, panes: [1, 1], shutter: board, screen: none }
+    arch: { flat: 1 }
+    arch_rise: 0
+    column: { tree_trunk: 0.5, mud_pier: 0.3, carved_wood: 0.2 }
+    column_ratio: 5
+    column_gap: 3
+    roof: { flat: 0.6, cone: 0.4 }
+    pitch_deg: [0, 55]
+    eave_m: 0.25
+    lift: 0
+    dome: {}
+    crest: { pinnacle: 0.1, rain_spout: 0.4 }
+    corner: rounded
+    cornice: { kind: parapet, high: 0.06, out_m: 0.03 }
+    bands: { mud_relief: 0.1 }
+    fields: { niche_grid: 0.12, mud_relief: 0.08, carved_board: 0.15 }
+    relief_m: 0.1
+    wall: { mud: 0.75, stone: 0.25 }
+    colours: { wall: ['#a9845e', '#b8936a', '#957253'], trim: ['#8a6a4c'], accent: ['#5e4431'], roof: ['#8a7656', '#a1845f'] }
+    materials_roof: { flat: 0.6, thatch: 0.4 }
+    everyday: { arch: 0, column: 0.1, cornice: 0.8, bands: 0.05, fields: 0.1, roof: 1, colours: 1, window: 0.9 }
+    everyday_words: Low flat mud and stone rooms packed on rock slopes, and between them slim square mud granaries on stone feet, each with a pointed straw hat and one small carved wooden shutter high up.
+    tell: Crowds of narrow square towers with straw hats at the foot of a cliff, more granaries than houses.
+    respect: Shrines, masks and figures carved on granary shutters are religious or private; do not use them as patterns.
+    note: Storeys and bays describe a house; the granary measures are in size_m.
+    guess: [where, use, wealth, town, solid, bays, everyday, colours, fields]
+    sure: estimated
+    src: []
+  yoruba_brazilian:
+    name: Afro-Brazilian storey house of the West African coast
+    family: africa
+    from: []
+    plan: rectangular
+    when: [1870, 1945]
+    again: []
+    where: { default: 0, NGA: 1.8, BEN: 2, TGO: 1.2, GHA: 0.6 }
+    boxes: [[-1.5, 5, 6, 9]]
+    climate: [Aw, Am, Af]
+    use: { faith: 0.3, palace: 0.3, civic: 0.1, shop: 0.6, house: 0.6, flats: 0.1, work: 0.1 }
+    wealth: [0.4, 1]
+    town: { centre: 1, ring: 0.4, edge: 0.05, village: 0.1 }
+    front: { storeys: [1, 2], storey_m: [3.2, 4.0], storey_ratio: 0.95, bay_m: [1.9, 2.8], bays: [3, 7], symmetry: 0.9, rhythm: ABA, base: 0.08, top: 0.12, solid: 0.72 }
+    window: { wide: 0.42, ratio: 1.7, sill_m: 0.8, panes: [2, 1], shutter: board, screen: none }
+    arch: { flat: 0.4, round: 0.35, segmental: 0.15, pointed: 0.1 }
+    arch_rise: 1
+    column: { round: 0.4, square: 0.3, doric: 0.15, salomonic: 0.05, baluster: 0.1 }
+    column_ratio: 8
+    column_gap: 5
+    roof: { hip: 0.6, gable: 0.35, half_hip: 0.05 }
+    pitch_deg: [25, 40]
+    eave_m: 0.4
+    lift: 0
+    dome: {}
+    crest: { dormer: 0.12, balustrade: 0.12, parapet_gable: 0.1 }
+    corner: pilaster
+    cornice: { kind: classical, high: 0.05, out_m: 0.25 }
+    bands: { scroll: 0.2, rosette: 0.15, dentil: 0.1, wave: 0.05 }
+    fields: { rosette: 0.15, scroll: 0.15, fluting: 0.1, lozenge: 0.05 }
+    relief_m: 0.05
+    wall: { render: 0.95, brick: 0.05 }
+    colours: { wall: ['#d6b487', '#c48f6c', '#cdc4a4', '#a6b3a2'], trim: ['#ece4d0'], accent: ['#8a4336', '#4c6e64', '#6a4f7a'], roof: ['#8c5d45', '#8f8a80', '#a07a5c'] }
+    materials_roof: { corrugated: 0.97, tile: 0.03 }
+    everyday: { arch: 0.2, column: 0.25, cornice: 0.2, bands: 0.12, fields: 0.08, roof: 0.9, colours: 0.7, window: 0.8 }
+    everyday_words: One storey of mud under cement plaster, a door in the middle to a corridor with rooms on both sides, two or three shuttered windows left and right with a raised plaster frame, and a rusty tin hip roof.
+    tell: Raised and painted stucco frames, flowers and pilasters on a symmetrical front below a rusted tin roof.
+    note: Front numbers describe a trader's town house, one or two storeys.
+    guess: [where, use, wealth, town, solid, bays, bands, fields, everyday, colours, pitch_deg]
+    sure: estimated
+    src: []
+  ethiopian_highland:
+    name: Highland house and church of Ethiopia and Eritrea
+    family: africa
+    from: []
+    plan: round
+    size_m: { diameter: [4, 7], wall_thick: [0.15, 0.6], church_diameter: [15, 30] }
+    when: [1000, 2100]
+    again: []
+    where: { default: 0, ETH: 3, ERI: 2.5 }
+    boxes: [[35, 6, 41.5, 17.8]]
+    climate: [C, BSh, BSk, Aw]
+    use: { faith: 0.8, palace: 0.1, civic: 0, shop: 0.1, house: 0.8, flats: 0, work: 0.1 }
+    wealth: [0, 0.5]
+    town: { centre: 0.15, ring: 0.2, edge: 0.4, village: 1 }
+    front: { storeys: [1, 1], storey_m: [1.9, 2.5], storey_ratio: 0.9, bay_m: [4, 7], bays: [1, 1], symmetry: 0.9, rhythm: A, base: 0.05, top: 0, solid: 0.92 }
+    window: { wide: 0.08, ratio: 1, sill_m: 1.2, panes: [1, 1], shutter: board, screen: none }
+    arch: { flat: 0.95, round: 0.05 }
+    arch_rise: 1
+    column: { plain_post: 0.6, square: 0.2 }
+    column_ratio: 12
+    column_gap: 8
+    roof: { cone: 0.7, flat: 0.2, gable: 0.1 }
+    pitch_deg: [32, 48]
+    eave_m: 0.5
+    lift: 0
+    dome: {}
+    crest: { roof_pot: 0.4, cross_finial: 0.02 }
+    corner: rounded
+    cornice: { kind: overhang, high: 0.05, out_m: 0.5 }
+    bands: {}
+    fields: { lattice_square: 0.03, interlace: 0.03 }
+    relief_m: 0.03
+    wall: { mud: 0.65, stone: 0.3, planks: 0.05 }
+    colours: { wall: ['#9a7754', '#8a6a4b', '#a48f74'], trim: ['#6e5138'], accent: ['#3f7a52', '#c0a044', '#a34a3a'], roof: ['#7f7258', '#958562', '#a8a49c'] }
+    materials_roof: { thatch: 0.6, corrugated: 0.3, flat: 0.1 }
+    everyday: { arch: 0, column: 0.2, cornice: 0.8, bands: 0, fields: 0, roof: 0.8, colours: 1, window: 0.9 }
+    everyday_words: A round room of upright poles plastered with mud and straw under a straw cone; in the dry north a square house of flat brown stones with an earth roof; new houses are rectangular mud and pole boxes with a tin gable roof.
+    tell: Wide straw cones on poles-and-mud walls between eucalyptus trees; the stone houses of the north have thick dry-laid walls and flat earth roofs.
+    respect: Crosses, ostrich eggs and painted sanctuary walls belong to churches only; do not put them on houses.
+    note: Front numbers describe the round house; church diameter is in size_m.
+    guess: [where, use, wealth, town, solid, everyday, colours, crest]
+    sure: estimated
+    src: []
+  swahili_coast:
+    name: Coral stone town house of the Swahili coast
+    family: africa
+    from: []
+    plan: court
+    size_m: { room_deep: [2.4, 3], wall_thick: [0.4, 0.6] }
+    when: [1200, 1920]
+    again: []
+    where: { default: 0, KEN: 2.5, TZA: 2.5, SOM: 1.5, MOZ: 1.5, COM: 2.5 }
+    boxes: [[38.8, -11, 41.6, 0], [39, -16.5, 41.1, -11], [41, -2, 46.6, 2.6], [43, -13.1, 45.4, -11.2]]
+    climate: [A, BSh]
+    use: { faith: 0.7, palace: 0.5, civic: 0.4, shop: 0.6, house: 0.4, flats: 0.1, work: 0.2 }
+    wealth: [0.4, 1]
+    town: { centre: 1, ring: 0.2, edge: 0.03, village: 0.12 }
+    front: { storeys: [2, 3], storey_m: [3.2, 4.2], storey_ratio: 0.95, bay_m: [2.6, 3.8], bays: [2, 5], symmetry: 0.4, rhythm: free, base: 0.06, top: 0.08, solid: 0.86 }
+    window: { wide: 0.32, ratio: 1.6, sill_m: 0.8, panes: [2, 1], shutter: board, screen: grille }
+    arch: { flat: 0.78, pointed: 0.1, round: 0.07, trefoil: 0.05 }
+    arch_rise: 1.2
+    column: { turned_wood: 0.5, square: 0.4, octagon: 0.1 }
+    column_ratio: 12
+    column_gap: 10
+    roof: { flat: 0.65, hip: 0.25, gable: 0.1 }
+    pitch_deg: [0, 30]
+    eave_m: 0.2
+    lift: 0
+    dome: {}
+    crest: { merlon: 0.1, balustrade: 0.1, rain_spout: 0.3 }
+    corner: plain
+    cornice: { kind: parapet, high: 0.08, out_m: 0.05 }
+    bands: { rosette: 0.2, scroll: 0.15, bead_reel: 0.1, lozenge: 0.1 }
+    fields: { carved_board: 0.5, rosette: 0.2, lattice_diagonal: 0.15 }
+    relief_m: 0.03
+    wall: { render: 0.75, stone: 0.25 }
+    colours: { wall: ['#e2dac8', '#cfc5b0', '#b9b09c'], trim: ['#cbc1ac'], accent: ['#5b3b26', '#46301f'], roof: ['#b5ac9a', '#8f6f5b'] }
+    materials_roof: { flat: 0.6, corrugated: 0.4 }
+    everyday: { arch: 0.05, column: 0.15, cornice: 0.1, bands: 0.02, fields: 0.15, roof: 0.1, colours: 0.5, window: 0.6 }
+    everyday_words: See the corridor house; from the stone house it takes the plastered bench along the front, the white wall and now and then a carved door frame.
+    tell: Tall stained white coral walls on lanes two metres wide, a big carved double door with a middle post and stone benches on both sides of it, iron bars at the windows.
+    respect: Words cut in lintels are prayers; if a band looks like writing it must stay unreadable and only on mosques or old doors.
+    note: Front numbers describe a merchant's house in an old stone quarter.
+    guess: [where, use, wealth, town, solid, bays, bands, everyday, colours]
+    sure: observed
+    src: [f3]
+  swahili_corridor_house:
+    name: Corridor house of the East African coast
+    family: africa
+    from: [swahili_coast]
+    plan: rectangular
+    size_m: { width: [8, 11], depth: [9, 14] }
+    when: [1850, 2100]
+    again: []
+    where: { default: 0, TZA: 3, KEN: 1.5, MOZ: 1.5, COM: 1, SOM: 0.7 }
+    boxes: [[37.5, -18, 46.6, 2.6]]
+    climate: [A, BSh]
+    use: { faith: 0.1, palace: 0, civic: 0, shop: 0.4, house: 0.9, flats: 0, work: 0.1 }
+    wealth: [0, 0.6]
+    town: { centre: 0.5, ring: 1, edge: 0.6, village: 0.9 }
+    front: { storeys: [1, 1], storey_m: [2.4, 3.0], storey_ratio: 1, bay_m: [2.8, 3.6], bays: [3, 3], symmetry: 0.95, rhythm: ABA, base: 0.12, top: 0, solid: 0.82 }
+    window: { wide: 0.27, ratio: 1.1, sill_m: 1.0, panes: [2, 1], shutter: board, screen: grille }
+    arch: { flat: 1 }
+    arch_rise: 0
+    column: { plain_post: 0.4, square: 0.15 }
+    column_ratio: 16
+    column_gap: 14
+    roof: { hip: 0.85, gable: 0.15 }
+    pitch_deg: [20, 40]
+    eave_m: 0.8
+    lift: 0
+    dome: {}
+    crest: {}
+    corner: plain
+    cornice: { kind: overhang, high: 0.05, out_m: 0.8 }
+    bands: {}
+    fields: { carved_board: 0.05, screen_block: 0.1 }
+    relief_m: 0.02
+    wall: { mud: 0.4, render: 0.6 }
+    colours: { wall: ['#e0d6c0', '#b3835c', '#d8cdb4', '#9db3ae'], trim: ['#c8bda6'], accent: ['#5b3b26', '#4d7a86'], roof: ['#8d7d5e', '#9c8a80', '#8c5f4a'] }
+    materials_roof: { thatch: 0.3, corrugated: 0.7 }
+    everyday: { arch: 0, column: 0.4, cornice: 1, bands: 0, fields: 0.05, roof: 1, colours: 1, window: 1 }
+    everyday_words: Broad low house of poles, coral rubble and mud, plastered in front; a middle door leads to a corridor with three rooms on each side and a yard behind; one window on each side of the door, a bench along the front, a big hip roof of palm leaf or tin.
+    tell: A single-storey hipped house whose front has door in the middle, one window left and right and a sitting bench below the eave.
+    note: This is itself the everyday house.
+    guess: [where, use, wealth, town, solid, everyday, colours, pitch_deg, size_m]
+    sure: estimated
+    src: []
+  somali_red_sea:
+    name: Coral port house of the African Red Sea and Gulf of Aden
+    family: africa
+    from: []
+    plan: court
+    size_m: { room_deep: [2.8, 3.8], wall_thick: [0.5, 0.8] }
+    when: [1520, 1930]
+    again: []
+    where: { default: 0, SDN: 2, ERI: 3, DJI: 2.5, SOM: 2, SOL: 2, EGY: 1 }
+    boxes: [[33.5, 14.5, 41, 27], [42, 10, 46, 13], [43.5, 1, 49, 5]]
+    climate: [BWh, BSh]
+    use: { faith: 0.5, palace: 0.5, civic: 0.4, shop: 0.6, house: 0.5, flats: 0, work: 0.4 }
+    wealth: [0.3, 1]
+    town: { centre: 1, ring: 0.2, edge: 0, village: 0.05 }
+    front: { storeys: [1, 3], storey_m: [3.4, 4.5], storey_ratio: 0.95, bay_m: [2.6, 3.8], bays: [2, 5], symmetry: 0.5, rhythm: free, base: 0.05, top: 0.1, solid: 0.78 }
+    window: { wide: 0.5, ratio: 1.6, sill_m: 0.5, panes: [3, 2], shutter: louvre, screen: mashrabiya }
+    arch: { flat: 0.6, round: 0.2, pointed: 0.12, trefoil: 0.08 }
+    arch_rise: 1.1
+    column: { square: 0.6, round: 0.3, turned_wood: 0.1 }
+    column_ratio: 7
+    column_gap: 4
+    roof: { flat: 1 }
+    pitch_deg: [0, 2]
+    eave_m: 0
+    lift: 0
+    dome: {}
+    crest: { merlon: 0.2, stepped_merlon: 0.1, rain_spout: 0.2 }
+    corner: plain
+    cornice: { kind: parapet, high: 0.08, out_m: 0.08 }
+    bands: { fret: 0.1, scroll: 0.1, lozenge: 0.08 }
+    fields: { mashrabiya: 0.4, carved_board: 0.25, arabesque: 0.1, lattice_diagonal: 0.15 }
+    relief_m: 0.04
+    wall: { render: 0.75, stone: 0.25 }
+    colours: { wall: ['#e6dfcf', '#d8cfba', '#cbbfa6'], trim: ['#d2c7b0'], accent: ['#6e5a45', '#5f8280'], roof: ['#bdb29c'] }
+    materials_roof: { flat: 1 }
+    everyday: { arch: 0.1, column: 0.05, cornice: 0.4, bands: 0.03, fields: 0.08, roof: 0.8, colours: 0.8, window: 0.3 }
+    everyday_words: Low white coral box with flat roof, thick walls and plank shutters; behind the port houses stand huts of mats and planks.
+    tell: White flat-roofed houses at the water with grey wooden box windows hanging on the wall, their lattice worn by salt.
+    note: Front numbers describe a merchant's house of a port.
+    guess: [where, use, wealth, town, solid, bays, bands, fields, everyday, colours]
+    sure: estimated
+    src: []
+  nubian:
+    name: Nubian house of the middle Nile
+    family: africa
+    from: []
+    plan: court
+    size_m: { vault_span: [2.3, 3.2], wall_thick: [0.4, 0.6], street_front: [12, 25] }
+    when: [600, 2100]
+    again: []
+    where: { default: 0, EGY: 3, SDN: 3 }
+    boxes: [[29.8, 17.4, 33.9, 24.6]]
+    climate: [BWh]
+    use: { faith: 0.3, palace: 0, civic: 0.1, shop: 0.2, house: 0.9, flats: 0, work: 0.1 }
+    wealth: [0, 0.8]
+    town: { centre: 0.5, ring: 0.5, edge: 0.6, village: 1 }
+    front: { storeys: [1, 1], storey_m: [3.2, 4.8], storey_ratio: 1, bay_m: [2.6, 4.2], bays: [3, 5], symmetry: 0.7, rhythm: AABAA, base: 0.08, top: 0.15, solid: 0.92 }
+    window: { wide: 0.18, ratio: 1.4, sill_m: 1.7, panes: [1, 1], shutter: board, screen: none }
+    arch: { flat: 0.65, parabolic: 0.2, round: 0.15 }
+    arch_rise: 1.3
+    column: { mud_pier: 1 }
+    column_ratio: 5
+    column_gap: 4
+    roof: { flat: 0.6, vault: 0.35, dome_roof: 0.05 }
+    pitch_deg: [0, 5]
+    eave_m: 0
+    lift: 0
+    dome: { saucer: 0.2, conical: 0.05 }
+    crest: { stepped_merlon: 0.15, rain_spout: 0.2 }
+    corner: plain
+    cornice: { kind: parapet, high: 0.1, out_m: 0.03 }
+    bands: { triangle_row: 0.3, zigzag: 0.2, plate_inset: 0.25, step_fret: 0.1 }
+    fields: { mud_relief: 0.3, plate_inset: 0.25, lozenge: 0.15, lattice_diagonal: 0.15 }
+    relief_m: 0.05
+    wall: { mud: 0.6, render: 0.35, stone: 0.05 }
+    colours: { wall: ['#e6dac0', '#c79f6d', '#d6b88c', '#7ea7bd'], trim: ['#efe8d8'], accent: ['#2f7cab', '#c2582f', '#dba23a'], roof: ['#b8956a'] }
+    materials_roof: { flat: 1 }
+    everyday: { arch: 0.2, column: 0.05, cornice: 0.7, bands: 0.2, fields: 0.2, roof: 1, colours: 0.8, window: 0.9 }
+    everyday_words: Long smooth mud front, higher than the rooms behind, with one tall painted gate, slit windows close to the top and a mud bench for sitting along its foot; rooms with vaults or flat palm-trunk roofs lie around a large sandy yard.
+    tell: A tall gate block with openwork triangles, plates set in the plaster and paint in blue, white and ochre on an otherwise plain long wall.
+    respect: Hands, crescents and animals on gates protect the house; use only the geometric part.
+    note: Front numbers describe a house front on the village street.
+    guess: [where, use, wealth, town, solid, bays, bands, fields, everyday, colours, size_m]
+    sure: estimated
+    src: []
+  great_lakes_thatch:
+    name: Thatched dome house of the Great Lakes
+    family: africa
+    from: []
+    plan: round
+    size_m: { diameter: [5, 9], high: [4, 7] }
+    when: [1200, 1970]
+    again: []
+    where: { default: 0, UGA: 3, RWA: 4.5, BDI: 4.5, TZA: 2, KEN: 2, COD: 1 }
+    boxes: [[28.5, -5, 36, 3.5]]
+    climate: [A, C]
+    use: { faith: 0.1, palace: 0.9, civic: 0, shop: 0, house: 0.9, flats: 0, work: 0.1 }
+    wealth: [0, 1]
+    town: { centre: 0.3, ring: 0.5, edge: 0.7, village: 1 }
+    front: { storeys: [1, 1], storey_m: [1.8, 2.4], storey_ratio: 1, bay_m: [5, 9], bays: [1, 1], symmetry: 1, rhythm: A, base: 0, top: 0, solid: 0.9 }
+    window: { wide: 0, ratio: 1, sill_m: 1.2, panes: [1, 1], shutter: none, screen: none }
+    arch: { parabolic: 0.4, round: 0.4, flat: 0.2 }
+    arch_rise: 1.2
+    column: { plain_post: 0.6 }
+    column_ratio: 18
+    column_gap: 8
+    roof: { beehive: 0.65, cone: 0.35 }
+    pitch_deg: [40, 60]
+    eave_m: 0.4
+    lift: 0
+    dome: {}
+    crest: { roof_pot: 0.3 }
+    corner: rounded
+    cornice: { kind: ring_beam, high: 0.03, out_m: 0.1 }
+    bands: { weave: 0.2 }
+    fields: { weave: 0.4, zigzag: 0.08 }
+    relief_m: 0.02
+    wall: { thatch: 0.6, mud: 0.4 }
+    colours: { wall: ['#8f7c58', '#7b6a4c', '#9a6a48'], trim: ['#a8925f'], accent: ['#2f2723', '#cfc4aa'], roof: ['#86754f', '#6e6147', '#9b8757'] }
+    materials_roof: { thatch: 1 }
+    everyday: { arch: 0.3, column: 0.2, cornice: 0.2, bands: 0.05, fields: 0.1, roof: 1, colours: 1, window: 1 }
+    everyday_words: Round house of bent reeds tied with rings and covered with grass down to the ground or to a chest-high mud wall, a small porch over the only door, a bamboo or euphorbia fence round the yard, bananas behind.
+    tell: One smooth grass dome with fine woven rings and an arched porch, no wall to be seen, in green hill country.
+    note: Front numbers describe one house; storey_m is the height of the entrance porch.
+    guess: [where, use, wealth, town, solid, everyday, colours, pitch_deg, size_m]
+    sure: estimated
+    src: []
+  southern_round_house:
+    name: Round house of southern Africa
+    family: africa
+    from: []
+    plan: round
+    size_m: { diameter: [4, 6.5], wall_thick: [0.15, 0.3] }
+    when: [1200, 2100]
+    again: []
+    where: { default: 0, ZAF: 1.5, LSO: 3, SWZ: 2, ZWE: 2.5, BWA: 1.5, MOZ: 1, ZMB: 1.5, MWI: 1, NAM: 0.7, AGO: 0.5 }
+    boxes: [[13, -34.2, 36, -8]]
+    climate: [C, B, Aw]
+    use: { faith: 0.05, palace: 0.2, civic: 0.05, shop: 0.02, house: 0.8, flats: 0, work: 0.1 }
+    wealth: [0, 0.5]
+    town: { centre: 0.02, ring: 0.05, edge: 0.3, village: 1 }
+    front: { storeys: [1, 1], storey_m: [1.9, 2.4], storey_ratio: 1, bay_m: [4, 6.5], bays: [1, 3], symmetry: 0.9, rhythm: ABA, base: 0.1, top: 0.04, solid: 0.88 }
+    window: { wide: 0.12, ratio: 1.1, sill_m: 1.0, panes: [2, 2], shutter: none, screen: none }
+    arch: { flat: 1 }
+    arch_rise: 0
+    column: { plain_post: 0.1 }
+    column_ratio: 14
+    column_gap: 10
+    roof: { cone: 0.92, beehive: 0.08 }
+    pitch_deg: [35, 48]
+    eave_m: 0.4
+    lift: 0
+    dome: {}
+    crest: { roof_pot: 0.3 }
+    corner: rounded
+    cornice: { kind: overhang, high: 0.05, out_m: 0.4 }
+    bands: { painted_blocks: 0.1, comb_field: 0.05 }
+    fields: { comb_field: 0.12, triangle_row: 0.05, lozenge: 0.05 }
+    relief_m: 0.01
+    wall: { mud: 0.6, render: 0.25, stone: 0.15 }
+    colours: { wall: ['#b98d64', '#c7a57c', '#e2d8c4', '#8fb5ac', '#a86a48'], trim: ['#efe9da'], accent: ['#7c4a32', '#3f5f78', '#2f2a26'], roof: ['#8a7853', '#6f6349', '#a2906a'] }
+    materials_roof: { thatch: 0.88, corrugated: 0.12 }
+    everyday: { arch: 0, column: 0.05, cornice: 1, bands: 0.1, fields: 0.05, roof: 1, colours: 1, window: 1 }
+    everyday_words: One round room of sun-dried bricks or stone, wall a little above head height, plastered and often painted in one light colour with a darker foot, door to the east or downhill side, one or two small steel windows, grass cone with a bound tip; two or three stand beside a rectangular tin-roofed house.
+    tell: Single round houses standing free on open grass hills, painted a clear pastel or white band and thatched, not closed to a ring by walls.
+    note: Front numbers describe one house. The dome of bent sticks was usual on the east coast until about 1900.
+    guess: [where, use, wealth, town, solid, bands, fields, everyday, colours]
+    sure: observed
+    src: [f5]
+  ndebele_painted:
+    name: Painted Ndebele homestead
+    family: africa
+    from: [southern_round_house]
+    plan: court
+    when: [1915, 2100]
+    again: []
+    where: { default: 0, ZAF: 1.5 }
+    boxes: [[28, -26.3, 30.8, -24.3]]
+    climate: [C, BSh]
+    use: { faith: 0.1, palace: 0.2, civic: 0.15, shop: 0.15, house: 0.4, flats: 0, work: 0 }
+    wealth: [0.1, 0.7]
+    town: { centre: 0.1, ring: 0.2, edge: 0.4, village: 1 }
+    front: { storeys: [1, 1], storey_m: [2.6, 3.4], storey_ratio: 1, bay_m: [2.4, 3.4], bays: [3, 3], symmetry: 0.97, rhythm: ABA, base: 0.15, top: 0.2, solid: 0.86 }
+    window: { wide: 0.32, ratio: 1.0, sill_m: 1.0, panes: [2, 2], shutter: none, screen: none }
+    arch: { flat: 1 }
+    arch_rise: 0
+    column: { square: 0.3 }
+    column_ratio: 8
+    column_gap: 7
+    roof: { shed: 0.6, gable: 0.15, hip: 0.1, cone: 0.15 }
+    pitch_deg: [3, 25]
+    eave_m: 0
+    lift: 0
+    dome: {}
+    crest: { stepped_merlon: 0.3, parapet_gable: 0.3 }
+    corner: pilaster
+    cornice: { kind: parapet, high: 0.18, out_m: 0.03 }
+    bands: { step_fret: 0.6, triangle_row: 0.4, painted_blocks: 0.7, zigzag: 0.2 }
+    fields: { step_fret: 0.5, painted_blocks: 0.7, lozenge: 0.4 }
+    relief_m: 0
+    wall: { render: 0.8, mud: 0.2 }
+    colours: { wall: ['#ece7da', '#e2dccb'], trim: ['#26231f'], accent: ['#2f5fa8', '#c23b2e', '#e2b13a', '#3f8a55', '#b9702f', '#8fb6cf'], roof: ['#a5a29a', '#8a5a48', '#8a7853'] }
+    materials_roof: { corrugated: 0.8, thatch: 0.2 }
+    everyday: { arch: 0, column: 0.1, cornice: 0.3, bands: 0.15, fields: 0.12, roof: 0.9, colours: 0.3, window: 1 }
+    everyday_words: Plain rectangular block house with a low tin roof behind a parapet; only some fronts and the low walls of the forecourt are painted, the sides stay plain earth or grey.
+    tell: White front filled with large flat colour fields in thick black outlines, strictly mirrored about the door, with a stepped edge against the sky.
+    note: Front numbers describe the painted street front of one house and its forecourt wall.
+    guess: [where, use, wealth, town, solid, bands, fields, everyday, colours]
+    sure: estimated
+    src: []
+  cape_dutch:
+    name: Cape Dutch
+    family: africa
+    from: []
+    plan: rectangular
+    size_m: { depth: [6, 6.6], wall_thick: [0.45, 0.75], gable_high: [6, 9] }
+    when: [1700, 1850]
+    again: [[1890, 1940, 0.5], [1985, 2100, 0.2]]
+    where: { default: 0, ZAF: 3, NAM: 0.1 }
+    boxes: [[17.5, -35, 26, -30.5]]
+    climate: [Cs, Cf, BS, BW]
+    use: { faith: 0.4, palace: 0.6, civic: 0.4, shop: 0.2, house: 0.6, flats: 0, work: 0.4 }
+    wealth: [0.4, 1]
+    town: { centre: 0.7, ring: 0.3, edge: 0.3, village: 0.7 }
+    front: { storeys: [1, 1], storey_m: [3.4, 4.2], storey_ratio: 0.7, bay_m: [2.6, 3.8], bays: [5, 7], symmetry: 0.97, rhythm: AABAA, base: 0.08, top: 0.1, solid: 0.78 }
+    window: { wide: 0.42, ratio: 1.6, sill_m: 0.7, panes: [4, 6], shutter: board, screen: none }
+    arch: { flat: 0.9, round: 0.07, segmental: 0.03 }
+    arch_rise: 1
+    column: { square: 0.1, tuscan: 0.05 }
+    column_ratio: 7
+    column_gap: 5
+    roof: { gable: 0.85, half_hip: 0.05, flat: 0.1 }
+    pitch_deg: [42, 52]
+    eave_m: 0.3
+    lift: 0
+    dome: {}
+    crest: { parapet_gable: 0.7, chimney: 0.5, urn: 0.08 }
+    corner: plain
+    cornice: { kind: cyma, high: 0.03, out_m: 0.15 }
+    bands: { scroll: 0.1 }
+    fields: { scroll: 0.15, palmette: 0.03 }
+    relief_m: 0.08
+    wall: { render: 1 }
+    colours: { wall: ['#efece2', '#e6e1d3'], trim: ['#f4f2ea'], accent: ['#2f4d3a', '#5a3a28'], roof: ['#6b6152', '#7d705a', '#575047'] }
+    materials_roof: { thatch: 0.8, corrugated: 0.12, flat: 0.08 }
+    everyday: { arch: 0.03, column: 0, cornice: 0.05, bands: 0, fields: 0.01, roof: 0.7, colours: 1, window: 0.7 }
+    everyday_words: Low whitewashed cottage one room deep, three to five openings, thick walls, dark thatch with plain straight end gables and a chimney at the end; without the curved middle gable.
+    tell: Long low white front with a curved white gable over the middle door, dark thatch, green or brown shutters on the lower half of the sash windows.
+    note: Front numbers describe a farmhouse; storey_ratio is the loft against the ground floor.
+    guess: [where, use, wealth, town, solid, bands, everyday, colours]
+    sure: observed
+    src: [f4]
+  malagasy_highland:
+    name: Highland brick house of Madagascar
+    family: africa
+    from: []
+    plan: rectangular
+    size_m: { depth: [4, 6], width: [6, 9] }
+    when: [1868, 2100]
+    again: []
+    where: { default: 0, MDG: 4 }
+    boxes: [[45, -22.8, 48.6, -17]]
+    climate: [C, Aw]
+    use: { faith: 0.3, palace: 0.4, civic: 0.3, shop: 0.4, house: 0.95, flats: 0.1, work: 0.2 }
+    wealth: [0.1, 1]
+    town: { centre: 0.8, ring: 0.7, edge: 0.7, village: 1 }
+    front: { storeys: [2, 3], storey_m: [2.2, 2.8], storey_ratio: 1, bay_m: [2.0, 3.0], bays: [2, 3], symmetry: 0.85, rhythm: A, base: 0.06, top: 0.02, solid: 0.8 }
+    window: { wide: 0.38, ratio: 1.4, sill_m: 0.7, panes: [2, 1], shutter: board, screen: none }
+    arch: { flat: 0.75, segmental: 0.2, round: 0.05 }
+    arch_rise: 0.4
+    column: { brick_pier: 0.7, square: 0.15, turned_wood: 0.15 }
+    column_ratio: 12
+    column_gap: 5
+    roof: { gable: 0.8, half_hip: 0.05, hip: 0.15 }
+    pitch_deg: [42, 58]
+    eave_m: 0.6
+    lift: 0
+    dome: {}
+    crest: { horn_finial: 0.05, chimney: 0.1 }
+    corner: plain
+    cornice: { kind: overhang, high: 0.03, out_m: 0.6 }
+    bands: { sawn_lace: 0.08, dentil: 0.05 }
+    fields: { fret: 0.08, lattice_diagonal: 0.05 }
+    relief_m: 0.03
+    wall: { brick: 0.6, mud: 0.15, render: 0.25 }
+    colours: { wall: ['#a9603f', '#b8744e', '#c08a64', '#dccbb0'], trim: ['#e4d9c4'], accent: ['#5a7f86', '#6d4a34', '#7d9a78'], roof: ['#8a7a5a', '#8a4f38', '#9a7565'] }
+    materials_roof: { thatch: 0.4, tile: 0.35, corrugated: 0.25 }
+    everyday: { arch: 0.1, column: 0.5, cornice: 0.7, bands: 0.02, fields: 0.03, roof: 1, colours: 1, window: 1 }
+    everyday_words: Narrow upright house of red bricks or red earth, two rooms on each of two floors and a loft, steep thatch or tile roof, front to the west with two or three shuttered openings; the better one has a balcony on four thin brick pillars.
+    tell: Tall slim brick houses with a steep roof, all turned the same way, on red hills above rice terraces.
+    respect: Tombs and the north-east corner of a house are places of the ancestors; do not decorate houses with tomb signs.
+    note: Front numbers describe a farmer's or craftsman's house with an upper verandah.
+    guess: [where, use, wealth, town, solid, bands, fields, everyday, colours, pitch_deg, size_m]
+    sure: observed
+    src: [f6]
+  central_african_rectangular:
+    name: Rectangular clay house of the Congo basin
+    family: africa
+    from: []
+    plan: rectangular
+    size_m: { width: [6, 10], depth: [4, 6] }
+    when: [1500, 2100]
+    again: []
+    where: { default: 0, COD: 3.5, COG: 2.5, GAB: 2, CMR: 2.5, CAF: 2.5, GNQ: 2, AGO: 2, ZMB: 0.7, STP: 0.5 }
+    boxes: [[8.5, -13, 31, 8]]
+    climate: [A, Cw]
+    use: { faith: 0.3, palace: 0.3, civic: 0.1, shop: 0.3, house: 0.9, flats: 0, work: 0.2 }
+    wealth: [0, 0.5]
+    town: { centre: 0.1, ring: 0.4, edge: 0.8, village: 1 }
+    front: { storeys: [1, 1], storey_m: [2.1, 2.7], storey_ratio: 1, bay_m: [2.0, 3.2], bays: [2, 4], symmetry: 0.6, rhythm: ABA, base: 0.1, top: 0, solid: 0.86 }
+    window: { wide: 0.24, ratio: 1.0, sill_m: 1.0, panes: [1, 1], shutter: board, screen: none }
+    arch: { flat: 1 }
+    arch_rise: 0
+    column: { plain_post: 0.35 }
+    column_ratio: 18
+    column_gap: 14
+    roof: { gable: 0.75, hip: 0.25 }
+    pitch_deg: [25, 42]
+    eave_m: 0.6
+    lift: 0
+    dome: {}
+    crest: {}
+    corner: plain
+    cornice: { kind: overhang, high: 0.04, out_m: 0.6 }
+    bands: { painted_blocks: 0.08, zigzag: 0.04 }
+    fields: { weave: 0.05, lozenge: 0.03 }
+    relief_m: 0
+    wall: { mud: 0.8, planks: 0.08, brick: 0.12 }
+    colours: { wall: ['#a5683f', '#b57d52', '#94603f', '#c79a6c'], trim: ['#d9ccb2'], accent: ['#2f2a26', '#e0d6c2', '#7a3a28'], roof: ['#7d6d4b', '#8f7d58', '#9a8f86', '#8a5a44'] }
+    materials_roof: { thatch: 0.6, corrugated: 0.4 }
+    everyday: { arch: 0, column: 0.3, cornice: 1, bands: 0.05, fields: 0.02, roof: 1, colours: 1, window: 1 }
+    everyday_words: Low rectangular house of poles filled with red clay, a door and one or two plank-shuttered holes, a gable roof of palm mats or thin tin reaching far over the wall, standing with its long side to the one road of the village on bare swept earth.
+    tell: Rows of rust-red clay houses with dark palm roofs along a dirt road cut in green forest.
+    note: This is itself the everyday house.
+    guess: [where, use, wealth, town, solid, bands, everyday, colours, pitch_deg, size_m]
+    sure: estimated
+    src: []
+  african_verandah_house:
+    name: Colonial and mission verandah house in Africa
+    family: africa
+    from: []
+    plan: rectangular
+    size_m: { verandah_deep: [1.8, 3] }
+    when: [1880, 1960]
+    again: []
+    where: { default: 0, SEN: 1.5, GMB: 1.5, GIN: 1.5, GNB: 1.5, SLE: 1.5, LBR: 1, CIV: 1.5, MLI: 0.8, BFA: 0.7, NER: 0.5, GHA: 1.5, TGO: 1.5, BEN: 1.2, NGA: 1.5, CMR: 1.5, GAB: 1.5, COG: 1.5, COD: 1.5, CAF: 1, GNQ: 1.5, STP: 2, AGO: 1.5, TCD: 0.5, SDS: 0.7, SDN: 0.6, UGA: 1.5, KEN: 1.5, TZA: 1.3, RWA: 0.8, BDI: 1, MWI: 1.3, ZMB: 1.5, ZWE: 2, MOZ: 1.5, NAM: 1.5, BWA: 1, ZAF: 1.5, SWZ: 1.5, LSO: 1, MDG: 0.8, MUS: 2, SYC: 2.5 }
+    climate: [A, B, C]
+    use: { faith: 0.5, palace: 0.5, civic: 0.9, shop: 0.4, house: 0.2, flats: 0.1, work: 0.3 }
+    wealth: [0.6, 1]
+    town: { centre: 0.7, ring: 0.5, edge: 0.15, village: 0.15 }
+    front: { storeys: [1, 2], storey_m: [3.3, 4.2], storey_ratio: 0.95, bay_m: [2.6, 3.6], bays: [5, 9], symmetry: 0.9, rhythm: A, base: 0.15, top: 0.03, solid: 0.65 }
+    window: { wide: 0.38, ratio: 1.8, sill_m: 0.7, panes: [2, 3], shutter: louvre, screen: none }
+    arch: { flat: 0.75, segmental: 0.1, round: 0.15 }
+    arch_rise: 0.9
+    column: { square: 0.35, plain_post: 0.3, brick_pier: 0.15, iron_cast: 0.1, round: 0.1 }
+    column_ratio: 14
+    column_gap: 9
+    roof: { hip: 0.75, gable: 0.2, monitor: 0.05 }
+    pitch_deg: [25, 38]
+    eave_m: 0.6
+    lift: 0
+    dome: {}
+    crest: { chimney: 0.05, dormer: 0.03, cupola: 0.03 }
+    corner: plain
+    cornice: { kind: fretboard, high: 0.02, out_m: 0.6 }
+    bands: { bargeboard: 0.08, sawn_lace: 0.06 }
+    fields: { lattice_diagonal: 0.12, slat_screen: 0.1 }
+    relief_m: 0.02
+    wall: { render: 0.7, brick: 0.2, stone: 0.05, boards: 0.05 }
+    colours: { wall: ['#e4dcc6', '#d8c9a6', '#e8e4d8', '#c9ae86'], trim: ['#8a7a62', '#efeadd'], accent: ['#3f6652', '#6d4636'], roof: ['#8e5240', '#93908a', '#7a5a4c'] }
+    materials_roof: { corrugated: 0.9, tile: 0.1 }
+    everyday: { arch: 0.05, column: 0.2, cornice: 0.1, bands: 0.02, fields: 0.03, roof: 0.6, colours: 0.5, window: 0.3 }
+    everyday_words: Plain staff house or teacher's house in a row, plastered wall, tin gable or hip roof and a narrow verandah on thin posts along the front.
+    tell: Wide shady verandah on all sides under one big red-painted or rusty tin hip roof, floor raised two to five steps, in a garden with old trees.
+    note: Front numbers describe a district office, mission or officer's bungalow.
+    guess: [where, use, wealth, town, solid, bays, bands, fields, everyday, colours]
+    sure: estimated
+    src: []
+  african_self_built_block:
+    name: Self-built cement block compound house
+    family: self_built
+    from: [african_verandah_house]
+    plan: rectangular
+    size_m: { width: [7, 14], block: [0.15, 0.2] }
+    when: [1955, 2100]
+    again: []
+    where: { default: 0, SEN: 3.5, GMB: 3.5, GIN: 3, GNB: 2.5, SLE: 3, LBR: 3, CIV: 3.5, MLI: 2, BFA: 2.5, NER: 1.5, GHA: 3.5, TGO: 3.5, BEN: 3.5, NGA: 3.5, CMR: 3, GAB: 3, COG: 3, COD: 2, CAF: 1, GNQ: 3, STP: 1.5, AGO: 3, TCD: 1, SDS: 1, SDN: 1, ETH: 1, ERI: 1.5, DJI: 2.5, SOM: 2, SOL: 2, UGA: 1.5, KEN: 2.5, TZA: 3, RWA: 1, BDI: 1, MWI: 1.5, ZMB: 3, ZWE: 3, MOZ: 2.5, NAM: 2.5, BWA: 3.5, ZAF: 3, SWZ: 3, LSO: 2.5, MDG: 1, COM: 2.5, MUS: 3, CPV: 3.5, SYC: 2 }
+    climate: [A, B, C]
+    use: { faith: 0.5, palace: 0, civic: 0.4, shop: 0.8, house: 0.8, flats: 0.3, work: 0.5 }
+    wealth: [0.1, 0.65]
+    town: { centre: 0.5, ring: 1, edge: 1, village: 0.5 }
+    front: { storeys: [1, 1], storey_m: [2.7, 3.2], storey_ratio: 1, bay_m: [2.6, 3.6], bays: [2, 5], symmetry: 0.5, rhythm: free, base: 0.2, top: 0.03, solid: 0.8 }
+    window: { wide: 0.36, ratio: 1.0, sill_m: 1.0, panes: [2, 4], shutter: louvre, screen: grille }
+    arch: { flat: 0.96, round: 0.03, segmental: 0.01 }
+    arch_rise: 1
+    column: { square: 0.35, round: 0.05, plain_post: 0.1 }
+    column_ratio: 13
+    column_gap: 12
+    roof: { gable: 0.45, hip: 0.25, shed: 0.18, flat: 0.12 }
+    pitch_deg: [8, 25]
+    eave_m: 0.4
+    lift: 0
+    dome: {}
+    crest: { rebar: 0.15, tank: 0.12, parapet_gable: 0.08 }
+    corner: plain
+    cornice: { kind: overhang, high: 0.03, out_m: 0.4 }
+    bands: { painted_blocks: 0.35, screen_block: 0.12 }
+    fields: { screen_block: 0.2, lozenge: 0.05 }
+    relief_m: 0.02
+    wall: { render: 0.65, concrete: 0.35 }
+    colours: { wall: ['#d9cfb8', '#c9b08a', '#a9a59b', '#8fb0b4', '#d8a88c', '#c7cba6'], trim: ['#e6dfcf'], accent: ['#7a4a36', '#4a6f86', '#5a7a5c', '#8a857a'], roof: ['#a9a59d', '#8c6a56', '#96714f'] }
+    materials_roof: { corrugated: 0.87, flat: 0.11, tile: 0.02 }
+    everyday: { arch: 0.03, column: 0.3, cornice: 1, bands: 0.3, fields: 0.15, roof: 1, colours: 1, window: 1 }
+    everyday_words: Row of rooms of hollow cement blocks around or beside a yard, plaster on the street side and grey block elsewhere, a darker painted band to knee or hip height, welded bars in front of louvre windows, a low tin roof held by stones or nails, iron gate in a block wall.
+    tell: Grey block sides behind a pastel front with a dark painted foot, geometric window bars and a low rusting tin roof on red or sandy ground.
+    note: This is itself the everyday house of the towns.
+    guess: [where, use, wealth, town, solid, bays, symmetry, bands, fields, everyday, colours, pitch_deg]
+    sure: observed
+    src: [f1]
+  african_new_villa:
+    name: New African villa
+    family: self_built
+    from: [african_self_built_block]
+    plan: rectangular
+    when: [1985, 2100]
+    again: []
+    where: { default: 0, NGA: 1.8, GHA: 1.8, ETH: 1, KEN: 1.3, UGA: 1.3, TZA: 1.2, CMR: 1.2, CIV: 1, BEN: 1, TGO: 1, SEN: 0.8, GMB: 1.2, SLE: 1, LBR: 1, GIN: 1, AGO: 1, COG: 1, COD: 0.8, GAB: 1.2, GNQ: 1.2, RWA: 1.2, BDI: 0.8, ZMB: 1.3, ZWE: 1.2, MWI: 1, MOZ: 1, BWA: 1.5, NAM: 1.2, ZAF: 1.2, SWZ: 1.2, LSO: 1, SOM: 1, SOL: 1.2, SDS: 0.4, SDN: 0.4, MLI: 0.4, BFA: 0.4, NER: 0.3 }
+    climate: [A, B, C]
+    use: { faith: 0.2, palace: 0.2, civic: 0.2, shop: 0.2, house: 0.5, flats: 0.5, work: 0.1 }
+    wealth: [0.65, 1]
+    town: { centre: 0.2, ring: 0.8, edge: 0.8, village: 0.15 }
+    front: { storeys: [1, 3], storey_m: [3.0, 3.4], storey_ratio: 1, bay_m: [3.2, 4.6], bays: [3, 5], symmetry: 0.45, rhythm: ABA, base: 0.07, top: 0.05, solid: 0.72 }
+    window: { wide: 0.45, ratio: 0.9, sill_m: 0.9, panes: [3, 1], shutter: none, screen: grille }
+    arch: { flat: 0.85, round: 0.08, segmental: 0.07 }
+    arch_rise: 0.9
+    column: { round: 0.45, square: 0.3, corinthian: 0.08, tuscan: 0.12, baluster: 0.05 }
+    column_ratio: 11
+    column_gap: 9
+    roof: { hip: 0.75, gable: 0.15, flat: 0.1 }
+    pitch_deg: [22, 40]
+    eave_m: 0.6
+    lift: 0
+    dome: {}
+    crest: { dormer: 0.12, tank: 0.35, balustrade: 0.3, parapet_gable: 0.08 }
+    corner: quoins
+    cornice: { kind: overhang, high: 0.03, out_m: 0.6 }
+    bands: { rustication: 0.08, dentil: 0.05 }
+    fields: { rustication: 0.06, screen_block: 0.05, checker: 0.03 }
+    relief_m: 0.04
+    wall: { render: 0.9, stone: 0.05, tiles: 0.05 }
+    colours: { wall: ['#eee6d2', '#dfc79a', '#d9a878', '#e9e6dd', '#c98f72'], trim: ['#f2efe6'], accent: ['#8a5a3a', '#7a2f2a', '#4a4a4a'], roof: ['#7c3a30', '#3f5f52', '#3d5878', '#5f4a40', '#9a6a4a'] }
+    materials_roof: { seam: 0.55, corrugated: 0.2, tile: 0.15, flat: 0.1 }
+    everyday: { arch: 0.05, column: 0.3, cornice: 0.3, bands: 0.02, fields: 0.02, roof: 0.6, colours: 0.6, window: 0.7 }
+    everyday_words: Bungalow of blocks with a hipped roof of dark red, green or blue sheet, a small porch on one or two round columns, sliding windows with bars, cream or peach walls behind a high wall with a steel gate.
+    tell: Steep many-cornered hip roof of coloured sheet with small false gables, white balusters and round columns, behind a wall with gate and a black water tank on a stand.
+    note: Front numbers describe a family house of a well-off owner.
+    guess: [where, use, wealth, town, solid, bays, symmetry, bands, fields, everyday, colours, pitch_deg]
+    sure: estimated
+    src: []
+sources:
+  f1: { title: 'Ghana 2021 Population and Housing Census, public data file, variable pages on roof and outer wall material', author: Ghana Statistical Service, year: 2021, url: 'https://microdata.statsghana.gov.gh/index.php/catalog/110/variable/V687', terms: facts only }
+  f3: { title: 'The Pervasive Influence of Swahili Architecture', author: ArchDaily, year: 2021, url: 'https://www.archdaily.com/964963/the-pervasive-influence-of-swahili-architecture', terms: facts only }
+  f4: { title: 'Reshaping Remembrance: Glorious Gables', author: Rozenberg Quarterly, year: 2011, url: 'https://rozenbergquarterly.com/reshaping-remembrance-glorious-gables/', terms: facts only }
+  f5: { title: 'A simple rondavel', author: 'Farmers Weekly (South Africa)', year: 2014, url: 'https://www.farmersweekly.co.za/lifestyle/hillbilly-homes/a-simple-rondavel/', terms: facts only }
+  f6: { title: Architecture of Madagascar, author: Wikipedia contributors, year: 2024, url: 'https://en.wikipedia.org/wiki/Architecture_of_Madagascar', terms: facts only }
+gaps:
+  - measured surveys of window sizes and roof pitches of ordinary houses

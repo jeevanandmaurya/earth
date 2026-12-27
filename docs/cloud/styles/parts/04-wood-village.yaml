@@ -1,0 +1,666 @@
+# Wooden and village building traditions of Europe and North America. These are the everyday houses themselves, so `front` is an ordinary house
+# and `everyday` is what a plain house built there today still keeps. `extra` holds numbers the shared format has no place for (see extra_fields at the end).
+traditions:
+  half_timbered:
+    name: Half-timbered house
+    family: wood
+    from: []
+    when: [1250, 1850]
+    again: [[1875, 1935, 0.2]]
+    where: { default: 0, DEU: 3, DNK: 2.5, FRA: 2.5, GBR: 1.8, CHE: 2, BEL: 0.8, NLD: 0.6, LUX: 0.5, CZE: 1.2, POL: 1.2, SWE: 2, AUT: 0.4 }
+    boxes: [[5.9, 47.4, 15.1, 55.1], [8.0, 54.5, 14.6, 57.8], [-1.6, 48.2, 2.2, 50.2], [6.9, 47.4, 8.3, 49.1], [3.4, 47.8, 5.2, 49.2], [-1.8, 43.0, 1.4, 44.9], [-3.3, 50.6, 1.8, 54.0], [4.4, 50.0, 6.9, 52.6], [14.0, 50.5, 20.0, 54.8]]
+    use: { faith: 0.1, palace: 0.15, civic: 0.4, shop: 0.8, house: 0.9, flats: 0.2, work: 0.7 }
+    wealth: [0.15, 0.85]
+    town: { centre: 0.9, ring: 0.3, edge: 0.1, village: 0.9 }
+    front: { storeys: [2, 3], storey_m: [2.3, 2.9], storey_ratio: 0.96, bay_m: [1.8, 2.8], bays: [3, 6], symmetry: 0.4, rhythm: free, base: 0.1, top: 0.04, solid: 0.8 }
+    window: { wide: 0.4, ratio: 1.25, sill_m: 0.85, panes: [2, 3], shutter: none, screen: none }
+    arch: { flat: 0.95, round: 0.02, segmental: 0.03 }
+    arch_rise: 0.4
+    column: {}
+    column_ratio: 0
+    column_gap: 0
+    roof: { gable: 0.75, half_hip: 0.2, hip: 0.05 }
+    pitch_deg: [45, 60]
+    eave_m: 0.4
+    lift: 0
+    dome: {}
+    crest: { chimney: 0.9, dormer: 0.4 }
+    corner: post
+    cornice: { kind: overhang, high: 0.03, out_m: 0.3 }
+    bands: { rosette: 0.08, carved_board: 0.15, scroll: 0.03 }
+    fields: { half_timber: 1, lozenge: 0.12, lattice_diagonal: 0.15 }
+    relief_m: 0.02
+    wall: { infill: 0.82, brick: 0.13, boards: 0.05 }
+    colours: { wall: ['#ece4d2', '#e3d0a6', '#d8b48f', '#a9604a'], trim: ['#4a3526', '#6a3026', '#2e2a27', '#7d7263'], accent: ['#a33b2a', '#c79a3b', '#3f6b57'], roof: ['#8a4a35', '#9c5a41', '#5c5450'] }
+    materials_roof: { tile: 0.75, slate: 0.15, thatch: 0.1 }
+    everyday: { arch: 0, column: 0, cornice: 0.05, bands: 0.02, fields: 0.03, roof: 0.75, colours: 0.5, window: 0.5 }
+    everyday_words: 'Two storeys of dark posts and beams with pale plaster between them under a steep tiled roof. A new house of the region keeps the steep gable and the plain plaster, not the frame.'
+    tell: 'Dark wood grid over pale or brick panels, upper floors a hand or two further out than the lower, steep gable.'
+    note: 'Ordinary town or village house, 1550 to 1800.'
+    extra: { gable_to_street: 0.5, jetty_m: [0.15, 0.45], post_m: [0.9, 1.4], beam_m: [0.16, 0.25] }
+    guess: [where, wealth, town, solid, bay_m, everyday]
+    sure: estimated
+    src: []
+
+  alpine_chalet:
+    name: Alpine farmhouse and chalet
+    family: wood
+    from: []
+    when: [1450, 2100]
+    again: []
+    where: { default: 0, CHE: 3, AUT: 3, LIE: 2, DEU: 2.5, ITA: 1.5, FRA: 2, SVN: 1.5 }
+    boxes: [[5.8, 44.3, 8.2, 46.6], [6.8, 45.8, 16.0, 47.85]]
+    use: { faith: 0.05, palace: 0, civic: 0.4, shop: 0.6, house: 1, flats: 0.6, work: 0.6 }
+    wealth: [0.1, 1]
+    town: { centre: 0.4, ring: 0.7, edge: 0.9, village: 1 }
+    front: { storeys: [2, 3], storey_m: [2.2, 2.7], storey_ratio: 0.97, bay_m: [1.4, 2.6], bays: [3, 6], symmetry: 0.85, rhythm: AABAA, base: 0.3, top: 0.03, solid: 0.78 }
+    window: { wide: 0.43, ratio: 1.2, sill_m: 0.9, panes: [2, 3], shutter: board, screen: none }
+    arch: { flat: 0.93, round: 0.07 }
+    arch_rise: 1
+    column: { chamfered_wood: 0.25, turned_wood: 0.05 }
+    column_ratio: 14
+    column_gap: 12
+    roof: { gable: 0.92, half_hip: 0.08 }
+    pitch_deg: [18, 28]
+    eave_m: 1.3
+    lift: 0
+    dome: {}
+    crest: { chimney: 0.95, cupola: 0.05, horn_finial: 0.05, dormer: 0.1 }
+    corner: log_ends
+    cornice: { kind: overhang, high: 0.03, out_m: 1.3 }
+    bands: { carved_board: 0.4, checker: 0.1, zigzag: 0.15, scroll: 0.1, dentil: 0.15 }
+    fields: { bargeboard: 0.4, sawn_lace: 0.45, arabesque: 0.03 }
+    relief_m: 0.03
+    wall: { logs: 0.35, planks: 0.3, render: 0.35 }
+    colours: { wall: ['#6b4226', '#8a5a35', '#4b3020', '#efe9dc'], trim: ['#f1ece0', '#5a3a24'], accent: ['#2f6b3f', '#a3282a', '#3a6a8c'], roof: ['#7d7468', '#8b4b36', '#5b5550'] }
+    materials_roof: { shingle: 0.25, tile: 0.4, stone: 0.15, seam: 0.2 }
+    everyday: { arch: 0.05, column: 0.3, cornice: 0.8, bands: 0.15, fields: 0.35, roof: 0.95, colours: 0.7, window: 0.7 }
+    everyday_words: 'White stone or plastered ground floor, brown wood above, a wide low gable that faces the valley, balconies with cut boards and flower boxes. New houses still follow it.'
+    tell: 'Very wide low gable roof standing out a metre or more, balcony across the whole gable side, wood above white wall.'
+    note: 'Farmhouse or guest house of 1700 to now, gable side.'
+    extra: { gable_to_street: 0.8, balcony: 0.8, balcony_deep_m: [0.8, 1.3], course_m: [0.15, 0.25] }
+    guess: [where, wealth, town, solid, everyday]
+    sure: estimated
+    src: []
+
+  nordic_timber:
+    name: Nordic board and log house
+    family: wood
+    from: []
+    when: [1100, 2100]
+    again: []
+    where: { default: 0, NOR: 4.5, SWE: 4.3, FIN: 4, ISL: 2, FRO: 4, GRL: 4.5, EST: 1, DNK: 0.1 }
+    use: { faith: 0.5, palace: 0.2, civic: 0.5, shop: 0.6, house: 1, flats: 0.3, work: 0.8 }
+    wealth: [0, 1]
+    town: { centre: 0.35, ring: 0.7, edge: 0.95, village: 1 }
+    front: { storeys: [1, 2], storey_m: [2.3, 2.7], storey_ratio: 0.9, bay_m: [2.4, 3.4], bays: [3, 5], symmetry: 0.8, rhythm: ABA, base: 0.08, top: 0.03, solid: 0.84 }
+    window: { wide: 0.35, ratio: 1.25, sill_m: 0.85, panes: [2, 3], shutter: none, screen: none }
+    arch: { flat: 0.99, segmental: 0.01 }
+    arch_rise: 0.3
+    column: { turned_wood: 0.1, square: 0.15 }
+    column_ratio: 14
+    column_gap: 12
+    roof: { gable: 0.87, half_hip: 0.04, gambrel: 0.07, hip: 0.02 }
+    pitch_deg: [24, 45]
+    eave_m: 0.35
+    lift: 0
+    dome: {}
+    crest: { chimney: 0.95, dormer: 0.2, horn_finial: 0.01 }
+    corner: pilaster
+    cornice: { kind: flat_band, high: 0.03, out_m: 0.35 }
+    bands: { sawn_lace: 0.1, carved_board: 0.08 }
+    fields: { bargeboard: 0.25, sawn_lace: 0.12, knot: 0.01 }
+    relief_m: 0.025
+    wall: { planks: 0.55, boards: 0.25, logs: 0.17, corrugated: 0.03 }
+    colours: { wall: ['#8a2f25', '#efece2', '#d9b25a', '#5d4433'], trim: ['#f3f1ea'], accent: ['#2f5a4a', '#3b5f7d'], roof: ['#9a4a33', '#3d3f42', '#6f7f4a'] }
+    materials_roof: { tile: 0.55, seam: 0.2, slate: 0.08, turf: 0.07, corrugated: 0.05, shingle: 0.05 }
+    everyday: { arch: 0, column: 0.3, cornice: 0.6, bands: 0.05, fields: 0.15, roof: 0.9, colours: 0.85, window: 0.7 }
+    everyday_words: 'Small wooden house, boards painted dull red, white or ochre, white corner boards and window frames, tiled or metal roof. Still the normal new house.'
+    tell: 'Dull red or pale boards with broad white corner and window boards, no shutters, no fences or walls around the plot.'
+    note: 'Ordinary farm or suburb house, 1850 to now.'
+    extra: { gable_to_street: 0.35, course_m: [0.12, 0.2], corner_board_m: [0.12, 0.2], surround_m: [0.1, 0.15] }
+    guess: [where, wealth, town, solid, everyday]
+    sure: estimated
+    src: []
+
+  slavic_log:
+    name: Russian log house with carved window frames
+    family: wood
+    from: []
+    when: [1100, 2100]
+    again: []
+    where: { default: 0, RUS: 4, BLR: 3.5, UKR: 0.8, KAZ: 1.2, LVA: 0.8, LTU: 1, EST: 0.4, POL: 0.6 }
+    climate: [D]
+    use: { faith: 0.4, palace: 0.05, civic: 0.2, shop: 0.3, house: 1, flats: 0.1, work: 0.5 }
+    wealth: [0, 0.8]
+    town: { centre: 0.15, ring: 0.4, edge: 0.8, village: 1 }
+    front: { storeys: [1, 2], storey_m: [2.4, 2.9], storey_ratio: 0.95, bay_m: [1.5, 2.1], bays: [3, 4], symmetry: 0.9, rhythm: A, base: 0.15, top: 0.04, solid: 0.78 }
+    window: { wide: 0.42, ratio: 1.5, sill_m: 0.8, panes: [2, 3], shutter: board, screen: none }
+    arch: { flat: 0.97, segmental: 0.02, round: 0.01 }
+    arch_rise: 0.4
+    column: { turned_wood: 0.08, carved_wood: 0.04 }
+    column_ratio: 9
+    column_gap: 9
+    roof: { gable: 0.75, hip: 0.22, half_hip: 0.03 }
+    pitch_deg: [28, 45]
+    eave_m: 0.5
+    lift: 0
+    dome: {}
+    crest: { chimney: 1, horn_finial: 0.04 }
+    corner: log_ends
+    cornice: { kind: fretboard, high: 0.05, out_m: 0.5 }
+    bands: { sawn_lace: 0.35, carved_board: 0.25 }
+    fields: { sawn_lace: 0.6, carved_board: 0.25, bargeboard: 0.35, rosette: 0.1 }
+    relief_m: 0.03
+    wall: { logs: 0.55, boards: 0.35, brick: 0.07, render: 0.03 }
+    colours: { wall: ['#6e5a45', '#8a7a63', '#7c8f5c', '#4a7396', '#b98b3f'], trim: ['#e9ebea', '#5a93bd'], accent: ['#2f6fa8', '#3f7f5a', '#b33a2e'], roof: ['#8a8f90', '#7d4a35', '#4f6f58'] }
+    materials_roof: { corrugated: 0.6, seam: 0.27, wood: 0.06, shingle: 0.03, thatch: 0.04 }
+    everyday: { arch: 0, column: 0.05, cornice: 0.3, bands: 0.15, fields: 0.35, roof: 0.85, colours: 0.7, window: 0.7 }
+    everyday_words: 'One storey of round logs or painted boards, narrow side with three windows to the street, each window in a white or blue carved frame with shutters, grey corrugated roof, high board fence with gate.'
+    tell: 'Three small windows side by side in lace-like painted frames on a low wall of logs with crossed ends.'
+    note: 'Village house of 1870 to 1970, street side.'
+    extra: { gable_to_street: 0.8, house_m: [5, 7], course_m: [0.18, 0.28], surround_m: [0.12, 0.3] }
+    guess: [where, wealth, town, solid, everyday]
+    sure: estimated
+    src: []
+
+  carpathian_wood:
+    name: Carpathian highland log house
+    family: wood
+    from: []
+    when: [1500, 1960]
+    again: [[1990, 2100, 0.3]]
+    where: { default: 0, POL: 3, SVK: 3, UKR: 3.5, ROU: 3, CZE: 2 }
+    boxes: [[17.8, 48.6, 23.0, 49.9], [18.4, 48.2, 20.5, 48.7], [22.2, 47.3, 26.2, 49.4]]
+    use: { faith: 0.6, palace: 0, civic: 0.2, shop: 0.3, house: 1, flats: 0.05, work: 0.5 }
+    wealth: [0, 0.8]
+    town: { centre: 0.1, ring: 0.3, edge: 0.7, village: 1 }
+    front: { storeys: [1, 2], storey_m: [2.2, 2.6], storey_ratio: 0.8, bay_m: [1.7, 2.8], bays: [2, 4], symmetry: 0.6, rhythm: ABA, base: 0.14, top: 0.03, solid: 0.87 }
+    window: { wide: 0.32, ratio: 1.15, sill_m: 0.85, panes: [2, 2], shutter: none, screen: none }
+    arch: { flat: 0.95, round: 0.05 }
+    arch_rise: 0.8
+    column: { chamfered_wood: 0.3, carved_wood: 0.3 }
+    column_ratio: 10
+    column_gap: 9
+    roof: { half_hip: 0.35, gable: 0.35, hip: 0.3 }
+    pitch_deg: [45, 58]
+    eave_m: 0.8
+    lift: 0
+    dome: {}
+    crest: { chimney: 0.8, horn_finial: 0.2, dormer: 0.2 }
+    corner: log_ends
+    cornice: { kind: overhang, high: 0.03, out_m: 0.8 }
+    bands: { carved_board: 0.25, rosette: 0.15, rope: 0.1 }
+    fields: { bargeboard: 0.2, carved_board: 0.2, rosette: 0.1 }
+    relief_m: 0.03
+    wall: { logs: 0.78, planks: 0.15, render: 0.07 }
+    colours: { wall: ['#5a4030', '#7b6147', '#8f8471'], trim: ['#e7e2d3', '#7fa3c0'], accent: ['#3f6fa0', '#a23b2c', '#3f7a4a'], roof: ['#6b6257', '#857b6b', '#8a4a35'] }
+    materials_roof: { shingle: 0.6, seam: 0.2, tile: 0.1, thatch: 0.1 }
+    everyday: { arch: 0.02, column: 0.1, cornice: 0.4, bands: 0.05, fields: 0.1, roof: 0.75, colours: 0.35, window: 0.4 }
+    everyday_words: 'Low dark log house on a stone foot, roof one and a half to two times as high as the wall, a porch along the front. New houses keep the steep roof, often in metal.'
+    tell: 'Roof much taller than the wall, dark logs with pale stripes in the joints, porch with carved posts.'
+    note: 'Farmhouse of 1800 to 1930.'
+    extra: { gable_to_street: 0.35, porch: 0.55, porch_deep_m: [1.0, 1.8], course_m: [0.2, 0.4] }
+    guess: [where, wealth, town, solid, everyday]
+    sure: estimated
+    src: []
+
+  balkan_house:
+    name: Balkan town house with jutting upper floor
+    family: europe
+    from: []
+    when: [1700, 1920]
+    again: [[1985, 2100, 0.12]]
+    where: { default: 0, BGR: 2.6, MKD: 2.6, BIH: 2.2, ALB: 2, KOS: 2.2, SRB: 1, MNE: 1.2, GRC: 1.8, ROU: 0.2 }
+    boxes: [[15.7, 39.2, 28.7, 45.3]]
+    use: { faith: 0.05, palace: 0.3, civic: 0.3, shop: 0.7, house: 1, flats: 0.1, work: 0.2 }
+    wealth: [0.2, 0.9]
+    town: { centre: 0.9, ring: 0.5, edge: 0.2, village: 0.7 }
+    front: { storeys: [2, 3], storey_m: [2.4, 2.9], storey_ratio: 1.08, bay_m: [1.2, 1.9], bays: [4, 7], symmetry: 0.7, rhythm: ABA, base: 0.4, top: 0.04, solid: 0.72 }
+    window: { wide: 0.55, ratio: 1.7, sill_m: 0.7, panes: [2, 3], shutter: board, screen: none }
+    arch: { flat: 0.92, segmental: 0.04, round: 0.02, basket: 0.02 }
+    arch_rise: 0.5
+    column: { plain_post: 0.35, chamfered_wood: 0.1 }
+    column_ratio: 14
+    column_gap: 12
+    roof: { hip: 0.85, gable: 0.15 }
+    pitch_deg: [18, 30]
+    eave_m: 0.8
+    lift: 0
+    dome: {}
+    crest: { chimney: 1 }
+    corner: plain
+    cornice: { kind: overhang, high: 0.04, out_m: 0.8 }
+    bands: { scroll: 0.06, flat_board: 0.3 }
+    fields: { half_timber: 0.12, painted_garland: 0.05, carved_board: 0.05 }
+    relief_m: 0.02
+    wall: { render: 0.75, stone: 0.2, boards: 0.05 }
+    colours: { wall: ['#efe9dc', '#d9b98a', '#a9443a', '#7f97b0'], trim: ['#5a3b28', '#e8e0d0'], accent: ['#2f5f8a', '#7a2f28'], roof: ['#a3573c', '#8a7f73'] }
+    materials_roof: { tile: 0.82, stone: 0.18 }
+    everyday: { arch: 0.02, column: 0.05, cornice: 0.4, bands: 0.02, fields: 0.03, roof: 0.8, colours: 0.4, window: 0.3 }
+    everyday_words: 'Blind stone ground floor, white upper floor that stands out over the lane on wooden struts, a tight row of tall windows, low tiled hip roof with a deep eave.'
+    tell: 'Heavy stone below, light white box with many windows above, standing out over the street.'
+    note: 'Town house of 1780 to 1880.'
+    extra: { gable_to_street: 0.1, jetty_m: [0.5, 1.2], oriel: 0.7 }
+    guess: [where, wealth, town, solid, everyday]
+    sure: estimated
+    src: []
+
+  aegean_white:
+    name: Whitewashed cubic house of the Aegean
+    family: europe
+    from: []
+    when: [1400, 2100]
+    again: []
+    where: { default: 0, GRC: 4.8, ESP: 3, ITA: 2.5 }
+    boxes: [[24.2, 36.2, 26.2, 38.0], [26.2, 35.3, 28.3, 37.5], [24.4, 38.7, 24.7, 39.0], [1.1, 38.6, 1.7, 39.2], [-14.0, 28.7, -13.3, 29.3], [11.9, 36.7, 12.1, 36.9]]
+    use: { faith: 0.9, palace: 0.05, civic: 0.5, shop: 0.8, house: 1, flats: 0.6, work: 0.6 }
+    wealth: [0, 1]
+    town: { centre: 0.95, ring: 0.95, edge: 0.95, village: 1 }
+    front: { storeys: [1, 2], storey_m: [2.6, 3.1], storey_ratio: 0.95, bay_m: [2.2, 3.4], bays: [1, 3], symmetry: 0.3, rhythm: free, base: 0.03, top: 0.07, solid: 0.88 }
+    window: { wide: 0.28, ratio: 1.4, sill_m: 1.0, panes: [2, 2], shutter: board, screen: none }
+    arch: { flat: 0.88, round: 0.1, segmental: 0.02 }
+    arch_rise: 1
+    column: { plain_post: 0.05, round: 0.03 }
+    column_ratio: 8
+    column_gap: 6
+    roof: { flat: 0.86, vault: 0.12, gable: 0.02 }
+    pitch_deg: [0, 3]
+    eave_m: 0.05
+    lift: 0
+    dome: { half: 0.4 }
+    crest: { chimney: 0.6, tank: 0.3 }
+    corner: rounded
+    cornice: { kind: parapet, high: 0.07, out_m: 0.02 }
+    bands: {}
+    fields: { lattice_diagonal: 0.02 }
+    relief_m: 0.01
+    wall: { render: 0.93, stone: 0.07 }
+    colours: { wall: ['#f4f3ee', '#eeeae0', '#e6d9c3'], trim: ['#2f6fa8', '#3b6f5a', '#6b4a33'], accent: ['#2f6fa8', '#8a3a2e', '#4f8a8a'], roof: ['#efede6', '#d6cfc0'] }
+    materials_roof: { flat: 1 }
+    everyday: { arch: 0.15, column: 0.1, cornice: 0.8, bands: 0, fields: 0.01, roof: 0.95, colours: 0.97, window: 0.8 }
+    everyday_words: 'Small white cubes that touch and climb over each other, thick walls with soft edges, few small openings, blue, green or brown doors, outside stairs.'
+    tell: 'Everything white with rounded edges and flat roofs, small deep windows, coloured only at doors and shutters.'
+    respect: 'Small domed chapels are places of worship: put domes and crosses only on chapels and churches, not on houses.'
+    note: 'Village house; the dome entry is for chapels only.'
+    extra: { gable_to_street: 0, outside_stair: 0.5, wall_thick_m: [0.5, 0.8] }
+    guess: [where, wealth, town, solid, everyday]
+    sure: estimated
+    src: []
+
+  mediterranean_stone:
+    name: Mediterranean stone or plastered house with low tile roof
+    family: europe
+    from: []
+    when: [1200, 2100]
+    again: []
+    where: { default: 0, ITA: 4, ESP: 3, PRT: 2.5, FRA: 4, HRV: 4, GRC: 2, MLT: 0.5, ALB: 1.2, MNE: 3, SVN: 3, BIH: 2.5, CYP: 1.5, SMR: 4, MCO: 3, GIB: 2 }
+    boxes: [[-9.6, 35.9, 3.4, 42.8], [1.4, 42.3, 7.8, 45.0], [8.5, 38.8, 9.9, 43.1], [7.4, 43.6, 14.0, 45.7], [9.8, 36.6, 18.6, 44.0], [13.4, 41.8, 19.5, 45.7], [19.3, 34.8, 26.6, 41.2], [32.2, 34.5, 34.6, 35.7]]
+    use: { faith: 0.3, palace: 0.3, civic: 0.5, shop: 0.8, house: 1, flats: 0.5, work: 0.6 }
+    wealth: [0, 0.9]
+    town: { centre: 0.7, ring: 0.5, edge: 0.7, village: 1 }
+    front: { storeys: [2, 3], storey_m: [2.8, 3.4], storey_ratio: 0.92, bay_m: [2.6, 3.8], bays: [2, 4], symmetry: 0.5, rhythm: free, base: 0.06, top: 0.04, solid: 0.85 }
+    window: { wide: 0.3, ratio: 1.55, sill_m: 0.85, panes: [2, 3], shutter: louvre, screen: none }
+    arch: { flat: 0.82, segmental: 0.06, round: 0.12 }
+    arch_rise: 0.9
+    column: { brick_pier: 0.05, round: 0.02 }
+    column_ratio: 6
+    column_gap: 5
+    roof: { gable: 0.62, hip: 0.25, shed: 0.08, flat: 0.05 }
+    pitch_deg: [14, 22]
+    eave_m: 0.35
+    lift: 0
+    dome: {}
+    crest: { chimney: 0.9 }
+    corner: quoins
+    cornice: { kind: overhang, high: 0.03, out_m: 0.35 }
+    bands: { voussoir: 0.1, tile_rows: 0.15 }
+    fields: { voussoir: 0.1 }
+    relief_m: 0.03
+    wall: { stone: 0.42, render: 0.53, brick: 0.05 }
+    colours: { wall: ['#cdb894', '#d9a76a', '#e3c9a0', '#c98f6b', '#efe6d3'], trim: ['#d8cbb0'], accent: ['#3f6b4f', '#6f8a7a', '#7d5a3c', '#8fa6b5'], roof: ['#b5704d', '#c08a66', '#a3623f'] }
+    materials_roof: { tile: 0.93, stone: 0.05, flat: 0.02 }
+    everyday: { arch: 0.1, column: 0.05, cornice: 0.4, bands: 0.05, fields: 0.03, roof: 0.9, colours: 0.8, window: 0.8 }
+    everyday_words: 'Two or three storeys of rough stone or warm plaster, few tall windows with shutters, half round tiles on a very low roof. New houses keep tile, slope and shutters.'
+    tell: 'Low roof of pale red half round tiles, slatted shutters, thick wall with few openings, ochre and sand colours.'
+    note: 'Village house or farmhouse of 1700 to 1950.'
+    extra: { gable_to_street: 0.2, wall_thick_m: [0.45, 0.7] }
+    guess: [where, wealth, town, solid, everyday]
+    sure: estimated
+    src: []
+
+  atlantic_stone:
+    name: Stone cottage and farmhouse of the Atlantic fringe
+    family: europe
+    from: []
+    when: [1600, 1930]
+    again: [[1950, 2100, 0.35]]
+    where: { default: 0, IRL: 4, GBR: 3.5, FRA: 4, ESP: 3, PRT: 2.5, IMN: 4, JEY: 3 }
+    boxes: [[-10.7, 51.3, -5.3, 55.5], [-8.7, 54.6, -0.7, 60.9], [-5.4, 51.3, -2.9, 53.5], [-5.8, 49.9, -3.4, 51.3], [-3.7, 53.4, -1.5, 55.2], [-5.2, 47.2, -1.3, 48.9], [-9.4, 41.9, -4.5, 43.8], [-8.8, 41.1, -6.9, 42.2], [-2.8, 49.1, -1.9, 49.8]]
+    use: { faith: 0.2, palace: 0.05, civic: 0.3, shop: 0.5, house: 1, flats: 0.1, work: 0.8 }
+    wealth: [0, 0.8]
+    town: { centre: 0.4, ring: 0.3, edge: 0.4, village: 1 }
+    front: { storeys: [1, 2], storey_m: [2.2, 2.7], storey_ratio: 0.85, bay_m: [2.6, 3.8], bays: [3, 4], symmetry: 0.75, rhythm: ABA, base: 0.03, top: 0.03, solid: 0.87 }
+    window: { wide: 0.27, ratio: 1.5, sill_m: 0.8, panes: [2, 2], shutter: none, screen: none }
+    arch: { flat: 0.96, segmental: 0.02, round: 0.02 }
+    arch_rise: 0.7
+    column: {}
+    column_ratio: 0
+    column_gap: 0
+    roof: { gable: 0.95, hip: 0.05 }
+    pitch_deg: [38, 52]
+    eave_m: 0.1
+    lift: 0
+    dome: {}
+    crest: { chimney: 1, dormer: 0.35, parapet_gable: 0.35 }
+    corner: quoins
+    cornice: { kind: none, high: 0, out_m: 0.1 }
+    bands: {}
+    fields: { voussoir: 0.05 }
+    relief_m: 0.02
+    wall: { stone: 0.5, render: 0.5 }
+    colours: { wall: ['#8f8a7d', '#a39a86', '#f0eee6', '#b8ad97'], trim: ['#cfc8b6', '#f2f0e8'], accent: ['#2f5a7a', '#7a2a2a', '#2f5f46'], roof: ['#4c525a', '#5f6670', '#b39a64'] }
+    materials_roof: { slate: 0.76, thatch: 0.15, stone: 0.04, tile: 0.05 }
+    everyday: { arch: 0.02, column: 0, cornice: 0.05, bands: 0, fields: 0.05, roof: 0.85, colours: 0.7, window: 0.5 }
+    everyday_words: 'Long low house one room deep, a door in the middle and a small window or two on each side, a chimney on each gable end, dark slate roof without overhang.'
+    tell: 'Grey or white long house, roof cut flush at the gables, chimney on both gable ends, small windows, hardly any eave.'
+    note: 'Farmhouse or village house, 1750 to 1900.'
+    extra: { gable_to_street: 0.05, chimney_at: gable_end, wall_thick_m: [0.55, 0.8] }
+    guess: [where, wealth, town, solid, everyday]
+    sure: estimated
+    src: []
+
+  american_colonial_wood:
+    name: New England clapboard house
+    family: wood
+    from: [half_timbered]
+    when: [1640, 1845]
+    again: [[1885, 1955, 0.35], [1985, 2100, 0.15]]
+    where: { default: 0, USA: 4, CAN: 3 }
+    boxes: [[-75.6, 39.6, -66.9, 47.4], [-66.4, 43.3, -59.7, 47.1]]
+    use: { faith: 0.7, palace: 0.1, civic: 0.5, shop: 0.6, house: 1, flats: 0.1, work: 0.5 }
+    wealth: [0.1, 0.95]
+    town: { centre: 0.5, ring: 0.6, edge: 0.6, village: 1 }
+    front: { storeys: [1, 2], storey_m: [2.3, 2.7], storey_ratio: 0.95, bay_m: [2.1, 2.8], bays: [3, 5], symmetry: 0.9, rhythm: AABAA, base: 0.04, top: 0.05, solid: 0.8 }
+    window: { wide: 0.36, ratio: 1.65, sill_m: 0.75, panes: [3, 4], shutter: louvre, screen: none }
+    arch: { flat: 0.96, round: 0.02, basket: 0.02 }
+    arch_rise: 0.6
+    column: { square: 0.06, doric: 0.04 }
+    column_ratio: 9
+    column_gap: 7
+    roof: { gable: 0.85, gambrel: 0.1, hip: 0.05 }
+    pitch_deg: [33, 50]
+    eave_m: 0.15
+    lift: 0
+    dome: {}
+    crest: { chimney: 1, dormer: 0.12, widow_walk: 0.02 }
+    corner: pilaster
+    cornice: { kind: classical, high: 0.05, out_m: 0.2 }
+    bands: { dentil: 0.12 }
+    fields: { fluting: 0.06 }
+    relief_m: 0.04
+    wall: { boards: 0.8, shingle: 0.18, brick: 0.02 }
+    colours: { wall: ['#efede5', '#7d2f28', '#b8a888', '#8b8a84', '#d9c27a'], trim: ['#f4f2ec'], accent: ['#23302b', '#2f3f5a', '#7a2a28'], roof: ['#6b6257', '#4f5052', '#5b4a3f'] }
+    materials_roof: { shingle: 0.95, slate: 0.05 }
+    everyday: { arch: 0.03, column: 0.1, cornice: 0.3, bands: 0.03, fields: 0.03, roof: 0.8, colours: 0.8, window: 0.75 }
+    everyday_words: 'Plain wooden box with narrow lapped boards, door in the middle, two small paned windows on each side, one thick chimney through the ridge. New houses of the region still copy it.'
+    tell: 'White narrow boards, five windows above and door in the middle below, big chimney in the middle of the ridge, hardly any eave.'
+    note: 'Farm or village house of 1720 to 1830.'
+    extra: { gable_to_street: 0.1, course_m: [0.08, 0.12], corner_board_m: [0.1, 0.15], chimney_at: ridge_middle }
+    guess: [where, wealth, town, solid, everyday]
+    sure: estimated
+    src: []
+
+  american_victorian_wood:
+    name: North American Victorian wooden house
+    family: wood
+    from: [american_colonial_wood]
+    when: [1855, 1912]
+    again: [[1980, 2010, 0.05]]
+    where: { default: 0, USA: 2.6, CAN: 2.2 }
+    use: { faith: 0.4, palace: 0.2, civic: 0.3, shop: 0.4, house: 1, flats: 0.4, work: 0.1 }
+    wealth: [0.35, 1]
+    town: { centre: 0.4, ring: 0.9, edge: 0.3, village: 0.7 }
+    front: { storeys: [2, 3], storey_m: [2.9, 3.4], storey_ratio: 0.92, bay_m: [1.9, 3.0], bays: [2, 4], symmetry: 0.2, rhythm: free, base: 0.1, top: 0.08, solid: 0.76 }
+    window: { wide: 0.36, ratio: 2.2, sill_m: 0.6, panes: [1, 2], shutter: none, screen: none }
+    arch: { flat: 0.86, segmental: 0.08, round: 0.06 }
+    arch_rise: 0.7
+    column: { turned_wood: 0.8, square: 0.1 }
+    column_ratio: 16
+    column_gap: 14
+    roof: { gable: 0.55, hip: 0.3, mansard: 0.07, cone: 0.08 }
+    pitch_deg: [40, 55]
+    eave_m: 0.4
+    lift: 0
+    dome: {}
+    crest: { chimney: 0.95, pinnacle: 0.2, ridge_comb: 0.08, dormer: 0.3 }
+    corner: pilaster
+    cornice: { kind: bracket, high: 0.05, out_m: 0.4 }
+    bands: { fish_scale: 0.4, sawn_lace: 0.45, dentil: 0.1 }
+    fields: { bargeboard: 0.45, sawn_lace: 0.45, fish_scale: 0.4, lattice_square: 0.35 }
+    relief_m: 0.05
+    wall: { boards: 0.8, shingle: 0.12, brick: 0.08 }
+    colours: { wall: ['#efe9da', '#a9b39a', '#8fa3ad', '#c98d7a', '#d9bf7d', '#7a5a6b'], trim: ['#f4f1e8', '#5a3b33'], accent: ['#7a2f35', '#2f4f46', '#c79a4a'], roof: ['#4f4f52', '#6b5a50', '#5a6266'] }
+    materials_roof: { shingle: 0.8, slate: 0.12, seam: 0.08 }
+    everyday: { arch: 0.03, column: 0.15, cornice: 0.1, bands: 0.05, fields: 0.08, roof: 0.3, colours: 0.4, window: 0.2 }
+    everyday_words: 'Plain houses of the time took a front gable, a porch with turned posts and some cut-out brackets from the catalogue. Houses of today keep hardly more than the porch.'
+    tell: 'Tall uneven wooden house, wide porch with turned posts and lace-like brackets, a bay window or a corner tower, scale shingles in the gable.'
+    note: 'Middle class town house of 1880 to 1905.'
+    extra: { gable_to_street: 0.75, porch: 0.85, porch_deep_m: [1.8, 2.7], tower: 0.12, oriel: 0.4, course_m: [0.09, 0.12] }
+    guess: [where, wealth, town, solid, everyday]
+    sure: estimated
+    src: []
+
+  american_craftsman:
+    name: Bungalow and Craftsman house
+    family: wood
+    from: [american_victorian_wood]
+    when: [1903, 1932]
+    again: [[1995, 2100, 0.12]]
+    where: { default: 0, USA: 3, CAN: 1.8, AUS: 2.2, NZL: 2.4 }
+    use: { faith: 0.05, palace: 0.05, civic: 0.1, shop: 0.1, house: 1, flats: 0.1, work: 0 }
+    wealth: [0.25, 0.8]
+    town: { centre: 0.1, ring: 0.95, edge: 0.4, village: 0.5 }
+    front: { storeys: [1, 2], storey_m: [2.6, 3.0], storey_ratio: 0.8, bay_m: [2.8, 4.0], bays: [2, 3], symmetry: 0.5, rhythm: ABA, base: 0.16, top: 0.02, solid: 0.74 }
+    window: { wide: 0.5, ratio: 0.85, sill_m: 0.75, panes: [6, 2], shutter: none, screen: none }
+    arch: { flat: 1 }
+    arch_rise: 0
+    column: { tapered_box: 0.6, square: 0.15, brick_pier: 0.25 }
+    column_ratio: 4
+    column_gap: 7
+    roof: { gable: 0.85, hip: 0.15 }
+    pitch_deg: [18, 28]
+    eave_m: 0.7
+    lift: 0
+    dome: {}
+    crest: { chimney: 0.9, dormer: 0.45 }
+    corner: plain
+    cornice: { kind: bracket, high: 0.03, out_m: 0.7 }
+    bands: {}
+    fields: { lattice_square: 0.1, bargeboard: 0.1 }
+    relief_m: 0.06
+    wall: { boards: 0.52, shingle: 0.2, render: 0.13, brick: 0.15 }
+    colours: { wall: ['#7d6a4f', '#5f6b4f', '#8a8f86', '#b09a6f', '#e8e2d2'], trim: ['#e9e2cf', '#4f3b2a'], accent: ['#7a3b2a', '#3f4f3a'], roof: ['#5a5148', '#6f4a3a', '#4b4f4a'] }
+    materials_roof: { shingle: 0.9, tile: 0.05, corrugated: 0.05 }
+    everyday: { arch: 0, column: 0.2, cornice: 0.15, bands: 0, fields: 0.02, roof: 0.5, colours: 0.5, window: 0.4 }
+    everyday_words: 'One and a half storeys under one wide low gable that also covers the porch, short thick posts that narrow upwards on brick or stone piers, rafter ends showing.'
+    tell: 'Low wide gable with triangular struts, deep shaded porch, stubby tapering posts on piers.'
+    note: 'Ordinary bungalow of 1910 to 1928; window numbers are for a group of two or three sashes.'
+    extra: { gable_to_street: 0.6, porch: 0.95, porch_deep_m: [2.0, 3.0], window_group: [2, 3] }
+    guess: [where, wealth, town, solid, everyday]
+    sure: estimated
+    src: []
+
+  american_suburban:
+    name: North American suburban house after 1945
+    family: modern
+    from: [american_craftsman, american_colonial_wood]
+    when: [1945, 2100]
+    again: []
+    where: { default: 0, USA: 4.5, CAN: 4.3 }
+    use: { faith: 0.1, palace: 0, civic: 0.1, shop: 0.1, house: 1, flats: 0.15, work: 0 }
+    wealth: [0.2, 0.95]
+    town: { centre: 0.03, ring: 0.6, edge: 1, village: 0.7 }
+    front: { storeys: [1, 2], storey_m: [2.7, 3.1], storey_ratio: 0.95, bay_m: [3.0, 4.6], bays: [3, 5], symmetry: 0.25, rhythm: free, base: 0.03, top: 0.02, solid: 0.78 }
+    window: { wide: 0.4, ratio: 1.0, sill_m: 0.7, panes: [2, 2], shutter: louvre, screen: none }
+    arch: { flat: 0.95, round: 0.03, segmental: 0.02 }
+    arch_rise: 0.6
+    column: { square: 0.35, round: 0.1 }
+    column_ratio: 11
+    column_gap: 9
+    roof: { gable: 0.6, hip: 0.38, flat: 0.02 }
+    pitch_deg: [18, 40]
+    eave_m: 0.4
+    lift: 0
+    dome: {}
+    crest: { chimney: 0.45, dormer: 0.12 }
+    corner: plain
+    cornice: { kind: none, high: 0, out_m: 0.4 }
+    bands: {}
+    fields: {}
+    relief_m: 0.02
+    wall: { boards: 0.5, brick: 0.23, render: 0.22, stone: 0.05 }
+    colours: { wall: ['#d8d2c4', '#b9b7ae', '#e9e5da', '#a3664f', '#c9b08a', '#8b98a0'], trim: ['#f2f1ec'], accent: ['#2f3a45', '#5a2f2a', '#2f4a3a'], roof: ['#55514d', '#6b645c', '#3f4042'] }
+    materials_roof: { shingle: 0.87, tile: 0.07, seam: 0.05, flat: 0.01 }
+    everyday: { arch: 0.05, column: 0.3, cornice: 0.1, bands: 0, fields: 0, roof: 1, colours: 1, window: 1 }
+    everyday_words: 'Detached house behind an open lawn, a wide garage door beside the entrance, grey or brown asphalt shingles, vinyl boards, brick on the front only, or stucco in the south and west.'
+    tell: 'Open lawn without fence, double garage door as the biggest opening of the front, broken roof with several gables.'
+    note: 'Tract house, mean of ranch, split level, colonial revival and the mixed style of today.'
+    extra: { gable_to_street: 0.4, garage: 0.8, garage_door_m: [4.9, 2.1] }
+    guess: [where, wealth, town, solid, everyday]
+    sure: estimated
+    src: []
+
+  american_main_street:
+    name: North American main street block
+    family: americas
+    from: [american_victorian_wood]
+    when: [1865, 1932]
+    again: [[1995, 2100, 0.08]]
+    where: { default: 0, USA: 4.2, CAN: 3.8 }
+    use: { faith: 0, palace: 0, civic: 0.35, shop: 1, house: 0, flats: 0.4, work: 0.3 }
+    wealth: [0.2, 0.9]
+    town: { centre: 1, ring: 0.15, edge: 0.02, village: 0.9 }
+    front: { storeys: [1, 3], storey_m: [3.7, 4.6], storey_ratio: 0.85, bay_m: [1.8, 2.6], bays: [3, 4], symmetry: 0.9, rhythm: A, base: 0.04, top: 0.15, solid: 0.62 }
+    window: { wide: 0.42, ratio: 2.2, sill_m: 0.6, panes: [1, 2], shutter: none, screen: none }
+    arch: { flat: 0.52, segmental: 0.33, round: 0.15 }
+    arch_rise: 0.45
+    column: { iron_cast: 0.5, brick_pier: 0.4 }
+    column_ratio: 14
+    column_gap: 9
+    roof: { flat: 0.88, gable: 0.1, shed: 0.02 }
+    pitch_deg: [0, 5]
+    eave_m: 0
+    lift: 0
+    dome: {}
+    crest: { parapet_gable: 0.2, pinnacle: 0.06, chimney: 0.4, tank: 0.03 }
+    corner: pilaster
+    cornice: { kind: bracket, high: 0.08, out_m: 0.4 }
+    bands: { dentil: 0.4, corbel_row: 0.35, checker: 0.1, voussoir: 0.4 }
+    fields: { voussoir: 0.4, diaper: 0.05 }
+    relief_m: 0.12
+    wall: { brick: 0.76, boards: 0.18, stone: 0.06 }
+    colours: { wall: ['#8a4a38', '#a3604a', '#b58a62', '#6f3f33', '#c9b38c'], trim: ['#d9d0bb', '#7d8a80'], accent: ['#3f5a4a', '#7a2f2a', '#c9a55a'], roof: ['#4a4a4a', '#6b6862'] }
+    materials_roof: { flat: 0.88, seam: 0.07, shingle: 0.05 }
+    everyday: { arch: 0.05, column: 0.05, cornice: 0.1, bands: 0.05, fields: 0.05, roof: 0.9, colours: 0.6, window: 0.2 }
+    everyday_words: 'Brick shop fronts wall to wall, big glass below, tall narrow windows above, a heavy metal cornice at the top. In young small towns a wooden wall hides a low gable behind it.'
+    tell: 'Row of narrow two storey brick shops on a very wide straight street, dates and cornices at the top, flat roofs.'
+    note: 'Shop of 1880 to 1915 on a lot of 25 feet.'
+    extra: { gable_to_street: 1, lot_front_m: 7.6, shop_glass: 0.7, awning: 0.4, false_front: 0.15 }
+    guess: [where, wealth, town, solid, everyday]
+    sure: estimated
+    src: []
+
+  prairie_plain:
+    name: Plain frame house of the North American interior
+    family: wood
+    from: [american_colonial_wood]
+    when: [1850, 1935]
+    again: []
+    where: { default: 0, USA: 3.8, CAN: 4 }
+    boxes: [[-104.5, 36.0, -80.5, 49.0], [-114.5, 49.0, -95.0, 55.5]]
+    use: { faith: 0.7, palace: 0, civic: 0.3, shop: 0.2, house: 1, flats: 0.05, work: 0.6 }
+    wealth: [0.05, 0.7]
+    town: { centre: 0.15, ring: 0.7, edge: 0.6, village: 1 }
+    front: { storeys: [1, 2], storey_m: [2.7, 3.0], storey_ratio: 0.95, bay_m: [2.6, 3.7], bays: [2, 3], symmetry: 0.7, rhythm: A, base: 0.08, top: 0.03, solid: 0.85 }
+    window: { wide: 0.26, ratio: 2.0, sill_m: 0.65, panes: [1, 2], shutter: none, screen: none }
+    arch: { flat: 1 }
+    arch_rise: 0
+    column: { square: 0.45, turned_wood: 0.25, brick_pier: 0.05 }
+    column_ratio: 13
+    column_gap: 11
+    roof: { gable: 0.7, pyramid: 0.2, hip: 0.1 }
+    pitch_deg: [32, 45]
+    eave_m: 0.35
+    lift: 0
+    dome: {}
+    crest: { chimney: 0.9, dormer: 0.25, lightning_rod: 0.2 }
+    corner: pilaster
+    cornice: { kind: none, high: 0, out_m: 0.35 }
+    bands: {}
+    fields: { sawn_lace: 0.05 }
+    relief_m: 0.02
+    wall: { boards: 0.92, brick: 0.06, render: 0.02 }
+    colours: { wall: ['#efede6', '#e3dfd2', '#c9c3b0', '#a9b0ad'], trim: ['#f4f3ee', '#8a8f8a'], accent: ['#2f4f3a', '#5a2f28'], roof: ['#55504b', '#6b5f55', '#4a5a50'] }
+    materials_roof: { shingle: 0.93, seam: 0.07 }
+    everyday: { arch: 0, column: 0.2, cornice: 0.1, bands: 0, fields: 0, roof: 0.6, colours: 0.7, window: 0.4 }
+    everyday_words: 'White wooden box, two storeys with four rooms to a floor and a flat wide porch, or an L of two gables, standing alone behind a row of wind-break trees.'
+    tell: 'Bare white wooden house without ornament, porch across the front, alone in a straight field grid, silos and barn beside it.'
+    note: 'Farm or small town house of 1890 to 1925.'
+    extra: { gable_to_street: 0.55, porch: 0.75, porch_deep_m: [1.8, 2.4], course_m: [0.1, 0.13] }
+    guess: [where, wealth, town, solid, everyday]
+    sure: estimated
+    src: []
+
+  log_cabin_frontier:
+    name: North American log cabin
+    family: wood
+    from: [nordic_timber, alpine_chalet]
+    when: [1680, 1900]
+    again: [[1920, 2100, 0.1]]
+    where: { default: 0, USA: 2.5, CAN: 2.5 }
+    boxes: [[-95.0, 33.0, -76.5, 42.0], [-93.0, 42.0, -82.0, 49.0], [-117.5, 37.0, -104.5, 49.0], [-128.0, 49.0, -95.0, 65.0], [-155.0, 59.0, -128.0, 67.0]]
+    use: { faith: 0.3, palace: 0, civic: 0.15, shop: 0.2, house: 1, flats: 0, work: 0.7 }
+    wealth: [0, 0.4]
+    town: { centre: 0.02, ring: 0.1, edge: 0.4, village: 1 }
+    front: { storeys: [1, 2], storey_m: [2.1, 2.5], storey_ratio: 0.6, bay_m: [2.0, 3.0], bays: [2, 3], symmetry: 0.6, rhythm: free, base: 0.05, top: 0.02, solid: 0.9 }
+    window: { wide: 0.24, ratio: 1.3, sill_m: 0.9, panes: [3, 4], shutter: board, screen: none }
+    arch: { flat: 1 }
+    arch_rise: 0
+    column: { plain_post: 0.4 }
+    column_ratio: 15
+    column_gap: 13
+    roof: { gable: 0.98, hip: 0.02 }
+    pitch_deg: [35, 47]
+    eave_m: 0.35
+    lift: 0
+    dome: {}
+    crest: { chimney: 1 }
+    corner: log_ends
+    cornice: { kind: none, high: 0, out_m: 0.35 }
+    bands: {}
+    fields: {}
+    relief_m: 0
+    wall: { logs: 0.95, boards: 0.05 }
+    colours: { wall: ['#6f6457', '#8a7d6b', '#574636'], trim: ['#cfc6b2', '#7d6f5c'], accent: ['#4a3b2e'], roof: ['#7a7064', '#5f564c', '#8a5a42'] }
+    materials_roof: { shingle: 0.75, wood: 0.1, seam: 0.12, turf: 0.03 }
+    everyday: { arch: 0, column: 0.1, cornice: 0, bands: 0, fields: 0, roof: 0.4, colours: 0.2, window: 0.1 }
+    everyday_words: 'One room of hewn logs with pale mortar stripes, a door, one or two small windows, a stone chimney outside one gable. Today only as holiday and lodge style.'
+    tell: 'Broad grey logs with wide pale joints, stone chimney standing outside the gable wall.'
+    note: 'Single room cabin of 1780 to 1880.'
+    extra: { gable_to_street: 0.1, house_m: [4.9, 7.3], deep_m: [4.9, 6.1], course_m: [0.25, 0.4], joint_m: [0.05, 0.1], porch: 0.4, chimney_at: outside_gable }
+    guess: [where, wealth, town, solid, everyday]
+    sure: estimated
+    src: []
+
+sources: {}
+new_words:
+  turf: 'materials_roof: living grass on birch bark, 15 to 20 cm thick, green in summer and straw coloured in late winter'
+  shingle: 'also as a wall skin: small overlapping wooden plates, grey or painted'
+  rope: 'pattern: twisted rope carved as a band around walls, posts and gates'
+  flat_board: 'pattern: plain painted board or beam line between the storeys'
+  painted_garland: 'pattern: painted flower garland or medallion over or between windows'
+  tile_rows: 'pattern: two or three rows of half round roof tiles laid as a small cornice under the eave'
+  corbel_row: 'pattern: small brick steps in a row under a cornice'
+  tapered_box: 'column: square boxed post that narrows upwards, on a masonry pier'
+gaps: []

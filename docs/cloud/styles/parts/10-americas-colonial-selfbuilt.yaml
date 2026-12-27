@@ -1,0 +1,917 @@
+# Americas before and after 1492, the colonial and creole house families that travelled the world, and the self-built houses of today.
+# Format: FORMAT.md. Facts in our own words. `extra` holds numbers the shared grammar has no field for yet (each named with its unit).
+traditions:
+  maya:
+    name: Maya stone building (corbelled vault, roof comb)
+    family: americas
+    from: []
+    when: [-300, 1500]
+    again: [[1920, 1940, 0.03]]
+    where: { default: 0, MEX: 4, GTM: 4, BLZ: 4.5, HND: 2, SLV: 1.5 }
+    boxes: [[-94.0, 13.4, -86.6, 21.8]]
+    use: { faith: 1, palace: 0.9, civic: 0.5, shop: 0, house: 0.05, flats: 0, work: 0 }
+    wealth: [0.8, 1]
+    town: { centre: 1, ring: 0.2, edge: 0, village: 0.15 }
+    front: { storeys: [1, 3], storey_m: [4.5, 7.5], storey_ratio: 0.9, bay_m: [3.0, 4.6], bays: [1, 11], symmetry: 0.9, rhythm: ABA, base: 0.08, top: 0.48, solid: 0.86 }
+    window: { wide: 0.4, ratio: 1.5, sill_m: 0, panes: [1, 1], shutter: none, screen: none }
+    arch: { flat: 0.9, corbelled: 0.1 }
+    arch_rise: 2.0
+    column: { round: 0.25, square: 0.15 }
+    column_ratio: 5
+    column_gap: 3
+    roof: { flat: 1 }
+    pitch_deg: [0, 2]
+    eave_m: 0
+    lift: 0
+    dome: {}
+    crest: { ridge_comb: 0.35 }
+    corner: plain
+    cornice: { kind: flat_band, high: 0.08, out_m: 0.25 }
+    bands: { colonnette_row: 0.35, step_fret: 0.2 }
+    fields: { lattice_diagonal: 0.25, step_fret: 0.25 }
+    relief_m: 0.15
+    wall: { stone: 0.85, render: 0.15 }
+    colours: { wall: ['#b9b29f', '#938d7e', '#d2c9b4'], trim: ['#c7bea8'], accent: ['#9a4a35'], roof: ['#8d8878'] }
+    materials_roof: { flat: 0.7, stone: 0.3 }
+    everyday: { arch: 0, column: 0, cornice: 0, bands: 0, fields: 0, roof: 0, colours: 0.3, window: 0.2 }
+    everyday_words: "Ordinary people never lived under vaults: their house was, and in villages still is, a small oval or rectangular hut of poles and earth or loose stone, lime-washed, under steep palm thatch (see maya_village_house)."
+    tell: "A plain lower wall with a row of low doors, a heavy carved upper half, and on temples a pierced wall standing on the roof."
+    respect: "Long-nosed masks, serpents and rulers' portraits on the upper wall are gods and ancestors: never use them as house ornament; geometric lattice, small half columns and step frets are enough."
+    note: "Front of a palace or range building on a platform; the window numbers are those of the doors, real windows are rare."
+    guess: [when, where, use, wealth, town, front, window, arch, column, column_ratio, column_gap, crest, cornice, bands, fields, relief_m, colours, materials_roof]
+    sure: estimated
+    src: []
+
+  maya_village_house:
+    name: Maya village house of Yucatan (oval, thatched)
+    family: americas
+    from: []
+    when: [-1000, 2100]
+    again: []
+    where: { default: 0, MEX: 2, GTM: 1.2, BLZ: 1.5 }
+    boxes: [[-92.5, 15.8, -86.7, 21.7]]
+    use: { faith: 0, palace: 0, civic: 0, shop: 0.1, house: 1, flats: 0, work: 0.3 }
+    wealth: [0, 0.4]
+    town: { centre: 0.02, ring: 0.1, edge: 0.4, village: 1 }
+    front: { storeys: [1, 1], storey_m: [2.0, 2.5], storey_ratio: 1, bay_m: [2.6, 4.0], bays: [1, 3], symmetry: 0.95, rhythm: ABA, base: 0.08, top: 0, solid: 0.88 }
+    window: { wide: 0.3, ratio: 2.0, sill_m: 0, panes: [1, 1], shutter: board, screen: none }
+    arch: { flat: 1 }
+    arch_rise: 0
+    column: {}
+    column_ratio: 0
+    column_gap: 0
+    roof: { hip: 0.85, gable: 0.15 }
+    pitch_deg: [45, 58]
+    eave_m: 0.5
+    lift: 0
+    dome: {}
+    crest: {}
+    corner: rounded
+    cornice: { kind: overhang, high: 0.05, out_m: 0.5 }
+    bands: {}
+    fields: {}
+    relief_m: 0
+    wall: { mud: 0.45, stone: 0.3, planks: 0.25 }
+    colours: { wall: ['#e4ddcb', '#cfc3a8', '#a58d6c'], trim: ['#8a6d4b'], accent: ['#3f7f8f', '#a5452f'], roof: ['#8b7a5c', '#6f6250'] }
+    materials_roof: { thatch: 0.85, corrugated: 0.15 }
+    everyday: { arch: 1, column: 1, cornice: 1, bands: 1, fields: 1, roof: 1, colours: 1, window: 1 }
+    everyday_words: "One room with rounded ends, about 8 by 4 m, one door in the middle of each long side and no windows, low white wall and a tall palm roof that is higher than the wall; a second block room with a flat roof often stands beside it today."
+    tell: "Rounded short ends and two facing doors under a thatch twice as high as the wall."
+    note: "The living house itself; bays counts the wall parts of the long side."
+    guess: [when, where, wealth, town, front, window, pitch_deg, eave_m, wall, colours, materials_roof]
+    sure: estimated
+    src: []
+
+  mexica_central_mexican:
+    name: Central Mexican sloped wall and framed panel (Teotihuacan to Mexica, Zapotec and Mixtec valleys)
+    family: americas
+    from: []
+    when: [-100, 1521]
+    again: [[1885, 1940, 0.02], [1950, 1975, 0.02]]
+    where: { default: 0, MEX: 4.5 }
+    boxes: [[-104.0, 16.0, -95.0, 21.5]]
+    use: { faith: 1, palace: 0.9, civic: 0.6, shop: 0.1, house: 0.25, flats: 0.3, work: 0.1 }
+    wealth: [0.5, 1]
+    town: { centre: 1, ring: 0.6, edge: 0.2, village: 0.2 }
+    front: { storeys: [1, 1], storey_m: [3.0, 5.0], storey_ratio: 0.85, bay_m: [2.6, 4.0], bays: [1, 7], symmetry: 0.95, rhythm: ABA, base: 0.3, top: 0.25, solid: 0.85 }
+    window: { wide: 0.45, ratio: 1.3, sill_m: 0, panes: [1, 1], shutter: none, screen: none }
+    arch: { flat: 1 }
+    arch_rise: 0
+    column: { square: 0.6, round: 0.25 }
+    column_ratio: 4
+    column_gap: 2
+    roof: { flat: 1 }
+    pitch_deg: [0, 2]
+    eave_m: 0
+    lift: 0
+    dome: {}
+    crest: { stepped_merlon: 0.35 }
+    corner: batter
+    cornice: { kind: flat_band, high: 0.1, out_m: 0.2 }
+    bands: { step_fret: 0.35, wave: 0.1, rosette: 0.1 }
+    fields: { step_fret: 0.3, talud_tablero: 0.7 }
+    relief_m: 0.2
+    wall: { stone: 0.45, render: 0.35, mud: 0.2 }
+    colours: { wall: ['#8f857a', '#a99c8a', '#d9d0bd'], trim: ['#c9bda6'], accent: ['#8e2f27', '#3f7a74'], roof: ['#9a8f7c'] }
+    materials_roof: { flat: 1 }
+    everyday: { arch: 0, column: 0.05, cornice: 0.05, bands: 0.02, fields: 0.05, roof: 1, colours: 0.7, window: 0.5 }
+    everyday_words: "Low adobe rooms with flat earth roofs round small courts, blank to the street, lime plastered with a dark red band at the foot."
+    tell: "Every terrace shows a short sloping foot and above it an upright panel in a thick frame; stairs with flat side ramps in the middle."
+    respect: "Skull racks, serpents and god masks belong to sacred buildings only; use step frets and plain framed panels."
+    note: "Front of a temple terrace or a palace court; storey_m is one terrace or one room height."
+    guess: [when, where, use, wealth, town, front, window, column, column_ratio, column_gap, crest, cornice, bands, fields, relief_m, wall, colours]
+    sure: estimated
+    src: []
+    extra: { talud_part_of_terrace: 0.33, talud_lean_deg: [20, 35], frame_out_m: 0.25 }
+
+  andean_inca:
+    name: Inca fitted stone
+    family: americas
+    from: []
+    when: [1200, 1572]
+    again: []
+    where: { default: 0, PER: 3, BOL: 1.5, ECU: 1.2, CHL: 0.4, ARG: 0.4 }
+    boxes: [[-80.0, -20.0, -65.0, 0.5], [-70.5, -30.0, -65.0, -20.0]]
+    use: { faith: 1, palace: 1, civic: 0.8, shop: 0, house: 0.3, flats: 0, work: 0.5 }
+    wealth: [0.5, 1]
+    town: { centre: 1, ring: 0.4, edge: 0.1, village: 0.4 }
+    front: { storeys: [1, 2], storey_m: [2.6, 3.8], storey_ratio: 0.85, bay_m: [1.8, 3.2], bays: [1, 5], symmetry: 0.85, rhythm: A, base: 0, top: 0, solid: 0.86 }
+    window: { wide: 0.25, ratio: 1.4, sill_m: 1.3, panes: [1, 1], shutter: none, screen: none }
+    arch: { trapezoid: 1 }
+    arch_rise: 0
+    column: {}
+    column_ratio: 0
+    column_gap: 0
+    roof: { gable: 0.7, hip: 0.3 }
+    pitch_deg: [50, 65]
+    eave_m: 0.5
+    lift: 0
+    dome: {}
+    crest: {}
+    corner: batter
+    cornice: { kind: none, high: 0, out_m: 0 }
+    bands: {}
+    fields: { fitted_stone: 1 }
+    relief_m: 0.03
+    wall: { stone: 0.8, mud: 0.2 }
+    colours: { wall: ['#8d8983', '#a39d92', '#77746f'], trim: ['#a39d92'], accent: ['#8a6a4a'], roof: ['#8f8260', '#6f6750'] }
+    materials_roof: { thatch: 1 }
+    everyday: { arch: 0.6, column: 0, cornice: 0, bands: 0, fields: 0.15, roof: 1, colours: 0.7, window: 0.7 }
+    everyday_words: "One-room rectangular houses of field stone set in mud or of adobe, a low trapezoid door in the long side, no or tiny windows, steep grass roof; several stand round a yard."
+    tell: "No ornament at all: doors, niches and windows narrow upwards, walls lean inwards and big stones meet without mortar in sunken joints."
+    respect: "Sun and shrine places keep their plain form; do not add modern sun faces or stepped crosses to them."
+    note: "Long side of a fine one-storey hall; most openings are blind niches. Since 1533 many walls carry white colonial upper storeys."
+    guess: [when, where, use, wealth, town, front, window, pitch_deg, eave_m, relief_m, wall, colours]
+    sure: estimated
+    src: []
+    extra: { opening_top_part_of_foot: 0.8, wall_batter_deg: [3, 8], wall_thick_m: [0.65, 0.95] }
+
+  andean_village:
+    name: Andean village house (adobe with tile, thatch or sheet)
+    family: americas
+    from: [andean_inca, spanish_colonial]
+    when: [1570, 2100]
+    again: []
+    where: { default: 0, PER: 2.5, BOL: 2.5, ECU: 1.5, ARG: 1, CHL: 0.8, COL: 0.8 }
+    boxes: [[-80.0, -23.5, -63.5, 1.5], [-70.0, -29.0, -64.5, -21.5], [-78.5, 0.5, -72.0, 7.5]]
+    use: { faith: 0.4, palace: 0, civic: 0.2, shop: 0.4, house: 1, flats: 0, work: 0.4 }
+    wealth: [0, 0.45]
+    town: { centre: 0.15, ring: 0.2, edge: 0.45, village: 1 }
+    front: { storeys: [1, 2], storey_m: [2.3, 2.7], storey_ratio: 0.92, bay_m: [2.4, 3.6], bays: [1, 4], symmetry: 0.4, rhythm: free, base: 0.16, top: 0, solid: 0.87 }
+    window: { wide: 0.27, ratio: 1.0, sill_m: 1.0, panes: [2, 4], shutter: board, screen: none }
+    arch: { flat: 0.97, round: 0.03 }
+    arch_rise: 1
+    column: { plain_post: 0.15 }
+    column_ratio: 14
+    column_gap: 12
+    roof: { gable: 0.85, shed: 0.12, hip: 0.03 }
+    pitch_deg: [18, 38]
+    eave_m: 0.45
+    lift: 0
+    dome: {}
+    crest: {}
+    corner: plain
+    cornice: { kind: overhang, high: 0.03, out_m: 0.45 }
+    bands: {}
+    fields: { painted_sign: 0.15 }
+    relief_m: 0
+    wall: { mud: 0.75, render: 0.17, stone: 0.08 }
+    colours: { wall: ['#a57c59', '#8f6b4c', '#b98f68', '#e2dbcb'], trim: ['#5e7f9a', '#6e4a33'], accent: ['#2f6296', '#a5452f', '#c9953d'], roof: ['#a2664a', '#9aa0a2', '#8a5a42', '#8f8260'] }
+    materials_roof: { corrugated: 0.55, tile: 0.32, thatch: 0.13 }
+    everyday: { arch: 1, column: 1, cornice: 1, bands: 1, fields: 1, roof: 1, colours: 1, window: 1 }
+    everyday_words: "Bare brown adobe or a white front with a blue, ochre or oxblood foot band; one plank door, one or two small windows high under the eave, a wooden balcony or outside stair on the yard side; tile until about 1970, now mostly shiny or rusting sheet weighted with stones."
+    tell: "Soil-brown walls on a rubble foot in high treeless land, sheet or tile roof with a small overhang, painted party or beer lettering on the road side."
+    respect: "The small clay bulls, crosses and flags on a ridge are a house blessing; only rarely, never as a repeated ornament."
+    note: "Street or yard side of a village house, two storeys in the warm valleys, one on the cold plateau."
+    guess: [when, where, use, wealth, town, front, window, pitch_deg, eave_m, fields, wall, colours, materials_roof]
+    sure: estimated
+    src: []
+    extra: { wall_thick_m: [0.4, 0.6], foot_band_m: [0.6, 1.0] }
+
+  pueblo_adobe:
+    name: Pueblo and New Mexican adobe
+    family: americas
+    from: []
+    when: [1000, 2100]
+    again: [[1905, 2100, 0.8]]
+    where: { default: 0, USA: 3, MEX: 0.5 }
+    boxes: [[-111.5, 31.3, -103.0, 37.3], [-109.5, 28.5, -104.0, 31.3]]
+    use: { faith: 0.7, palace: 0.4, civic: 0.6, shop: 0.5, house: 1, flats: 0.4, work: 0.2 }
+    wealth: [0, 1]
+    town: { centre: 1, ring: 0.6, edge: 0.5, village: 0.8 }
+    front: { storeys: [1, 2], storey_m: [2.6, 3.3], storey_ratio: 0.95, bay_m: [2.4, 4.0], bays: [1, 5], symmetry: 0.25, rhythm: free, base: 0, top: 0.15, solid: 0.86 }
+    window: { wide: 0.32, ratio: 1.2, sill_m: 0.9, panes: [4, 6], shutter: none, screen: none }
+    arch: { flat: 0.97, round: 0.03 }
+    arch_rise: 1
+    column: { square_bracket: 0.4, plain_post: 0.1 }
+    column_ratio: 9
+    column_gap: 8
+    roof: { flat: 0.8, terrace: 0.2 }
+    pitch_deg: [0, 2]
+    eave_m: 0
+    lift: 0
+    dome: {}
+    crest: { chimney: 0.35 }
+    corner: rounded
+    cornice: { kind: parapet, high: 0.13, out_m: 0 }
+    bands: { beam_ends: 0.6 }
+    fields: {}
+    relief_m: 0.4
+    wall: { mud: 0.35, render: 0.65 }
+    colours: { wall: ['#b48a68', '#a87c5a', '#c6a27e', '#9c7355'], trim: ['#7a5a3f', '#5f7f8c'], accent: ['#3f8f97', '#3d6a94'], roof: ['#b0a08a'] }
+    materials_roof: { flat: 1 }
+    everyday: { arch: 1, column: 0.5, cornice: 1, bands: 0.5, fields: 0, roof: 1, colours: 1, window: 0.9 }
+    everyday_words: "Low earth-coloured boxes with soft rounded edges and parapets, a few deep-set windows with blue or brown frames, a post-and-bracket porch, spouts that throw the rain off the flat roof; modern ones are framed or block walls under brown stucco."
+    tell: "Brown rounded boxes stepping back like terraces, round beam ends sticking out in a row under the parapet."
+    respect: "Round ceremonial rooms and pueblo shrines are not ordinary houses; do not scatter them."
+    note: "Ordinary house of the upper Rio Grande; the terraced pueblo blocks reach 4 to 5 storeys."
+    guess: [when, where, use, wealth, town, front, window, column, column_ratio, column_gap, bands, wall, colours]
+    sure: estimated
+    src: []
+    extra: { beam_gap_m: [0.6, 0.9], beam_out_m: [0.3, 0.6], beam_diameter_m: [0.15, 0.3], wall_thick_m: [0.25, 0.9], edge_radius_m: [0.1, 0.3] }
+
+  spanish_colonial:
+    name: Spanish colonial street house
+    family: americas
+    from: [andalusian, renaissance, baroque]
+    when: [1540, 1880]
+    again: [[1920, 1955, 0.15], [1970, 2100, 0.15]]
+    where: { default: 0, MEX: 3.5, GTM: 3.5, HND: 3.5, SLV: 3, NIC: 3.5, CRI: 2, PAN: 2.5, CUB: 3.5, DOM: 3, PRI: 3, COL: 3.5, VEN: 3.5, ECU: 3.5, PER: 3.5, BOL: 3.5, PRY: 3, ARG: 3, URY: 2.5, CHL: 3, USA: 0.1, PHL: 1 }
+    use: { faith: 0.9, palace: 1, civic: 1, shop: 0.8, house: 0.9, flats: 0.2, work: 0.3 }
+    wealth: [0.3, 1]
+    town: { centre: 1, ring: 0.25, edge: 0.03, village: 0.5 }
+    front: { storeys: [1, 2], storey_m: [4.0, 5.2], storey_ratio: 0.92, bay_m: [2.8, 4.4], bays: [2, 6], symmetry: 0.35, rhythm: free, base: 0.17, top: 0.06, solid: 0.74 }
+    window: { wide: 0.34, ratio: 2.0, sill_m: 0.5, panes: [2, 2], shutter: board, screen: grille }
+    arch: { flat: 0.8, round: 0.15, segmental: 0.05 }
+    arch_rise: 1
+    column: { tuscan: 0.2, plain_post: 0.12 }
+    column_ratio: 8
+    column_gap: 5
+    roof: { gable: 0.55, flat: 0.4, hip: 0.05 }
+    pitch_deg: [20, 30]
+    eave_m: 0.45
+    lift: 0
+    dome: { half: 0.5, lantern: 0.3 }
+    crest: { pinnacle: 0.05, merlon: 0.02 }
+    corner: plain
+    cornice: { kind: flat_band, high: 0.03, out_m: 0.15 }
+    bands: {}
+    fields: { tile_quarter: 0.05, sgraffito: 0.02 }
+    relief_m: 0.05
+    wall: { render: 0.92, stone: 0.08 }
+    colours: { wall: ['#e6ddca', '#d3a45c', '#b5543d', '#c98f7a', '#86a3a6', '#dcc48f'], trim: ['#efe9db', '#6b4630', '#3f5f4f'], accent: ['#8c3a2b', '#2f5f8a', '#c08a2e', '#6a6257'], roof: ['#a9623f', '#8e5a44', '#b6764f'] }
+    materials_roof: { tile: 0.62, flat: 0.36, corrugated: 0.02 }
+    everyday: { arch: 0.1, column: 0.1, cornice: 0.4, bands: 0.3, fields: 0.03, roof: 0.95, colours: 1, window: 0.9 }
+    everyday_words: "One tall storey right on the pavement, joined to its neighbours; a big plank door off the middle, two to four tall windows with iron or turned wooden bars that stand out a hand's width, a darker painted band at the foot, plain wall above and a tiled eave or a straight parapet; rooms open to a court behind."
+    tell: "Continuous one-storey coloured walls with few tall barred windows and a coloured foot band, on a square street grid."
+    respect: "Crosses, bell gables and saints' niches only on churches or as single niche; never as pattern."
+    note: "Ordinary town house of one storey; two storeys with a wooden or iron balcony on the main square."
+    guess: [when, where, use, wealth, town, front, window, arch, column, roof, pitch_deg, eave_m, dome, colours, materials_roof]
+    sure: estimated
+    src: []
+    extra: { foot_band_m: [0.8, 1.2], bars_out_m: [0.1, 0.35], wall_thick_m: [0.6, 1.0] }
+
+  andean_baroque:
+    name: Andean (mestizo) Baroque
+    family: americas
+    from: [baroque, spanish_colonial, andean_inca]
+    when: [1660, 1800]
+    again: [[1915, 1945, 0.05]]
+    where: { default: 0, PER: 2.5, BOL: 2.5, ECU: 1.2, ARG: 0.2, CHL: 0.2 }
+    boxes: [[-79.5, -22.5, -64.0, 0.5]]
+    use: { faith: 1, palace: 0.7, civic: 0.4, shop: 0.1, house: 0.12, flats: 0, work: 0 }
+    wealth: [0.6, 1]
+    town: { centre: 1, ring: 0.15, edge: 0, village: 0.4 }
+    front: { storeys: [1, 2], storey_m: [4.8, 7.0], storey_ratio: 0.8, bay_m: [3.4, 5.0], bays: [3, 5], symmetry: 0.9, rhythm: ABA, base: 0.1, top: 0.14, solid: 0.86 }
+    window: { wide: 0.28, ratio: 1.7, sill_m: 1.2, panes: [2, 4], shutter: board, screen: grille }
+    arch: { round: 0.8, flat: 0.1, trefoil: 0.05, segmental: 0.05 }
+    arch_rise: 1
+    column: { salomonic: 0.5, corinthian: 0.35, baluster: 0.1 }
+    column_ratio: 8
+    column_gap: 1
+    roof: { vault: 0.4, gable: 0.4, flat: 0.2 }
+    pitch_deg: [0, 28]
+    eave_m: 0.1
+    lift: 0
+    dome: { half: 0.5, lantern: 0.3 }
+    crest: { pinnacle: 0.45, cross_finial: 0.5 }
+    corner: pilaster
+    cornice: { kind: classical, high: 0.06, out_m: 0.35 }
+    bands: { scroll: 0.7, rosette: 0.4, bead_reel: 0.2 }
+    fields: { scroll: 0.7, rosette: 0.4, palmette: 0.3 }
+    relief_m: 0.05
+    wall: { stone: 0.7, render: 0.3 }
+    colours: { wall: ['#e4ddcf', '#c99f8b', '#b98d74', '#e9e2d3'], trim: ['#d9cfbd'], accent: ['#8c3a2b', '#2f5f8a', '#c08a2e'], roof: ['#a9623f', '#cfc7b6'] }
+    materials_roof: { tile: 0.5, stone: 0.3, flat: 0.2 }
+    everyday: { arch: 0.15, column: 0.02, cornice: 0.1, bands: 0.05, fields: 0.03, roof: 0.6, colours: 0.7, window: 0.5 }
+    everyday_words: "The ordinary house stays a plain colonial street house; only the frame of its main door, or the small gable above it, is carved with flat leaves and flowers."
+    tell: "Dense, flat, stencil-like carving of plants and birds packed into the middle of an otherwise bare wall, in white or pink volcanic stone."
+    respect: "Sirens, angels, sun, moon and saints' signs belong to one church front each; for other buildings use only leaves, flowers and scrolls."
+    note: "Church front or great town house; the carving covers the door bay, not the whole wall."
+    guess: [where, use, wealth, town, front, window, arch, column, column_ratio, roof, dome, crest, cornice, bands, fields, relief_m, colours, materials_roof]
+    sure: estimated
+    src: []
+
+  portuguese_colonial:
+    name: Portuguese colonial town house
+    family: americas
+    from: [baroque]
+    when: [1550, 1850]
+    again: [[1915, 1950, 0.12]]
+    where: { default: 0, BRA: 3.5, CPV: 3.5, STP: 3.5, AGO: 2, MOZ: 1.5, GNB: 2, MAC: 1.5, TLS: 1, IND: 1.5, URY: 0.5 }
+    boxes: [[-60.0, -34.0, -34.5, 0.5], [-25.6, 14.5, -22.4, 17.4], [6.0, -0.2, 7.8, 1.9], [11.5, -17.5, 21.0, -5.0], [32.0, -26.5, 41.0, -10.5], [-17.0, 10.8, -14.0, 12.6], [113.5, 22.1, 113.6, 22.25], [124.0, -9.6, 127.4, -8.1], [73.6, 14.8, 74.4, 15.9]]
+    use: { faith: 0.9, palace: 0.9, civic: 1, shop: 0.8, house: 0.9, flats: 0.2, work: 0.4 }
+    wealth: [0.2, 1]
+    town: { centre: 1, ring: 0.2, edge: 0.03, village: 0.5 }
+    front: { storeys: [1, 2], storey_m: [3.4, 4.4], storey_ratio: 0.95, bay_m: [1.8, 2.8], bays: [3, 6], symmetry: 0.6, rhythm: A, base: 0.08, top: 0.05, solid: 0.66 }
+    window: { wide: 0.48, ratio: 1.55, sill_m: 0.9, panes: [8, 16], shutter: board, screen: none }
+    arch: { segmental: 0.45, flat: 0.45, basket: 0.07, round: 0.03 }
+    arch_rise: 0.2
+    column: { square: 0.05, tuscan: 0.05 }
+    column_ratio: 8
+    column_gap: 5
+    roof: { gable: 0.7, hip: 0.3 }
+    pitch_deg: [22, 32]
+    eave_m: 0.5
+    lift: 0.02
+    dome: { bell: 0.25, onion: 0.1 }
+    crest: { pinnacle: 0.05 }
+    corner: pilaster
+    cornice: { kind: cyma, high: 0.04, out_m: 0.45 }
+    bands: {}
+    fields: { tile_quarter: 0.06, lattice_diagonal: 0.05 }
+    relief_m: 0.05
+    wall: { render: 0.96, tiles: 0.04 }
+    colours: { wall: ['#ebe6da', '#e3dccb', '#e2c98f', '#d9b3a1'], trim: ['#2f5d8a', '#c7962f', '#3e6b4a', '#7d2f2a', '#8f8f86'], accent: ['#2f5d8a', '#3f6fa8'], roof: ['#a8694a', '#8c5a43', '#9a7a62'] }
+    materials_roof: { tile: 1 }
+    everyday: { arch: 0.7, column: 0, cornice: 0.7, bands: 0.02, fields: 0.03, roof: 1, colours: 1, window: 1 }
+    everyday_words: "Low white houses wall to wall on a sloping cobbled street; each door and window has a wide flat frame painted blue, ochre, green or oxblood with a slightly curved head; many-paned sash windows, plank shutters inside, corner posts painted like the frames, an S-curved tiled eave."
+    tell: "White wall, thick coloured frames with shallow curved heads set close together, painted corner strips."
+    respect: "The two-towered church front stays a church; no crosses on houses."
+    note: "Ordinary one-storey street house and the two-storey merchant house with shop below."
+    guess: [when, where, use, wealth, town, front, window, arch, arch_rise, roof, pitch_deg, eave_m, dome, fields, colours]
+    sure: estimated
+    src: []
+    extra: { frame_wide_m: [0.12, 0.2], corner_strip_m: [0.2, 0.35] }
+
+  dutch_caribbean:
+    name: Dutch Caribbean merchant house (gables, galleries, bright render)
+    family: americas
+    from: [baroque]
+    when: [1680, 1900]
+    again: [[1985, 2100, 0.2]]
+    where: { default: 0, CUW: 4, ABW: 2, NLD: 3 }
+    boxes: [[-70.2, 11.9, -68.1, 12.7], [-63.3, 17.4, -62.9, 18.1]]
+    use: { faith: 0.3, palace: 0.6, civic: 1, shop: 1, house: 0.8, flats: 0.3, work: 0.6 }
+    wealth: [0.4, 1]
+    town: { centre: 1, ring: 0.35, edge: 0.05, village: 0.2 }
+    front: { storeys: [1, 3], storey_m: [3.2, 4.2], storey_ratio: 0.92, bay_m: [2.0, 3.0], bays: [3, 5], symmetry: 0.85, rhythm: A, base: 0.06, top: 0.22, solid: 0.62 }
+    window: { wide: 0.45, ratio: 1.7, sill_m: 0.8, panes: [4, 6], shutter: louvre, screen: none }
+    arch: { flat: 0.6, round: 0.2, segmental: 0.2 }
+    arch_rise: 0.8
+    column: { tuscan: 0.2, square: 0.25 }
+    column_ratio: 6
+    column_gap: 3
+    roof: { gable: 0.75, hip: 0.25 }
+    pitch_deg: [42, 55]
+    eave_m: 0.1
+    lift: 0
+    dome: {}
+    crest: { parapet_gable: 0.45, dormer: 0.45, pinnacle: 0.1 }
+    corner: pilaster
+    cornice: { kind: classical, high: 0.04, out_m: 0.25 }
+    bands: { scroll: 0.12 }
+    fields: {}
+    relief_m: 0.08
+    wall: { render: 0.97, stone: 0.03 }
+    colours: { wall: ['#d9a13b', '#5f9db5', '#cf7f6d', '#7ba37c', '#e2c27a', '#b5543d'], trim: ['#f2efe6'], accent: ['#2f5a45', '#f2efe6'], roof: ['#a9553c', '#96503a'] }
+    materials_roof: { tile: 0.9, corrugated: 0.1 }
+    everyday: { arch: 0.1, column: 0.05, cornice: 0.2, bands: 0.02, fields: 0, roof: 0.6, colours: 1, window: 0.6 }
+    everyday_words: "Small rendered houses in one strong pastel with white bands round doors, windows and gable edges, green shutters, steep red roof; in the country low stone cottages with a sloping shed on both long sides."
+    tell: "Curved or stepped European gable in tropical yellow, blue or pink with every edge drawn in white."
+    note: "Merchant house on a harbour street, shop below."
+    guess: [when, where, use, wealth, town, front, window, arch, column, pitch_deg, crest, cornice, colours, everyday]
+    sure: estimated
+    src: []
+
+  suriname_wood:
+    name: Suriname and Guiana coast white wood house
+    family: americas
+    from: [dutch_caribbean]
+    when: [1690, 1930]
+    again: [[1990, 2100, 0.1]]
+    where: { default: 0, SUR: 4, GUY: 3 }
+    use: { faith: 0.8, palace: 0.8, civic: 0.9, shop: 0.8, house: 1, flats: 0.2, work: 0.4 }
+    wealth: [0.1, 1]
+    town: { centre: 1, ring: 0.6, edge: 0.3, village: 0.7 }
+    front: { storeys: [1, 3], storey_m: [2.8, 3.6], storey_ratio: 0.95, bay_m: [1.7, 2.5], bays: [3, 5], symmetry: 0.9, rhythm: ABA, base: 0.1, top: 0.04, solid: 0.64 }
+    window: { wide: 0.45, ratio: 1.6, sill_m: 0.8, panes: [6, 9], shutter: louvre, screen: none }
+    arch: { flat: 1 }
+    arch_rise: 0
+    column: { square: 0.3, plain_post: 0.3 }
+    column_ratio: 14
+    column_gap: 10
+    roof: { gable: 0.6, hip: 0.4 }
+    pitch_deg: [42, 55]
+    eave_m: 0.3
+    lift: 0
+    dome: {}
+    crest: { dormer: 0.5 }
+    corner: plain
+    cornice: { kind: flat_band, high: 0.03, out_m: 0.3 }
+    bands: { sawn_lace: 0.08 }
+    fields: { lattice_diagonal: 0.1 }
+    relief_m: 0.03
+    wall: { boards: 0.95, brick: 0.05 }
+    colours: { wall: ['#e8e6de', '#dcd8cc', '#c9c6ba', '#a8a298'], trim: ['#f1efe8'], accent: ['#2f5a45', '#274b3c'], roof: ['#8b8f90', '#8a4a3a', '#5f6468'] }
+    materials_roof: { corrugated: 0.75, shingle: 0.1, slate: 0.15 }
+    everyday: { arch: 1, column: 0.5, cornice: 0.4, bands: 0.05, fields: 0.05, roof: 0.9, colours: 0.9, window: 0.9 }
+    everyday_words: "White board house on a low brick base or on posts, green louvred or plank shutters, steep plain roof, a gallery on the street side; many small ones go grey and unpainted."
+    tell: "White overlapping boards, dark green shutters, red brick stoop and a very steep roof under tropical sky."
+    note: "Town house of the coast; tall houses on posts are more usual west of the border."
+    guess: [when, where, use, wealth, town, front, window, column, pitch_deg, eave_m, crest, colours, materials_roof]
+    sure: estimated
+    src: []
+
+  creole_louisiana:
+    name: Louisiana Creole and shotgun house (galleries, iron lace)
+    family: americas
+    from: [french_colonial, caribbean_wood]
+    when: [1790, 1930]
+    again: [[1980, 2100, 0.1]]
+    where: { default: 0, USA: 3.5 }
+    boxes: [[-93.5, 29.0, -88.0, 31.5], [-92.0, 31.5, -86.5, 38.5]]
+    use: { faith: 0.1, palace: 0.6, civic: 0.3, shop: 0.8, house: 1, flats: 0.4, work: 0.1 }
+    wealth: [0.05, 1]
+    town: { centre: 1, ring: 0.7, edge: 0.1, village: 0.4 }
+    front: { storeys: [1, 2], storey_m: [3.4, 4.2], storey_ratio: 0.95, bay_m: [1.5, 2.0], bays: [2, 4], symmetry: 0.6, rhythm: A, base: 0.13, top: 0.14, solid: 0.55 }
+    window: { wide: 0.5, ratio: 2.7, sill_m: 0.15, panes: [4, 4], shutter: louvre, screen: none }
+    arch: { flat: 0.92, segmental: 0.06, round: 0.02 }
+    arch_rise: 0.3
+    column: { turned_wood: 0.3, square: 0.3, iron_cast: 0.12, tuscan: 0.1 }
+    column_ratio: 12
+    column_gap: 8
+    roof: { gable: 0.5, hip: 0.5 }
+    pitch_deg: [28, 45]
+    eave_m: 0.6
+    lift: 0
+    dome: {}
+    crest: { chimney: 0.6, dormer: 0.15 }
+    corner: plain
+    cornice: { kind: bracket, high: 0.08, out_m: 0.6 }
+    bands: { sawn_lace: 0.35, iron_lace: 0.12, dentil: 0.1 }
+    fields: { fish_scale: 0.12, iron_lace: 0.08 }
+    relief_m: 0.06
+    wall: { boards: 0.85, brick: 0.07, render: 0.08 }
+    colours: { wall: ['#e9d9a8', '#9fc1b5', '#d99a86', '#efece2', '#8fa6b8', '#c9b7cf'], trim: ['#f4f1e8'], accent: ['#2f5142', '#7c3a34', '#2b2f33'], roof: ['#6c6a66', '#8b8f90', '#5b5552'] }
+    materials_roof: { shingle: 0.7, slate: 0.15, seam: 0.15 }
+    everyday: { arch: 1, column: 0.8, cornice: 0.8, bands: 0.5, fields: 0.3, roof: 1, colours: 1, window: 1 }
+    everyday_words: "One room wide, three to five rooms deep, end to the street: a door and a floor-length window side by side under louvred shutters, a shallow porch on sawn brackets or thin posts, raised knee-high on piers; the double one mirrors this, a hump of a second storey may stand at the back."
+    tell: "Very narrow, very deep wooden houses in a row, their street doors as tall as windows; in the oldest streets two-storey fronts with balconies of iron leaves."
+    note: "Single shotgun of 2 openings or double of 4; the iron galleries belong to the two- to three-storey town house."
+    guess: [when, where, use, wealth, town, front, window, column, pitch_deg, crest, cornice, bands, fields, colours, materials_roof]
+    sure: estimated
+    src: []
+    extra: { front_wide_m: [3.5, 4.0], porch_deep_m: [0.9, 1.8], piers_high_m: [0.45, 0.9] }
+
+  caribbean_wood:
+    name: Small Caribbean wood house with fretwork
+    family: americas
+    from: [georgian]
+    when: [1780, 2000]
+    again: [[1985, 2100, 0.15]]
+    where: { default: 0, BRB: 4, ATG: 3.5, DMA: 3.5, GRD: 3.5, LCA: 3.5, VCT: 3.5, KNA: 3.5, TTO: 3, JAM: 2.5, BHS: 3, HTI: 2.5, DOM: 2, BLZ: 3.5, CYM: 2.5, VIR: 2, VGB: 2, TCA: 2.5, AIA: 2.5, MSR: 3, ABW: 0.4, FRA: 3, GUY: 1, HND: 0.5, NIC: 0.8, CRI: 0.5, PAN: 0.5, COL: 0.1, USA: 0.3, PRI: 0.8 }
+    boxes: [[-89.0, 8.8, -58.9, 27.8], [-54.7, 3.5, -51.5, 5.9]]
+    use: { faith: 0.4, palace: 0.2, civic: 0.4, shop: 0.8, house: 1, flats: 0.05, work: 0.2 }
+    wealth: [0, 0.7]
+    town: { centre: 0.7, ring: 0.8, edge: 0.6, village: 1 }
+    front: { storeys: [1, 2], storey_m: [2.4, 3.0], storey_ratio: 0.95, bay_m: [1.5, 2.2], bays: [3, 3], symmetry: 0.95, rhythm: ABA, base: 0.12, top: 0.04, solid: 0.68 }
+    window: { wide: 0.42, ratio: 1.5, sill_m: 0.8, panes: [2, 6], shutter: louvre, screen: none }
+    arch: { flat: 0.98, round: 0.02 }
+    arch_rise: 1
+    column: { plain_post: 0.25, turned_wood: 0.2 }
+    column_ratio: 18
+    column_gap: 12
+    roof: { gable: 0.55, hip: 0.45 }
+    pitch_deg: [35, 48]
+    eave_m: 0.15
+    lift: 0
+    dome: {}
+    crest: { pinnacle: 0.1, dormer: 0.05 }
+    corner: plain
+    cornice: { kind: fretboard, high: 0.05, out_m: 0.2 }
+    bands: { sawn_lace: 0.35, bargeboard: 0.3 }
+    fields: { lattice_diagonal: 0.15, fish_scale: 0.05, sawn_lace: 0.15 }
+    relief_m: 0.03
+    wall: { boards: 0.6, planks: 0.32, tiles: 0.08 }
+    colours: { wall: ['#e7d08a', '#8fc3bd', '#e09a86', '#efebdf', '#8fb0cf', '#a9c78c', '#a08f78'], trim: ['#f5f2ea'], accent: ['#b23f35', '#2f6d8f', '#3f7d57'], roof: ['#9a4a3c', '#a2a6a6', '#8a5a42'] }
+    materials_roof: { corrugated: 0.88, shingle: 0.12 }
+    everyday: { arch: 1, column: 0.7, cornice: 0.7, bands: 0.6, fields: 0.5, roof: 1, colours: 1, window: 1 }
+    everyday_words: "A tiny wooden box, one or two rooms, lifted on loose stones or short posts so it could be moved; door in the middle, one shuttered window on each side, steep sheet roof with almost no overhang against storms, sawn trim along gable and porch, contrasting pastel paint; later rooms are added in a row behind."
+    tell: "Doll-house symmetry, steep small roof, sawn white lace on bright boards."
+    respect: ""
+    note: "The small movable or yard house; rich town versions have two storeys, galleries all round and turrets."
+    guess: [when, where, use, wealth, town, front, window, column, pitch_deg, bands, fields, wall, colours, materials_roof]
+    sure: estimated
+    src: []
+
+  british_colonial_verandah:
+    name: British colonial verandah house and bungalow
+    family: americas
+    from: [georgian]
+    when: [1770, 1947]
+    again: [[1985, 2100, 0.1]]
+    where: { default: 0, IND: 1.2, PAK: 1.2, BGD: 1.2, LKA: 2, MMR: 1.5, MYS: 1.8, SGP: 2, HKG: 1, AUS: 3, NZL: 1, FJI: 2.5, PNG: 2, SLB: 2, KEN: 2, UGA: 2, TZA: 1.2, ZMB: 2.5, ZWE: 2.5, MWI: 2, ZAF: 1.5, BWA: 2, NGA: 1.2, GHA: 1.2, SLE: 2, GMB: 1.5, SDN: 0.8, JAM: 2.5, TTO: 2, GUY: 2, BLZ: 1.5, BHS: 1.5, BRB: 1.5, GRD: 1, LCA: 1, VCT: 1, KNA: 1.5, ATG: 1.5, SYC: 1.5, MUS: 1, EGY: 0.2, LSO: 1.5, SWZ: 1.5, NAM: 0.6 }
+    use: { faith: 0.05, palace: 0.8, civic: 1, shop: 0.2, house: 0.8, flats: 0.05, work: 0.3 }
+    wealth: [0.5, 1]
+    town: { centre: 0.4, ring: 1, edge: 0.4, village: 0.4 }
+    front: { storeys: [1, 2], storey_m: [3.6, 4.8], storey_ratio: 0.95, bay_m: [2.4, 3.4], bays: [3, 7], symmetry: 0.85, rhythm: A, base: 0.12, top: 0.04, solid: 0.5 }
+    window: { wide: 0.42, ratio: 1.9, sill_m: 0.2, panes: [2, 6], shutter: louvre, screen: none }
+    arch: { flat: 0.8, round: 0.14, segmental: 0.06 }
+    arch_rise: 0.9
+    column: { plain_post: 0.35, tuscan: 0.25, square: 0.2, brick_pier: 0.1, iron_cast: 0.05 }
+    column_ratio: 9
+    column_gap: 7
+    roof: { hip: 0.75, gable: 0.2, pyramid: 0.05 }
+    pitch_deg: [25, 38]
+    eave_m: 0.7
+    lift: 0
+    dome: {}
+    crest: { chimney: 0.35, monitor_vent: 0.1 }
+    corner: plain
+    cornice: { kind: overhang, high: 0.03, out_m: 0.7 }
+    bands: { sawn_lace: 0.12 }
+    fields: { lattice_diagonal: 0.2, slat_screen: 0.15 }
+    relief_m: 0.04
+    wall: { render: 0.5, boards: 0.3, brick: 0.2 }
+    colours: { wall: ['#e9e3d2', '#e3cf9f', '#d9d4c6', '#a85f48'], trim: ['#f3f0e6', '#2f4a3c'], accent: ['#2f5a45', '#6b4630'], roof: ['#9a5a43', '#8b8f90', '#8c3f32'] }
+    materials_roof: { corrugated: 0.45, tile: 0.42, thatch: 0.05, shingle: 0.08 }
+    everyday: { arch: 0.05, column: 0.4, cornice: 0.5, bands: 0.1, fields: 0.15, roof: 0.6, colours: 0.5, window: 0.4 }
+    everyday_words: "One wide low house alone in a garden, the big hipped roof carried down over a verandah as deep as a room, so the wall lies in shade; staff, railway and mission houses are the same thing small: two rooms and a sheet-roofed verandah in front."
+    tell: "Deep shaded verandah along the whole front under one spreading roof, floor raised above the ground, louvred doors behind."
+    note: "Detached house of an official, planter or railway man, and what followed it."
+    guess: [when, where, use, wealth, town, front, window, column, pitch_deg, eave_m, wall, colours, materials_roof, everyday]
+    sure: estimated
+    src: []
+    extra: { verandah_deep_m: [2.4, 3.7], floor_above_ground_m: [0.4, 1.0], ground_part_for_verandah: 0.3 }
+
+  french_colonial:
+    name: French colonial villa and office (Indochina, West Africa, Madagascar)
+    family: americas
+    from: [neoclassical]
+    when: [1865, 1950]
+    again: [[1995, 2100, 0.15]]
+    where: { default: 0, VNM: 2, KHM: 2, LAO: 2.5, SEN: 2.5, MLI: 1.2, GIN: 2, CIV: 1.5, BEN: 1.5, TGO: 1.2, BFA: 1, NER: 1, TCD: 1, CAF: 1.2, COG: 1.5, GAB: 1.5, CMR: 1, MDG: 1.5, DJI: 2.5, NCL: 2.5, PYF: 2, MRT: 1, VUT: 0.8, DZA: 0.8, TUN: 0.8, MAR: 0.4 }
+    use: { faith: 0.2, palace: 0.8, civic: 1, shop: 0.6, house: 0.6, flats: 0.3, work: 0.4 }
+    wealth: [0.5, 1]
+    town: { centre: 1, ring: 0.5, edge: 0.05, village: 0.15 }
+    front: { storeys: [1, 3], storey_m: [3.9, 4.8], storey_ratio: 0.95, bay_m: [2.6, 3.6], bays: [3, 7], symmetry: 0.9, rhythm: AABAA, base: 0.12, top: 0.07, solid: 0.66 }
+    window: { wide: 0.38, ratio: 2.1, sill_m: 0.5, panes: [2, 6], shutter: louvre, screen: none }
+    arch: { flat: 0.4, segmental: 0.35, round: 0.25 }
+    arch_rise: 0.6
+    column: { square: 0.35, tuscan: 0.12, iron_cast: 0.06 }
+    column_ratio: 7
+    column_gap: 5
+    roof: { hip: 0.8, gable: 0.1, flat: 0.1 }
+    pitch_deg: [25, 42]
+    eave_m: 0.7
+    lift: 0
+    dome: {}
+    crest: { dormer: 0.12, pinnacle: 0.05 }
+    corner: quoins
+    cornice: { kind: classical, high: 0.05, out_m: 0.35 }
+    bands: { voussoir: 0.15, dentil: 0.1 }
+    fields: { slat_screen: 0.1 }
+    relief_m: 0.05
+    wall: { render: 0.9, brick: 0.07, stone: 0.03 }
+    colours: { wall: ['#dcb25a', '#e6c982', '#e9dfc6', '#d8a27c'], trim: ['#f1e9d3', '#c9954a'], accent: ['#4e7257', '#3b6a5a', '#6d8f8a'], roof: ['#9a553c', '#8b8f90', '#7d4a38'] }
+    materials_roof: { tile: 0.62, corrugated: 0.25, flat: 0.08, slate: 0.05 }
+    everyday: { arch: 0.15, column: 0.15, cornice: 0.3, bands: 0.05, fields: 0.1, roof: 0.4, colours: 0.7, window: 0.6 }
+    everyday_words: "Town shophouses and small houses take over the ochre-yellow lime wash, tall narrow double doors with louvred shutters in grey-green, a moulded strip between the storeys and small air holes under the ceiling."
+    tell: "Ochre-yellow walls, faded green louvred shutters, tall storeys and a big tiled hip roof; in dry Africa arcades in front and a flat or sheet roof."
+    note: "Villa or office in its garden; symmetrical, the middle bay a little forward."
+    guess: [when, where, use, wealth, town, front, window, arch, column, pitch_deg, eave_m, bands, wall, colours, materials_roof, everyday]
+    sure: estimated
+    src: []
+
+  mission_mediterranean_revival:
+    name: Mission, Spanish and Mediterranean revival
+    family: americas
+    from: [spanish_colonial, andalusian]
+    when: [1890, 1942]
+    again: [[1975, 2020, 0.7]]
+    where: { default: 0, USA: 3, MEX: 1, CUB: 1, PRI: 1.5, GTM: 0.8, PAN: 1, VEN: 1, COL: 0.6, PER: 0.8, CHL: 0.6, ARG: 0.5, URY: 0.5, BRA: 0.3, PHL: 0.6, AUS: 0.4, CRI: 0.5 }
+    boxes: [[-124.5, 32.4, -114.0, 40.5], [-114.9, 31.2, -103.0, 37.0], [-100.5, 25.8, -93.5, 33.3], [-83.2, 24.4, -79.9, 30.8], [-117.2, 7.0, -59.8, 32.8], [-82.0, -56.0, -34.0, 7.0], [116.0, 5.0, 127.0, 19.0], [112.0, -44.0, 154.0, -10.0]]
+    use: { faith: 0.7, palace: 0.7, civic: 0.7, shop: 0.6, house: 0.8, flats: 0.6, work: 0.2 }
+    wealth: [0.35, 1]
+    town: { centre: 0.5, ring: 1, edge: 0.7, village: 0.2 }
+    front: { storeys: [1, 2], storey_m: [2.8, 3.4], storey_ratio: 0.92, bay_m: [2.6, 4.2], bays: [2, 5], symmetry: 0.25, rhythm: free, base: 0.03, top: 0.08, solid: 0.76 }
+    window: { wide: 0.36, ratio: 1.6, sill_m: 0.7, panes: [6, 12], shutter: none, screen: grille }
+    arch: { round: 0.4, flat: 0.55, segmental: 0.03, parabolic: 0.02 }
+    arch_rise: 1
+    column: { salomonic: 0.1, tuscan: 0.12, square_bracket: 0.1 }
+    column_ratio: 8
+    column_gap: 4
+    roof: { gable: 0.45, hip: 0.3, flat: 0.25 }
+    pitch_deg: [15, 25]
+    eave_m: 0.25
+    lift: 0
+    dome: { half: 0.03 }
+    crest: { chimney: 0.6, parapet_gable: 0.2 }
+    corner: plain
+    cornice: { kind: none, high: 0.01, out_m: 0.05 }
+    bands: { tile_quarter: 0.12 }
+    fields: { tile_star: 0.1, lattice_square: 0.1 }
+    relief_m: 0.05
+    wall: { render: 0.98, stone: 0.02 }
+    colours: { wall: ['#efe7d6', '#e6d3b0', '#d9b48f', '#e8dccb'], trim: ['#6b4630', '#4a3a2e'], accent: ['#2f6d8f', '#c08a2e', '#3f7d57'], roof: ['#b0623f', '#a85a3c', '#c07a55'] }
+    materials_roof: { tile: 0.8, flat: 0.2 }
+    everyday: { arch: 0.6, column: 0.1, cornice: 0.5, bands: 0.1, fields: 0.05, roof: 0.9, colours: 1, window: 0.7 }
+    everyday_words: "Cream stucco house with a low red tile roof that hardly stands out, one big round-arched window or porch, dark wood door, a little iron; since 1980 whole estates with beige stucco, foam trim and concrete tiles."
+    tell: "Smooth cream wall, red half-round tiles, one arch out of the middle, palms and lawn instead of a street wall."
+    respect: "Bell gables with bells belong to missions and churches."
+    note: "Detached suburban house; the Mission kind has a curved parapet and a tiled porch."
+    guess: [where, use, wealth, town, front, window, arch, column, roof, pitch_deg, eave_m, crest, bands, fields, colours, everyday]
+    sure: estimated
+    src: []
+
+  latin_modern_self_built:
+    name: Latin American self-built brick and block house
+    family: self_built
+    from: [spanish_colonial, post_war_modern]
+    when: [1950, 2100]
+    again: []
+    where: { default: 0, MEX: 3.5, GTM: 3.2, HND: 3, SLV: 3, NIC: 2.5, CRI: 1.5, PAN: 2, COL: 3.2, VEN: 3, ECU: 3.5, PER: 4, BOL: 3.8, PRY: 1.8, ARG: 1.8, URY: 1.2, CHL: 0.8, DOM: 1.5, HTI: 2, CUB: 1.2 }
+    use: { faith: 0.3, palace: 0, civic: 0.1, shop: 0.9, house: 1, flats: 0.6, work: 0.6 }
+    wealth: [0.1, 0.65]
+    town: { centre: 0.25, ring: 0.9, edge: 1, village: 0.6 }
+    front: { storeys: [1, 4], storey_m: [2.5, 2.9], storey_ratio: 1, bay_m: [2.4, 3.6], bays: [1, 3], symmetry: 0.3, rhythm: free, base: 0.1, top: 0.1, solid: 0.72 }
+    window: { wide: 0.5, ratio: 0.85, sill_m: 0.95, panes: [2, 4], shutter: none, screen: grille }
+    arch: { flat: 0.95, round: 0.03, segmental: 0.02 }
+    arch_rise: 0.8
+    column: { square: 0.15, baluster: 0.1 }
+    column_ratio: 11
+    column_gap: 10
+    roof: { flat: 0.88, shed: 0.1, gable: 0.02 }
+    pitch_deg: [0, 8]
+    eave_m: 0.1
+    lift: 0
+    dome: {}
+    crest: { rebar: 0.55, tank: 0.6, balustrade: 0.08 }
+    corner: plain
+    cornice: { kind: parapet, high: 0.08, out_m: 0.05 }
+    bands: { painted_blocks: 0.3 }
+    fields: { tile_front: 0.28, gate_pattern: 0.6, screen_block: 0.12, brick_grid: 0.6 }
+    relief_m: 0.02
+    wall: { render: 0.5, brick: 0.3, concrete: 0.12, tiles: 0.08 }
+    colours: { wall: ['#d9cdb8', '#b8b2a6', '#b0694a', '#e0b45c', '#7fb0a8', '#d98a6c', '#8fa9c4'], trim: ['#f0ece2', '#9a9a96'], accent: ['#2f6296', '#a5352f', '#3f7d57', '#7a4a33'], roof: ['#a8a49b', '#8f8b84'] }
+    materials_roof: { slab: 0.85, corrugated: 0.13, tile: 0.02 }
+    everyday: { arch: 1, column: 1, cornice: 1, bands: 1, fields: 1, roof: 1, colours: 1, window: 1 }
+    everyday_words: "A 6 to 8 m wide lot filled wall to wall: concrete frame, only the street side finished, bare brick or block on the sides; ground floor a shop or garage with a patterned metal gate, first floor pushed out half a metre over the pavement, wide low windows with bars, bright paint or shiny bathroom-like tiles on the front, a coloured foot band, an outside or spiral stair, steel bars and a water tank waiting on the roof for the next storey."
+    tell: "Starter bars standing on flat roofs, finished front and raw sides, each storey in its own colour or tile."
+    note: "Whole house as it stands after 10 to 30 years of building."
+    guess: [when, where, use, wealth, town, front, window, column, crest, bands, fields, wall, colours, materials_roof]
+    sure: estimated
+    src: []
+    extra: { upper_floor_out_m: [0.4, 0.9], foot_band_m: [0.7, 1.1], starter_bar_high_m: [0.4, 1.2], unfinished_side: 0.8, unfinished_front: 0.35, tile_front_storeys: 1 }
+
+  favela_self_built:
+    name: Brazilian self-built hollow brick house (favela and periphery)
+    family: self_built
+    from: [latin_modern_self_built]
+    when: [1950, 2100]
+    again: []
+    where: { default: 0, BRA: 3 }
+    use: { faith: 0.4, palace: 0, civic: 0.05, shop: 0.8, house: 1, flats: 0.7, work: 0.4 }
+    wealth: [0, 0.35]
+    town: { centre: 0.08, ring: 0.45, edge: 1, village: 0.2 }
+    front: { storeys: [1, 4], storey_m: [2.5, 2.8], storey_ratio: 1, bay_m: [2.2, 3.2], bays: [1, 3], symmetry: 0.2, rhythm: free, base: 0, top: 0.06, solid: 0.78 }
+    window: { wide: 0.42, ratio: 0.85, sill_m: 1.1, panes: [2, 4], shutter: none, screen: grille }
+    arch: { flat: 0.99, segmental: 0.01 }
+    arch_rise: 0.3
+    column: { square: 0.12 }
+    column_ratio: 12
+    column_gap: 10
+    roof: { flat: 0.6, shed: 0.3, gable: 0.1 }
+    pitch_deg: [0, 10]
+    eave_m: 0.25
+    lift: 0
+    dome: {}
+    crest: { tank: 0.75, rebar: 0.35 }
+    corner: plain
+    cornice: { kind: ring_beam, high: 0.07, out_m: 0.02 }
+    bands: {}
+    fields: { brick_grid: 0.7, tile_front: 0.2, gate_pattern: 0.5, screen_block: 0.2 }
+    relief_m: 0.01
+    wall: { brick: 0.6, render: 0.3, tiles: 0.05, concrete: 0.05 }
+    colours: { wall: ['#b5683f', '#a55c38', '#c27a50', '#a9a59c', '#d8cdb6', '#d98f5e'], trim: ['#9b978e', '#e7e2d6'], accent: ['#2f6ea8', '#3f7d57', '#b23f35'], roof: ['#a19d94', '#8f8b84', '#b9835f'] }
+    materials_roof: { slab: 0.6, corrugated: 0.3, tile: 0.1 }
+    everyday: { arch: 1, column: 1, cornice: 1, bands: 1, fields: 1, roof: 1, colours: 1, window: 1 }
+    everyday_words: "Orange hollow brick with grooves, laid on edge between thin grey concrete posts and beams, wide mortar smears, never rendered on the sides and often not on the front; sliding metal windows, a roof slab used as terrace with washing lines, a round blue tank, and on the finished ones a small-tiled ground floor and a patterned sheet gate."
+    tell: "Orange brick boxes stacked up a hillside, each roof with a blue tank."
+    note: "House of two to three storeys in an old settlement; new edges have one storey."
+    guess: [when, use, wealth, town, front, window, column, roof, crest, fields, wall, colours, materials_roof]
+    sure: estimated
+    src: []
+    extra: { tank_diameter_m: [1.0, 1.6], tank_high_m: [0.6, 1.0], unfinished_side: 0.9, unfinished_front: 0.55, frame_strip_m: [0.12, 0.25] }
+
+  neo_andean:
+    name: New Andean painted front
+    family: self_built
+    from: [latin_modern_self_built, andean_village]
+    when: [2002, 2100]
+    again: []
+    where: { default: 0, BOL: 0.5, PER: 0.08, ARG: 0.01 }
+    boxes: [[-71.0, -23.0, -62.5, -11.0]]
+    use: { faith: 0, palace: 0, civic: 0.1, shop: 1, house: 0.5, flats: 0.7, work: 0.1 }
+    wealth: [0.7, 1]
+    town: { centre: 0.7, ring: 1, edge: 0.5, village: 0.1 }
+    front: { storeys: [4, 7], storey_m: [3.0, 4.5], storey_ratio: 0.95, bay_m: [2.8, 4.0], bays: [3, 5], symmetry: 0.95, rhythm: ABA, base: 0.18, top: 0.15, solid: 0.5 }
+    window: { wide: 0.75, ratio: 1.1, sill_m: 0.4, panes: [2, 8], shutter: none, screen: none }
+    arch: { flat: 0.3, circle: 0.2, trapezoid: 0.25, segmental: 0.15, triangular: 0.1 }
+    arch_rise: 0.8
+    column: { square: 0.4, round: 0.3 }
+    column_ratio: 9
+    column_gap: 5
+    roof: { flat: 0.6, gable: 0.4 }
+    pitch_deg: [0, 35]
+    eave_m: 0.2
+    lift: 0
+    dome: {}
+    crest: { parapet_gable: 0.5, tank: 0.2 }
+    corner: chamfer
+    cornice: { kind: parapet, high: 0.08, out_m: 0.3 }
+    bands: { step_fret: 0.7, zigzag: 0.5, lozenge: 0.5 }
+    fields: { lozenge: 0.6, step_fret: 0.7, triangle_row: 0.5 }
+    relief_m: 0.15
+    wall: { render: 0.7, curtain: 0.2, tiles: 0.1 }
+    colours: { wall: ['#e0862f', '#3f9a5a', '#c93f3a', '#efe6d2', '#e7bf3a', '#3f6fb0'], trim: ['#f4efe2', '#2b2b2b'], accent: ['#7a3f94', '#d9478a', '#3fb0b0', '#c9a13a'], roof: ['#9a9a96', '#8a4a3a'] }
+    materials_roof: { slab: 0.7, corrugated: 0.3 }
+    everyday: { arch: 0.05, column: 0.05, cornice: 0.1, bands: 0.15, fields: 0.15, roof: 0.6, colours: 0.3, window: 0.25 }
+    everyday_words: "Neighbours stay raw red brick; the wish for a share of it shows in mirrored blue or orange glass, a stepped outline over the door and one or two loud colours on the front."
+    tell: "A five- to seven-storey block of loud colour bands, stepped diamonds and mirrored glass standing alone among bare brick houses on a high plateau, with a small house on its roof."
+    respect: "The stepped cross and temple motifs are signs of Andean identity; use stepped lines and diamonds, not a copied sacred gate or idol."
+    note: "Merchant's block: shops below, a two-storey dance hall above them, flats, the owner's house on the roof; only the street front is decorated."
+    guess: [where, use, wealth, town, front, window, arch, column, roof, crest, cornice, bands, fields, relief_m, wall, colours, everyday]
+    sure: estimated
+    src: []
+    extra: { hall_high_m: [5.0, 7.0], only_street_front: 1 }
+
+  chilean_wood:
+    name: Southern Chilean and Patagonian wood, shingle and sheet house
+    family: americas
+    from: [spanish_colonial, nordic_timber]
+    when: [1830, 2100]
+    again: []
+    where: { default: 0, CHL: 4, ARG: 1.5, FLK: 4 }
+    boxes: [[-76.0, -56.0, -70.0, -37.5], [-74.0, -56.0, -57.0, -39.0]]
+    use: { faith: 1, palace: 0.3, civic: 0.5, shop: 0.8, house: 1, flats: 0.1, work: 0.8 }
+    wealth: [0, 0.9]
+    town: { centre: 0.8, ring: 0.8, edge: 0.8, village: 1 }
+    front: { storeys: [1, 2], storey_m: [2.4, 3.0], storey_ratio: 0.93, bay_m: [1.8, 2.8], bays: [2, 5], symmetry: 0.6, rhythm: free, base: 0.05, top: 0.03, solid: 0.78 }
+    window: { wide: 0.4, ratio: 1.3, sill_m: 0.9, panes: [2, 6], shutter: none, screen: none }
+    arch: { flat: 0.97, round: 0.03 }
+    arch_rise: 1
+    column: { plain_post: 0.08 }
+    column_ratio: 14
+    column_gap: 9
+    roof: { gable: 0.8, half_hip: 0.06, hip: 0.14 }
+    pitch_deg: [30, 48]
+    eave_m: 0.25
+    lift: 0
+    dome: {}
+    crest: { dormer: 0.25, chimney: 0.6 }
+    corner: plain
+    cornice: { kind: overhang, high: 0.02, out_m: 0.25 }
+    bands: { sawn_lace: 0.05 }
+    fields: { fish_scale: 0.3 }
+    relief_m: 0.015
+    wall: { tiles: 0.35, corrugated: 0.35, boards: 0.3 }
+    colours: { wall: ['#8f8a80', '#7a6a58', '#b5523b', '#d9b45c', '#5f8f7a', '#4f7fa0', '#e4dfd2'], trim: ['#f0ede4'], accent: ['#b5402f', '#2f5f8a'], roof: ['#8f9496', '#9a4a3c', '#7a5a48'] }
+    materials_roof: { corrugated: 0.9, shingle: 0.1 }
+    everyday: { arch: 1, column: 1, cornice: 1, bands: 1, fields: 1, roof: 1, colours: 1, window: 1 }
+    everyday_words: "Two-storey wooden box with a steep sheet roof; walls of overlapping larch-like shingles cut round, pointed or stepped, or of corrugated sheet painted red, yellow, blue or green with white window frames; a glazed porch against rain and wind, a smoking stove pipe; on tidal shores the back half stands on posts."
+    tell: "Shingled or painted sheet walls under a grey sky; farther south everything, walls too, is corrugated sheet."
+    note: "House of the rainy islands and of the windy steppe towns; share of sheet walls grows southward."
+    guess: [when, where, use, wealth, town, front, window, pitch_deg, eave_m, crest, wall, colours, materials_roof]
+    sure: estimated
+    src: []
+
+  caribbean_concrete:
+    name: Caribbean flat-roofed concrete house
+    family: self_built
+    from: [post_war_modern, caribbean_wood]
+    when: [1950, 2100]
+    again: []
+    where: { default: 0, PRI: 4.5, DOM: 3.2, VIR: 4, VGB: 3, JAM: 3, BRB: 2.5, TTO: 2.5, HTI: 2.8, CUB: 2, BHS: 2, CYM: 2.5, ATG: 2.5, KNA: 2.8, DMA: 2.8, LCA: 2.8, VCT: 2.8, GRD: 2.8, AIA: 3.5, MSR: 2, TCA: 2.5, CUW: 2.5, ABW: 2.5, FRA: 3 }
+    boxes: [[-85.2, 9.9, -58.9, 27.5]]
+    use: { faith: 0.4, palace: 0.1, civic: 0.4, shop: 0.8, house: 1, flats: 0.6, work: 0.4 }
+    wealth: [0.1, 0.8]
+    town: { centre: 0.4, ring: 1, edge: 0.9, village: 0.8 }
+    front: { storeys: [1, 2], storey_m: [2.6, 3.0], storey_ratio: 1, bay_m: [2.6, 3.8], bays: [2, 4], symmetry: 0.3, rhythm: free, base: 0.05, top: 0.1, solid: 0.7 }
+    window: { wide: 0.42, ratio: 0.95, sill_m: 0.9, panes: [6, 12], shutter: louvre, screen: grille }
+    arch: { flat: 0.88, round: 0.09, segmental: 0.03 }
+    arch_rise: 0.9
+    column: { square: 0.25, baluster: 0.3, round: 0.08 }
+    column_ratio: 9
+    column_gap: 9
+    roof: { flat: 0.78, hip: 0.13, gable: 0.09 }
+    pitch_deg: [0, 22]
+    eave_m: 0.5
+    lift: 0
+    dome: {}
+    crest: { tank: 0.4, rebar: 0.2, balustrade: 0.15 }
+    corner: plain
+    cornice: { kind: flat_band, high: 0.06, out_m: 0.5 }
+    bands: {}
+    fields: { screen_block: 0.35, gate_pattern: 0.6, tile_front: 0.05 }
+    relief_m: 0.05
+    wall: { render: 0.88, concrete: 0.12 }
+    colours: { wall: ['#efe6d2', '#e8c98c', '#e3a58f', '#a9cbb7', '#a8c3d9', '#d8d2c4'], trim: ['#f5f3ec'], accent: ['#c9705a', '#3f8f97', '#7a5a9a'], roof: ['#c9c5ba', '#a8a49b'] }
+    materials_roof: { slab: 0.8, corrugated: 0.18, tile: 0.02 }
+    everyday: { arch: 1, column: 1, cornice: 1, bands: 1, fields: 1, roof: 1, colours: 1, window: 1 }
+    everyday_words: "Low pastel box with a thin flat roof slab that stands out as a white line, metal or glass louvre windows behind curly white grilles, a carport and porch with block screens or cast balusters, often a second flat on top reached by an outside stair."
+    tell: "White-edged flat slab over pastel walls, ornamental iron over every opening, patterned concrete blocks at the porch."
+    note: "Detached house on a small suburban or village lot."
+    guess: [when, where, use, wealth, town, front, window, arch, column, roof, eave_m, crest, fields, colours, materials_roof]
+    sure: estimated
+    src: []
+    extra: { slab_thick_m: [0.1, 0.15], screen_block_m: [0.2, 0.4], baluster_gap_m: [0.15, 0.22] }
+
+  paraguay_plata:
+    name: Rio de la Plata street house (row of rooms, Italianate front)
+    family: americas
+    from: [spanish_colonial, renaissance]
+    when: [1865, 1935]
+    again: []
+    where: { default: 0, ARG: 3.5, URY: 4, PRY: 2.5, BRA: 1, CHL: 0.8, BOL: 0.3 }
+    boxes: [[-70.5, -42.0, -53.0, -21.5], [-73.0, -39.0, -70.0, -29.5]]
+    use: { faith: 0.1, palace: 0.4, civic: 0.6, shop: 0.8, house: 1, flats: 0.4, work: 0.3 }
+    wealth: [0.2, 0.9]
+    town: { centre: 1, ring: 0.8, edge: 0.05, village: 0.6 }
+    front: { storeys: [1, 1], storey_m: [4.6, 6.0], storey_ratio: 0.9, bay_m: [2.2, 3.0], bays: [2, 4], symmetry: 0.55, rhythm: A, base: 0.13, top: 0.22, solid: 0.7 }
+    window: { wide: 0.42, ratio: 2.5, sill_m: 0.4, panes: [2, 4], shutter: louvre, screen: grille }
+    arch: { flat: 0.8, segmental: 0.12, round: 0.08 }
+    arch_rise: 0.5
+    column: { corinthian: 0.2, ionic: 0.1 }
+    column_ratio: 10
+    column_gap: 4
+    roof: { flat: 0.95, shed: 0.05 }
+    pitch_deg: [0, 4]
+    eave_m: 0
+    lift: 0
+    dome: {}
+    crest: { balustrade: 0.5, urn: 0.12 }
+    corner: pilaster
+    cornice: { kind: classical, high: 0.07, out_m: 0.4 }
+    bands: { dentil: 0.35, egg_dart: 0.1, scroll: 0.2 }
+    fields: { rosette: 0.15, rustication: 0.15 }
+    relief_m: 0.08
+    wall: { render: 0.93, brick: 0.07 }
+    colours: { wall: ['#cfc5b0', '#ddd3bf', '#b9ae9b', '#d9b98c', '#c79a86'], trim: ['#e6dfd0'], accent: ['#4f6a5a', '#5b4636'], roof: ['#a8887a', '#a49c90'] }
+    materials_roof: { flat: 0.85, corrugated: 0.15 }
+    everyday: { arch: 0.6, column: 0.25, cornice: 0.9, bands: 0.4, fields: 0.2, roof: 1, colours: 1, window: 1 }
+    everyday_words: "One very tall storey on a lot of ten old Spanish yards (about 8.7 m): a narrow tall double door at one side, two windows almost as tall with louvred leaves and a low iron rail, thin pilasters, a strong cornice and a parapet with balusters that hides the flat roof; rooms lie one behind the other along a side court."
+    tell: "One-storey houses as tall as two, with a banker's cornice and balusters, on straight tree-lined streets."
+    note: "Ordinary one-storey house of a builder; corner shops have a cut corner."
+    guess: [when, where, use, wealth, town, front, window, column, crest, bands, fields, colours]
+    sure: estimated
+    src: []
+    extra: { lot_wide_m: 8.66, corner_cut_m: [3.0, 5.0] }
+
+new_words:
+  colonnette_row: "pattern: a row of small half-round columns set side by side without gaps, as a band or a whole wall part"
+  talud_tablero: "field: a terrace face made of a sloping foot and above it an upright panel in a thick projecting frame"
+  fitted_stone: "field: large stones of 4 to 8 corners that meet without mortar in sunken joints, bigger at the foot"
+  beam_ends: "band: a row of round beam ends standing out of the wall just under the parapet, each with its own shadow"
+  painted_sign: "field: painted wall advertising or party lettering, flat colour blocks and unreadable strokes, on the road side"
+  iron_lace: "band or field: cast iron openwork of leaves and scrolls between slender posts, repeated panel by panel"
+  tile_front: "field: glazed wall tiles 20 to 40 cm on the street front of one storey, plain, marbled or in a two-colour pattern"
+  gate_pattern: "field: sheet or bar gate with a welded pattern of diamonds, sun rays, squares or curls"
+  screen_block: "field: wall of pierced concrete or clay blocks 20 to 40 cm, circle, diamond, leaf or cross-shaped holes"
+  brick_grid: "field: bare hollow brick between visible concrete posts and beams"
+  monitor_vent: "crest: small raised vent roof on the ridge of a tropical house"
+
+sources: {}
+gaps:
+  - "first version, sources follow"

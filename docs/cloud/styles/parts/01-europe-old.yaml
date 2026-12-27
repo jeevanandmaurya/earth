@@ -1,0 +1,554 @@
+# Part 01: old Europe, antiquity to the Renaissance. Format: FORMAT.md.
+# again_where (extra key): where a revival is built, same weights as `where`; revivals went far beyond the old area.
+traditions:
+  greek_classical:
+    name: Classical Greek
+    family: europe
+    from: []
+    when: [-600, -30]
+    again: [[1800, 1860, 0.2]]
+    again_where: { default: 0, GRC: 3, 'USA GBR': 2.5, DEU: 2, 'DNK FIN': 1.5, 'RUS AUT HUN FRA': 1, 'CAN AUS IRL': 1 }
+    where: { default: 0, GRC: 5, 'CYP TUR': 3, ITA: 3.5, 'ALB MKD': 1.5, BGR: 0.7, LBY: 2, FRA: 0.5, 'SYR LBN': 0.7, UKR: 0.7 }
+    boxes: [[12.3, 35.8, 18.6, 41.2], [19, 34.5, 37, 42.8], [20, 31, 24, 33.2], [3, 42.8, 7.5, 44], [28, 44, 40, 47.5]]
+    use: { faith: 1, palace: 0.4, civic: 0.9, shop: 0.4, house: 0.1, flats: 0, work: 0 }
+    wealth: [0.6, 1]
+    town: { centre: 1, ring: 0.15, edge: 0.1, village: 0.15 }
+    front: { storeys: [1, 2], storey_m: [5, 12], storey_ratio: 0.75, bay_m: [2.5, 5.3], bays: [3, 7], symmetry: 0.98, rhythm: A, base: 0.1, top: 0.2, solid: 0.45 }
+    window: { wide: 0.2, ratio: 1.3, sill_m: 1.9, panes: [1, 1], shutter: board, screen: none }
+    arch: { flat: 0.95, trapezoid: 0.05 }
+    arch_rise: 0
+    column: { doric: 0.6, ionic: 0.3, corinthian: 0.1 }
+    column_ratio: 6
+    column_gap: 1.5
+    roof: { gable: 0.95, hip: 0.05 }
+    pitch_deg: [12, 17]
+    eave_m: 0.6
+    lift: 0
+    dome: {}
+    crest: { acroterion: 0.6, antefix: 0.7 }
+    corner: column
+    cornice: { kind: classical, high: 0.07, out_m: 0.7 }
+    bands: { triglyph: 0.6, meander: 0.3, egg_dart: 0.4, bead_reel: 0.35, palmette: 0.3, dentil: 0.25, wave: 0.1 }
+    fields: { fluting: 0.85, rosette: 0.1, mosaic_bits: 0.1 }
+    relief_m: 0.08
+    wall: { stone: 0.75, render: 0.15, mud: 0.1 }
+    colours: { wall: ['#dfd5bd', '#cbb994', '#e6e0d1'], trim: ['#e8e1d0'], accent: ['#2f5a8c', '#a5392e', '#c79a3a'], roof: ['#b9714e', '#a9623f'] }
+    materials_roof: { tile: 0.93, stone: 0.07 }
+    everyday: { arch: 0, column: 0.12, cornice: 0.05, bands: 0.03, fields: 0.05, roof: 0.8, colours: 0.8, window: 0.8 }
+    everyday_words: House of one or two floors around a small court and almost blank to the street; mud brick on a low stone wall, limed, few small high windows, low tiled or flat clay roof, posts only on the shady side of the court.
+    tell: Low stone hall ringed by fluted columns, beams and never arches, three steps around it and a very flat triangular gable at both ends.
+    note: temple front with six columns; heights are column plus beam zone
+    guess: [wealth, town, use, solid, eave_m, colours, bands, fields, everyday, relief_m, again, window]
+    sure: estimated
+    src: []
+
+  roman_imperial:
+    name: Roman imperial
+    family: europe
+    from: [greek_classical]
+    when: [-100, 420]
+    again: [[1795, 1940, 0.1]]
+    again_where: { default: 0, 'FRA ITA USA': 2, 'GBR DEU RUS': 1.2 }
+    where: { default: 0, ITA: 5, 'FRA ESP PRT': 3.5, 'TUN LBY DZA': 3.5, MAR: 1.5, 'TUR SYR LBN JOR ISR PSX': 3.5, EGY: 1.5, 'GRC CYP MLT': 3.5, 'HRV SVN ALB MNE MKD SRB BGR': 3, 'BIH KOS HUN ROU': 2.2, 'AUT CHE': 2.5, 'BEL LUX': 2.5, 'NLD DEU': 2, GBR: 2.5 }
+    boxes: [[-10, 29, 12.5, 51.9], [-6, 50, 2, 55.3], [12.5, 29, 30, 48.3], [30, 23.5, 43.5, 42.5]]
+    use: { faith: 0.9, palace: 0.8, civic: 1, shop: 0.7, house: 0.1, flats: 0.6, work: 0.6 }
+    wealth: [0.2, 1]
+    town: { centre: 1, ring: 0.5, edge: 0.3, village: 0.25 }
+    front: { storeys: [3, 5], storey_m: [3.6, 5.2], storey_ratio: 0.85, bay_m: [2.8, 5.6], bays: [4, 10], symmetry: 0.7, rhythm: A, base: 0.28, top: 0.05, solid: 0.7 }
+    window: { wide: 0.38, ratio: 1.35, sill_m: 1.0, panes: [2, 2], shutter: board, screen: none }
+    arch: { segmental: 0.35, round: 0.35, flat: 0.3 }
+    arch_rise: 0.7
+    column: { corinthian: 0.45, composite: 0.12, ionic: 0.15, tuscan: 0.23, salomonic: 0.05 }
+    column_ratio: 9.5
+    column_gap: 2.25
+    roof: { gable: 0.6, hip: 0.2, vault: 0.08, flat: 0.1, dome_roof: 0.02 }
+    pitch_deg: [18, 28]
+    eave_m: 0.5
+    lift: 0
+    dome: { half: 0.05, saucer: 0.03 }
+    crest: { acroterion: 0.25, antefix: 0.35 }
+    corner: pilaster
+    cornice: { kind: classical, high: 0.05, out_m: 0.4 }
+    bands: { dentil: 0.35, egg_dart: 0.3, bead_reel: 0.25, scroll: 0.3, meander: 0.2, guilloche: 0.2, palmette: 0.12, garland: 0.15 }
+    fields: { mosaic_bits: 0.35, voussoir: 0.4, fluting: 0.35, diaper: 0.15, rosette: 0.15, striped_courses: 0.2 }
+    relief_m: 0.06
+    wall: { brick: 0.45, stone: 0.25, render: 0.3 }
+    colours: { wall: ['#b5795a', '#c9b48f', '#d9c9a8'], trim: ['#e3dac6'], accent: ['#9b2f24', '#d9a441'], roof: ['#b56a45', '#a85d3c'] }
+    materials_roof: { tile: 0.95, lead: 0.02, stone: 0.03 }
+    everyday: { arch: 0.6, column: 0.1, cornice: 0.15, bands: 0.08, fields: 0.15, roof: 0.9, colours: 0.85, window: 0.8 }
+    everyday_words: In cities a block of three to five floors in bare or limed brick, a row of wide open shops below with a small light over each door, stairs between them, plain rows of windows above; in small towns one or two blank floors round a court.
+    tell: Round arches in rows framed by half columns that carry a straight beam, thin flat bricks with mortar as thick as the brick.
+    note: rented house with shops, as in a port city of the second century; temples and arcades use the columns
+    guess: [wealth, town, use, solid, eave_m, colours, bands, fields, everyday, relief_m, again, window]
+    sure: estimated
+    src: []
+
+  byzantine:
+    name: Byzantine
+    family: europe
+    from: [roman_imperial]
+    when: [330, 1460]
+    again: [[1850, 1940, 0.35], [1950, 2100, 0.25]]
+    again_where: { default: 0, 'GRC CYP': 5, 'SRB MKD MNE BGR KOS': 4, 'ROU MDA': 2.5, 'RUS UKR': 1, 'FRA GBR USA': 0.7, 'AUS CAN': 0.5 }
+    where: { default: 0, GRC: 5, 'TUR CYP MKD': 4, 'SRB KOS BGR ALB': 3.5, MNE: 1.5, 'SYR LBN JOR ISR PSX': 3, EGY: 1, 'TUN LBY': 1, ITA: 1, HRV: 0.7, 'ROU UKR': 1.5, 'GEO RUS BLR': 0.7 }
+    use: { faith: 1, palace: 0.6, civic: 0.3, shop: 0.1, house: 0.15, flats: 0, work: 0.05 }
+    wealth: [0.3, 1]
+    town: { centre: 1, ring: 0.4, edge: 0.2, village: 0.6 }
+    front: { storeys: [1, 2], storey_m: [4.5, 8], storey_ratio: 0.8, bay_m: [1.8, 3.2], bays: [1, 3], symmetry: 0.9, rhythm: ABA, base: 0.04, top: 0.05, solid: 0.87 }
+    window: { wide: 0.3, ratio: 2.4, sill_m: 1.9, panes: [2, 1], shutter: none, screen: grille }
+    arch: { round: 0.85, stilted: 0.1, segmental: 0.05 }
+    arch_rise: 1.05
+    column: { slender_marble: 0.8, square: 0.2 }
+    column_ratio: 8
+    column_gap: 4
+    roof: { dome_roof: 0.45, gable: 0.4, barrel_ridge: 0.15 }
+    pitch_deg: [15, 28]
+    eave_m: 0.2
+    lift: 0
+    dome: { half: 0.6, umbrella: 0.25, saucer: 0.15 }
+    crest: { cross_finial: 0.8 }
+    corner: plain
+    cornice: { kind: dentil, high: 0.03, out_m: 0.15 }
+    bands: { zigzag: 0.6, striped_courses: 0.5, triangle_row: 0.15, meander: 0.12, checker: 0.06, scroll: 0.08, guilloche: 0.06 }
+    fields: { cloisonne: 0.3, blind_arcade: 0.3, herringbone: 0.12, checker: 0.08, mosaic_bits: 0.1, knot: 0.08 }
+    relief_m: 0.05
+    wall: { brick: 0.4, stone: 0.45, render: 0.15 }
+    colours: { wall: ['#b98a68', '#c7ad88', '#a97458', '#d8c7a6'], trim: ['#d9cdb2'], accent: ['#8f3b2a', '#4f6f63'], roof: ['#b3704d', '#8f9396'] }
+    materials_roof: { tile: 0.8, lead: 0.2 }
+    everyday: { arch: 0.4, column: 0.03, cornice: 0.2, bands: 0.12, fields: 0.03, roof: 0.3, colours: 0.8, window: 0.35 }
+    everyday_words: Rubble house of two floors with a vaulted store below and one long living room above, gable or long side to the slope, a few round-headed windows outlined in brick, low tiled roof, sometimes a balcony on arches.
+    tell: Small domes on tall drums with round-headed windows, walls striped in brick and stone with saw-tooth lines of brick, roof edges that follow the curves of the vaults.
+    respect: Crosses stand only on churches and are never scattered as ornament; monograms and images are left out; many of these churches are mosques today and then carry no cross.
+    note: small domed church of the tenth to fourteenth century
+    guess: [wealth, town, use, solid, eave_m, colours, bands, fields, everyday, relief_m, again, window, column_gap]
+    sure: estimated
+    src: []
+
+  romanesque:
+    name: Romanesque
+    family: europe
+    from: [roman_imperial, byzantine]
+    when: [960, 1230]
+    again: [[1835, 1910, 0.3]]
+    again_where: { default: 0, DEU: 3, 'USA AUT': 2, 'FRA CHE HUN': 1.5, 'GBR IRL CAN': 1, 'ITA ESP': 1, 'DNK SWE POL CZE': 1 }
+    where: { default: 0, FRA: 5, 'DEU ITA': 4.5, ESP: 3.5, GBR: 4.5, 'BEL LUX CHE AND SMR LIE': 4.5, NLD: 3, 'AUT PRT IRL': 3.5, 'CZE HUN SVK SVN HRV': 3, POL: 2, DNK: 4.5, SWE: 2.5, NOR: 1.5, 'EST LVA': 1, MCO: 3 }
+    boxes: [[-10.6, 41, 25, 66], [-10, 39, -6, 41], [7, 36, 19, 42]]
+    use: { faith: 1, palace: 0.7, civic: 0.4, shop: 0.4, house: 0.25, flats: 0, work: 0.1 }
+    wealth: [0.4, 1]
+    town: { centre: 0.9, ring: 0.1, edge: 0.05, village: 0.6 }
+    front: { storeys: [1, 3], storey_m: [3.6, 6.5], storey_ratio: 0.8, bay_m: [2.4, 4.5], bays: [1, 3], symmetry: 0.9, rhythm: ABA, base: 0.04, top: 0.04, solid: 0.88 }
+    window: { wide: 0.25, ratio: 2.3, sill_m: 1.6, panes: [1, 1], shutter: none, screen: none }
+    arch: { round: 0.95, segmental: 0.02, trefoil: 0.03 }
+    arch_rise: 1
+    column: { round: 0.5, clustered: 0.25, square: 0.25 }
+    column_ratio: 5.5
+    column_gap: 2.5
+    roof: { gable: 0.8, pyramid: 0.15, hip: 0.05 }
+    pitch_deg: [25, 48]
+    eave_m: 0.2
+    lift: 0
+    dome: { conical: 0.03 }
+    crest: { cross_finial: 0.6 }
+    corner: pilaster
+    cornice: { kind: corbel_table, high: 0.03, out_m: 0.2 }
+    bands: { arch_band: 0.5, zigzag: 0.25, checker: 0.2, triangle_row: 0.15, scroll: 0.2, rope: 0.1 }
+    fields: { blind_arcade: 0.35, voussoir: 0.4, striped_courses: 0.12, knot: 0.1, rosette: 0.08, lozenge: 0.08 }
+    relief_m: 0.1
+    wall: { stone: 0.88, brick: 0.1, render: 0.02 }
+    colours: { wall: ['#bfae8e', '#a89878', '#cabb9d'], trim: ['#d2c5a8'], accent: ['#8f5a3c'], roof: ['#9b5f45', '#6b6a67'] }
+    materials_roof: { tile: 0.5, slate: 0.2, stone: 0.12, lead: 0.05, shingle: 0.08, thatch: 0.05 }
+    everyday: { arch: 0.4, column: 0.1, cornice: 0.1, bands: 0.06, fields: 0.03, roof: 0.8, colours: 0.9, window: 0.35 }
+    everyday_words: Most people lived in timber and clay. A stone town house has one or two wide round arches for the shop, a row of twin round-headed windows with a small column between on the floor above, a string course and the eaves to the street.
+    tell: Thick walls with small round-headed openings that step inward, flat strips on the wall joined at the top by a row of tiny arches, rows of carved blocks under the eaves.
+    respect: Crosses stand only on churches; carved figures are left out, not copied.
+    note: front of a parish church; the stone town house is in everyday_words
+    guess: [wealth, town, use, solid, eave_m, colours, bands, fields, everyday, relief_m, again, window, column_gap]
+    sure: estimated
+    src: []
+
+  gothic:
+    name: Gothic
+    family: europe
+    from: [romanesque]
+    when: [1140, 1530]
+    again: [[1835, 1914, 0.35], [1914, 1940, 0.1]]
+    again_where: { default: 0.1, GBR: 5, IRL: 4, 'AUS NZL CAN': 3, USA: 2.5, 'FRA BEL NLD': 2.5, 'DEU AUT HUN CZE': 2, IND: 1, 'ZAF CHL ARG BRA': 0.8, 'POL SVK SVN HRV': 1.5, 'SWE NOR FIN DNK': 1.5 }
+    where: { default: 0, FRA: 4, GBR: 4.5, IRL: 3.5, BEL: 4, 'NLD LUX': 3, DEU: 3.5, 'AUT CHE LIE': 4, CZE: 4, 'SVK SVN HUN': 3, POL: 1.5, ESP: 3, PRT: 2.5, ITA: 1.5, HRV: 1.5, AND: 1, 'SWE NOR FIN': 1.5, 'EST LVA': 1.5, DNK: 0.5, CYP: 1.5, ROU: 0.7, MLT: 1 }
+    use: { faith: 1, palace: 0.7, civic: 0.7, shop: 0.4, house: 0.35, flats: 0, work: 0.1 }
+    wealth: [0.45, 1]
+    town: { centre: 1, ring: 0.1, edge: 0.05, village: 0.5 }
+    front: { storeys: [2, 4], storey_m: [3.0, 4.2], storey_ratio: 0.88, bay_m: [1.8, 3.4], bays: [2, 4], symmetry: 0.65, rhythm: A, base: 0.08, top: 0.05, solid: 0.65 }
+    window: { wide: 0.5, ratio: 1.9, sill_m: 0.9, panes: [2, 2], shutter: board, screen: none }
+    arch: { pointed: 0.55, flat: 0.15, segmental: 0.08, four_centred: 0.07, ogee: 0.05, trefoil: 0.05, lancet: 0.05 }
+    arch_rise: 1.6
+    column: { clustered: 0.7, round: 0.2, octagon: 0.1 }
+    column_ratio: 10
+    column_gap: 4
+    roof: { gable: 0.8, pyramid: 0.1, hip: 0.1 }
+    pitch_deg: [48, 62]
+    eave_m: 0.2
+    lift: 0
+    dome: {}
+    crest: { pinnacle: 0.35, cross_finial: 0.3, chimney: 0.4, dormer: 0.25 }
+    corner: buttress
+    cornice: { kind: corbel_table, high: 0.025, out_m: 0.2 }
+    bands: { scroll: 0.25, tracery: 0.25, crocket: 0.3, rosette: 0.1, zigzag: 0.03 }
+    fields: { tracery: 0.5, blind_arcade: 0.2, rosette: 0.15, diaper: 0.06 }
+    relief_m: 0.12
+    wall: { stone: 0.7, brick: 0.12, render: 0.18 }
+    colours: { wall: ['#cfc4a8', '#b9ad92', '#a39a86'], trim: ['#ddd4bd'], accent: ['#7a3b2a', '#2f4f6f'], roof: ['#5a5f66', '#8f5a45'] }
+    materials_roof: { slate: 0.45, tile: 0.4, lead: 0.08, stone: 0.04, shingle: 0.03 }
+    everyday: { arch: 0.2, column: 0.02, cornice: 0.08, bands: 0.05, fields: 0.03, roof: 0.85, colours: 0.75, window: 0.5 }
+    everyday_words: Narrow deep house with the gable or the eaves to the street, shop opening and a pointed or flat-arched door below, one hall window split by a stone post and bar above, a very steep roof; most of them are timber frames and only the rich ones stone.
+    tell: Everything points up, with pointed arches, stone tracery like leaf veins in the windows, stepped buttresses and roofs steeper than 45 degrees.
+    respect: Crosses stand only on churches; figures of saints and angels are left out, not copied.
+    note: better town house of the fourteenth and fifteenth century; churches use arch, tracery and buttress
+    guess: [wealth, town, use, solid, eave_m, colours, bands, fields, everyday, relief_m, again, column_gap]
+    sure: estimated
+    src: []
+
+  brick_gothic:
+    name: Brick Gothic of the Baltic and Hansa towns
+    family: europe
+    from: [gothic, romanesque]
+    when: [1200, 1550]
+    again: [[1850, 1914, 0.3]]
+    again_where: { default: 0, DEU: 3, 'POL DNK NLD': 2, 'SWE FIN LVA EST LTU': 1, BEL: 1 }
+    where: { default: 0, DEU: 4.5, POL: 4.5, DNK: 4, 'LVA LTU': 3.5, EST: 1.5, SWE: 1.5, FIN: 1, NLD: 3, BEL: 2.5, RUS: 3, BLR: 1.5 }
+    boxes: [[7.5, 51.6, 27.5, 60.2], [2.5, 50.7, 7.5, 53.6]]
+    use: { faith: 1, palace: 0.6, civic: 0.95, shop: 0.7, house: 0.35, flats: 0, work: 0.6 }
+    wealth: [0.4, 1]
+    town: { centre: 1, ring: 0.1, edge: 0.03, village: 0.45 }
+    front: { storeys: [2, 3], storey_m: [3.8, 5.6], storey_ratio: 0.7, bay_m: [1.5, 2.6], bays: [3, 5], symmetry: 0.9, rhythm: A, base: 0.04, top: 0.04, solid: 0.65 }
+    window: { wide: 0.55, ratio: 1.7, sill_m: 0.9, panes: [2, 3], shutter: none, screen: none }
+    arch: { segmental: 0.4, pointed: 0.42, round: 0.08, flat: 0.1 }
+    arch_rise: 1.2
+    column: { octagon: 0.5, brick_pier: 0.35, round: 0.15 }
+    column_ratio: 7
+    column_gap: 4
+    roof: { stepped_gable: 0.6, gable: 0.3, pyramid: 0.06, hip: 0.04 }
+    pitch_deg: [50, 60]
+    eave_m: 0.12
+    lift: 0
+    dome: {}
+    crest: { pinnacle: 0.45, chimney: 0.3, cross_finial: 0.1 }
+    corner: plain
+    cornice: { kind: dentil, high: 0.02, out_m: 0.12 }
+    bands: { zigzag: 0.4, tracery: 0.3, arch_band: 0.2, lozenge: 0.1 }
+    fields: { blind_arcade: 0.6, tracery: 0.25, diaper: 0.2, lozenge: 0.12, checker: 0.1, rosette: 0.12 }
+    relief_m: 0.12
+    wall: { brick: 0.97, stone: 0.03 }
+    colours: { wall: ['#9a4a36', '#8a4030', '#a65a42'], trim: ['#e4dccb'], accent: ['#2f2a28', '#33503f'], roof: ['#a3543d', '#8f4a37'] }
+    materials_roof: { tile: 0.93, seam: 0.07 }
+    everyday: { arch: 0.5, column: 0, cornice: 0.2, bands: 0.15, fields: 0.35, roof: 0.9, colours: 0.95, window: 0.6 }
+    everyday_words: Narrow brick house with the gable to the street, a high hall with a wide door below, small lofts for goods above behind blind niches washed white and small hatches, very steep red tiled roof.
+    tell: Red brick gables in steps or with thin turrets, tall flat niches washed white, thin lines of black or green glazed brick, churches like red cliffs without flying buttresses.
+    respect: Crosses stand only on churches.
+    note: merchant's gable house; floors below the gable only
+    guess: [wealth, town, use, solid, eave_m, colours, bands, fields, everyday, relief_m, again, column_ratio, column_gap]
+    sure: estimated
+    src: []
+
+  venetian_gothic:
+    name: Venetian Gothic
+    family: europe
+    from: [gothic, byzantine]
+    when: [1250, 1500]
+    again: [[1850, 1890, 0.15], [1890, 1930, 0.08]]
+    again_where: { default: 0, GBR: 2.5, 'ITA HRV': 2, 'USA AUS': 1.2, IND: 0.7 }
+    where: { default: 0, ITA: 4.5, HRV: 3.5, SVN: 4, MNE: 3, GRC: 0.5 }
+    boxes: [[11.2, 44.9, 13.9, 46.2], [13.4, 42.2, 18.8, 45.6], [19.3, 34.8, 26.4, 39.9]]
+    use: { faith: 0.4, palace: 1, civic: 0.7, shop: 0.6, house: 0.6, flats: 0.4, work: 0.2 }
+    wealth: [0.35, 1]
+    town: { centre: 1, ring: 0.3, edge: 0.05, village: 0.1 }
+    front: { storeys: [3, 4], storey_m: [3.4, 5.0], storey_ratio: 0.98, bay_m: [1.2, 2.6], bays: [4, 8], symmetry: 0.75, rhythm: ABA, base: 0.05, top: 0.04, solid: 0.65 }
+    window: { wide: 0.62, ratio: 2.6, sill_m: 0.3, panes: [1, 2], shutter: board, screen: none }
+    arch: { ogee: 0.6, trefoil: 0.25, pointed: 0.07, round: 0.08 }
+    arch_rise: 1.7
+    column: { slender_marble: 0.95, square: 0.05 }
+    column_ratio: 9
+    column_gap: 4.5
+    roof: { hip: 0.75, gable: 0.25 }
+    pitch_deg: [18, 28]
+    eave_m: 0.4
+    lift: 0
+    dome: {}
+    crest: { chimney: 0.7, merlon: 0.06 }
+    corner: quoins
+    cornice: { kind: dentil, high: 0.02, out_m: 0.3 }
+    bands: { dentil: 0.6, rope: 0.35, tracery: 0.2, scroll: 0.12 }
+    fields: { rosette: 0.4, tracery: 0.25, lozenge: 0.05, diaper: 0.03 }
+    relief_m: 0.08
+    wall: { render: 0.55, brick: 0.38, stone: 0.07 }
+    colours: { wall: ['#b7694a', '#c98d66', '#a9573f', '#d9b98c'], trim: ['#e6dfd0'], accent: ['#2f5a48', '#7a2f25'], roof: ['#b56f4f', '#a8623f'] }
+    materials_roof: { tile: 1 }
+    everyday: { arch: 0.4, column: 0.1, cornice: 0.25, bands: 0.15, fields: 0.1, roof: 0.95, colours: 0.95, window: 0.35 }
+    everyday_words: Three or four floors of red or ochre plaster with thin white stone frames; single tall windows with the curved point on the main floor, plain flat-headed ones above and below, wooden shutters, wide cone-shaped chimney tops.
+    tell: Rows of tall windows that end in a double curve on thin white columns, packed in the middle of a red or ochre wall with closed sides, often right at the water.
+    note: merchant's house with one or two main floors; the middle group has narrow spacing, the sides wide
+    guess: [wealth, town, use, solid, eave_m, colours, bands, fields, everyday, relief_m, again, column_gap]
+    sure: estimated
+    src: []
+
+  renaissance_italian:
+    name: Italian Renaissance
+    family: europe
+    from: [roman_imperial, romanesque]
+    when: [1420, 1600]
+    again: [[1830, 1930, 0.4]]
+    again_where: { default: 0.2, ITA: 4, 'DEU AUT HUN CZE': 3.5, 'FRA CHE': 2.5, 'GBR USA': 2, 'POL RUS UKR SVK HRV SVN': 2, 'ARG URY CHL BRA': 2, 'SWE DNK NOR FIN': 2, 'ESP PRT': 1.2, 'ROU BGR SRB GRC': 1.5 }
+    where: { default: 0, ITA: 4.5, SMR: 4, MLT: 3, HRV: 2, FRA: 1, ESP: 0.8, CHE: 0.8, 'SVN AUT': 0.8, 'HUN POL CZE': 0.5, DEU: 0.4, PRT: 0.7, MCO: 3 }
+    use: { faith: 0.8, palace: 1, civic: 0.9, shop: 0.5, house: 0.55, flats: 0.2, work: 0.1 }
+    wealth: [0.45, 1]
+    town: { centre: 1, ring: 0.3, edge: 0.15, village: 0.3 }
+    front: { storeys: [3, 3], storey_m: [4.5, 8], storey_ratio: 0.83, bay_m: [3.0, 5.0], bays: [3, 9], symmetry: 0.96, rhythm: A, base: 0.3, top: 0.08, solid: 0.78 }
+    window: { wide: 0.34, ratio: 2.17, sill_m: 1.1, panes: [2, 3], shutter: board, screen: none }
+    arch: { flat: 0.6, round: 0.4 }
+    arch_rise: 1
+    column: { corinthian: 0.35, ionic: 0.25, tuscan: 0.2, doric: 0.12, composite: 0.08 }
+    column_ratio: 9
+    column_gap: 4
+    roof: { hip: 0.75, gable: 0.25 }
+    pitch_deg: [15, 25]
+    eave_m: 0.9
+    lift: 0
+    dome: { ribbed: 0.12, lantern: 0.1, half: 0.05 }
+    crest: { balustrade: 0.12, chimney: 0.4 }
+    corner: quoins
+    cornice: { kind: classical, high: 0.08, out_m: 1.0 }
+    bands: { dentil: 0.5, egg_dart: 0.35, bracket_row: 0.35, scroll: 0.2, guilloche: 0.1, wave: 0.08, meander: 0.05 }
+    fields: { rustication: 0.55, voussoir: 0.35, sgraffito: 0.12, rosette: 0.12, fluting: 0.12 }
+    relief_m: 0.12
+    wall: { render: 0.6, stone: 0.28, brick: 0.12 }
+    colours: { wall: ['#d9b67a', '#c99a5f', '#d8c3a0', '#bd8a62'], trim: ['#8f8c82', '#d9cfb8'], accent: ['#5d6b5a', '#6e5238'], roof: ['#b5714f', '#a96546'] }
+    materials_roof: { tile: 0.97, lead: 0.03 }
+    everyday: { arch: 0.3, column: 0.03, cornice: 0.45, bands: 0.08, fields: 0.2, roof: 0.95, colours: 0.95, window: 0.75 }
+    everyday_words: Plastered house of three or four floors in ochre or cream with evenly spaced upright windows in flat stone frames, a stone arched door, corner stones and wide eaves on rafters instead of the stone cornice.
+    tell: A calm box with rows of equal windows, the lowest floor of rough blocks, one large shadowing cornice and a low tiled roof that hardly shows.
+    note: town palace with three main floors; ordinary houses keep the rhythm with lower floors of 3 to 4 m
+    guess: [wealth, town, use, solid, eave_m, colours, bands, fields, everyday, relief_m, again, column_gap]
+    sure: estimated
+    src: []
+
+  renaissance_northern:
+    name: Northern Renaissance (Low Countries, Weser, Denmark, Baltic Poland)
+    family: europe
+    from: [brick_gothic, renaissance_italian]
+    when: [1530, 1665]
+    again: [[1870, 1915, 0.4]]
+    again_where: { default: 0, 'NLD BEL': 4.5, DEU: 3, DNK: 3, 'GBR SWE': 1, 'ZAF IDN SUR': 0.7, 'USA NOR': 0.5 }
+    where: { default: 0, NLD: 4.5, BEL: 4.5, DNK: 3.5, DEU: 3, POL: 3, LVA: 2.5, 'EST LTU': 1.5, SWE: 1.5, NOR: 0.7, FRA: 2, LUX: 1, GBR: 0.6 }
+    boxes: [[1.6, 50.2, 13.2, 53.8], [7.8, 53.4, 19.9, 60.5], [16.5, 52.6, 27.5, 59.9], [-1, 50.8, 1.8, 53]]
+    use: { faith: 0.2, palace: 0.8, civic: 0.95, shop: 0.9, house: 0.75, flats: 0.1, work: 0.5 }
+    wealth: [0.35, 1]
+    town: { centre: 1, ring: 0.15, edge: 0.05, village: 0.15 }
+    front: { storeys: [2, 4], storey_m: [3.4, 5.0], storey_ratio: 0.8, bay_m: [1.5, 2.5], bays: [2, 4], symmetry: 0.88, rhythm: A, base: 0.05, top: 0.04, solid: 0.5 }
+    window: { wide: 0.68, ratio: 1.6, sill_m: 0.7, panes: [2, 2], shutter: board, screen: none }
+    arch: { flat: 0.55, segmental: 0.25, basket: 0.12, round: 0.08 }
+    arch_rise: 0.4
+    column: { ionic: 0.35, tuscan: 0.25, doric: 0.2, caryatid: 0.2 }
+    column_ratio: 8
+    column_gap: 3
+    roof: { stepped_gable: 0.45, scroll_gable: 0.3, gable: 0.22, bell_gable: 0.03 }
+    pitch_deg: [50, 60]
+    eave_m: 0.15
+    lift: 0
+    dome: { onion: 0.03 }
+    crest: { obelisk: 0.35, chimney: 0.8, dormer: 0.3, cupola: 0.04 }
+    corner: quoins
+    cornice: { kind: classical, high: 0.025, out_m: 0.2 }
+    bands: { striped_courses: 0.7, voussoir: 0.5, dentil: 0.2, strapwork: 0.25, scroll: 0.15, guilloche: 0.1, triangle_row: 0.08 }
+    fields: { strapwork: 0.25, rosette: 0.2, diaper: 0.15, rustication: 0.12, lozenge: 0.1 }
+    relief_m: 0.08
+    wall: { brick: 0.74, stone: 0.14, render: 0.12 }
+    colours: { wall: ['#9c4f3b', '#a8614a', '#8f4936'], trim: ['#e0d7bf', '#cdbf9d'], accent: ['#2f5a45', '#a3322b', '#c59a3d'], roof: ['#a8563e', '#5b5d60'] }
+    materials_roof: { tile: 0.76, slate: 0.2, seam: 0.04 }
+    everyday: { arch: 0.4, column: 0.03, cornice: 0.2, bands: 0.45, fields: 0.08, roof: 0.9, colours: 0.95, window: 0.8 }
+    everyday_words: Narrow brick house two or three windows wide, gable to the street with steps, very large windows with a post and bar, half shutters on the lower part, a wooden lower front and a hoist beam; a few pale stones in the arches and steps.
+    tell: Narrow red brick houses side by side whose gable edges climb in steps or curls, with pale stone stripes and blocks, and more window than wall.
+    note: burgher's house; floors below the gable, the gable adds two or three low loft floors
+    guess: [wealth, town, use, solid, eave_m, colours, bands, fields, everyday, relief_m, again, column_gap]
+    sure: estimated
+    src: []
+
+  renaissance_central:
+    name: Central European Renaissance (arcaded squares, scratched plaster, high parapets)
+    family: europe
+    from: [gothic, renaissance_italian]
+    when: [1530, 1650]
+    again: [[1870, 1905, 0.25]]
+    again_where: { default: 0, CZE: 4, 'SVK POL': 1.5, 'AUT DEU HUN': 1 }
+    where: { default: 0, CZE: 4.5, SVK: 3.5, POL: 3.5, AUT: 2.5, HUN: 1.2, UKR: 3, ROU: 1.5, SVN: 1, DEU: 2, 'LTU BLR': 1 }
+    boxes: [[11.9, 46.4, 27, 52.4]]
+    use: { faith: 0.3, palace: 1, civic: 0.9, shop: 0.8, house: 0.7, flats: 0.1, work: 0.3 }
+    wealth: [0.35, 1]
+    town: { centre: 1, ring: 0.1, edge: 0.05, village: 0.15 }
+    front: { storeys: [2, 3], storey_m: [3.5, 4.6], storey_ratio: 0.85, bay_m: [2.4, 3.8], bays: [2, 4], symmetry: 0.75, rhythm: A, base: 0.35, top: 0.14, solid: 0.75 }
+    window: { wide: 0.38, ratio: 1.6, sill_m: 0.9, panes: [2, 2], shutter: none, screen: none }
+    arch: { round: 0.45, segmental: 0.1, flat: 0.45 }
+    arch_rise: 1
+    column: { square: 0.55, tuscan: 0.35, ionic: 0.1 }
+    column_ratio: 5
+    column_gap: 4
+    roof: { gable: 0.45, scroll_gable: 0.25, butterfly: 0.2, hip: 0.1 }
+    pitch_deg: [38, 52]
+    eave_m: 0.35
+    lift: 0
+    dome: { onion: 0.04 }
+    crest: { parapet_gable: 0.3, pinnacle: 0.15, swallowtail: 0.1, chimney: 0.4 }
+    corner: quoins
+    cornice: { kind: cyma, high: 0.06, out_m: 0.5 }
+    bands: { arch_band: 0.25, sgraffito: 0.3, dentil: 0.1, scroll: 0.1, guilloche: 0.06 }
+    fields: { sgraffito: 0.4, rustication: 0.15, blind_arcade: 0.2, rosette: 0.08 }
+    relief_m: 0.03
+    wall: { render: 0.92, stone: 0.05, brick: 0.03 }
+    colours: { wall: ['#e3d9c3', '#d8c39a', '#cfa98a', '#c8cfc0'], trim: ['#efe9da'], accent: ['#6d6a63', '#8a6a4a'], roof: ['#a8563f', '#9a4d39'] }
+    materials_roof: { tile: 0.85, shingle: 0.12, seam: 0.03 }
+    everyday: { arch: 0.6, column: 0.15, cornice: 0.35, bands: 0.15, fields: 0.2, roof: 0.85, colours: 0.95, window: 0.8 }
+    everyday_words: Plastered town house two to four windows wide on a long market square, a vaulted walk under round arches along the whole ground floor, pastel plaster or scratched false stones, gable or parapet to the square.
+    tell: Long squares ringed by one continuous arcade, light plaster scratched with dark false blocks, and tall decorated parapets that hide the roof.
+    note: burgher's house on a market square
+    guess: [wealth, town, use, solid, eave_m, colours, bands, fields, everyday, relief_m, again, column_ratio, column_gap]
+    sure: estimated
+    src: []
+
+  mudejar_plateresque:
+    name: Mudejar and Plateresque of Spain
+    family: europe
+    from: [romanesque, gothic]
+    when: [1180, 1570]
+    again: [[1870, 1935, 0.4]]
+    again_where: { default: 0, ESP: 4, 'MEX CUB': 0.7, 'ARG COL PER': 0.5, PRT: 0.7, USA: 0.3 }
+    where: { default: 0, ESP: 4, PRT: 0.5, MEX: 0.7, 'COL ECU PER BOL CUB': 0.4 }
+    use: { faith: 1, palace: 0.9, civic: 0.6, shop: 0.2, house: 0.35, flats: 0, work: 0.1 }
+    wealth: [0.4, 1]
+    town: { centre: 1, ring: 0.2, edge: 0.1, village: 0.5 }
+    front: { storeys: [2, 3], storey_m: [3.8, 6.0], storey_ratio: 0.8, bay_m: [3.0, 5.5], bays: [2, 5], symmetry: 0.5, rhythm: free, base: 0.05, top: 0.12, solid: 0.86 }
+    window: { wide: 0.27, ratio: 1.7, sill_m: 1.1, panes: [2, 1], shutter: board, screen: grille }
+    arch: { round: 0.3, horseshoe: 0.2, multifoil: 0.12, pointed: 0.13, flat: 0.2, basket: 0.05 }
+    arch_rise: 1.2
+    column: { slender_marble: 0.3, brick_pier: 0.35, octagon: 0.15, corinthian: 0.2 }
+    column_ratio: 8
+    column_gap: 3.5
+    roof: { gable: 0.5, hip: 0.4, pyramid: 0.1 }
+    pitch_deg: [18, 30]
+    eave_m: 0.8
+    lift: 0
+    dome: {}
+    crest: { pinnacle: 0.15, stepped_merlon: 0.08, balustrade: 0.12, cross_finial: 0.2 }
+    corner: plain
+    cornice: { kind: bracket, high: 0.04, out_m: 0.7 }
+    bands: { zigzag: 0.4, interlace: 0.25, scroll: 0.25, tile_quarter: 0.12, triangle_row: 0.1, rope: 0.08, egg_dart: 0.06 }
+    fields: { blind_arcade: 0.45, sebka: 0.35, interlace: 0.2, star8: 0.2, scroll: 0.2, tile_star: 0.15, herringbone: 0.1, rosette: 0.08 }
+    relief_m: 0.07
+    wall: { brick: 0.6, stone: 0.27, render: 0.13 }
+    colours: { wall: ['#b07a56', '#c39a73', '#d6b98c'], trim: ['#e0cfa9'], accent: ['#2f6f5a', '#e8e4d6', '#2c5a8a'], roof: ['#b98a66', '#a9714f'] }
+    materials_roof: { tile: 1 }
+    everyday: { arch: 0.35, column: 0.08, cornice: 0.4, bands: 0.15, fields: 0.04, roof: 0.95, colours: 0.9, window: 0.6 }
+    everyday_words: Two or three floors of brick, packed earth or brick-striped rubble, a large plain door, few windows behind iron bars, a row of small brick arches right under wide wooden eaves in the north-east, limewash in the south.
+    tell: Brick towers and church ends covered with nets of lozenges and crossing blind arches with bits of green and white tile; or one gold stone portal worked as fine as silver on a bare wall.
+    respect: It grew from Muslim craft in Christian towns; use the geometry, leave out readable writing and holy signs of either faith.
+    note: town palace; towers and church ends carry the brick ornament
+    guess: [wealth, town, use, solid, eave_m, colours, bands, fields, everyday, relief_m, again, window, column_gap]
+    sure: estimated
+    src: []
+
+  manueline:
+    name: Manueline (Portugal)
+    family: europe
+    from: [gothic, mudejar_plateresque]
+    when: [1490, 1540]
+    again: [[1840, 1920, 0.2]]
+    again_where: { default: 0, PRT: 3, BRA: 0.7, 'AGO MOZ': 0.2 }
+    where: { default: 0, PRT: 3, ESP: 0.1, MAR: 0.2, IND: 0.1 }
+    use: { faith: 1, palace: 0.9, civic: 0.6, shop: 0.2, house: 0.3, flats: 0, work: 0.05 }
+    wealth: [0.4, 1]
+    town: { centre: 1, ring: 0.2, edge: 0.05, village: 0.5 }
+    front: { storeys: [1, 3], storey_m: [3.2, 5.2], storey_ratio: 0.85, bay_m: [2.8, 4.8], bays: [2, 4], symmetry: 0.5, rhythm: free, base: 0.04, top: 0.06, solid: 0.87 }
+    window: { wide: 0.28, ratio: 1.6, sill_m: 1.0, panes: [2, 1], shutter: board, screen: none }
+    arch: { round: 0.3, basket: 0.15, ogee: 0.12, cusped: 0.13, multifoil: 0.08, flat: 0.17, segmental: 0.05 }
+    arch_rise: 1
+    column: { salomonic: 0.4, clustered: 0.25, octagon: 0.25, slender_marble: 0.1 }
+    column_ratio: 10
+    column_gap: 4
+    roof: { hip: 0.5, gable: 0.3, cone: 0.1, terrace: 0.1 }
+    pitch_deg: [20, 30]
+    eave_m: 0.35
+    lift: 0
+    dome: {}
+    crest: { pinnacle: 0.45, merlon: 0.25, balustrade: 0.15, cross_finial: 0.2 }
+    corner: buttress
+    cornice: { kind: crenel, high: 0.05, out_m: 0.2 }
+    bands: { rope: 0.7, scroll: 0.35, knot: 0.25, rosette: 0.2, tile_quarter: 0.1 }
+    fields: { tile_quarter: 0.15, tracery: 0.12, scroll: 0.15, knot: 0.12 }
+    relief_m: 0.15
+    wall: { render: 0.6, stone: 0.4 }
+    colours: { wall: ['#eae5d8', '#d9cba8', '#cdbd98'], trim: ['#d3c5a3'], accent: ['#3f6f8f', '#5f7f5a'], roof: ['#b8714f', '#a9623f'] }
+    materials_roof: { tile: 0.95, stone: 0.05 }
+    everyday: { arch: 0.4, column: 0.03, cornice: 0.05, bands: 0.12, fields: 0.02, roof: 0.95, colours: 0.95, window: 0.5 }
+    everyday_words: Whitewashed house of one or two floors with low tiled roof; only the door and one or two windows have a stone frame with a curved or bevelled head, the rest of the wall stays bare.
+    tell: Bare white or pale stone walls with a few doors and windows framed by twisted stone ropes, knots and plants, thick as an arm.
+    respect: The order's cross and the royal signs that belong to real monuments are not used as ornament; ropes, knots and leaves are enough.
+    note: town house or small palace; churches carry the large portal
+    guess: [wealth, town, use, solid, eave_m, colours, bands, fields, everyday, relief_m, again, window, column_ratio, column_gap]
+    sure: estimated
+    src: []
+
+  half_timber:
+    name: Timber frame town house (Germany, France, England, Denmark)
+    family: wood
+    from: [gothic]
+    when: [1250, 1850]
+    again: [[1880, 1940, 0.35]]
+    again_where: { default: 0, GBR: 4.5, 'USA CAN AUS NZL': 1.5, 'DEU FRA': 2, 'CHE BEL DNK': 1.5, IRL: 1.5 }
+    where: { default: 0, DEU: 4, FRA: 3, GBR: 3, DNK: 4, CHE: 2.5, 'NLD BEL LUX': 2, SWE: 1, POL: 1.5, CZE: 1.2, AUT: 0.6, ESP: 0.6 }
+    boxes: [[-3.2, 50.6, 1.8, 54.5], [-5, 47, 8.3, 51.5], [5.8, 46.8, 20, 57.8], [-7, 42.6, 0.5, 43.8]]
+    use: { faith: 0.05, palace: 0.2, civic: 0.4, shop: 0.8, house: 0.95, flats: 0.3, work: 0.7 }
+    wealth: [0.1, 0.75]
+    town: { centre: 0.9, ring: 0.2, edge: 0.05, village: 0.85 }
+    front: { storeys: [2, 4], storey_m: [2.3, 3.0], storey_ratio: 0.97, bay_m: [1.0, 1.8], bays: [3, 6], symmetry: 0.6, rhythm: A, base: 0.1, top: 0.02, solid: 0.72 }
+    window: { wide: 0.6, ratio: 1.25, sill_m: 0.9, panes: [2, 3], shutter: board, screen: none }
+    arch: { flat: 0.95, four_centred: 0.03, basket: 0.02 }
+    arch_rise: 0
+    column: { plain_post: 0.7, carved_wood: 0.3 }
+    column_ratio: 12
+    column_gap: 6
+    roof: { gable: 0.85, half_hip: 0.15 }
+    pitch_deg: [45, 60]
+    eave_m: 0.35
+    lift: 0
+    dome: {}
+    crest: { chimney: 0.9, dormer: 0.35 }
+    corner: post
+    cornice: { kind: overhang, high: 0.03, out_m: 0.3 }
+    bands: { carved_board: 0.25, rosette: 0.12, rope: 0.12 }
+    fields: { half_timber: 0.95, lozenge: 0.12, herringbone: 0.08 }
+    relief_m: 0.03
+    wall: { render: 0.8, brick: 0.2 }
+    colours: { wall: ['#ece3cf', '#e2c896', '#d3a27c', '#c9d0c0'], trim: ['#4a3527', '#6b4630', '#7a2e22'], accent: ['#8a2f22', '#3f5f4a'], roof: ['#9a5040', '#6f4a3c'] }
+    materials_roof: { tile: 0.82, slate: 0.1, thatch: 0.08 }
+    everyday: { arch: 0.02, column: 0.7, cornice: 0.6, bands: 0.1, fields: 0.9, roof: 0.95, colours: 0.95, window: 0.9 }
+    everyday_words: Two to four low floors of visible posts, beams and slanting braces with limed clay or brick between, each floor standing out a little over the one below, small windows in rows, steep tiled roof.
+    tell: Dark wooden posts, beams and braces with pale panels between, upper floors that lean out over the street and a steep tiled roof.
+    note: ordinary town house of the fifteenth to eighteenth century
+    guess: [wealth, town, use, solid, eave_m, colours, bands, fields, everyday, relief_m, again]
+    sure: estimated
+    src: []
+
+new_words:
+  acroterion: 'crest: carved plant, disc or vase on the peak and the two lower corners of a flat gable (Greek, Roman and all their revivals)'
+  obelisk: 'crest: small stone needle or ball standing on the steps and shoulders of a gable (northern Renaissance)'
+  scroll_gable: 'roof: gable whose edge climbs in large C and S curls with flat steps between, small triangular or round top'
+  triglyph: 'pattern: frieze of upright blocks with two grooves and square plain fields by turns, one block over each column and one between (Doric)'
+  striped_courses: 'pattern: level courses in two colours by turns, brick and pale stone or dark and pale marble'
+  cloisonne: 'pattern: squared stones each framed by thin bricks on all four sides (middle Byzantine)'
+  arch_band: 'pattern: row of tiny blind arches hanging under an eave or string course (Lombard band, lunette cornice)'
+  blind_arcade: 'pattern: tall niches with arched heads on a closed wall, often limed (Romanesque, brick Gothic, Mudejar)'
+  rope: 'pattern: round moulding twisted like a cord'
+  crocket: 'pattern: curled leaves at equal steps on the slope of a gable or spire'
+  strapwork: 'pattern: flat bands like cut leather with curled ends, slots and studs'
+  sebka: 'pattern: net of curved lozenges that grows out of a row of crossing arches (Maghreb, Spain)'
+  garland: 'pattern: hanging swags between studs, rosettes or skull-like bosses'
+  bracket_row: 'pattern: row of small scrolled blocks under a cornice (modillions)'
+gaps: []
+sources: {}

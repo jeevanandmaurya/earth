@@ -1,0 +1,731 @@
+# Part 5: building traditions of the Ottoman, Persian, Central Asian and Arab lands and the Maghreb. Format: FORMAT.md in this folder.
+# arch_rise of a two centred pointed arch: with the centres d (part of the span) apart, rise / half span = sqrt(1 + 2 d). d 0 round, 1/5: 1.18, 1/3: 1.29, 1/2: 1.41, 1 (equilateral): 1.73.
+# A horseshoe keeps the round or pointed top and goes on below its centre by a part of its radius (here "drop"); the opening at the foot is then 2 * sqrt(1 - drop^2) radii wide.
+new_words:
+  ablaq: "pattern: level courses of two stone or brick colours in turn, course 0.25 to 0.45 m high, also on arch stones"
+  coloured_glass: "pattern: small coloured panes set in a net of plaster or wood that fills a half circle or a window (Yemen, Iran, Iraq, Levant, Anatolia)"
+  oriel: "pattern: closed or latticed wooden box that stands out 0.4 to 0.9 m in front of an upper opening (mashrabiya box, roshan, shanasheel, cumba)"
+  sunk_panel: "pattern: plain shallow wall panel between thin uprights, rectangular or with an arched head, repeated along the wall"
+  roof_vent_tower: "crest: square wind catcher with tall slots on one to four sides, 3 to 8 m above the roof"
+  small_domes: "roof: field of low brick domes over single rooms"
+traditions:
+  ottoman_imperial:
+    name: Ottoman imperial
+    family: islamic
+    from: [byzantine, seljuk]
+    when: [1360, 1920]
+    again: [[1908, 1930, 0.5], [1950, 2100, 0.8]]
+    where: { default: 0, TUR: 3, 'BIH KOS MKD ALB': 1.8, 'BGR CYN': 1.2, 'GRC CYP': 0.8, 'SYR LBN PSX IRQ': 0.7, 'EGY LBY TUN DZA': 0.6, 'SRB MNE JOR ISR': 0.4, 'ROU HUN SAU YEM': 0.2 }
+    use: { faith: 1, palace: 0.7, civic: 0.7, shop: 0.3, house: 0.05, flats: 0, work: 0.15 }
+    wealth: [0.7, 1]
+    town: { centre: 1, ring: 0.6, edge: 0.4, village: 0.4 }
+    front: { storeys: [1, 2], storey_m: [4.5, 6.5], storey_ratio: 0.75, bay_m: [3.4, 5.5], bays: [3, 7], symmetry: 0.95, rhythm: ABA, base: 0.05, top: 0.06, solid: 0.72 }
+    window: { wide: 0.32, ratio: 1.6, sill_m: 0.5, panes: [4, 6], shutter: none, screen: grille }
+    arch: { pointed: 0.62, flat: 0.26, round: 0.06, segmental: 0.03, basket: 0.03 }
+    arch_rise: 1.18
+    column: { slender_marble: 0.55, round: 0.4, octagon: 0.05 }
+    column_ratio: 8
+    column_gap: 7
+    roof: { dome_roof: 0.88, hip: 0.08, flat: 0.04 }
+    pitch_deg: [18, 30]
+    eave_m: 0.25
+    lift: 0
+    dome: { half: 0.6, saucer: 0.4 }
+    crest: { crescent_finial: 0.9, chimney: 0.3, cupola: 0.3 }
+    corner: plain
+    cornice: { kind: cyma, high: 0.03, out_m: 0.25 }
+    bands: { muqarnas: 0.4, calligraphy_band: 0.3, triangle_row: 0.2, palmette: 0.2, ablaq: 0.25, dentil: 0.15 }
+    fields: { voussoir: 0.5, arabesque: 0.35, star10: 0.2, star12: 0.15, star6: 0.2, lattice_hex: 0.3, coloured_glass: 0.4, tile_star: 0.1 }
+    relief_m: 0.08
+    wall: { stone: 0.82, brick: 0.13, render: 0.05 }
+    colours: { wall: ['#c9c0ab', '#b8ae98', '#d3cbb8'], trim: ['#ddd8cc', '#e8e4da'], accent: ['#a0564a', '#2f6f8f', '#c9b27a'], roof: ['#7f878b', '#8d9498'] }
+    materials_roof: { lead: 0.88, tile: 0.12 }
+    everyday: { arch: 0.05, column: 0.05, cornice: 0.1, bands: 0.02, fields: 0.02, roof: 0.05, colours: 0.2, window: 0.15 }
+    everyday_words: Ordinary houses do not take part; the quarter mosque is a small cube with one lead or tiled dome, a porch of three small domes and one slim pencil minaret.
+    tell: Grey lead domes stepping down from one large middle dome, with very thin pencil shaped minarets that end in a grey cone.
+    respect: Crescent finials, minarets and writing bands only on mosques and their foundations, never on houses.
+    note: "Front of a quarter to town mosque: the porch with three to seven domed bays. Pointed arch from two centres one fifth of the span apart: radius 3/5 of the span, rise 0.59 of the span."
+    guess: [where, wealth, town, solid, bands, fields, everyday, column_gap, base, top]
+    sure: estimated
+    src: []
+
+  ottoman_house:
+    name: Ottoman timber frame town house
+    family: islamic
+    from: [ottoman_imperial]
+    when: [1600, 1930]
+    again: [[1975, 2100, 0.15]]
+    where: { default: 0, TUR: 4, 'BIH MKD KOS BGR': 3.3, ALB: 2.8, CYN: 2.2, 'GRC CYP SRB': 1.4, MNE: 1, 'SYR LBN IRQ ROU': 0.4 }
+    use: { faith: 0.1, palace: 0.5, civic: 0.4, shop: 0.7, house: 1, flats: 0.1, work: 0.3 }
+    wealth: [0.25, 0.95]
+    town: { centre: 1, ring: 0.7, edge: 0.25, village: 0.6 }
+    front: { storeys: [2, 3], storey_m: [2.4, 3.0], storey_ratio: 1.12, bay_m: [1.0, 1.5], bays: [4, 8], symmetry: 0.6, rhythm: ABA, base: 0.32, top: 0.04, solid: 0.7 }
+    window: { wide: 0.52, ratio: 2.0, sill_m: 0.5, panes: [2, 4], shutter: board, screen: lattice }
+    arch: { flat: 0.94, segmental: 0.04, ogee: 0.02 }
+    arch_rise: 0.3
+    column: { plain_post: 0.6, chamfered_wood: 0.3, square: 0.1 }
+    column_ratio: 14
+    column_gap: 11
+    roof: { hip: 0.86, gable: 0.1, shed: 0.04 }
+    pitch_deg: [18, 28]
+    eave_m: 0.8
+    lift: 0
+    dome: {}
+    crest: { chimney: 0.75, dormer: 0.05, cupola: 0.03 }
+    corner: post
+    cornice: { kind: overhang, high: 0.04, out_m: 0.7 }
+    bands: { bargeboard: 0.12, painted_blocks: 0.12, scroll: 0.1 }
+    fields: { oriel: 0.75, half_timber: 0.25, lattice_square: 0.35, herringbone: 0.08, coloured_glass: 0.1, sunk_panel: 0.1 }
+    relief_m: 0.03
+    wall: { render: 0.65, infill: 0.18, boards: 0.15, stone: 0.02 }
+    colours: { wall: ['#e6dfcf', '#d8cdb4', '#c99a74', '#93a6ae', '#d9b96f'], trim: ['#5a4030', '#7a5a41', '#efe9dc'], accent: ['#8c3b2e', '#3f6f8a'], roof: ['#a8674a', '#8f553e'] }
+    materials_roof: { tile: 0.92, slab: 0.05, shingle: 0.03 }
+    everyday: { arch: 0.1, column: 0.5, cornice: 0.95, bands: 0.2, fields: 0.7, roof: 1, colours: 0.95, window: 0.95 }
+    everyday_words: "Nearly blank stone ground floor with a double leaf gate, above it one or two white plastered timber frame floors that jut out over the street on slanting struts, with rows of tall narrow windows close together and a low red tile roof with wide eaves."
+    tell: Rows of tall narrow windows close side by side on a jutting upper floor, wide flat eaves and a low tiled hip roof over a blank stone foot.
+    note: "Town house of two to three floors. Window opening 0.50 to 0.55 m wide and 1.00 to 1.10 m high; the top floor is the best and highest floor; upper floor stands out 0.4 to 1.2 m."
+    guess: [where, wealth, town, solid, bands, fields, everyday, bay_m, symmetry]
+    sure: estimated
+    src: []
+
+  persian:
+    name: Persian, Safavid to Qajar
+    family: islamic
+    from: [timurid_central_asian]
+    when: [1501, 1925]
+    again: [[1925, 1945, 0.25], [1975, 2100, 0.25]]
+    where: { default: 0, IRN: 3.5, AZE: 1, AFG: 0.8, IRQ: 0.8, BHR: 0.4, 'TKM ARM TJK': 0.4, 'GEO PAK KWT': 0.15 }
+    use: { faith: 1, palace: 1, civic: 0.7, shop: 0.6, house: 0.35, flats: 0, work: 0.2 }
+    wealth: [0.6, 1]
+    town: { centre: 1, ring: 0.4, edge: 0.15, village: 0.25 }
+    front: { storeys: [2, 2], storey_m: [3.6, 5.0], storey_ratio: 0.9, bay_m: [3.2, 5.0], bays: [5, 9], symmetry: 1, rhythm: ABA, base: 0.05, top: 0.05, solid: 0.5 }
+    window: { wide: 0.65, ratio: 1.5, sill_m: 0.1, panes: [4, 6], shutter: none, screen: lattice }
+    arch: { four_centred: 0.72, pointed: 0.08, flat: 0.12, segmental: 0.05, round: 0.03 }
+    arch_rise: 1.15
+    column: { carved_wood: 0.35, octagon: 0.35, brick_pier: 0.3 }
+    column_ratio: 15
+    column_gap: 7
+    roof: { flat: 0.72, dome_roof: 0.28 }
+    pitch_deg: [0, 3]
+    eave_m: 0.2
+    lift: 0
+    dome: { bulb: 0.55, pointed: 0.35, ribbed: 0.05, saucer: 0.05 }
+    crest: { roof_vent_tower: 0.2, cupola: 0.25, crescent_finial: 0.05, parapet_gable: 0.1 }
+    corner: plain
+    cornice: { kind: muqarnas, high: 0.04, out_m: 0.3 }
+    bands: { calligraphy_band: 0.4, rosette: 0.3, muqarnas: 0.45, guilloche: 0.15, lozenge: 0.2 }
+    fields: { arabesque: 0.6, star10: 0.45, star8: 0.35, star12: 0.2, star6: 0.2, tile_star: 0.5, coloured_glass: 0.45, herringbone: 0.2, diaper: 0.3 }
+    relief_m: 0.1
+    wall: { brick: 0.55, tiles: 0.35, render: 0.1 }
+    colours: { wall: ['#cdb184', '#bfa074', '#d6c3a0'], trim: ['#e6dfcc', '#ece7da'], accent: ['#1f5fa5', '#2a9aa8', '#d7a83a', '#d98a93'], roof: ['#c3a981', '#3c93ab'] }
+    materials_roof: { flat: 0.72, glazed_tile: 0.18, tile: 0.1 }
+    everyday: { arch: 0.4, column: 0.05, cornice: 0.1, bands: 0.08, fields: 0.15, roof: 0.6, colours: 0.7, window: 0.2 }
+    everyday_words: "The street sees a blank earth coloured wall of one to one and a half floors with a deep arched door niche, two sitting stones and a studded double door; colour, tall lattice windows with coloured glass and the great arched niche look into the court."
+    tell: Broad flat topped arch portal standing higher than the walls beside it, blue and yellow flower tiles, smooth turquoise bulb dome on a drum.
+    respect: Writing bands and domes with finials belong to mosques, schools and shrines, not to houses.
+    note: "Court front of a mosque, school, inn or great mansion with the great arched niche in the middle, about two bays wide and 1.3 to 1.6 times as high as the wings."
+    guess: [where, wealth, town, solid, bands, fields, everyday, arch_rise, column_gap]
+    sure: estimated
+    src: []
+
+  persian_house:
+    name: Iranian plateau court house
+    family: islamic
+    from: [persian]
+    when: [1500, 1960]
+    again: [[1975, 2100, 0.1]]
+    where: { default: 0, IRN: 4, AFG: 1.2, 'AZE TKM': 0.6 }
+    climate: [B, Csa, Dsa]
+    use: { faith: 0.1, palace: 0.3, civic: 0.2, shop: 0.5, house: 1, flats: 0.05, work: 0.4 }
+    wealth: [0.05, 0.85]
+    town: { centre: 0.9, ring: 0.6, edge: 0.5, village: 1 }
+    front: { storeys: [1, 2], storey_m: [3.6, 4.8], storey_ratio: 0.8, bay_m: [4.0, 7.0], bays: [1, 3], symmetry: 0.3, rhythm: free, base: 0.06, top: 0.05, solid: 0.95 }
+    window: { wide: 0.12, ratio: 1.0, sill_m: 2.2, panes: [1, 2], shutter: none, screen: lattice }
+    arch: { four_centred: 0.55, segmental: 0.2, flat: 0.2, pointed: 0.05 }
+    arch_rise: 1.05
+    column: { brick_pier: 0.6, mud_pier: 0.3, plain_post: 0.1 }
+    column_ratio: 7
+    column_gap: 4
+    roof: { flat: 0.55, small_domes: 0.35, vault: 0.1 }
+    pitch_deg: [0, 3]
+    eave_m: 0.05
+    lift: 0
+    dome: { saucer: 0.8, half: 0.2 }
+    crest: { roof_vent_tower: 0.25, chimney: 0.1 }
+    corner: plain
+    cornice: { kind: parapet, high: 0.08, out_m: 0.03 }
+    bands: { zigzag: 0.08, sunk_panel: 0.25 }
+    fields: { sunk_panel: 0.35, coloured_glass: 0.1, herringbone: 0.15, lattice_square: 0.1 }
+    relief_m: 0.06
+    wall: { mud: 0.72, brick: 0.25, render: 0.03 }
+    colours: { wall: ['#c4a27a', '#b8946c', '#cdb08a', '#c9ad84'], trim: ['#e4dac4', '#b98f5f'], accent: ['#5a3d28', '#3f8fa0'], roof: ['#bf9f78', '#c8ab85'] }
+    materials_roof: { flat: 1 }
+    everyday: { arch: 0.7, column: 0.1, cornice: 0.5, bands: 0.1, fields: 0.2, roof: 1, colours: 1, window: 0.8 }
+    everyday_words: "High blank walls plastered with straw and earth along narrow lanes, one deep arched door niche with a studded double door, roofs that are flat or a field of low earth domes, and in the hottest towns square wind catchers with tall slots."
+    tell: Earth coloured blank lane walls with low domes and slotted square wind towers above them, no outer windows.
+    note: "Street front of an ordinary house. Wind catchers stand mostly in the hot dry middle and south, hardly in the cold northwest."
+    guess: [where, wealth, town, solid, bands, fields, everyday, bay_m, crest]
+    sure: estimated
+    src: []
+
+  timurid_central_asian:
+    name: Timurid and Central Asian khanates
+    family: islamic
+    from: []
+    when: [1370, 1920]
+    again: [[1950, 1990, 0.15], [1991, 2100, 0.35]]
+    where: { default: 0, UZB: 3.5, 'TJK TKM AFG': 1.6, KAZ: 0.7, 'KGZ IRN': 0.6, 'PAK CHN': 0.05 }
+    use: { faith: 1, palace: 0.9, civic: 0.8, shop: 0.4, house: 0.1, flats: 0.1, work: 0.05 }
+    wealth: [0.65, 1]
+    town: { centre: 1, ring: 0.35, edge: 0.15, village: 0.2 }
+    front: { storeys: [2, 2], storey_m: [4.0, 5.2], storey_ratio: 0.9, bay_m: [4.2, 6.0], bays: [5, 9], symmetry: 0.98, rhythm: ABA, base: 0.05, top: 0.05, solid: 0.6 }
+    window: { wide: 0.55, ratio: 1.45, sill_m: 0.1, panes: [2, 4], shutter: none, screen: lattice }
+    arch: { four_centred: 0.86, pointed: 0.1, flat: 0.04 }
+    arch_rise: 1.2
+    column: { carved_wood: 0.6, brick_pier: 0.35, octagon: 0.05 }
+    column_ratio: 14
+    column_gap: 9
+    roof: { flat: 0.6, dome_roof: 0.4 }
+    pitch_deg: [0, 3]
+    eave_m: 0.1
+    lift: 0
+    dome: { ribbed: 0.4, pointed: 0.4, bulb: 0.1, half: 0.1 }
+    crest: { cupola: 0.1, merlon: 0.15 }
+    corner: tower
+    cornice: { kind: muqarnas, high: 0.03, out_m: 0.25 }
+    bands: { calligraphy_band: 0.5, diaper: 0.4, rosette: 0.25, muqarnas: 0.4, star8: 0.2 }
+    fields: { star10: 0.4, star8: 0.3, star12: 0.2, star6: 0.2, arabesque: 0.45, diaper: 0.45, mosaic_bits: 0.35, tile_star: 0.3, lattice_hex: 0.3 }
+    relief_m: 0.05
+    wall: { brick: 0.6, tiles: 0.4 }
+    colours: { wall: ['#c9ad82', '#bfa277', '#d2b98f'], trim: ['#e3ddca', '#dfe3df'], accent: ['#1f5f9e', '#2f9db0', '#1e3f7a', '#d9b45a'], roof: ['#3f9fb0', '#b99f78'] }
+    materials_roof: { flat: 0.6, glazed_tile: 0.3, tile: 0.1 }
+    everyday: { arch: 0.1, column: 0.5, cornice: 0.05, bands: 0.03, fields: 0.05, roof: 0.6, colours: 0.5, window: 0.1 }
+    everyday_words: Houses take the carved wooden porch column and the carved door from it, while the tiled portal stays with schools, mosques and tombs.
+    tell: Huge flat portal screen all in blue tile and glazed brick, slim corner towers, ribbed turquoise dome on a tall drum.
+    respect: Writing bands and tomb domes are not house ornament.
+    note: "Front of a school (madrasa): portal screen in the middle about 1.5 to 2 times as high as the two storey wings, one arched niche per student room."
+    guess: [where, wealth, town, solid, bands, fields, everyday, arch_rise, column_gap]
+    sure: estimated
+    src: []
+
+  central_asian_house:
+    name: Central Asian court house with wooden porch
+    family: islamic
+    from: [timurid_central_asian]
+    when: [1600, 1990]
+    again: [[1991, 2100, 0.3]]
+    where: { default: 0, UZB: 4, TJK: 3.5, TKM: 2, KGZ: 1.5, KAZ: 1, AFG: 1.5, CHN: 0.05 }
+    use: { faith: 0.4, palace: 0.4, civic: 0.3, shop: 0.4, house: 1, flats: 0, work: 0.2 }
+    wealth: [0.1, 0.85]
+    town: { centre: 0.7, ring: 0.7, edge: 0.7, village: 1 }
+    front: { storeys: [1, 2], storey_m: [3.0, 4.5], storey_ratio: 0.85, bay_m: [2.2, 3.2], bays: [2, 5], symmetry: 0.4, rhythm: A, base: 0.08, top: 0.06, solid: 0.88 }
+    window: { wide: 0.4, ratio: 1.4, sill_m: 0.9, panes: [2, 3], shutter: board, screen: none }
+    arch: { flat: 0.95, four_centred: 0.05 }
+    arch_rise: 1.1
+    column: { carved_wood: 0.75, plain_post: 0.25 }
+    column_ratio: 14
+    column_gap: 9
+    roof: { flat: 0.62, hip: 0.18, gable: 0.2 }
+    pitch_deg: [2, 28]
+    eave_m: 0.5
+    lift: 0
+    dome: {}
+    crest: { chimney: 0.15 }
+    corner: plain
+    cornice: { kind: overhang, high: 0.05, out_m: 0.45 }
+    bands: { painted_blocks: 0.2, scroll: 0.15, fretboard: 0.0, bargeboard: 0.15 }
+    fields: { carved_board: 0.35, arabesque: 0.15, half_timber: 0.15, sunk_panel: 0.2, star8: 0.12 }
+    relief_m: 0.03
+    wall: { mud: 0.6, render: 0.25, brick: 0.12, infill: 0.03 }
+    colours: { wall: ['#c8ae88', '#d8c5a2', '#e6dfd0', '#cfd9dc'], trim: ['#7b5b3f', '#8f6e4e', '#5f8fa5'], accent: ['#3f7fa3', '#4f8f6a', '#b5533c'], roof: ['#bda37d', '#9aa0a2'] }
+    materials_roof: { flat: 0.6, corrugated: 0.38, tile: 0.02 }
+    everyday: { arch: 0.05, column: 0.7, cornice: 0.7, bands: 0.2, fields: 0.3, roof: 1, colours: 1, window: 0.9 }
+    everyday_words: "Blank earth wall to the lane with a carved or painted double gate; inside a court shaded by vines with a wooden porch on slender carved columns that swell near the foot; since the 1950s often blue painted window frames and a sheet metal or asbestos cement roof."
+    tell: Slender carved wooden porch columns with a pear shaped swelling just above the foot, before white or earth walls.
+    note: "Numbers for the house wall with windows to the court or, in newer quarters, to the street."
+    guess: [where, wealth, town, solid, bands, fields, everyday, symmetry, roof]
+    sure: estimated
+    src: []
+
+  mamluk_cairene:
+    name: Mamluk and Cairene
+    family: islamic
+    from: []
+    when: [1250, 1850]
+    again: [[1875, 1935, 0.3], [1985, 2100, 0.15]]
+    where: { default: 0, EGY: 3, 'PSX SYR': 1, 'LBN ISR': 0.6, 'JOR SAU SDN': 0.15 }
+    use: { faith: 1, palace: 0.9, civic: 0.8, shop: 0.6, house: 0.6, flats: 0.4, work: 0.4 }
+    wealth: [0.4, 1]
+    town: { centre: 1, ring: 0.35, edge: 0.1, village: 0.15 }
+    front: { storeys: [2, 4], storey_m: [4.0, 5.5], storey_ratio: 0.78, bay_m: [2.6, 4.0], bays: [2, 5], symmetry: 0.3, rhythm: free, base: 0.35, top: 0.06, solid: 0.7 }
+    window: { wide: 0.62, ratio: 1.3, sill_m: 0.6, panes: [1, 3], shutter: none, screen: mashrabiya }
+    arch: { pointed: 0.42, flat: 0.38, horseshoe: 0.07, trefoil: 0.06, ogee: 0.03, round: 0.04 }
+    arch_rise: 1.25
+    column: { slender_marble: 0.45, round: 0.4, octagon: 0.15 }
+    column_ratio: 10
+    column_gap: 5
+    roof: { flat: 0.9, dome_roof: 0.1 }
+    pitch_deg: [0, 2]
+    eave_m: 0.1
+    lift: 0
+    dome: { pointed: 0.6, ribbed: 0.25, bulb: 0.1, half: 0.05 }
+    crest: { stepped_merlon: 0.35, merlon: 0.4, crescent_finial: 0.4, roof_vent_tower: 0.15 }
+    corner: column
+    cornice: { kind: muqarnas, high: 0.03, out_m: 0.3 }
+    bands: { ablaq: 0.55, muqarnas: 0.4, calligraphy_band: 0.35, interlace: 0.2, zigzag: 0.1 }
+    fields: { voussoir: 0.45, mashrabiya: 0.6, oriel: 0.55, star12: 0.3, star10: 0.25, star8: 0.2, star6: 0.25, arabesque: 0.3, sunk_panel: 0.35 }
+    relief_m: 0.1
+    wall: { stone: 0.7, render: 0.15, brick: 0.15 }
+    colours: { wall: ['#cdb88f', '#bfa67c', '#c9ad86'], trim: ['#a5644c', '#e0d3b4'], accent: ['#5b3a24', '#7a5233'], roof: ['#b5a180'] }
+    materials_roof: { flat: 0.92, stone: 0.08 }
+    everyday: { arch: 0.15, column: 0.05, cornice: 0.2, bands: 0.15, fields: 0.6, roof: 1, colours: 0.9, window: 0.7 }
+    everyday_words: "Plain stone ground floor with a small door, above it plastered brick floors standing out on stone brackets, with brown boxes of turned wood lattice in front of the windows and a flat roof."
+    tell: Red and cream striped stone walls and boxes of fine turned wood lattice hanging over narrow lanes.
+    respect: Crescents, writing bands and minarets only on religious buildings.
+    note: "Merchant house on a lane. Monuments: tall sunk wall panels with a stalactite head that hold two or three windows above each other, stalactite portal with three lobed head, carved stone dome."
+    guess: [where, wealth, town, solid, bands, fields, everyday, arch_rise, column_gap]
+    sure: estimated
+    src: []
+
+  levantine:
+    name: Levantine stone house with triple arch
+    family: islamic
+    from: [mamluk_cairene, ottoman_house]
+    when: [1750, 1940]
+    again: [[1990, 2100, 0.35]]
+    where: { default: 0, LBN: 4, PSX: 3, SYR: 1.8, JOR: 1.8, ISR: 1.4, TUR: 0.1 }
+    use: { faith: 0.3, palace: 0.6, civic: 0.6, shop: 0.5, house: 1, flats: 0.4, work: 0.2 }
+    wealth: [0.25, 0.95]
+    town: { centre: 0.9, ring: 0.8, edge: 0.4, village: 0.8 }
+    front: { storeys: [1, 3], storey_m: [3.8, 4.8], storey_ratio: 0.98, bay_m: [2.4, 3.4], bays: [3, 5], symmetry: 0.85, rhythm: ABA, base: 0.05, top: 0.04, solid: 0.72 }
+    window: { wide: 0.38, ratio: 2.0, sill_m: 0.8, panes: [2, 3], shutter: louvre, screen: none }
+    arch: { pointed: 0.35, flat: 0.35, round: 0.17, segmental: 0.08, trefoil: 0.03, ogee: 0.02 }
+    arch_rise: 1.2
+    column: { slender_marble: 0.8, square: 0.2 }
+    column_ratio: 13
+    column_gap: 6
+    roof: { hip: 0.4, pyramid: 0.3, flat: 0.28, small_domes: 0.02 }
+    pitch_deg: [24, 33]
+    eave_m: 0.35
+    lift: 0
+    dome: { saucer: 0.7, half: 0.3 }
+    crest: { balustrade: 0.15, chimney: 0.05, tank: 0.2 }
+    corner: plain
+    cornice: { kind: flat_band, high: 0.02, out_m: 0.15 }
+    bands: { ablaq: 0.2, rosette: 0.06, zigzag: 0.03 }
+    fields: { tracery: 0.3, coloured_glass: 0.12, rosette: 0.1, voussoir: 0.2 }
+    relief_m: 0.05
+    wall: { stone: 0.8, render: 0.18, brick: 0.02 }
+    colours: { wall: ['#d8c6a0', '#cbb58c', '#e2d6b8', '#d9bd8b'], trim: ['#efe6d0', '#f0ebdf'], accent: ['#3f6b58', '#4f7f9a', '#7a4a33'], roof: ['#b5553a', '#a4492f'] }
+    materials_roof: { tile: 0.7, flat: 0.3 }
+    everyday: { arch: 0.4, column: 0.25, cornice: 0.5, bands: 0.08, fields: 0.15, roof: 0.75, colours: 1, window: 0.9 }
+    everyday_words: "Block of pale yellow cut stone, in the middle of the upper floor three arched openings on two thin marble columns with a small iron railed balcony, one shuttered tall window on each side, a low red pyramid roof after about 1850 and a flat roof before."
+    tell: Three slender arches side by side in the middle of a pale stone cube under a red pyramid roof.
+    note: "Central hall house of the coast and mountains; inland hill villages keep flat earth or vaulted stone roofs with shallow domes."
+    guess: [where, wealth, town, solid, bands, fields, everyday, arch_rise, column_gap]
+    sure: estimated
+    src: []
+
+  maghrebi:
+    name: Maghrebi
+    family: islamic
+    from: [andalusi]
+    when: [1070, 1912]
+    again: [[1912, 1956, 0.35], [1960, 2100, 0.45]]
+    where: { default: 0, MAR: 3.5, TUN: 2.8, DZA: 2.5, LBY: 1.2, SAH: 1, MRT: 0.2 }
+    use: { faith: 1, palace: 1, civic: 0.8, shop: 0.6, house: 0.8, flats: 0.15, work: 0.3 }
+    wealth: [0.2, 1]
+    town: { centre: 1, ring: 0.4, edge: 0.2, village: 0.3 }
+    front: { storeys: [2, 3], storey_m: [3.6, 4.6], storey_ratio: 0.9, bay_m: [2.8, 4.5], bays: [1, 4], symmetry: 0.35, rhythm: free, base: 0.12, top: 0.05, solid: 0.9 }
+    window: { wide: 0.25, ratio: 1.3, sill_m: 1.6, panes: [1, 2], shutter: board, screen: grille }
+    arch: { horseshoe: 0.55, flat: 0.2, round: 0.1, multifoil: 0.1, stilted: 0.05 }
+    arch_rise: 1.2
+    column: { square: 0.45, slender_marble: 0.35, octagon: 0.1, mud_pier: 0.1 }
+    column_ratio: 9
+    column_gap: 5
+    roof: { flat: 0.8, hip: 0.13, pyramid: 0.05, dome_roof: 0.02 }
+    pitch_deg: [25, 40]
+    eave_m: 0.3
+    lift: 0
+    dome: { half: 0.55, ribbed: 0.35, pointed: 0.1 }
+    crest: { stepped_merlon: 0.35, merlon: 0.15, crescent_finial: 0.1 }
+    corner: plain
+    cornice: { kind: bracket, high: 0.05, out_m: 0.5 }
+    bands: { star8: 0.35, calligraphy_band: 0.2, checker: 0.12, zigzag: 0.15, interlace: 0.25 }
+    fields: { tile_star: 0.5, star8: 0.45, star12: 0.2, lattice_diagonal: 0.3, arabesque: 0.35, carved_board: 0.35, muqarnas: 0.2, multifoil_net: 0.2 }
+    relief_m: 0.04
+    wall: { render: 0.72, mud: 0.13, brick: 0.12, stone: 0.03 }
+    colours: { wall: ['#ece4d4', '#dcb894', '#cf9a74', '#f0ece2'], trim: ['#e9e2d0', '#d8c7a4'], accent: ['#1f6f5c', '#2b5fa0', '#c9912f', '#6b4328'], roof: ['#3f7d5a', '#cfc3ad'] }
+    materials_roof: { flat: 0.8, glazed_tile: 0.18, tile: 0.02 }
+    everyday: { arch: 0.4, column: 0.1, cornice: 0.2, bands: 0.08, fields: 0.15, roof: 0.95, colours: 1, window: 0.9 }
+    everyday_words: "Blank lime washed or earth coloured lane wall with one large studded door under a horseshoe or stilted arch, few small windows with bulging iron grilles high up, flat terrace roof; all splendour is inside around the court."
+    tell: Horseshoe arches, green glazed roof tiles, square towers with a net of crossing arches in low brick relief.
+    respect: Writing bands and tower forms of mosques are not used on houses.
+    note: "Lane front of a town house; court fronts are open arcades with tiled piers to 1.5 m, carved plaster above and cedar on top."
+    guess: [where, wealth, town, solid, bands, fields, everyday, arch_rise, column_gap]
+    sure: estimated
+    src: []
+
+  andalusi:
+    name: Andalusi and Mudejar
+    family: islamic
+    from: []
+    when: [756, 1500]
+    again: [[1500, 1610, 0.4], [1870, 1935, 0.3]]
+    where: { default: 0, ESP: 2.5, PRT: 0.8 }
+    boxes: [[-9.6, 35.9, 3.5, 42.6]]
+    use: { faith: 0.9, palace: 1, civic: 0.6, shop: 0.4, house: 0.7, flats: 0.05, work: 0.2 }
+    wealth: [0.2, 1]
+    town: { centre: 1, ring: 0.3, edge: 0.15, village: 0.5 }
+    front: { storeys: [2, 2], storey_m: [3.0, 4.0], storey_ratio: 0.9, bay_m: [2.8, 4.2], bays: [2, 4], symmetry: 0.4, rhythm: free, base: 0.08, top: 0.05, solid: 0.88 }
+    window: { wide: 0.25, ratio: 1.6, sill_m: 1.2, panes: [1, 2], shutter: board, screen: grille }
+    arch: { horseshoe: 0.55, multifoil: 0.12, stilted: 0.12, flat: 0.12, segmental: 0.05, pointed: 0.04 }
+    arch_rise: 1.0
+    column: { slender_marble: 0.75, square: 0.25 }
+    column_ratio: 9
+    column_gap: 6
+    roof: { hip: 0.5, gable: 0.3, flat: 0.2 }
+    pitch_deg: [20, 32]
+    eave_m: 0.35
+    lift: 0
+    dome: { ribbed: 0.7, pyramid_star: 0.0, half: 0.3 }
+    crest: { stepped_merlon: 0.35, merlon: 0.15 }
+    corner: plain
+    cornice: { kind: bracket, high: 0.04, out_m: 0.4 }
+    bands: { calligraphy_band: 0.2, interlace: 0.35, scroll: 0.2, zigzag: 0.1, checker: 0.1 }
+    fields: { voussoir: 0.45, lattice_diagonal: 0.35, star8: 0.45, tile_star: 0.4, arabesque: 0.4, tracery: 0.1 }
+    relief_m: 0.05
+    wall: { brick: 0.4, render: 0.4, stone: 0.15, mud: 0.05 }
+    colours: { wall: ['#b9805a', '#c79a72', '#ece5d6', '#cbb08a'], trim: ['#e6dcc4', '#a8523c'], accent: ['#2f7d62', '#2d5f94', '#c9962f'], roof: ['#b57a55', '#a66a48'] }
+    materials_roof: { tile: 0.8, flat: 0.2 }
+    everyday: { arch: 0.2, column: 0.15, cornice: 0.4, bands: 0.05, fields: 0.15, roof: 0.95, colours: 1, window: 0.8 }
+    everyday_words: "White limewashed house around a small court with a barrel tile roof, a tiled dado, a heavy studded door and few small upper windows with grilles."
+    tell: Round horseshoe arches with red and white arch stones in a rectangular frame, brick towers with nets of crossing arches under tiled roofs.
+    respect: "In churches of the Mudejar way the ornament stays without writing."
+    note: "House or small palace. Caliphal horseshoe: round top that goes on below its centre by about half the radius, so the foot is 0.87 of the greatest width; the early form drops only about one third."
+    guess: [where, wealth, town, solid, bands, fields, everyday, arch_rise, column_gap]
+    sure: estimated
+    src: []
+
+  atlas_ksar:
+    name: Earth towers of the Atlas and Sahara edge
+    family: islamic
+    from: [maghrebi]
+    when: [1400, 2000]
+    again: [[1990, 2100, 0.3]]
+    where: { default: 0, MAR: 3.5, DZA: 1.8, TUN: 1.2, LBY: 1, MRT: 0.5 }
+    boxes: [[-11, 27, 1.5, 33.5], [-1, 26, 11, 34.5]]
+    climate: [B, Csa]
+    use: { faith: 0.5, palace: 0.8, civic: 0.4, shop: 0.2, house: 1, flats: 0, work: 0.3 }
+    wealth: [0.05, 0.9]
+    town: { centre: 0.7, ring: 0.5, edge: 0.6, village: 1 }
+    front: { storeys: [2, 4], storey_m: [2.8, 3.6], storey_ratio: 0.95, bay_m: [2.4, 4.0], bays: [2, 5], symmetry: 0.6, rhythm: ABA, base: 0.03, top: 0.28, solid: 0.95 }
+    window: { wide: 0.16, ratio: 1.4, sill_m: 1.2, panes: [1, 1], shutter: board, screen: grille }
+    arch: { flat: 0.75, horseshoe: 0.1, round: 0.1, pointed: 0.05 }
+    arch_rise: 1.1
+    column: { mud_pier: 0.7, tree_trunk: 0.3 }
+    column_ratio: 6
+    column_gap: 4
+    roof: { flat: 1 }
+    pitch_deg: [0, 2]
+    eave_m: 0.1
+    lift: 0
+    dome: {}
+    crest: { stepped_merlon: 0.45, horn_finial: 0.35 }
+    corner: tower
+    cornice: { kind: parapet, high: 0.06, out_m: 0.05 }
+    bands: { lozenge: 0.5, zigzag: 0.35, triangle_row: 0.3, checker: 0.35 }
+    fields: { mud_relief: 0.45, lattice_diagonal: 0.35, sunk_panel: 0.45 }
+    relief_m: 0.1
+    wall: { mud: 0.97, stone: 0.03 }
+    colours: { wall: ['#b98a63', '#a87651', '#c79c74', '#9c6a4a'], trim: ['#e9e1d0', '#b98a63'], accent: ['#f0ebe0', '#5d402b'], roof: ['#b08660'] }
+    materials_roof: { flat: 1 }
+    everyday: { arch: 0.2, column: 0.3, cornice: 0.6, bands: 0.25, fields: 0.25, roof: 1, colours: 1, window: 0.95 }
+    everyday_words: "Two to three floors of rammed earth in the colour of the ground, hardly a window below, small square openings with a white painted border above, a flat roof and small stepped points at the corners."
+    tell: Reddish earth castles with tapering corner towers whose upper third is covered with sunk lozenges and zigzags of mud brick.
+    note: "Fortified family house (tighremt) with four corner towers, wall narrowing upwards by 3 to 5 degrees; lower half rammed earth, upper part patterned mud brick."
+    guess: [where, wealth, town, solid, bands, fields, everyday, symmetry]
+    sure: estimated
+    src: []
+
+  gulf_coast:
+    name: Gulf coast, coral and gypsum
+    family: islamic
+    from: [persian]
+    when: [1750, 1965]
+    again: [[1995, 2100, 0.2]]
+    where: { default: 0, 'ARE BHR QAT': 3.5, KWT: 3, SAU: 2.5, IRN: 2.5, OMN: 1.5 }
+    boxes: [[47.2, 24.0, 57.0, 30.6], [55, 25, 58.5, 27.5]]
+    use: { faith: 0.8, palace: 0.8, civic: 0.6, shop: 0.6, house: 1, flats: 0, work: 0.3 }
+    wealth: [0.25, 1]
+    town: { centre: 1, ring: 0.5, edge: 0.2, village: 0.5 }
+    front: { storeys: [1, 2], storey_m: [3.6, 4.4], storey_ratio: 0.95, bay_m: [1.4, 2.4], bays: [4, 9], symmetry: 0.45, rhythm: A, base: 0.02, top: 0.13, solid: 0.88 }
+    window: { wide: 0.5, ratio: 1.5, sill_m: 0.4, panes: [2, 2], shutter: board, screen: grille }
+    arch: { flat: 0.6, pointed: 0.15, round: 0.1, multifoil: 0.06, four_centred: 0.05, segmental: 0.04 }
+    arch_rise: 1.15
+    column: { square: 0.75, round: 0.15, plain_post: 0.1 }
+    column_ratio: 6
+    column_gap: 5
+    roof: { flat: 1 }
+    pitch_deg: [0, 2]
+    eave_m: 0.05
+    lift: 0
+    dome: { saucer: 0.6, half: 0.4 }
+    crest: { roof_vent_tower: 0.3, stepped_merlon: 0.1, merlon: 0.1 }
+    corner: plain
+    cornice: { kind: parapet, high: 0.12, out_m: 0.05 }
+    bands: { sunk_panel: 0.55, interlace: 0.15, zigzag: 0.08, star8: 0.12 }
+    fields: { sunk_panel: 0.65, jali: 0.3, star8: 0.2, star6: 0.2, arabesque: 0.15, coloured_glass: 0.08 }
+    relief_m: 0.05
+    wall: { render: 0.8, stone: 0.17, mud: 0.03 }
+    colours: { wall: ['#dccfb4', '#cdbd9c', '#e6dcc6'], trim: ['#f0ead9', '#e8dfca'], accent: ['#5b3d28', '#3f7f86'], roof: ['#cbbb9b'] }
+    materials_roof: { flat: 1 }
+    everyday: { arch: 0.15, column: 0.15, cornice: 0.7, bands: 0.2, fields: 0.5, roof: 1, colours: 1, window: 0.8 }
+    everyday_words: "Low sand coloured house with a wall of sunk rectangular panels between thin uprights, a double wooden door with a carved middle post, slits or small gypsum screens for air near the roof and wooden water spouts; the wealthy add a square wind tower."
+    tell: Sand coloured walls divided into sunk upright panels with cut gypsum screens, and square wind towers with poles sticking out on the coast.
+    note: "Merchant house with court near the shore; wind tower 5 to 8 m above the roof, up to about 15 m above the street."
+    guess: [where, wealth, town, solid, bands, fields, everyday, symmetry]
+    sure: estimated
+    src: []
+
+  najdi:
+    name: Najdi earth building
+    family: islamic
+    from: []
+    when: [1450, 1965]
+    again: [[1985, 2100, 0.35]]
+    where: { default: 0, SAU: 3.5, QAT: 0.3, KWT: 0.3 }
+    boxes: [[41, 19.5, 49.0, 29.0]]
+    use: { faith: 1, palace: 1, civic: 0.8, shop: 0.6, house: 1, flats: 0.1, work: 0.4 }
+    wealth: [0, 1]
+    town: { centre: 1, ring: 0.7, edge: 0.6, village: 1 }
+    front: { storeys: [2, 2], storey_m: [3.4, 4.5], storey_ratio: 0.9, bay_m: [1.8, 3.2], bays: [2, 6], symmetry: 0.4, rhythm: free, base: 0.02, top: 0.14, solid: 0.96 }
+    window: { wide: 0.14, ratio: 1.6, sill_m: 1.6, panes: [1, 1], shutter: board, screen: none }
+    arch: { triangular: 0.5, flat: 0.4, pointed: 0.1 }
+    arch_rise: 1.6
+    column: { round: 0.8, plain_post: 0.1, tree_trunk: 0.1 }
+    column_ratio: 6
+    column_gap: 3
+    roof: { flat: 1 }
+    pitch_deg: [0, 2]
+    eave_m: 0.03
+    lift: 0
+    dome: {}
+    crest: { stepped_merlon: 0.6, pinnacle: 0.15 }
+    corner: batter
+    cornice: { kind: crenel, high: 0.08, out_m: 0.03 }
+    bands: { triangle_row: 0.6, zigzag: 0.2, rosette: 0.1 }
+    fields: { triangle_row: 0.45, painted_blocks: 0.3, rosette: 0.15 }
+    relief_m: 0.06
+    wall: { mud: 0.95, render: 0.04, stone: 0.01 }
+    colours: { wall: ['#b98d62', '#c39a70', '#a97c55'], trim: ['#efe8d8', '#e4d8c0'], accent: ['#7a2f26', '#2f4f7a', '#d2a53c'], roof: ['#b68c64'] }
+    materials_roof: { flat: 1 }
+    everyday: { arch: 0.4, column: 0.2, cornice: 0.7, bands: 0.4, fields: 0.4, roof: 1, colours: 1, window: 0.95 }
+    everyday_words: "Plain earth walls that lean in a little, rows of small triangular air holes high up, one to three string lines of sunk triangles, white gypsum on the stepped points of the roof edge and a plank door painted with red, black and yellow geometric figures."
+    tell: Small triangular holes in earth walls and white stepped points along the roof edge.
+    note: "Town house of two floors around a court; towers of forts are round and taper."
+    guess: [where, wealth, town, solid, bands, fields, everyday, symmetry]
+    sure: estimated
+    src: []
+
+  yemeni_tower:
+    name: Yemeni tower house
+    family: islamic
+    from: []
+    when: [1000, 2100]
+    again: []
+    where: { default: 0, YEM: 4, SAU: 1.2 }
+    boxes: [[42.3, 12.5, 54, 19.5]]
+    use: { faith: 0.3, palace: 1, civic: 0.4, shop: 0.4, house: 1, flats: 0.3, work: 0.1 }
+    wealth: [0.1, 1]
+    town: { centre: 1, ring: 0.6, edge: 0.4, village: 0.9 }
+    front: { storeys: [4, 7], storey_m: [2.8, 3.6], storey_ratio: 0.98, bay_m: [1.8, 2.8], bays: [3, 5], symmetry: 0.45, rhythm: A, base: 0.3, top: 0.07, solid: 0.8 }
+    window: { wide: 0.42, ratio: 1.2, sill_m: 0.45, panes: [2, 2], shutter: board, screen: none }
+    arch: { round: 0.55, flat: 0.4, segmental: 0.03, pointed: 0.02 }
+    arch_rise: 1.0
+    column: {}
+    column_ratio: 0
+    column_gap: 0
+    roof: { flat: 1 }
+    pitch_deg: [0, 2]
+    eave_m: 0.03
+    lift: 0
+    dome: {}
+    crest: { merlon: 0.2, stepped_merlon: 0.15, tank: 0.3 }
+    corner: plain
+    cornice: { kind: parapet, high: 0.05, out_m: 0.03 }
+    bands: { zigzag: 0.75, lozenge: 0.45, triangle_row: 0.35, fret: 0.15 }
+    fields: { coloured_glass: 0.75, tracery: 0.4, painted_blocks: 0.35, oriel: 0.2, star6: 0.08 }
+    relief_m: 0.05
+    wall: { brick: 0.45, stone: 0.3, mud: 0.25 }
+    colours: { wall: ['#a5714f', '#8f5f44', '#b98d63', '#9d8a70'], trim: ['#f1ede2', '#e6dfce'], accent: ['#c8452f', '#2f6fa8', '#e0a52f', '#3f8a5a'], roof: ['#b39a78'] }
+    materials_roof: { flat: 1 }
+    everyday: { arch: 0.85, column: 0, cornice: 0.5, bands: 0.75, fields: 0.8, roof: 1, colours: 1, window: 0.95 }
+    everyday_words: "Narrow high house, one or two blank stone floors below, brick or earth above, every window outlined in white gypsum with a half circle of coloured glass over it, white zigzag bands at each floor, the lower side of the roof edge white too."
+    tell: Tall brown towers drawn over with white lines around every window and at every floor.
+    note: "Highland town house of 5 to 7 floors: stone foot 5 to 10 m high, brick above. In the eastern valleys the towers are plain mud brick with lime white tops, in the north layered earth courses that rise at the corners."
+    guess: [where, wealth, town, solid, bands, fields, everyday, symmetry]
+    sure: estimated
+    src: []
+
+  hijazi:
+    name: Red Sea house with wooden bay fronts
+    family: islamic
+    from: [mamluk_cairene, ottoman_house]
+    when: [1600, 1945]
+    again: [[1980, 2100, 0.2]]
+    where: { default: 0, SAU: 3.5, ERI: 1.2, SDN: 1, EGY: 0.8, YEM: 0.6 }
+    boxes: [[32.5, 24.0, 37.5, 30.0], [36.5, 14.5, 41.0, 28.5], [39, 12.5, 43.5, 21.5]]
+    use: { faith: 0.3, palace: 0.8, civic: 0.5, shop: 0.8, house: 1, flats: 0.4, work: 0.3 }
+    wealth: [0.3, 1]
+    town: { centre: 1, ring: 0.4, edge: 0.05, village: 0.1 }
+    front: { storeys: [3, 5], storey_m: [3.6, 4.4], storey_ratio: 0.95, bay_m: [2.8, 4.0], bays: [2, 5], symmetry: 0.7, rhythm: ABA, base: 0.04, top: 0.06, solid: 0.55 }
+    window: { wide: 0.7, ratio: 1.5, sill_m: 0.2, panes: [3, 4], shutter: louvre, screen: mashrabiya }
+    arch: { flat: 0.75, round: 0.12, pointed: 0.08, multifoil: 0.05 }
+    arch_rise: 1.05
+    column: { square: 0.6, plain_post: 0.4 }
+    column_ratio: 8
+    column_gap: 4
+    roof: { flat: 1 }
+    pitch_deg: [0, 2]
+    eave_m: 0.1
+    lift: 0
+    dome: {}
+    crest: { stepped_merlon: 0.1, balustrade: 0.25, merlon: 0.1 }
+    corner: plain
+    cornice: { kind: parapet, high: 0.05, out_m: 0.15 }
+    bands: { fret: 0.15, sawn_lace: 0.3, interlace: 0.15 }
+    fields: { oriel: 0.85, mashrabiya: 0.45, slat_screen: 0.5, lattice_diagonal: 0.3, carved_board: 0.4, arabesque: 0.2 }
+    relief_m: 0.5
+    wall: { render: 0.75, stone: 0.25 }
+    colours: { wall: ['#efe9db', '#e3d8c0', '#d8c7a6'], trim: ['#7a5638', '#8d6a48', '#5f7f70'], accent: ['#3f7b78', '#4a7b9c', '#6a4630'], roof: ['#cbbd9f'] }
+    materials_roof: { flat: 1 }
+    everyday: { arch: 0.1, column: 0.05, cornice: 0.4, bands: 0.15, fields: 0.75, roof: 1, colours: 1, window: 0.9 }
+    everyday_words: "White plastered coral stone house of three floors with one stack of wooden bay boxes over the door; poorer houses have a single box or only slatted shutters."
+    tell: Whole columns of brown or green wooden bay windows run up a white plastered front from the first floor to the roof.
+    note: "Merchant house; wooden boxes about 2.4 m wide and 3 m high stand out 0.5 to 0.6 m and stack over several floors; timber beams lie in the coral wall about every 1 to 1.5 m."
+    guess: [where, wealth, town, solid, bands, fields, everyday, symmetry]
+    sure: estimated
+    src: []
+
+  omani:
+    name: Omani
+    family: islamic
+    from: [gulf_coast]
+    when: [1600, 1970]
+    again: [[1970, 2100, 0.7]]
+    where: { default: 0, OMN: 3.8, ARE: 0.3 }
+    use: { faith: 0.9, palace: 1, civic: 0.9, shop: 0.6, house: 1, flats: 0.6, work: 0.3 }
+    wealth: [0.05, 1]
+    town: { centre: 1, ring: 1, edge: 0.8, village: 0.9 }
+    front: { storeys: [1, 2], storey_m: [3.2, 4.2], storey_ratio: 0.95, bay_m: [2.4, 3.6], bays: [2, 5], symmetry: 0.6, rhythm: ABA, base: 0.03, top: 0.1, solid: 0.82 }
+    window: { wide: 0.35, ratio: 1.6, sill_m: 0.5, panes: [2, 3], shutter: board, screen: grille }
+    arch: { flat: 0.45, pointed: 0.2, round: 0.2, multifoil: 0.08, segmental: 0.07 }
+    arch_rise: 1.1
+    column: { square: 0.6, round: 0.4 }
+    column_ratio: 7
+    column_gap: 4
+    roof: { flat: 1 }
+    pitch_deg: [0, 2]
+    eave_m: 0.05
+    lift: 0
+    dome: { half: 0.6, bulb: 0.4 }
+    crest: { stepped_merlon: 0.2, merlon: 0.4 }
+    corner: plain
+    cornice: { kind: crenel, high: 0.08, out_m: 0.05 }
+    bands: { sunk_panel: 0.2, interlace: 0.1, triangle_row: 0.1 }
+    fields: { carved_board: 0.4, jali: 0.2, sunk_panel: 0.35, star8: 0.15, arabesque: 0.1 }
+    relief_m: 0.05
+    wall: { render: 0.72, mud: 0.2, stone: 0.08 }
+    colours: { wall: ['#f1ece0', '#e8dcc3', '#d6bf98', '#c7a67c'], trim: ['#ffffff', '#efe4cc'], accent: ['#5d3d27', '#7b5535'], roof: ['#e0d3b8'] }
+    materials_roof: { flat: 1 }
+    everyday: { arch: 0.4, column: 0.2, cornice: 0.7, bands: 0.1, fields: 0.3, roof: 1, colours: 1, window: 0.8 }
+    everyday_words: "White or cream cube of one or two floors with a row of small rounded merlons on the roof edge, arched windows with a sunk frame and a carved double door; inland older houses are of brown mud brick."
+    tell: Everything white to cream and low, with pointed or stepped merlons and carved doors, before bare brown rock.
+    respect: ""
+    note: "Since 1970 the building rules ask for white or light earth colours and arched or merlon forms, so the look goes on in new houses; old forts have fat round towers."
+    guess: [where, wealth, town, solid, bands, fields, everyday, arch]
+    sure: estimated
+    src: []
+
+  iraqi_brick:
+    name: Iraqi brick with shanasheel
+    family: islamic
+    from: [persian, ottoman_house]
+    when: [1650, 1940]
+    again: [[1950, 2100, 0.15]]
+    where: { default: 0, IRQ: 3.5, IRN: 0.3, KWT: 0.5, SYR: 0.2 }
+    use: { faith: 0.8, palace: 0.8, civic: 0.7, shop: 0.8, house: 1, flats: 0.2, work: 0.4 }
+    wealth: [0.15, 1]
+    town: { centre: 1, ring: 0.6, edge: 0.3, village: 0.3 }
+    front: { storeys: [2, 2], storey_m: [3.4, 4.2], storey_ratio: 1.0, bay_m: [1.2, 2.2], bays: [3, 6], symmetry: 0.45, rhythm: A, base: 0.05, top: 0.05, solid: 0.65 }
+    window: { wide: 0.7, ratio: 1.8, sill_m: 0.4, panes: [3, 4], shutter: board, screen: lattice }
+    arch: { flat: 0.45, segmental: 0.25, pointed: 0.15, four_centred: 0.1, round: 0.05 }
+    arch_rise: 0.6
+    column: { octagon: 0.3, plain_post: 0.4, brick_pier: 0.3 }
+    column_ratio: 13
+    column_gap: 7
+    roof: { flat: 1 }
+    pitch_deg: [0, 2]
+    eave_m: 0.15
+    lift: 0
+    dome: { bulb: 0.6, pointed: 0.4 }
+    crest: { roof_vent_tower: 0.15, balustrade: 0.1 }
+    corner: plain
+    cornice: { kind: dentil, high: 0.03, out_m: 0.12 }
+    bands: { zigzag: 0.25, dentil: 0.35, fret: 0.15, herringbone: 0.2 }
+    fields: { oriel: 0.65, basketweave: 0.25, herringbone: 0.25, coloured_glass: 0.35, lattice_square: 0.35, star8: 0.12, sunk_panel: 0.3 }
+    relief_m: 0.06
+    wall: { brick: 0.92, render: 0.06, mud: 0.02 }
+    colours: { wall: ['#cdb27f', '#c0a272', '#b8925f'], trim: ['#6b4a32', '#8a6645'], accent: ['#2f7d8f', '#b5482f', '#d2a63f'], roof: ['#bfa67d'] }
+    materials_roof: { flat: 1 }
+    everyday: { arch: 0.4, column: 0.15, cornice: 0.7, bands: 0.35, fields: 0.6, roof: 1, colours: 1, window: 0.85 }
+    everyday_words: "Two floors of yellow brick, small high windows below, above a jutting wooden band of windows with sliding sashes, lattice and coloured top panes that often runs in a sawtooth line along the crooked lane."
+    tell: Yellow brick below, and above it long jutting wooden window boxes set in saw teeth along the lane.
+    respect: ""
+    note: "Town house around a court; in the marsh south the reed hall belongs to another tradition."
+    guess: [where, wealth, town, solid, bands, fields, everyday, symmetry]
+    sure: estimated
+    src: []
+
+  gulf_contemporary_villa:
+    name: Contemporary Gulf villa
+    family: islamic
+    from: [gulf_coast, postmodern]
+    when: [1980, 2100]
+    again: []
+    where: { default: 0, 'ARE QAT': 4, 'KWT BHR SAU': 3.5, OMN: 2, IRQ: 0.8, LBY: 0.6, 'JOR YEM': 0.3 }
+    use: { faith: 0.2, palace: 0.8, civic: 0.2, shop: 0.2, house: 1, flats: 0.3, work: 0 }
+    wealth: [0.35, 1]
+    town: { centre: 0.2, ring: 0.9, edge: 1, village: 0.7 }
+    front: { storeys: [2, 3], storey_m: [3.6, 4.2], storey_ratio: 0.95, bay_m: [3.2, 4.8], bays: [3, 5], symmetry: 0.7, rhythm: ABA, base: 0.04, top: 0.1, solid: 0.74 }
+    window: { wide: 0.4, ratio: 1.6, sill_m: 0.5, panes: [2, 3], shutter: none, screen: none }
+    arch: { flat: 0.55, round: 0.25, segmental: 0.08, pointed: 0.07, multifoil: 0.03, ogee: 0.02 }
+    arch_rise: 1.0
+    column: { round: 0.5, tuscan: 0.2, corinthian: 0.1, square: 0.2 }
+    column_ratio: 9
+    column_gap: 5
+    roof: { flat: 0.88, hip: 0.1, dome_roof: 0.02 }
+    pitch_deg: [18, 28]
+    eave_m: 0.2
+    lift: 0
+    dome: { half: 0.8, onion: 0.2 }
+    crest: { balustrade: 0.35, tank: 0.5, cupola: 0.1, merlon: 0.1 }
+    corner: plain
+    cornice: { kind: classical, high: 0.04, out_m: 0.3 }
+    bands: { fret: 0.05, interlace: 0.06, sunk_panel: 0.15 }
+    fields: { jali: 0.12, sunk_panel: 0.25, star8: 0.08, lattice_square: 0.08 }
+    relief_m: 0.08
+    wall: { render: 0.72, stone: 0.25, concrete: 0.03 }
+    colours: { wall: ['#e6dcc6', '#d8c7a5', '#cdb48c', '#efeae0'], trim: ['#f3eee2', '#b79a72'], accent: ['#6a4b33', '#3f6f7a', '#8c8c88'], roof: ['#d6c8ad', '#a5583e'] }
+    materials_roof: { flat: 0.9, tile: 0.1 }
+    everyday: { arch: 0.6, column: 0.5, cornice: 0.7, bands: 0.1, fields: 0.15, roof: 1, colours: 1, window: 1 }
+    everyday_words: "Beige or cream two storey box behind a wall of 2 to 3.5 m, tall entrance porch on two columns, arched stair window over the door, moulded roof edge, mirror tinted panes and water tanks on the flat roof; since about 2010 more often plain cubes in white, grey and wood look."
+    tell: Big beige boxes on small walled plots with a porch two floors high, balusters and tinted windows.
+    respect: ""
+    note: "Detached house on a plot of 400 to 1000 square metres."
+    guess: [where, wealth, town, solid, bands, fields, everyday, symmetry]
+    sure: estimated
+    src: []
+sources: {}
+gaps: []

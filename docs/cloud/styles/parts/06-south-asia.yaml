@@ -1,0 +1,742 @@
+# South Asia: 18 traditions. Format: FORMAT.md. `more:` holds numbers the shared lists have no key for (same shape in every tradition):
+#   front_m: width of the whole front | oriel: box window or roofed balcony standing out of the wall (jharokha, sanjhya, rabsel, bukharcha)
+#   porch: raised sitting platform or verandah along the front (otla, thinnai, balcao, chabutra) | sunshade_m: thin slab over an opening (chhajja)
+#   batter_deg: lean of the outer wall face | eave_drop: how far the eave sinks towards its ends / half its length (Bengal, the opposite of `lift`)
+#   tower: temple tower, high_wide = height / width at the foot, neck = width at the shoulder / width at the foot | court: share of houses with an inner court
+new_words:
+  chhatri: crest, small open kiosk with four to eight posts and a small dome or curved roof, standing on the roof line or on a tower
+  stair_head: crest, small room or box over the stair on a flat roof (mumty)
+  roof_poles: crest, thin poles or branch bundles at the corners of a flat roof with plain cloth strips, nothing readable
+  stripe: pattern, upright painted stripes of two colours and equal width on a wall or plinth
+  picture_panel: pattern, framed painted scene, drawn only as patches of colour, no persons or deities that can be recognised
+traditions:
+  dravidian:
+    name: Dravidian temple (south India)
+    family: south_asia
+    from: []
+    when: [600, 2100]
+    again: []
+    where: { default: 0, IND: 4, LKA: 1.5, 'MYS SGP': 0.3, MUS: 0.5 }
+    boxes: [[74.6, 8, 80.6, 17], [79.6, 5.9, 81.9, 9.9], [99.5, 1.1, 104.6, 6.8], [57.2, -20.6, 57.9, -19.9]]
+    use: { faith: 1, palace: 0.2, civic: 0.1, shop: 0.02, house: 0.02, flats: 0, work: 0 }
+    wealth: [0.4, 1]
+    town: { centre: 1, ring: 0.6, edge: 0.4, village: 0.9 }
+    front: { storeys: [3, 7], storey_m: [4.0, 7.0], storey_ratio: 0.8, bay_m: [2.4, 3.6], bays: [3, 7], symmetry: 1, rhythm: ABA, base: 0.12, top: 0.14, solid: 0.88 }
+    window: { wide: 0.25, ratio: 1.6, sill_m: 0.9, panes: [1, 1], shutter: none, screen: jali }
+    arch: { flat: 0.85, chaitya: 0.15 }
+    arch_rise: 1.2
+    column: { square: 0.35, square_bracket: 0.3, octagon: 0.15, clustered: 0.2 }
+    column_ratio: 7
+    column_gap: 3
+    roof: { tiered: 0.55, barrel_ridge: 0.25, flat: 0.2 }
+    pitch_deg: [62, 74]
+    eave_m: 0.5
+    lift: 0
+    dome: { stepped: 0.8, half: 0.2 }
+    crest: { kalasha: 1, antefix: 0.4 }
+    corner: pilaster
+    cornice: { kind: cyma, high: 0.03, out_m: 0.45 }
+    bands: { lotus_row: 0.6, scroll: 0.4, bead_reel: 0.3, stripe: 0.5 }
+    fields: { fluting: 0.2, rosette: 0.2, kala: 0.3 }
+    relief_m: 0.3
+    wall: { stone: 0.6, render: 0.35, brick: 0.05 }
+    colours: { wall: ['#a79b87', '#8f8474', '#b9a88c'], trim: ['#d8c39a', '#ead9b5'], accent: ['#c4573a', '#3f86a3', '#d8a33f', '#4f9a72'], roof: ['#bf9a6a', '#a98d6c'] }
+    materials_roof: { slab: 0.6, stone: 0.4 }
+    everyday: { arch: 0, column: 0.1, cornice: 0.05, bands: 0.1, fields: 0.02, roof: 0, colours: 0.15, window: 0 }
+    everyday_words: Ordinary houses take no tower from it; what goes over is the raised platform with a row of posts along the street and strong painted colour. Boundary walls of temples are painted in red and white upright stripes.
+    tell: Gate tower with a broad oblong foot, many low storeys that shrink evenly to a barrel roof with a row of pots on its ridge, all full of painted plaster; the shrine tower is a stepped pyramid, not a curved spire.
+    respect: Tower, pots, faces and guardian figures belong to temples only. Figures stay an even relief that cannot be read. Never mix with the curved northern spire.
+    note: front numbers describe the gate tower (gopuram) of a middling town temple, storeys are its tiers over the stone foot
+    more: { front_m: [12, 30], tower: { high_wide: [1.5, 2.1], neck: 0.5 } }
+    guess: [storey_m, storey_ratio, bay_m, base, top, solid, window, column_ratio, column_gap, eave_m, relief_m, bands, fields, wealth, town, where, everyday]
+    sure: estimated
+    src: []
+  nagara:
+    name: Nagara temple (north India)
+    family: south_asia
+    from: []
+    when: [500, 2100]
+    again: []
+    where: { default: 0, IND: 3.5, NPL: 1, PAK: 0.1, BGD: 0.2 }
+    boxes: [[68, 15.5, 89.5, 34]]
+    use: { faith: 1, palace: 0.1, civic: 0.05, shop: 0.02, house: 0.01, flats: 0, work: 0 }
+    wealth: [0.3, 1]
+    town: { centre: 0.9, ring: 0.7, edge: 0.5, village: 1 }
+    front: { storeys: [1, 1], storey_m: [3.0, 6.0], storey_ratio: 1, bay_m: [1.8, 3.0], bays: [1, 5], symmetry: 1, rhythm: ABA, base: 0.12, top: 0.1, solid: 0.85 }
+    window: { wide: 0.35, ratio: 1.2, sill_m: 0.9, panes: [1, 1], shutter: none, screen: jali }
+    arch: { flat: 0.75, chaitya: 0.15, cusped: 0.1 }
+    arch_rise: 1.1
+    column: { square_bracket: 0.5, octagon: 0.2, round: 0.2, square: 0.1 }
+    column_ratio: 6
+    column_gap: 3
+    roof: { dome_roof: 0.7, pyramid: 0.2, flat: 0.1 }
+    pitch_deg: [70, 82]
+    eave_m: 0.4
+    lift: 0
+    dome: { shikhara: 0.9, stepped: 0.1 }
+    crest: { kalasha: 1, chhatri: 0.1 }
+    corner: pilaster
+    cornice: { kind: cyma, high: 0.03, out_m: 0.3 }
+    bands: { lotus_row: 0.5, scroll: 0.4, lozenge: 0.35, dentil: 0.3 }
+    fields: { diaper: 0.4, jali: 0.3, rosette: 0.2 }
+    relief_m: 0.25
+    wall: { stone: 0.5, render: 0.4, brick: 0.1 }
+    colours: { wall: ['#c8a67c', '#b88b66', '#ece3d3'], trim: ['#e8d8b8', '#d9b98d'], accent: ['#d9772f', '#b83a2c', '#e3b341'], roof: ['#c5aa84', '#e9dfcf'] }
+    materials_roof: { stone: 0.6, slab: 0.4 }
+    everyday: { arch: 0.05, column: 0.05, cornice: 0.05, bands: 0.05, fields: 0.02, roof: 0, colours: 0.1, window: 0.05 }
+    everyday_words: Ordinary houses do not copy the spire. The village sees it as a small white, orange or pink painted shrine of one room with a steep curved tower and a flag pole.
+    tell: One steep tower with a curved outline and upright ribs that ends in a ribbed round stone; lower stepped roofs lead up to it from the entrance.
+    respect: Spire, ribbed crown stone and pot belong to temples only. No figure or sign that can be read.
+    note: front numbers describe a small shrine with one room and a porch, height of the wall without its tower
+    more: { front_m: [3, 10], tower: { high_wide: [1.8, 2.6], neck: 0.6 } }
+    guess: [storey_m, bay_m, base, top, solid, window, column_ratio, column_gap, eave_m, relief_m, bands, fields, wealth, town, where, everyday, more]
+    sure: estimated
+    src: []
+  bengali:
+    name: Bengali curved roof (hut, brick temple, tin house)
+    family: south_asia
+    from: []
+    when: [1450, 2100]
+    again: []
+    where: { default: 0, BGD: 3.5, IND: 3 }
+    boxes: [[85.8, 21.4, 92.7, 26.7]]
+    use: { faith: 0.6, palace: 0.1, civic: 0.1, shop: 0.4, house: 1, flats: 0, work: 0.4 }
+    wealth: [0, 0.6]
+    town: { centre: 0.1, ring: 0.2, edge: 0.6, village: 1 }
+    front: { storeys: [1, 1], storey_m: [2.1, 2.9], storey_ratio: 0.9, bay_m: [1.5, 2.4], bays: [3, 5], symmetry: 0.75, rhythm: ABA, base: 0.14, top: 0.05, solid: 0.78 }
+    window: { wide: 0.38, ratio: 1.2, sill_m: 0.7, panes: [2, 2], shutter: board, screen: grille }
+    arch: { flat: 0.8, pointed: 0.1, cusped: 0.1 }
+    arch_rise: 1.1
+    column: { plain_post: 0.7, octagon: 0.15, clustered: 0.15 }
+    column_ratio: 14
+    column_gap: 10
+    roof: { gable: 0.45, chala: 0.3, hip: 0.25 }
+    pitch_deg: [28, 45]
+    eave_m: 0.6
+    lift: 0
+    dome: {}
+    crest: { ridge_comb: 0.1, pinnacle: 0.05 }
+    corner: post
+    cornice: { kind: overhang, high: 0.02, out_m: 0.6 }
+    bands: { scroll: 0.05, rosette: 0.05, lotus_row: 0.03 }
+    fields: { rosette: 0.05, weave: 0.35, picture_panel: 0.03, lattice_diagonal: 0.1 }
+    relief_m: 0.03
+    wall: { corrugated: 0.35, mud: 0.2, bamboo: 0.2, brick: 0.25 }
+    colours: { wall: ['#a9aca8', '#b49a7a', '#c2a878', '#a5583c'], trim: ['#7d5a3c', '#3f7fa0'], accent: ['#a8543a', '#3f8f6a', '#2f77a8'], roof: ['#a3a6a4', '#8e6f55', '#b0987a'] }
+    materials_roof: { corrugated: 0.75, thatch: 0.15, tile: 0.1 }
+    everyday: { arch: 0.02, column: 0.4, cornice: 0.3, bands: 0.02, fields: 0.3, roof: 1, colours: 1, window: 1 }
+    everyday_words: Single rooms on a raised earth plinth stand around a yard, with bamboo mat, mud or ribbed metal walls and a two or four sided roof whose ridge and eaves were once bowed; today mostly straight ribbed metal.
+    tell: Ridge and eaves bow downwards at the ends like a bent bamboo; brick temples copy this roof and carry red terracotta tiles in small square panels around three arches.
+    respect: Terracotta scenes belong to temples; on houses only plain mat, lattice or painted metal.
+    note: front numbers describe the one-room village house; the brick temple (16th to 19th century) has the same three openings and the bowed roof
+    more: { front_m: [4.5, 9], eave_drop: 0.2, porch: { share: 0.6, high_m: [0.3, 0.9], deep_m: [1.0, 1.8] }, court: 0.8 }
+    guess: [storey_m, bay_m, base, top, solid, window, column, column_ratio, column_gap, pitch_deg, eave_m, relief_m, bands, fields, wealth, town, where, wall, more, everyday]
+    sure: estimated
+    src: []
+  mughal:
+    name: Mughal
+    family: south_asia
+    from: []
+    when: [1530, 1800]
+    again: [[1950, 2100, 0.15]]
+    where: { default: 0, IND: 1.5, PAK: 2, BGD: 0.8 }
+    boxes: [[66, 17, 92.5, 35]]
+    use: { faith: 1, palace: 1, civic: 0.5, shop: 0.1, house: 0.1, flats: 0, work: 0 }
+    wealth: [0.6, 1]
+    town: { centre: 1, ring: 0.4, edge: 0.3, village: 0.2 }
+    front: { storeys: [1, 2], storey_m: [4.5, 7.5], storey_ratio: 0.85, bay_m: [3.0, 5.0], bays: [3, 7], symmetry: 1, rhythm: ABA, base: 0.1, top: 0.12, solid: 0.6 }
+    window: { wide: 0.45, ratio: 1.6, sill_m: 0.4, panes: [1, 1], shutter: none, screen: jali }
+    arch: { four_centred: 0.55, cusped: 0.3, flat: 0.15 }
+    arch_rise: 1.2
+    column: { square_bracket: 0.45, octagon: 0.3, baluster: 0.25 }
+    column_ratio: 9
+    column_gap: 5
+    roof: { flat: 0.9, chala: 0.1 }
+    pitch_deg: [0, 3]
+    eave_m: 0.8
+    lift: 0
+    dome: { bulb: 0.6, pointed: 0.2, half: 0.1, umbrella: 0.1 }
+    crest: { chhatri: 0.6, merlon: 0.6, pinnacle: 0.5, kalasha: 0.4 }
+    corner: tower
+    cornice: { kind: overhang, high: 0.03, out_m: 0.8 }
+    bands: { scroll: 0.5, lotus_row: 0.4, zigzag: 0.2, calligraphy_band: 0.25 }
+    fields: { jali: 0.6, arabesque: 0.5, star8: 0.3, star6: 0.3, rosette: 0.3, tile_star: 0.15 }
+    relief_m: 0.04
+    wall: { stone: 0.6, brick: 0.2, render: 0.2 }
+    colours: { wall: ['#a4543d', '#b4674c', '#e6e0d3', '#cdb695'], trim: ['#ebe5d8', '#d9c9a8'], accent: ['#2f6f86', '#d29a3c', '#3f7f5a'], roof: ['#e4ded1', '#b9a98f'] }
+    materials_roof: { slab: 0.6, stone: 0.4 }
+    everyday: { arch: 0.35, column: 0.15, cornice: 0.4, bands: 0.1, fields: 0.15, roof: 0.8, colours: 0.3, window: 0.3 }
+    everyday_words: Town houses take over the flat roof terrace, the lobed arch over door or niche and the thin sloping stone shade on brackets above each opening, in brick and lime plaster instead of red stone and marble.
+    tell: Red sandstone with white marble lines, a tall flat-topped frame with a deep pointed arch in the middle, swelling white domes on a neck and small domed kiosks at the corners.
+    respect: Writing bands stay unreadable. No crescent on palaces or houses.
+    note: front numbers describe a tomb, mosque or palace pavilion of middle size
+    more: { front_m: [15, 40], sunshade_m: 0.8, oriel: { share: 0.3, out_m: [0.6, 1.0], wide_m: [1.5, 2.8] }, court: 0.8 }
+    guess: [storey_m, bay_m, base, top, solid, window, column_ratio, column_gap, eave_m, bands, fields, relief_m, wealth, town, where, more, everyday]
+    sure: estimated
+    src: []
+  rajasthani_haveli:
+    name: Rajasthani haveli
+    family: south_asia
+    from: [mughal]
+    when: [1700, 1940]
+    again: [[1990, 2100, 0.2]]
+    where: { default: 0, IND: 4 }
+    boxes: [[69.3, 23.4, 78.2, 30.2]]
+    use: { faith: 0.3, palace: 1, civic: 0.4, shop: 0.7, house: 0.9, flats: 0.05, work: 0.2 }
+    wealth: [0.3, 1]
+    town: { centre: 1, ring: 0.3, edge: 0.1, village: 0.4 }
+    front: { storeys: [2, 4], storey_m: [2.9, 3.8], storey_ratio: 0.93, bay_m: [1.6, 2.6], bays: [3, 7], symmetry: 0.85, rhythm: ABA, base: 0.12, top: 0.1, solid: 0.7 }
+    window: { wide: 0.42, ratio: 1.7, sill_m: 0.5, panes: [2, 2], shutter: board, screen: jali }
+    arch: { cusped: 0.5, flat: 0.4, four_centred: 0.1 }
+    arch_rise: 1.1
+    column: { baluster: 0.35, square_bracket: 0.4, octagon: 0.25 }
+    column_ratio: 8
+    column_gap: 4
+    roof: { flat: 0.95, chala: 0.05 }
+    pitch_deg: [0, 3]
+    eave_m: 0.6
+    lift: 0
+    dome: { umbrella: 0.2, bulb: 0.05 }
+    crest: { chhatri: 0.3, merlon: 0.2, balustrade: 0.3 }
+    corner: plain
+    cornice: { kind: overhang, high: 0.03, out_m: 0.6 }
+    bands: { lotus_row: 0.4, scroll: 0.4, dentil: 0.2, fret: 0.1 }
+    fields: { jali: 0.6, picture_panel: 0.3, rosette: 0.3, star6: 0.2, lozenge: 0.2 }
+    relief_m: 0.05
+    wall: { stone: 0.5, render: 0.4, brick: 0.1 }
+    colours: { wall: ['#d3ab6f', '#c98f72', '#e3d3b3', '#a9b9c9'], trim: ['#efe6d2', '#e2c793'], accent: ['#7a3226', '#2f5f86', '#c28a2e', '#4d6f4a'], roof: ['#c9ab7e', '#b79a74'] }
+    materials_roof: { slab: 0.7, flat: 0.3 }
+    everyday: { arch: 0.4, column: 0.15, cornice: 0.7, bands: 0.15, fields: 0.25, roof: 1, colours: 0.8, window: 0.6 }
+    everyday_words: Two or three flat roofed storeys of stone or lime plaster close the lane; a raised step runs along the foot, thin stone shades stand over the openings and one small boxed balcony marks the middle.
+    tell: Rows of small roofed stone balconies with lobed arches and pierced screens hang on brackets over a plain ground floor, in yellow, pink or white, in the northeast covered with blue and red wall painting.
+    note: front numbers describe a merchant's town house on a lane
+    more: { front_m: [7, 18], sunshade_m: 0.5, oriel: { share: 0.7, out_m: [0.5, 0.9], wide_m: [1.2, 2.4] }, porch: { share: 0.8, high_m: [0.6, 1.2], deep_m: [0.8, 1.5] }, court: 0.95 }
+    guess: [storey_m, bay_m, base, top, solid, window, column_ratio, column_gap, bands, fields, relief_m, wealth, town, where, more, everyday]
+    sure: estimated
+    src: []
+  gujarati_wood:
+    name: Gujarati carved wood front
+    family: south_asia
+    from: []
+    when: [1650, 1930]
+    again: []
+    where: { default: 0, IND: 4 }
+    boxes: [[68.1, 20.1, 74.4, 24.6]]
+    use: { faith: 0.3, palace: 0.5, civic: 0.2, shop: 0.8, house: 1, flats: 0, work: 0.3 }
+    wealth: [0.2, 0.95]
+    town: { centre: 1, ring: 0.2, edge: 0.05, village: 0.6 }
+    front: { storeys: [2, 4], storey_m: [2.5, 3.4], storey_ratio: 0.95, bay_m: [1.2, 1.9], bays: [3, 5], symmetry: 0.85, rhythm: ABA, base: 0.1, top: 0.06, solid: 0.5 }
+    window: { wide: 0.6, ratio: 1.8, sill_m: 0.3, panes: [2, 2], shutter: board, screen: grille }
+    arch: { flat: 0.85, cusped: 0.1, round: 0.05 }
+    arch_rise: 1
+    column: { square_bracket: 0.5, carved_wood: 0.4, turned_wood: 0.1 }
+    column_ratio: 11
+    column_gap: 7
+    roof: { gable: 0.85, hip: 0.05, flat: 0.1 }
+    pitch_deg: [20, 30]
+    eave_m: 0.6
+    lift: 0
+    dome: {}
+    crest: { balustrade: 0.1 }
+    corner: post
+    cornice: { kind: bracket, high: 0.04, out_m: 0.6 }
+    bands: { scroll: 0.5, lotus_row: 0.4, rosette: 0.4, bead_reel: 0.3 }
+    fields: { carved_board: 0.6, lattice_diagonal: 0.3, jali: 0.2, rosette: 0.3 }
+    relief_m: 0.05
+    wall: { brick: 0.4, planks: 0.3, render: 0.3 }
+    colours: { wall: ['#a9694b', '#d9c7a4', '#7a553a'], trim: ['#5e4029', '#74513a'], accent: ['#3f7a5c', '#3d6f94', '#c49a4a'], roof: ['#a3654a', '#8e5b45'] }
+    materials_roof: { tile: 0.9, flat: 0.1 }
+    everyday: { arch: 0.1, column: 0.7, cornice: 0.6, bands: 0.3, fields: 0.3, roof: 1, colours: 0.9, window: 0.8 }
+    everyday_words: Narrow joined houses stand on a sitting platform beside the lane, with two to four wooden posts below and an upper floor that juts out on carved brackets under a low tiled roof.
+    tell: Dark teak posts, brackets and beams cover nearly the whole narrow front, each higher floor a step further out over the lane.
+    note: front numbers describe a joined town house in a gated lane
+    more: { front_m: [3.5, 7], oriel: { share: 0.3, out_m: [0.5, 0.9], wide_m: [1.2, 2.2] }, porch: { share: 0.9, high_m: [0.5, 0.9], deep_m: [0.9, 1.5] }, jetty_m: [0.5, 1.0], court: 0.8 }
+    guess: [storey_m, bay_m, base, top, solid, window, column_ratio, column_gap, pitch_deg, eave_m, bands, fields, relief_m, wealth, town, where, more, everyday]
+    sure: estimated
+    src: []
+  kerala_wood:
+    name: Kerala timber and tile
+    family: south_asia
+    from: []
+    when: [1500, 1950]
+    again: [[1985, 2100, 0.3]]
+    where: { default: 0, IND: 4.5 }
+    boxes: [[74.8, 8.1, 77.4, 12.9]]
+    use: { faith: 1, palace: 1, civic: 0.6, shop: 0.6, house: 1, flats: 0.05, work: 0.3 }
+    wealth: [0.1, 1]
+    town: { centre: 0.7, ring: 0.6, edge: 0.7, village: 1 }
+    front: { storeys: [1, 2], storey_m: [2.5, 3.2], storey_ratio: 0.9, bay_m: [1.8, 2.8], bays: [3, 7], symmetry: 0.7, rhythm: ABA, base: 0.14, top: 0.03, solid: 0.6 }
+    window: { wide: 0.42, ratio: 1.3, sill_m: 0.7, panes: [2, 4], shutter: board, screen: grille }
+    arch: { flat: 1 }
+    arch_rise: 0
+    column: { turned_wood: 0.4, square: 0.3, plain_post: 0.3 }
+    column_ratio: 11
+    column_gap: 8
+    roof: { hip_gable: 0.5, hip: 0.25, gable: 0.25 }
+    pitch_deg: [30, 45]
+    eave_m: 1.0
+    lift: 0
+    dome: {}
+    crest: { ridge_end: 0.2, kalasha: 0.05 }
+    corner: post
+    cornice: { kind: overhang, high: 0.03, out_m: 1.0 }
+    bands: { bargeboard: 0.4, lotus_row: 0.1 }
+    fields: { slat_screen: 0.5, lattice_square: 0.2, carved_board: 0.3 }
+    relief_m: 0.04
+    wall: { render: 0.55, stone: 0.25, planks: 0.2 }
+    colours: { wall: ['#ece7da', '#a55f45', '#7b5236'], trim: ['#5d3b26', '#734a30'], accent: ['#8f3b2a', '#c79a50'], roof: ['#8d4a38', '#6f4538', '#a55a43'] }
+    materials_roof: { tile: 0.92, thatch: 0.08 }
+    everyday: { arch: 0, column: 0.6, cornice: 0.8, bands: 0.15, fields: 0.3, roof: 1, colours: 0.9, window: 0.8 }
+    everyday_words: A low white or red laterite house sits on a plinth among palms under a big steep tiled roof that comes down over a front verandah with round posts and a wooden or red cement seat.
+    tell: Very large dark tiled roofs with a small slatted gable at each end of the ridge and deep eaves, low walls in shade, no parapet.
+    respect: Temple lamp walls and round shrines belong to temples only.
+    note: front numbers describe a farm house with verandah
+    more: { front_m: [9, 18], porch: { share: 0.9, high_m: [0.45, 0.75], deep_m: [1.2, 2.2] }, court: 0.3 }
+    guess: [storey_m, bay_m, base, top, solid, window, column, column_ratio, column_gap, bands, fields, relief_m, wealth, town, where, wall, more, everyday]
+    sure: estimated
+    src: []
+  chettinad_tamil:
+    name: Tamil street house and Chettinad mansion
+    family: south_asia
+    from: [dravidian]
+    when: [1700, 1950]
+    again: []
+    where: { default: 0, IND: 4, LKA: 0.6 }
+    boxes: [[76.6, 8, 80.4, 14.2], [79.6, 8.6, 81.4, 9.9]]
+    use: { faith: 0.1, palace: 0.6, civic: 0.2, shop: 0.6, house: 1, flats: 0, work: 0.2 }
+    wealth: [0.1, 1]
+    town: { centre: 0.7, ring: 0.3, edge: 0.3, village: 1 }
+    front: { storeys: [1, 2], storey_m: [2.6, 4.0], storey_ratio: 0.9, bay_m: [1.8, 2.7], bays: [3, 5], symmetry: 0.9, rhythm: ABA, base: 0.15, top: 0.1, solid: 0.55 }
+    window: { wide: 0.4, ratio: 1.4, sill_m: 0.6, panes: [2, 2], shutter: board, screen: grille }
+    arch: { flat: 0.85, round: 0.12, cusped: 0.03 }
+    arch_rise: 1
+    column: { plain_post: 0.35, turned_wood: 0.25, round: 0.2, square_bracket: 0.2 }
+    column_ratio: 10
+    column_gap: 7
+    roof: { gable: 0.5, shed: 0.3, hip: 0.1, flat: 0.1 }
+    pitch_deg: [20, 32]
+    eave_m: 0.6
+    lift: 0
+    dome: {}
+    crest: { balustrade: 0.15, urn: 0.05 }
+    corner: plain
+    cornice: { kind: overhang, high: 0.03, out_m: 0.6 }
+    bands: { stripe: 0.15, scroll: 0.1, dentil: 0.1 }
+    fields: { carved_board: 0.15, tile_quarter: 0.1, checker: 0.1 }
+    relief_m: 0.03
+    wall: { render: 0.75, mud: 0.15, brick: 0.1 }
+    colours: { wall: ['#efe8d8', '#d9c39a', '#9fbfcf', '#e2b7a0'], trim: ['#b34a35', '#6b4630'], accent: ['#b8432f', '#2f6f95', '#3f8a63'], roof: ['#a65f45', '#8c5540', '#b7a684'] }
+    materials_roof: { tile: 0.75, thatch: 0.18, flat: 0.07 }
+    everyday: { arch: 0.1, column: 0.8, cornice: 0.7, bands: 0.2, fields: 0.1, roof: 1, colours: 1, window: 0.9 }
+    everyday_words: Joined single storey houses line a straight village street, each with a raised sitting platform left and right of the door, wooden posts and a low tiled roof that comes down over it; the foot of the wall is painted red or red and white.
+    tell: Red tiled lean-to roof on posts over a high polished platform, straight view through door and court to the back; rich houses add a two storey plastered front with white classical columns.
+    note: front numbers describe the village street house; mansions use the upper values, two storeys and columns of plaster
+    more: { front_m: [5, 12], porch: { share: 0.9, high_m: [0.45, 0.9], deep_m: [0.9, 1.8] }, court: 0.6 }
+    guess: [storey_m, bay_m, base, top, solid, window, column, column_ratio, column_gap, pitch_deg, eave_m, bands, fields, relief_m, wealth, town, where, wall, more, everyday]
+    sure: estimated
+    src: []
+  marathi_wada:
+    name: Marathi wada
+    family: south_asia
+    from: [mughal, gujarati_wood]
+    when: [1700, 1925]
+    again: []
+    where: { default: 0, IND: 3.5 }
+    boxes: [[73.3, 15.7, 80.9, 21.6]]
+    use: { faith: 0.2, palace: 1, civic: 0.4, shop: 0.7, house: 0.9, flats: 0.1, work: 0.2 }
+    wealth: [0.2, 1]
+    town: { centre: 1, ring: 0.3, edge: 0.1, village: 0.7 }
+    front: { storeys: [1, 3], storey_m: [2.7, 3.5], storey_ratio: 0.93, bay_m: [1.5, 2.4], bays: [3, 7], symmetry: 0.75, rhythm: ABA, base: 0.18, top: 0.06, solid: 0.75 }
+    window: { wide: 0.38, ratio: 1.6, sill_m: 0.6, panes: [2, 2], shutter: board, screen: grille }
+    arch: { flat: 0.7, cusped: 0.2, segmental: 0.1 }
+    arch_rise: 1.1
+    column: { carved_wood: 0.5, square_bracket: 0.4, plain_post: 0.1 }
+    column_ratio: 10
+    column_gap: 8
+    roof: { gable: 0.55, flat: 0.3, hip: 0.15 }
+    pitch_deg: [18, 28]
+    eave_m: 0.5
+    lift: 0
+    dome: {}
+    crest: { balustrade: 0.1 }
+    corner: plain
+    cornice: { kind: bracket, high: 0.03, out_m: 0.5 }
+    bands: { lotus_row: 0.2, scroll: 0.15, dentil: 0.1 }
+    fields: { carved_board: 0.25, lattice_square: 0.15 }
+    relief_m: 0.04
+    wall: { brick: 0.4, stone: 0.3, render: 0.15, mud: 0.15 }
+    colours: { wall: ['#a0654b', '#5f5c58', '#d6c6a6'], trim: ['#5a3d28', '#6f4c33'], accent: ['#3f7560', '#8a3a2c'], roof: ['#9a5f49', '#a5967c'] }
+    materials_roof: { tile: 0.65, flat: 0.25, corrugated: 0.1 }
+    everyday: { arch: 0.15, column: 0.5, cornice: 0.4, bands: 0.1, fields: 0.1, roof: 1, colours: 0.9, window: 0.8 }
+    everyday_words: A closed ground floor of dark basalt with one strong gate carries upper floors of small bricks between timber posts, with a few shuttered windows, a wooden balcony and a low tiled roof.
+    tell: Black basalt foot, thin red bricks and dark teak frame together, and one big wooden gate in a stone frame; inside posts with curved cypress and banana flower brackets.
+    note: front numbers describe a town house of one to two courts
+    more: { front_m: [8, 20], oriel: { share: 0.3, out_m: [0.6, 1.0], wide_m: [1.5, 4.0] }, porch: { share: 0.5, high_m: [0.45, 0.9], deep_m: [0.9, 1.5] }, court: 0.9 }
+    guess: [storey_m, bay_m, base, top, solid, window, column_ratio, column_gap, pitch_deg, eave_m, bands, fields, relief_m, wealth, town, where, wall, more, everyday]
+    sure: estimated
+    src: []
+  goan_indo_portuguese:
+    name: Goan Indo-Portuguese house
+    family: south_asia
+    from: [kerala_wood]
+    when: [1650, 1961]
+    again: [[1985, 2100, 0.3]]
+    where: { default: 0, IND: 4 }
+    boxes: [[73.6, 14.85, 74.35, 15.85], [72.75, 19.25, 72.95, 19.45], [72.8, 20.35, 72.95, 20.5]]
+    use: { faith: 0.7, palace: 0.8, civic: 0.7, shop: 0.7, house: 1, flats: 0.1, work: 0.2 }
+    wealth: [0.15, 1]
+    town: { centre: 1, ring: 0.5, edge: 0.4, village: 1 }
+    front: { storeys: [1, 2], storey_m: [3.4, 4.6], storey_ratio: 1.0, bay_m: [2.4, 3.4], bays: [3, 7], symmetry: 0.9, rhythm: ABA, base: 0.12, top: 0.06, solid: 0.68 }
+    window: { wide: 0.42, ratio: 1.9, sill_m: 0.6, panes: [2, 3], shutter: louvre, screen: none }
+    arch: { flat: 0.45, round: 0.2, segmental: 0.2, ogee: 0.05, pointed: 0.1 }
+    arch_rise: 0.8
+    column: { round: 0.5, tuscan: 0.3, square: 0.2 }
+    column_ratio: 8
+    column_gap: 5
+    roof: { hip: 0.6, gable: 0.35, pyramid: 0.05 }
+    pitch_deg: [25, 35]
+    eave_m: 0.5
+    lift: 0
+    dome: {}
+    crest: { ridge_end: 0.2, balustrade: 0.1 }
+    corner: pilaster
+    cornice: { kind: classical, high: 0.04, out_m: 0.35 }
+    bands: { scroll: 0.2, fretboard_edge: 0.0, sawn_lace: 0.2 }
+    fields: { lattice_square: 0.4, tile_quarter: 0.15 }
+    relief_m: 0.05
+    wall: { render: 0.9, stone: 0.1 }
+    colours: { wall: ['#d9a94e', '#b5523c', '#4f7aa6', '#ece4d2', '#8fae7c'], trim: ['#f0eadc'], accent: ['#f0eadc', '#6b4630'], roof: ['#a4543c', '#874737'] }
+    materials_roof: { tile: 1 }
+    everyday: { arch: 0.4, column: 0.6, cornice: 0.5, bands: 0.15, fields: 0.25, roof: 1, colours: 1, window: 0.9 }
+    everyday_words: One storey on a high plinth in ochre, brick red, blue or green lime wash with white frames, a small pillared porch with two seats at the steps and tall windows, once glazed with translucent shell, under a red tiled hip roof.
+    tell: Strong wall colour with white frames, a porch with steps and seats in the middle, tall windows close together with small shell panes and a red tiled hip roof between palms.
+    respect: Church fronts are white; colour was for houses.
+    note: front numbers describe a village house of a landowner, smaller houses have three openings
+    more: { front_m: [9, 25], porch: { share: 0.8, high_m: [0.6, 1.5], deep_m: [1.8, 3.0] }, court: 0.2 }
+    guess: [storey_m, bay_m, base, top, solid, window, column_ratio, column_gap, pitch_deg, eave_m, bands, fields, relief_m, wealth, town, where, more, everyday]
+    sure: estimated
+    src: []
+  kashmiri_wood:
+    name: Kashmiri brick and timber
+    family: south_asia
+    from: []
+    when: [1600, 1960]
+    again: [[2005, 2100, 0.15]]
+    where: { default: 0, IND: 4, PAK: 3 }
+    boxes: [[73.0, 32.9, 76.0, 35.2]]
+    use: { faith: 0.9, palace: 0.6, civic: 0.4, shop: 0.8, house: 1, flats: 0, work: 0.2 }
+    wealth: [0.1, 0.95]
+    town: { centre: 1, ring: 0.5, edge: 0.4, village: 0.9 }
+    front: { storeys: [2, 4], storey_m: [2.2, 2.9], storey_ratio: 0.95, bay_m: [1.5, 2.2], bays: [3, 7], symmetry: 0.85, rhythm: A, base: 0.08, top: 0.05, solid: 0.68 }
+    window: { wide: 0.5, ratio: 1.5, sill_m: 0.5, panes: [2, 3], shutter: board, screen: lattice }
+    arch: { flat: 0.6, segmental: 0.3, four_centred: 0.1 }
+    arch_rise: 0.4
+    column: { carved_wood: 0.4, plain_post: 0.6 }
+    column_ratio: 10
+    column_gap: 7
+    roof: { gable: 0.55, hip: 0.35, tiered: 0.1 }
+    pitch_deg: [30, 45]
+    eave_m: 0.6
+    lift: 0
+    dome: {}
+    crest: { dormer: 0.35, pinnacle: 0.05 }
+    corner: plain
+    cornice: { kind: fretboard, high: 0.02, out_m: 0.5 }
+    bands: { bargeboard: 0.4, sawn_lace: 0.3 }
+    fields: { half_timber: 0.45, lattice_hex: 0.3, star8: 0.15, star6: 0.2 }
+    relief_m: 0.03
+    wall: { infill: 0.45, brick: 0.45, planks: 0.1 }
+    colours: { wall: ['#a5694f', '#b98a68', '#9a7a60'], trim: ['#6a4c35', '#8a6a4c'], accent: ['#4f7f66', '#8d3b2c'], roof: ['#8f9698', '#9a5a48', '#6f7f6a'] }
+    materials_roof: { corrugated: 0.75, shingle: 0.15, flat: 0.1 }
+    everyday: { arch: 0.3, column: 0.2, cornice: 0.7, bands: 0.4, fields: 0.6, roof: 1, colours: 1, window: 0.9 }
+    everyday_words: Two to four low storeys of small red bricks in a thin timber grid, many equal windows with wooden shutters and lattice, and a steep metal roof with an open attic and a cut wooden edge.
+    tell: Thin crooked timber grid filled with small bricks and mud, timber bands through the wall at each floor and steep shining metal gables in front of mountains.
+    respect: The pyramid roof with a slender spire belongs to mosques and shrines.
+    note: front numbers describe a town or village house
+    more: { front_m: [7, 14], oriel: { share: 0.25, out_m: [0.6, 1.0], wide_m: [1.5, 3.0] } }
+    guess: [storey_m, bay_m, base, top, solid, window, column, column_ratio, column_gap, pitch_deg, eave_m, bands, fields, relief_m, wealth, town, where, wall, more, everyday]
+    sure: estimated
+    src: []
+  punjabi_brick:
+    name: Punjabi brick town house
+    family: south_asia
+    from: [mughal]
+    when: [1750, 1950]
+    again: []
+    where: { default: 0, PAK: 3.5, IND: 3 }
+    boxes: [[69.5, 27.8, 77.6, 33.6]]
+    use: { faith: 0.3, palace: 0.8, civic: 0.4, shop: 0.8, house: 1, flats: 0.1, work: 0.3 }
+    wealth: [0.15, 0.95]
+    town: { centre: 1, ring: 0.4, edge: 0.2, village: 0.6 }
+    front: { storeys: [2, 4], storey_m: [3.0, 4.2], storey_ratio: 0.92, bay_m: [1.6, 2.6], bays: [3, 5], symmetry: 0.85, rhythm: ABA, base: 0.1, top: 0.1, solid: 0.62 }
+    window: { wide: 0.48, ratio: 1.9, sill_m: 0.4, panes: [2, 3], shutter: louvre, screen: lattice }
+    arch: { segmental: 0.35, cusped: 0.2, round: 0.2, flat: 0.25 }
+    arch_rise: 0.5
+    column: { brick_pier: 0.6, baluster: 0.2, carved_wood: 0.2 }
+    column_ratio: 7
+    column_gap: 5
+    roof: { flat: 1 }
+    pitch_deg: [0, 2]
+    eave_m: 0.4
+    lift: 0
+    dome: { umbrella: 0.05 }
+    crest: { balustrade: 0.45, urn: 0.05, chhatri: 0.1 }
+    corner: pilaster
+    cornice: { kind: dentil, high: 0.04, out_m: 0.3 }
+    bands: { dentil: 0.5, zigzag: 0.2, lozenge: 0.2 }
+    fields: { jali: 0.35, lattice_diagonal: 0.25, star6: 0.15, rosette: 0.2 }
+    relief_m: 0.06
+    wall: { brick: 0.8, render: 0.2 }
+    colours: { wall: ['#a5644a', '#b37a5a', '#d8c5a2'], trim: ['#b9856a', '#e2d4b8'], accent: ['#4f7f76', '#6f8f5a', '#7a4a30'], roof: ['#b39a7a', '#a08a6e'] }
+    materials_roof: { flat: 1 }
+    everyday: { arch: 0.6, column: 0.3, cornice: 0.6, bands: 0.4, fields: 0.3, roof: 1, colours: 1, window: 0.8 }
+    everyday_words: Narrow flat roofed houses of thin red bricks with cut brick bands, low arches over tall shuttered windows and a pierced brick or plaster parapet; richer ones hang a glazed wooden bay over the lane.
+    tell: Everything is made of small red bricks, from half round pilasters to lace-like parapets, with carved wooden bay windows and no stone.
+    note: front numbers describe a town house on a lane
+    more: { front_m: [4.5, 11], oriel: { share: 0.35, out_m: [0.6, 1.1], wide_m: [1.8, 3.5] }, sunshade_m: 0.3, porch: { share: 0.4, high_m: [0.4, 0.8], deep_m: [0.5, 0.9] }, court: 0.7 }
+    guess: [storey_m, bay_m, base, top, solid, window, column, column_ratio, column_gap, bands, fields, relief_m, wealth, town, where, wall, more, everyday]
+    sure: estimated
+    src: []
+  indo_saracenic:
+    name: Indo-Saracenic
+    family: south_asia
+    from: [mughal, gothic]
+    when: [1870, 1935]
+    again: []
+    where: { default: 0, 'IND PAK': 1.2, BGD: 0.8, MYS: 0.4, LKA: 0.2 }
+    use: { faith: 0.2, palace: 0.9, civic: 1, shop: 0.2, house: 0.05, flats: 0.1, work: 0.2 }
+    wealth: [0.7, 1]
+    town: { centre: 1, ring: 0.6, edge: 0.1, village: 0.03 }
+    front: { storeys: [2, 3], storey_m: [4.5, 6.5], storey_ratio: 0.92, bay_m: [3.0, 4.5], bays: [7, 19], symmetry: 0.97, rhythm: AABAA, base: 0.1, top: 0.12, solid: 0.55 }
+    window: { wide: 0.5, ratio: 2.0, sill_m: 0.7, panes: [2, 4], shutter: louvre, screen: jali }
+    arch: { four_centred: 0.3, cusped: 0.3, pointed: 0.15, horseshoe: 0.1, segmental: 0.15 }
+    arch_rise: 1.2
+    column: { octagon: 0.3, round: 0.3, square_bracket: 0.3, clustered: 0.1 }
+    column_ratio: 9
+    column_gap: 5
+    roof: { flat: 0.8, hip: 0.15, chala: 0.05 }
+    pitch_deg: [0, 25]
+    eave_m: 0.8
+    lift: 0
+    dome: { bulb: 0.55, onion: 0.25, umbrella: 0.2 }
+    crest: { chhatri: 0.7, merlon: 0.5, pinnacle: 0.6, balustrade: 0.3 }
+    corner: tower
+    cornice: { kind: overhang, high: 0.04, out_m: 0.8 }
+    bands: { voussoir: 0.5, scroll: 0.3, zigzag: 0.2, lozenge: 0.2 }
+    fields: { jali: 0.6, star8: 0.3, star6: 0.2, arabesque: 0.2, rosette: 0.2 }
+    relief_m: 0.08
+    wall: { brick: 0.5, stone: 0.4, render: 0.1 }
+    colours: { wall: ['#a0523d', '#b8694c', '#c9a77a', '#8f8b80'], trim: ['#e9dfc9', '#d8c49c'], accent: ['#e9dfc9', '#4f7a6a'], roof: ['#d9d2c2', '#8f5a48'] }
+    materials_roof: { flat: 0.8, tile: 0.2 }
+    everyday: { arch: 0.15, column: 0.05, cornice: 0.15, bands: 0.1, fields: 0.1, roof: 0.1, colours: 0.2, window: 0.2 }
+    everyday_words: Houses take little of it, at most a lobed arch over the door, a pierced parapet and red brick with pale bands; it is the look of stations, courts, colleges, museums and princely palaces.
+    tell: A long even Victorian block with a middle tower and end towers that wears swelling domes, kiosks, lobed arches and stone lattice, in red brick with pale stripes.
+    note: front numbers describe a public building
+    more: { front_m: [35, 120], sunshade_m: 0.7, porch: { share: 0.7, high_m: [0.6, 1.5], deep_m: [2.4, 4.0] }, court: 0.5 }
+    guess: [storey_m, bay_m, base, top, solid, window, column_ratio, column_gap, eave_m, bands, fields, relief_m, wealth, town, where, more, everyday]
+    sure: estimated
+    src: []
+  newar:
+    name: Newar
+    family: south_asia
+    from: []
+    when: [1300, 1950]
+    again: [[1990, 2100, 0.15]]
+    where: { default: 0, NPL: 4 }
+    boxes: [[83.3, 27.3, 86.4, 28.1]]
+    use: { faith: 1, palace: 1, civic: 0.5, shop: 0.9, house: 1, flats: 0.02, work: 0.2 }
+    wealth: [0.15, 1]
+    town: { centre: 1, ring: 0.4, edge: 0.15, village: 0.5 }
+    front: { storeys: [3, 4], storey_m: [2.0, 2.4], storey_ratio: 0.97, bay_m: [1.4, 2.1], bays: [3, 5], symmetry: 0.95, rhythm: ABA, base: 0.05, top: 0.06, solid: 0.75 }
+    window: { wide: 0.42, ratio: 1.2, sill_m: 0.5, panes: [1, 2], shutter: board, screen: lattice }
+    arch: { flat: 1 }
+    arch_rise: 0
+    column: { carved_wood: 0.8, plain_post: 0.2 }
+    column_ratio: 9
+    column_gap: 5
+    roof: { gable: 0.85, tiered: 0.1, hip: 0.05 }
+    pitch_deg: [28, 38]
+    eave_m: 0.9
+    lift: 0.03
+    dome: { shikhara: 0.1, half: 0.05 }
+    crest: { kalasha: 0.05, dormer: 0.1 }
+    corner: plain
+    cornice: { kind: bracket, high: 0.05, out_m: 0.9 }
+    bands: { carved_board: 0.5, lotus_row: 0.3, dentil: 0.4 }
+    fields: { lattice_diagonal: 0.6, lattice_square: 0.2, carved_board: 0.4 }
+    relief_m: 0.06
+    wall: { brick: 0.85, mud: 0.05, render: 0.1 }
+    colours: { wall: ['#a25a42', '#b06a4e', '#8f5642'], trim: ['#4a3224', '#5f4230'], accent: ['#3a2a20', '#c59a4a'], roof: ['#8f5b45', '#7a5a48'] }
+    materials_roof: { tile: 0.95, corrugated: 0.05 }
+    everyday: { arch: 0, column: 0.6, cornice: 0.8, bands: 0.4, fields: 0.6, roof: 1, colours: 1, window: 0.9 }
+    everyday_words: Joined red brick houses of three to four very low storeys, with wooden double posts before the shop, small lattice windows below, one wide slanting bay window in the middle above and a tiled roof far out on slanting struts.
+    tell: Dark carved windows whose sills and lintels run far into the red brick, low storeys and slanting roof struts; temples carry two to five square roofs one above the other.
+    respect: Tiered roofs, strut figures, gilded spires and painted eyes belong to temples, shrines and stupas only.
+    note: front numbers describe a joined town house
+    more: { front_m: [4, 8], oriel: { share: 0.7, out_m: [0.3, 0.6], wide_m: [1.8, 3.0] }, porch: { share: 0.7, high_m: [0.2, 0.6], deep_m: [0.6, 1.2] }, court: 0.9 }
+    guess: [storey_m, bay_m, base, top, solid, window, column_ratio, column_gap, pitch_deg, eave_m, bands, fields, relief_m, wealth, town, where, more, everyday]
+    sure: estimated
+    src: []
+  tibetan:
+    name: Tibetan
+    family: south_asia
+    from: []
+    when: [1000, 2100]
+    again: []
+    where: { default: 0, CHN: 4, IND: 3.5, NPL: 3 }
+    boxes: [[78.4, 27.6, 103.5, 38.5], [75.8, 31.6, 79.6, 35.4], [82.0, 28.5, 84.6, 30.2]]
+    use: { faith: 1, palace: 1, civic: 0.5, shop: 0.7, house: 1, flats: 0.15, work: 0.3 }
+    wealth: [0, 1]
+    town: { centre: 0.9, ring: 0.5, edge: 0.6, village: 1 }
+    front: { storeys: [1, 3], storey_m: [2.4, 3.0], storey_ratio: 0.97, bay_m: [2.0, 3.0], bays: [3, 7], symmetry: 0.6, rhythm: A, base: 0.05, top: 0.1, solid: 0.78 }
+    window: { wide: 0.45, ratio: 1.3, sill_m: 0.6, panes: [2, 3], shutter: none, screen: none }
+    arch: { flat: 1 }
+    arch_rise: 0
+    column: { square_bracket: 0.9, red_post: 0.1 }
+    column_ratio: 9
+    column_gap: 7
+    roof: { flat: 0.97, hip_gable: 0.03 }
+    pitch_deg: [0, 2]
+    eave_m: 0.2
+    lift: 0
+    dome: {}
+    crest: { roof_poles: 0.8 }
+    corner: batter
+    cornice: { kind: flat_band, high: 0.05, out_m: 0.15 }
+    bands: { dentil: 0.6, painted_blocks: 0.4, checker: 0.15, lotus_row: 0.1 }
+    fields: { lattice_square: 0.3, cloud_scroll: 0.1 }
+    relief_m: 0.05
+    wall: { stone: 0.5, mud: 0.4, render: 0.1 }
+    colours: { wall: ['#e8e2d4', '#c9b492', '#a98f6c'], trim: ['#2b2724', '#6e2f27'], accent: ['#8f3527', '#2f6a8a', '#d1a03c', '#3f7f56'], roof: ['#a9957a', '#9a876d'] }
+    materials_roof: { flat: 0.97, glazed_tile: 0.03 }
+    everyday: { arch: 0, column: 0.6, cornice: 0.7, bands: 0.4, fields: 0.2, roof: 1, colours: 1, window: 1 }
+    everyday_words: Flat roofed houses of stone or mud brick, whitewashed or left in earth colour, walls leaning inwards, windows in a black band that widens downwards under a small layered shade, firewood and dung cakes stacked on the roof edge.
+    tell: Leaning white or earth walls, black widening window frames and a dark band under a flat roof with poles at its corners.
+    respect: The thick dark red brushwood band, gilded roofs, wheel and deer belong to monasteries, red walls to temples. Cloth strips on roofs are plain colours without text.
+    note: front numbers describe a farm or town house
+    more: { front_m: [9, 20], batter_deg: 5, sunshade_m: 0.3, court: 0.7 }
+    guess: [storey_m, bay_m, base, top, solid, window, column_ratio, column_gap, eave_m, bands, fields, relief_m, wealth, town, where, wall, more, everyday]
+    sure: estimated
+    src: []
+  bhutanese:
+    name: Bhutanese
+    family: south_asia
+    from: [tibetan]
+    when: [1600, 2100]
+    again: []
+    where: { default: 0, BTN: 4.8 }
+    use: { faith: 1, palace: 1, civic: 1, shop: 1, house: 1, flats: 0.9, work: 0.7 }
+    wealth: [0, 1]
+    town: { centre: 1, ring: 1, edge: 0.9, village: 1 }
+    front: { storeys: [2, 3], storey_m: [2.4, 3.0], storey_ratio: 1.0, bay_m: [1.0, 1.8], bays: [3, 7], symmetry: 0.9, rhythm: ABA, base: 0.08, top: 0.12, solid: 0.65 }
+    window: { wide: 0.6, ratio: 1.5, sill_m: 0.6, panes: [1, 1], shutter: board, screen: none }
+    arch: { trefoil: 0.7, flat: 0.3 }
+    arch_rise: 1.1
+    column: { square_bracket: 1 }
+    column_ratio: 9
+    column_gap: 6
+    roof: { gable: 0.8, hip: 0.12, tiered: 0.08 }
+    pitch_deg: [12, 20]
+    eave_m: 1.5
+    lift: 0
+    dome: {}
+    crest: { roof_poles: 0.3 }
+    corner: batter
+    cornice: { kind: bracket, high: 0.05, out_m: 0.35 }
+    bands: { painted_blocks: 0.9, lotus_row: 0.8, dentil: 0.7 }
+    fields: { cloud_scroll: 0.5, knot: 0.1, rosette: 0.4, half_timber: 0.6 }
+    relief_m: 0.08
+    wall: { mud: 0.45, stone: 0.3, infill: 0.25 }
+    colours: { wall: ['#ece6d8', '#d2bd97', '#c4a87c'], trim: ['#7a3b28', '#5a3a28'], accent: ['#b0452f', '#2f6f8f', '#d59f3a', '#3f7d5a'], roof: ['#8f9698', '#7d7468', '#4f7a5c'] }
+    materials_roof: { corrugated: 0.7, shingle: 0.25, slate: 0.05 }
+    everyday: { arch: 0.9, column: 0.8, cornice: 0.9, bands: 0.8, fields: 0.6, roof: 1, colours: 1, window: 1 }
+    everyday_words: A white or earth coloured rammed earth block carries a wide painted timber band of windows with three lobed heads in its upper floor and a low, wide gable roof that floats over an open attic.
+    tell: Painted timber bay full of small three lobed windows around the upper corner of a heavy white block, under a flat floating gable roof.
+    respect: The dark red band below the roof (kemar) and the golden top are for temples, monasteries and fortresses only.
+    note: front numbers describe a two to three storey farm house; new blocks of flats of up to six storeys must carry the same window bays by rule
+    more: { front_m: [9, 16], batter_deg: 3, oriel: { share: 0.8, out_m: [0.2, 0.6], wide_m: [3.0, 8.0] } }
+    guess: [storey_m, bay_m, base, top, solid, window, column_ratio, column_gap, pitch_deg, eave_m, bands, fields, relief_m, wealth, town, where, wall, more, everyday]
+    sure: estimated
+    src: []
+  kandyan:
+    name: Kandyan (Sri Lanka)
+    family: south_asia
+    from: []
+    when: [1590, 1900]
+    again: [[1920, 2100, 0.35]]
+    where: { default: 0, LKA: 3 }
+    use: { faith: 1, palace: 1, civic: 0.8, shop: 0.4, house: 0.7, flats: 0, work: 0.1 }
+    wealth: [0.1, 1]
+    town: { centre: 0.8, ring: 0.5, edge: 0.5, village: 1 }
+    front: { storeys: [1, 2], storey_m: [2.6, 3.4], storey_ratio: 0.9, bay_m: [1.8, 2.7], bays: [5, 9], symmetry: 0.9, rhythm: A, base: 0.16, top: 0.03, solid: 0.5 }
+    window: { wide: 0.35, ratio: 1.3, sill_m: 0.8, panes: [2, 2], shutter: board, screen: grille }
+    arch: { flat: 0.95, multifoil: 0.05 }
+    arch_rise: 0
+    column: { lotus_bracket: 0.6, carved_wood: 0.2, plain_post: 0.2 }
+    column_ratio: 10
+    column_gap: 7
+    roof: { hip: 0.75, gable: 0.2, tiered: 0.05 }
+    pitch_deg: [30, 50]
+    eave_m: 1.0
+    lift: 0
+    dome: {}
+    crest: { pinnacle: 0.15 }
+    corner: post
+    cornice: { kind: fretboard, high: 0.03, out_m: 1.0 }
+    bands: { lotus_row: 0.4, scroll: 0.3, bargeboard: 0.4, tile_quarter: 0.05 }
+    fields: { carved_board: 0.4, rosette: 0.3, slat_screen: 0.2 }
+    relief_m: 0.04
+    wall: { render: 0.6, mud: 0.35, stone: 0.05 }
+    colours: { wall: ['#ece6d6', '#c8a47a', '#a9764f'], trim: ['#5f3d28', '#7a5236'], accent: ['#9a3a2a', '#c99a45'], roof: ['#96523d', '#7a4a3a'] }
+    materials_roof: { tile: 0.85, thatch: 0.15 }
+    everyday: { arch: 0, column: 0.5, cornice: 0.5, bands: 0.15, fields: 0.15, roof: 1, colours: 0.9, window: 0.7 }
+    everyday_words: A low white or mud house on a raised plinth with an open verandah on wooden posts under a tiled hip roof that is steep above and bends flatter over the verandah.
+    tell: Hip roof with a bend, steep in the middle and flat at the eaves, small flat tiles and carved timber posts that change from square to eight sided under a hanging lotus.
+    respect: Shrine roofs with a pinnacle, moonstone steps and guard stones belong to sacred places.
+    note: front numbers describe a manor or village house with verandah, a public hall has the same posts in a longer row
+    more: { front_m: [9, 20], porch: { share: 0.9, high_m: [0.45, 1.0], deep_m: [1.5, 2.4] }, court: 0.5, roof_bend: { upper_deg: 48, lower_deg: 28, at: 0.6 } }
+    guess: [storey_m, bay_m, base, top, solid, window, column_ratio, column_gap, pitch_deg, eave_m, bands, fields, relief_m, wealth, town, where, wall, more, everyday]
+    sure: estimated
+    src: []
+  south_asian_self_built:
+    name: South Asian concrete frame house, self-built
+    family: self_built
+    from: [punjabi_brick]
+    when: [1970, 2100]
+    again: []
+    where: { default: 0, IND: 3.8, PAK: 3.8, BGD: 3.5, NPL: 4, LKA: 1.5 }
+    use: { faith: 0.15, palace: 0, civic: 0.3, shop: 1, house: 1, flats: 0.7, work: 0.6 }
+    wealth: [0.1, 0.85]
+    town: { centre: 0.6, ring: 1, edge: 1, village: 0.8 }
+    front: { storeys: [1, 4], storey_m: [2.9, 3.3], storey_ratio: 1.0, bay_m: [2.7, 3.8], bays: [1, 3], symmetry: 0.3, rhythm: free, base: 0.07, top: 0.12, solid: 0.65 }
+    window: { wide: 0.42, ratio: 0.95, sill_m: 0.9, panes: [2, 3], shutter: none, screen: grille }
+    arch: { flat: 0.92, segmental: 0.04, round: 0.04 }
+    arch_rise: 0.8
+    column: { square: 0.75, round: 0.2, tuscan: 0.05 }
+    column_ratio: 11
+    column_gap: 11
+    roof: { flat: 0.95, shed: 0.05 }
+    pitch_deg: [0, 2]
+    eave_m: 0.6
+    lift: 0
+    dome: {}
+    crest: { stair_head: 0.7, tank: 0.8, rebar: 0.4, parapet_gable: 0.1, balustrade: 0.3 }
+    corner: plain
+    cornice: { kind: parapet, high: 0.08, out_m: 0.6 }
+    bands: { panel_joint: 0.3, stripe: 0.2, lozenge: 0.1, tile_quarter: 0.15 }
+    fields: { jali: 0.25, lozenge: 0.2, checker: 0.15, tile_quarter: 0.2, basketweave: 0.05 }
+    relief_m: 0.05
+    wall: { render: 0.65, brick: 0.25, tiles: 0.07, concrete: 0.03 }
+    colours: { wall: ['#e8d9b0', '#e7b7a6', '#a9c7b0', '#9fc0d6', '#d99a5b', '#b9b3a8', '#a8674d'], trim: ['#efe9dd', '#a33c33', '#4d6f8f'], accent: ['#c4473a', '#e0a53a', '#4a8f7a', '#7c4f8a'], roof: ['#a8a196', '#8f8a80'] }
+    materials_roof: { flat: 0.95, corrugated: 0.05 }
+    everyday: { arch: 1, column: 1, cornice: 1, bands: 1, fields: 1, roof: 1, colours: 1, window: 1 }
+    everyday_words: A concrete frame with brick filling, only the street side plastered and painted in one or two strong colours, bare brick or grey plaster on the blind sides, a slab balcony with steel or steel tube railing, a thin shade over each window, stair room and black water tank on the roof and bars left for the next floor.
+    tell: Narrow coloured front between blank brick sides, balcony on one side of each floor, grilles in all openings, stair room and tank on a flat roof.
+    note: North India and Punjab, front of 4 to 9 m in tiles, pink, cream or bare red brick with stair room and black tank; South India, brighter two colour paint with relief bands and stepped parapet; Pakistan, grey or cream plaster, bare brick, high gate wall and large blue or steel tank; Bangladesh, taller and thinner with grille balconies and moss on grey plaster; Nepal, 3 to 5 storeys on 9 by 12 inch posts, bare brick sides and bars on top, painted fronts in pink, orange or green
+    more: { front_m: [4.5, 9], sunshade_m: 0.5, oriel: { share: 0.75, out_m: [0.9, 1.4], wide_m: [2.0, 6.0] }, porch: { share: 0.5, high_m: [0.3, 0.7], deep_m: [0.9, 1.8] }, court: 0.05, railing_m: 0.95 }
+    guess: [storey_m, bay_m, base, top, solid, window, column_ratio, column_gap, bands, fields, relief_m, wealth, town, where, wall, more, everyday]
+    sure: estimated
+    src: []
+sources: {}
+gaps:
+  - measured front surveys of ordinary houses are rare for Punjab, Bengal and Konkan

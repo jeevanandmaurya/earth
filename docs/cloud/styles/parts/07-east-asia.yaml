@@ -1,0 +1,908 @@
+# East Asia. Facts in own words. Fixed phrase in every curved roof's note: "roof steps a b c" = rise / run of equal runs from eave to ridge.
+# Swastika-like frets (wan) are common in Chinese, Korean and Japanese lattices and brick fields: left out on purpose everywhere.
+traditions:
+  chinese_official:
+    name: Chinese official hall (palace, temple, gate, office)
+    family: east_asia
+    from: []
+    when: [618, 1911]
+    again: [[1925, 1937, 0.25], [1950, 1959, 0.15], [1985, 2100, 0.2]]
+    where: { default: 0, CHN: 1.2, TWN: 0.3 }
+    boxes: [[98, 21, 135, 50]]
+    use: { faith: 0.8, palace: 1, civic: 0.6, shop: 0.03, house: 0.01, flats: 0, work: 0.02 }
+    wealth: [0.75, 1]
+    town: { centre: 0.5, ring: 0.12, edge: 0.06, village: 0.1 }
+    front:
+      storeys: [1, 2]
+      storey_m: [4.0, 6.5]
+      storey_ratio: 0.7
+      bay_m: [3.6, 6.2]
+      bays: [3, 9]
+      symmetry: 1
+      rhythm: ABA
+      base: 0.12
+      top: 0.18
+      solid: 0.25
+    window: { wide: 0.9, ratio: 0.85, sill_m: 0.6, panes: [4, 1], shutter: none, screen: lattice }
+    arch: { flat: 0.6, bracketed: 0.33, round: 0.07 }
+    arch_rise: 1
+    column: { red_post: 1 }
+    column_ratio: 10
+    column_gap: 9
+    roof: { hip_gable: 0.45, hip: 0.2, gable: 0.25, pyramid: 0.05, tiered: 0.05 }
+    pitch_deg: [27, 38]
+    eave_m: 1.7
+    lift: 0.05
+    dome: {}
+    crest: { ridge_end: 0.95, ridge_comb: 0.4 }
+    corner: post
+    cornice: { kind: dougong, high: 0.12, out_m: 1.7 }
+    bands: { painted_beam: 0.8, cloud_scroll: 0.35, lotus_row: 0.15 }
+    fields: { lattice_square: 0.3, lattice_diagonal: 0.35, lattice_hex: 0.2 }
+    relief_m: 0.05
+    wall: { render: 0.6, brick: 0.35, stone: 0.05 }
+    colours: { wall: ['#9a4a3b', '#8a8884', '#b7a894'], trim: ['#7e3226', '#a5a29a'], accent: ['#2f5f7c', '#3f7a62', '#c4a04c'], roof: ['#c0892f', '#6d6e6b', '#4a7257'] }
+    materials_roof: { tile: 0.6, glazed_tile: 0.4 }
+    everyday: { arch: 0, column: 0.3, cornice: 0.02, bands: 0.05, fields: 0.35, roof: 0.35, colours: 0.1, window: 0.3 }
+    everyday_words: Houses were not allowed bracket sets, glazed tiles or hipped roofs; they keep the odd number of bays, the platform, the lattice leaves and a plain grey gable roof.
+    tell: Large tiled roof with a hollow curve and turned-up corners on red posts over a stone platform, with blue and green painted beams and bracket sets between post and roof.
+    respect: Roof kind, number of bays, ridge figures and yellow tiles showed rank; use yellow glazed tiles only for palaces and the highest temples. No fret that looks like a swastika. Temple name boards stay blank.
+    note: "Front of a five-bay hall. Middle bay widest, each next one about 0.85 to 0.9 of it. roof steps 0.50 0.65 0.75 0.90. Corner lift 0.03 (north, after 1400) to 0.08 (before 1300). Roof about half of the whole height. Older halls: larger brackets (up to a third of the column height), flatter roof."
+    guess: [where, wealth, town, use, solid, top, bands, fields, everyday, colours, roof]
+    sure: estimated
+    src: []
+
+  chinese_north:
+    name: North Chinese courtyard house
+    family: east_asia
+    from: [chinese_official]
+    when: [1370, 1960]
+    again: [[1985, 2100, 0.12]]
+    where: { default: 0, CHN: 4.5 }
+    boxes: [[104, 33.5, 124, 43], [118, 38, 135, 53.5]]
+    use: { faith: 0.3, palace: 0.3, civic: 0.4, shop: 0.8, house: 0.95, flats: 0, work: 0.5 }
+    wealth: [0.2, 0.95]
+    town: { centre: 0.9, ring: 0.4, edge: 0.4, village: 0.9 }
+    front:
+      storeys: [1, 1]
+      storey_m: [3.0, 3.8]
+      storey_ratio: 0.85
+      bay_m: [3.0, 3.7]
+      bays: [3, 5]
+      symmetry: 0.9
+      rhythm: ABA
+      base: 0.1
+      top: 0.06
+      solid: 0.4
+    window: { wide: 0.85, ratio: 0.55, sill_m: 0.95, panes: [4, 1], shutter: none, screen: paper }
+    arch: { flat: 0.97, round: 0.03 }
+    arch_rise: 1
+    column: { red_post: 0.45, plain_post: 0.55 }
+    column_ratio: 11.4
+    column_gap: 12
+    roof: { gable: 0.75, barrel_ridge: 0.12, flat: 0.08, shed: 0.05 }
+    pitch_deg: [26, 35]
+    eave_m: 0.9
+    lift: 0
+    dome: {}
+    crest: { ridge_comb: 0.35, horn_finial: 0.3, chimney: 0.3 }
+    corner: pilaster
+    cornice: { kind: overhang, high: 0.05, out_m: 0.9 }
+    bands: { painted_beam: 0.1, scroll: 0.12 }
+    fields: { lattice_square: 0.55, carved_board: 0.08 }
+    relief_m: 0.03
+    wall: { brick: 0.7, mud: 0.2, render: 0.1 }
+    colours: { wall: ['#8a8884', '#7d7b77', '#b09a78'], trim: ['#7d3b2c', '#5a4636', '#43594a'], accent: ['#9b3a2c', '#2f5f74'], roof: ['#6e6f6c', '#7f7c75'] }
+    materials_roof: { tile: 0.8, slab: 0.05, thatch: 0.15 }
+    everyday: { arch: 0.03, column: 0.5, cornice: 0.5, bands: 0.08, fields: 0.6, roof: 0.95, colours: 0.95, window: 0.85 }
+    everyday_words: One-storey grey-brick rooms of three bays around a yard. The street side is nearly blind with one roofed gate near a corner; lattice windows over a low sill wall fill the bays on the yard side. Poorer houses have earth walls with a brick foot and flat or thatched roofs.
+    tell: Grey brick and grey tiles, one storey, closed street walls, straight eaves; paint only on the yard side and at the gate.
+    note: "Yard side of a main room. Street side: solid 0.97. Middle bay 1.0, side bays about 0.9. roof steps 0.50 0.70 (0.90 only with seven purlins). No corner lift. Ridge ends may turn up as a thin brick horn."
+    guess: [where, wealth, town, use, solid, crest, bands, fields, everyday, colours, materials_roof]
+    sure: estimated
+    src: []
+
+  chinese_south:
+    name: Jiangnan and Huizhou house (white walls, black tiles)
+    family: east_asia
+    from: [chinese_official]
+    when: [1450, 1949]
+    again: [[1985, 2100, 0.3]]
+    where: { default: 0, CHN: 4.5 }
+    boxes: [[114, 27, 122.6, 33.5]]
+    use: { faith: 0.4, palace: 0.4, civic: 0.4, shop: 0.8, house: 0.95, flats: 0, work: 0.4 }
+    wealth: [0.25, 1]
+    town: { centre: 0.9, ring: 0.4, edge: 0.4, village: 0.95 }
+    front:
+      storeys: [1, 2]
+      storey_m: [3.0, 3.8]
+      storey_ratio: 0.85
+      bay_m: [3.2, 4.2]
+      bays: [3, 3]
+      symmetry: 0.85
+      rhythm: ABA
+      base: 0.06
+      top: 0.08
+      solid: 0.92
+    window: { wide: 0.17, ratio: 1.2, sill_m: 1.8, panes: [1, 1], shutter: board, screen: lattice }
+    arch: { flat: 0.95, circle: 0.05 }
+    arch_rise: 1
+    column: { plain_post: 1 }
+    column_ratio: 14
+    column_gap: 13
+    roof: { stepped_gable: 0.5, gable: 0.45, hip_gable: 0.05 }
+    pitch_deg: [24, 31]
+    eave_m: 0.6
+    lift: 0
+    dome: {}
+    crest: { ridge_comb: 0.4, stepped_merlon: 0.45 }
+    corner: plain
+    cornice: { kind: flat_band, high: 0.04, out_m: 0.25 }
+    bands: { scroll: 0.15, meander: 0.08 }
+    fields: { lattice_square: 0.35, ice_crack: 0.12, carved_board: 0.25, lattice_hex: 0.06 }
+    relief_m: 0.05
+    wall: { render: 0.9, boards: 0.07, brick: 0.03 }
+    colours: { wall: ['#e4e1d9', '#d3d0c7', '#b9b6ad'], trim: ['#4c3c31', '#6b5442'], accent: ['#77736c', '#5f6b58'], roof: ['#414447', '#56585a'] }
+    materials_roof: { tile: 1 }
+    everyday: { arch: 0, column: 0.3, cornice: 0.3, bands: 0.08, fields: 0.3, roof: 0.85, colours: 0.95, window: 0.8 }
+    everyday_words: Tall white lime walls that go grey in streaks, few and small windows, black tile coping, dark unpainted timber; along canals the fronts are timber boards with a shop below and a window row above.
+    tell: White blank walls against black tiles, with gable walls that climb over the roof in level steps with small upturned ends.
+    note: "Street or side wall of a two-storey house of three bays about 11 m wide round a narrow light well. Court side: solid 0.2, lattice leaves over the full bay. Stepped gable: 2 to 4 steps each side, each step with its own tile coping, rises 0.5 to 1 m above the roof. roof steps 0.45 0.55 0.70. Garden pavilions lift their corners strongly, 0.15 to 0.25 of half the eave; houses do not."
+    guess: [where, wealth, town, use, solid, window, crest, bands, fields, everyday, colours]
+    sure: estimated
+    src: []
+
+  lingnan:
+    name: Lingnan house (Guangdong, wok-ear gables, grey brick)
+    family: east_asia
+    from: [chinese_south]
+    when: [1500, 1940]
+    again: [[1990, 2100, 0.08]]
+    where: { default: 0, CHN: 4, HKG: 3, MAC: 2 }
+    boxes: [[107.5, 18.2, 116.3, 25.2]]
+    use: { faith: 0.8, palace: 0.4, civic: 0.6, shop: 0.4, house: 0.9, flats: 0, work: 0.3 }
+    wealth: [0.25, 1]
+    town: { centre: 0.6, ring: 0.3, edge: 0.4, village: 0.95 }
+    front:
+      storeys: [1, 2]
+      storey_m: [3.8, 5.0]
+      storey_ratio: 0.8
+      bay_m: [3.3, 4.6]
+      bays: [3, 3]
+      symmetry: 0.95
+      rhythm: ABA
+      base: 0.14
+      top: 0.1
+      solid: 0.93
+    window: { wide: 0.2, ratio: 1.1, sill_m: 1.9, panes: [1, 1], shutter: board, screen: grille }
+    arch: { flat: 0.97, round: 0.03 }
+    arch_rise: 1
+    column: { square: 0.45, plain_post: 0.55 }
+    column_ratio: 13
+    column_gap: 12
+    roof: { gable: 0.75, ear_gable: 0.25 }
+    pitch_deg: [24, 30]
+    eave_m: 0.45
+    lift: 0
+    dome: {}
+    crest: { ridge_comb: 0.6, ridge_end: 0.2 }
+    corner: plain
+    cornice: { kind: flat_band, high: 0.07, out_m: 0.4 }
+    bands: { scroll: 0.35, carved_board: 0.3 }
+    fields: { mosaic_bits: 0.05, lattice_square: 0.15 }
+    relief_m: 0.08
+    wall: { brick: 0.75, mud: 0.2, render: 0.05 }
+    colours: { wall: ['#8b8f8d', '#7c7f7d', '#a78f6b'], trim: ['#b8b0a4', '#5b4334'], accent: ['#4a7f78', '#a3553a', '#d5b35c'], roof: ['#5f5b54', '#726960'] }
+    materials_roof: { tile: 1 }
+    everyday: { arch: 0, column: 0.15, cornice: 0.4, bands: 0.15, fields: 0.05, roof: 0.85, colours: 0.95, window: 0.85 }
+    everyday_words: Rows of narrow, tall, one-storey grey-brick houses in a strict grid of lanes, granite door frame and foot, tiny barred windows high in the wall; poorer walls are rammed earth.
+    tell: Smooth blue-grey brick on a granite foot, with gable parapets shaped like the ears of a wok and a coloured ridge of plaster or ceramic figures.
+    note: "Street side of the usual house of three bays with two side wings and one yard. Ear gable: round arch over the gable, 0.8 to 1.5 m above the ridge, black edge line; only better houses and halls. roof steps 0.48 0.55 (nearly straight)."
+    guess: [where, wealth, town, use, solid, window, crest, bands, fields, everyday, colours, roof]
+    sure: estimated
+    src: []
+
+  minnan:
+    name: Minnan house (south Fujian and Taiwan, red brick, swallowtail ridge)
+    family: east_asia
+    from: [chinese_south]
+    when: [1550, 1940]
+    again: [[1980, 2100, 0.1]]
+    where: { default: 0, CHN: 4, TWN: 3.5 }
+    boxes: [[116.3, 23.2, 122.1, 26.2], [119.3, 21.8, 122.1, 25.4]]
+    use: { faith: 0.95, palace: 0.4, civic: 0.4, shop: 0.4, house: 0.9, flats: 0, work: 0.3 }
+    wealth: [0.25, 1]
+    town: { centre: 0.6, ring: 0.3, edge: 0.4, village: 0.95 }
+    front:
+      storeys: [1, 1]
+      storey_m: [3.3, 4.3]
+      storey_ratio: 0.85
+      bay_m: [3.0, 4.6]
+      bays: [3, 5]
+      symmetry: 1
+      rhythm: ABA
+      base: 0.18
+      top: 0.08
+      solid: 0.85
+    window: { wide: 0.35, ratio: 0.9, sill_m: 1.0, panes: [5, 1], shutter: none, screen: grille }
+    arch: { flat: 1 }
+    arch_rise: 0
+    column: { round: 0.35, square: 0.15, plain_post: 0.5 }
+    column_ratio: 11
+    column_gap: 12
+    roof: { saddle: 0.65, gable: 0.3, hip_gable: 0.05 }
+    pitch_deg: [22, 28]
+    eave_m: 0.5
+    lift: 0.04
+    dome: {}
+    crest: { swallowtail: 0.35, ridge_comb: 0.35 }
+    corner: plain
+    cornice: { kind: flat_band, high: 0.06, out_m: 0.4 }
+    bands: { scroll: 0.4, lozenge: 0.2 }
+    fields: { diaper: 0.35, lattice_hex: 0.2, mosaic_bits: 0.2 }
+    relief_m: 0.06
+    wall: { brick: 0.75, stone: 0.12, mud: 0.13 }
+    colours: { wall: ['#b05a42', '#a24c38', '#c07a5a'], trim: ['#cdc5b7', '#b9b0a2'], accent: ['#3f7f6c', '#d8b661', '#2f5f86'], roof: ['#a9583f', '#8f5140'] }
+    materials_roof: { tile: 0.95, glazed_tile: 0.05 }
+    everyday: { arch: 0, column: 0.1, cornice: 0.3, bands: 0.1, fields: 0.15, roof: 0.9, colours: 0.95, window: 0.7 }
+    everyday_words: One-storey red-brick house with a pale granite foot and door frame, a recessed entrance in the middle, red pan tiles, and side wings that close a U-shaped yard; simple houses have a rounded gable top and no swallowtail.
+    tell: Red brick and red tiles in South China or Taiwan, with a ridge that sags in the middle and rises at the ends, at better houses into a split tail.
+    respect: The split tail was kept for temples and families with an office holder; farmhouses get the rounded gable. Temple roof figures belong only on temples.
+    note: "Street side of a three to five bay house. Ridge line sags: ends 0.06 to 0.10 of half its length above the middle, the split tail adds 0.3 to 0.8 m. roof steps 0.42 0.50 0.58. The recess of the entrance is one bay wide and 1 to 1.5 m deep. Brick fields often use frets that look like a swastika: left out."
+    guess: [where, wealth, town, use, solid, window, crest, bands, fields, everyday, colours, roof]
+    sure: estimated
+    src: []
+
+  hakka_tulou:
+    name: Hakka and Minnan earth buildings (tulou)
+    family: east_asia
+    from: [chinese_south]
+    when: [1400, 1980]
+    again: []
+    where: { default: 0, CHN: 1.2 }
+    boxes: [[115.2, 23.6, 117.9, 25.9]]
+    use: { faith: 0.02, palace: 0.02, civic: 0.05, shop: 0.05, house: 0.6, flats: 0.3, work: 0.05 }
+    wealth: [0.25, 0.8]
+    town: { centre: 0.1, ring: 0.1, edge: 0.2, village: 0.8 }
+    front:
+      storeys: [3, 5]
+      storey_m: [2.7, 3.6]
+      storey_ratio: 0.9
+      bay_m: [2.8, 4.0]
+      bays: [7, 20]
+      symmetry: 0.95
+      rhythm: A
+      base: 0.08
+      top: 0.02
+      solid: 0.97
+    window: { wide: 0.18, ratio: 1.4, sill_m: 1.0, panes: [1, 1], shutter: board, screen: none }
+    arch: { flat: 0.7, round: 0.3 }
+    arch_rise: 1
+    column: { plain_post: 1 }
+    column_ratio: 14
+    column_gap: 14
+    roof: { gable: 0.9, hip_gable: 0.1 }
+    pitch_deg: [23, 28]
+    eave_m: 2.0
+    lift: 0
+    dome: {}
+    crest: {}
+    corner: batter
+    cornice: { kind: overhang, high: 0.03, out_m: 2.0 }
+    bands: {}
+    fields: {}
+    relief_m: 0
+    wall: { mud: 1 }
+    colours: { wall: ['#b8925f', '#a88353', '#c9ab7c'], trim: ['#8d8776', '#5e4a38'], accent: ['#a3472f'], roof: ['#4a4a47', '#5c5a55'] }
+    materials_roof: { tile: 1 }
+    everyday: { arch: 0.1, column: 0.5, cornice: 0.9, bands: 0, fields: 0, roof: 0.95, colours: 1, window: 0.9 }
+    everyday_words: Smaller houses of the same hills are two-storey rammed-earth boxes with the same river-stone foot, wide tiled eaves and small windows upstairs.
+    tell: A closed ring or square of bare yellow-brown earth wall, three to five storeys high, blind below, with one row or two of small windows under a very wide eave.
+    note: "Outer wall. Plan: square or oblong about 0.55, ring 0.3, others 0.15; ring diameter 30 to 70 m. Earth wall 1 to 1.8 m thick at the foot, 0.6 to 0.9 m at the top, leaning in about 3 in 100. Windows only from the third storey up. Inside: open timber galleries around the yard. roof steps 0.45 0.50."
+    guess: [where, wealth, town, use, window, everyday, colours, roof]
+    sure: estimated
+    src: []
+
+  chinese_loess:
+    name: Loess cave house (yaodong), dug or built as vaults
+    family: east_asia
+    from: []
+    when: [500, 2005]
+    again: [[2005, 2100, 0.1]]
+    where: { default: 0, CHN: 3.5 }
+    boxes: [[103.5, 34.2, 113.8, 39.8]]
+    climate: [B, D, C]
+    use: { faith: 0.05, palace: 0.02, civic: 0.15, shop: 0.1, house: 0.75, flats: 0, work: 0.2 }
+    wealth: [0, 0.7]
+    town: { centre: 0.15, ring: 0.3, edge: 0.55, village: 0.85 }
+    front:
+      storeys: [1, 1]
+      storey_m: [3.6, 5.0]
+      storey_ratio: 1
+      bay_m: [3.6, 5.2]
+      bays: [3, 5]
+      symmetry: 0.85
+      rhythm: A
+      base: 0.04
+      top: 0.18
+      solid: 0.5
+    window: { wide: 0.72, ratio: 1.05, sill_m: 0.9, panes: [6, 5], shutter: none, screen: paper }
+    arch: { round: 0.5, pointed: 0.25, segmental: 0.15, parabolic: 0.1 }
+    arch_rise: 1.05
+    column: {}
+    column_ratio: 0
+    column_gap: 0
+    roof: { flat: 0.85, vault: 0.1, shed: 0.05 }
+    pitch_deg: [0, 3]
+    eave_m: 0.4
+    lift: 0
+    dome: {}
+    crest: { chimney: 0.4, merlon: 0.05 }
+    corner: plain
+    cornice: { kind: overhang, high: 0.04, out_m: 0.4 }
+    bands: { herringbone: 0.08 }
+    fields: { lattice_square: 0.6, lattice_diagonal: 0.25 }
+    relief_m: 0.03
+    wall: { mud: 0.5, stone: 0.25, brick: 0.25 }
+    colours: { wall: ['#c0a072', '#b19064', '#a9997e'], trim: ['#8a6b4b', '#c9bca2'], accent: ['#9c3f30', '#7fa0a0'], roof: ['#b89a6e', '#a89068'] }
+    materials_roof: { flat: 1 }
+    everyday: { arch: 0.95, column: 0, cornice: 0.5, bands: 0.03, fields: 0.6, roof: 0.95, colours: 1, window: 0.95 }
+    everyday_words: A row of three or five arched fronts in a cut loess slope or in a free-standing block of stone or brick vaults under an earth-covered flat top; the arch is closed by a timber lattice with paper or glass and a door at one side.
+    tell: Yellow earth slope or flat-topped block with a row of equal arches, each filled by one wooden lattice.
+    note: "Front of a cliff or built vault house; the arch opening is 3 to 4 m wide and 3 to 4 m high. Between dug caves stays a pier of 1.5 to 3 m, between built vaults 0.5 to 1 m. A third kind is the sunken yard, about 9 to 15 m square and 5 to 8 m deep, seen only from its edge."
+    guess: [where, wealth, town, use, solid, arch, bands, fields, everyday, colours]
+    sure: estimated
+    src: []
+
+  chinese_southwest_wood:
+    name: Timber stilt houses and drum towers of the south-western hills (Miao, Dong, Tujia, Zhuang, Yi and neighbours)
+    family: east_asia
+    from: []
+    when: [1300, 2010]
+    again: [[2000, 2100, 0.2]]
+    where: { default: 0, CHN: 3 }
+    boxes: [[107, 24.3, 111.3, 30.5], [101.3, 26.3, 107, 29]]
+    use: { faith: 0.3, palace: 0.05, civic: 0.4, shop: 0.4, house: 0.8, flats: 0, work: 0.3 }
+    wealth: [0, 0.9]
+    town: { centre: 0.2, ring: 0.2, edge: 0.4, village: 0.9 }
+    front:
+      storeys: [2, 3]
+      storey_m: [2.2, 2.8]
+      storey_ratio: 1
+      bay_m: [3.0, 3.9]
+      bays: [3, 5]
+      symmetry: 0.75
+      rhythm: ABA
+      base: 0.3
+      top: 0.03
+      solid: 0.6
+    window: { wide: 0.35, ratio: 1, sill_m: 0.9, panes: [2, 1], shutter: none, screen: lattice }
+    arch: { flat: 1 }
+    arch_rise: 0
+    column: { plain_post: 1 }
+    column_ratio: 24
+    column_gap: 14
+    roof: { gable: 0.6, hip_gable: 0.33, tiered: 0.03, hip: 0.04 }
+    pitch_deg: [25, 31]
+    eave_m: 1.1
+    lift: 0.04
+    dome: {}
+    crest: { ridge_comb: 0.4, horn_finial: 0.12 }
+    corner: post
+    cornice: { kind: overhang, high: 0.04, out_m: 1.1 }
+    bands: { slat_screen: 0.3 }
+    fields: { lattice_square: 0.4 }
+    relief_m: 0.02
+    wall: { boards: 0.95, mud: 0.05 }
+    colours: { wall: ['#7c5e44', '#5f4b39', '#a07f58'], trim: ['#5a4535', '#8a6b4c'], accent: ['#d9d5ca'], roof: ['#474642', '#5c5a54'] }
+    materials_roof: { tile: 0.85, shingle: 0.1, thatch: 0.05 }
+    everyday: { arch: 0, column: 0.95, cornice: 0.9, bands: 0.3, fields: 0.35, roof: 0.95, colours: 1, window: 0.9 }
+    everyday_words: Brown board houses of two or three low storeys on a slope, the front half on posts, animals or store below, living floor with a gallery above, thin grey tiles with a white painted edge.
+    tell: Whole hillsides of dark brown timber houses with small-tiled roofs, posts showing below; Dong villages add a tower with many small stacked roofs and covered bridges.
+    respect: The drum tower and the covered bridge belong to Dong villages, one per clan or village; do not put them into Miao, Yi or Tujia places. Leave out horn, bird and eye signs of single peoples.
+    note: "Down-slope front of a three-bay house. The pitch rule is about five in ten. Drum tower: square, six or eight sided, odd number of roofs (5 to 15), each about 0.9 of the one below, white edges, corners lifted 0.1. Yi houses in the west are low, one storey, earth walls under board or tile roofs. roof steps 0.48 0.52 0.58."
+    guess: [where, wealth, town, use, solid, window, crest, bands, fields, everyday, colours, roof]
+    sure: estimated
+    src: []
+
+  arcade_shophouse_china:
+    name: Arcade shophouse of South China (qilou, tong lau, Taiwan street house)
+    family: east_asia
+    from: [lingnan, minnan]
+    when: [1880, 1941]
+    again: [[1946, 1965, 0.35], [2000, 2100, 0.05]]
+    where: { default: 0, CHN: 4, HKG: 4.5, MAC: 3, TWN: 3.5 }
+    boxes: [[107, 18, 122.1, 26.5]]
+    use: { faith: 0, palace: 0, civic: 0.15, shop: 0.9, house: 0.5, flats: 0.7, work: 0.3 }
+    wealth: [0.35, 0.85]
+    town: { centre: 0.9, ring: 0.3, edge: 0.05, village: 0.08 }
+    front:
+      storeys: [2, 4]
+      storey_m: [3.6, 4.6]
+      storey_ratio: 0.88
+      bay_m: [1.4, 2.1]
+      bays: [2, 3]
+      symmetry: 0.95
+      rhythm: A
+      base: 0.32
+      top: 0.12
+      solid: 0.55
+    window: { wide: 0.6, ratio: 1.8, sill_m: 0.7, panes: [2, 3], shutter: louvre, screen: none }
+    arch: { flat: 0.5, segmental: 0.2, round: 0.25, multifoil: 0.02, pointed: 0.03 }
+    arch_rise: 0.8
+    column: { square: 0.75, round: 0.12, ionic: 0.06, corinthian: 0.04, doric: 0.03 }
+    column_ratio: 8
+    column_gap: 7
+    roof: { gable: 0.6, flat: 0.4 }
+    pitch_deg: [22, 28]
+    eave_m: 0.1
+    lift: 0
+    dome: {}
+    crest: { parapet_gable: 0.55, balustrade: 0.35, urn: 0.1 }
+    corner: pilaster
+    cornice: { kind: classical, high: 0.05, out_m: 0.35 }
+    bands: { scroll: 0.2, dentil: 0.1, wave: 0.05 }
+    fields: { rosette: 0.12, fluting: 0.08 }
+    relief_m: 0.08
+    wall: { render: 0.8, brick: 0.2 }
+    colours: { wall: ['#d6cdb7', '#c9b88f', '#c4a99b', '#a9b3a7'], trim: ['#e2dccd', '#bdb5a6'], accent: ['#5e7c6d', '#8f4a3a'], roof: ['#6a5d53', '#8a857c'] }
+    materials_roof: { tile: 0.6, flat: 0.4 }
+    everyday: { arch: 0.4, column: 0.95, cornice: 0.5, bands: 0.12, fields: 0.08, roof: 0.9, colours: 0.95, window: 0.9 }
+    everyday_words: One room wide and very deep, a covered walk through the ground floor of the whole street, one to three living floors above with two or three tall windows, a plastered parapet that hides the roof; plain houses have only bands and a stepped parapet.
+    tell: An unbroken row of narrow plastered fronts standing on square piers over the pavement, each with its own parapet shape, in a warm wet city of South China.
+    note: "One house: 3.8 to 4.8 m wide (length of the timber beams), 10 to 20 m deep; the covered walk is 2.5 to 4 m deep and is the base value. Hong Kong houses have open or closed verandahs in place of the window wall. From 1930 on the parapet turns Art Deco: vertical fins, stepped top."
+    guess: [where, wealth, town, use, solid, arch, column, crest, bands, fields, everyday, colours, roof]
+    sure: estimated
+    src: []
+
+  japanese_classic:
+    name: Japanese temple, shrine hall and shoin
+    family: east_asia
+    from: [chinese_official]
+    when: [650, 1868]
+    again: [[1868, 1945, 0.6], [1950, 2100, 0.35]]
+    where: { default: 0, JPN: 1.5 }
+    use: { faith: 1, palace: 0.9, civic: 0.15, shop: 0.02, house: 0.05, flats: 0, work: 0 }
+    wealth: [0.6, 1]
+    town: { centre: 0.5, ring: 0.3, edge: 0.3, village: 0.5 }
+    front:
+      storeys: [1, 1]
+      storey_m: [3.6, 5.4]
+      storey_ratio: 0.75
+      bay_m: [2.1, 4.2]
+      bays: [3, 7]
+      symmetry: 0.95
+      rhythm: ABA
+      base: 0.14
+      top: 0.14
+      solid: 0.45
+    window: { wide: 0.88, ratio: 0.95, sill_m: 0.6, panes: [2, 2], shutter: board, screen: lattice }
+    arch: { flat: 0.97, ogee: 0.03 }
+    arch_rise: 1.3
+    column: { round: 0.65, square: 0.3, red_post: 0.05 }
+    column_ratio: 9
+    column_gap: 7
+    roof: { hip_gable: 0.55, gable: 0.2, hip: 0.13, pyramid: 0.07, tiered: 0.05 }
+    pitch_deg: [28, 42]
+    eave_m: 2.2
+    lift: 0.05
+    dome: {}
+    crest: { ridge_end: 0.6, ridge_comb: 0.3, horn_finial: 0.05 }
+    corner: post
+    cornice: { kind: dougong, high: 0.12, out_m: 2.2 }
+    bands: { cloud_scroll: 0.2, lotus_row: 0.05 }
+    fields: { lattice_square: 0.55, carved_board: 0.2 }
+    relief_m: 0.05
+    wall: { boards: 0.55, render: 0.45 }
+    colours: { wall: ['#e0dacd', '#7a6754', '#6a594a'], trim: ['#6b5949', '#a5472f'], accent: ['#4a6f5c', '#b99a55'], roof: ['#5e6163', '#5f4f41', '#7f9a8b'] }
+    materials_roof: { tile: 0.6, wood: 0.2, seam: 0.2 }
+    everyday: { arch: 0, column: 0.3, cornice: 0.05, bands: 0.02, fields: 0.3, roof: 0.3, colours: 0.35, window: 0.45 }
+    everyday_words: Better houses take over from the shoin the square posts, the sliding screens, the narrow verandah under a deep eave and the small gabled entrance roof; brackets and heavy hip-and-gable roofs stay with temples.
+    tell: Deep, softly curved eaves in bare brown wood and white plaster, dark tile, bark or green copper roof, floor raised on posts; far less paint than in China and Korea.
+    respect: "Keep Buddhist and Shinto forms apart: crossed or forked roof-end boards, short logs on the ridge and gate frames of two posts belong only to shrines; bracket towers, bells and onion-shaped window heads belong to temples. No temple map sign (swastika) as ornament."
+    note: "Front of a five-bay main hall. Middle bay 1.0, outer bays 0.8 to 0.9. roof steps 0.45 0.60 0.80. Corner lift 0.03 to 0.07, spread over the outer third of the eave. Roof 0.5 to 0.6 of the whole height. Shoin: asymmetric, posts 0.12 to 0.15 m square one ken apart, sliding screens over the full bay."
+    guess: [where, wealth, town, use, solid, crest, bands, fields, everyday, colours, roof]
+    sure: estimated
+    src: []
+
+  japanese_townhouse:
+    name: Japanese town house (machiya)
+    family: east_asia
+    from: [japanese_classic]
+    when: [1600, 1935]
+    again: [[1995, 2100, 0.03]]
+    where: { default: 0, JPN: 4 }
+    use: { faith: 0, palace: 0, civic: 0.1, shop: 0.95, house: 0.6, flats: 0.1, work: 0.6 }
+    wealth: [0.25, 0.9]
+    town: { centre: 0.95, ring: 0.4, edge: 0.15, village: 0.25 }
+    front:
+      storeys: [2, 2]
+      storey_m: [2.7, 3.3]
+      storey_ratio: 0.72
+      bay_m: [1.82, 1.97]
+      bays: [2, 5]
+      symmetry: 0.3
+      rhythm: free
+      base: 0.03
+      top: 0.05
+      solid: 0.3
+    window: { wide: 0.92, ratio: 0.9, sill_m: 0.4, panes: [1, 1], shutter: board, screen: lattice }
+    arch: { flat: 1 }
+    arch_rise: 0
+    column: { plain_post: 1 }
+    column_ratio: 24
+    column_gap: 14
+    roof: { gable: 0.97, hip_gable: 0.03 }
+    pitch_deg: [22, 28]
+    eave_m: 0.9
+    lift: 0
+    dome: {}
+    crest: { ridge_end: 0.5, ridge_comb: 0.2 }
+    corner: post
+    cornice: { kind: overhang, high: 0.05, out_m: 0.9 }
+    bands: { slat_screen: 0.75 }
+    fields: { slat_screen: 0.85, lattice_diagonal: 0.06 }
+    relief_m: 0.04
+    wall: { boards: 0.5, render: 0.35, infill: 0.15 }
+    colours: { wall: ['#5b4a3e', '#c3b395', '#d9d4c8'], trim: ['#4a3b31', '#6d4433'], accent: ['#7c3f2e', '#2f4a66'], roof: ['#595d5f', '#6b6e6f'] }
+    materials_roof: { tile: 0.9, shingle: 0.07, seam: 0.03 }
+    everyday: { arch: 0, column: 0.9, cornice: 0.9, bands: 0.7, fields: 0.85, roof: 1, colours: 1, window: 0.95 }
+    everyday_words: This is the everyday house of the old towns, wall to wall along the street, long side to the street, a pent roof between the floors, fine wooden slats over the whole ground floor, a low upper floor with a slotted plaster window, cloth curtain at the door.
+    tell: Dark slatted wood, two low storeys with a small roof between them, grey tiles, ridge along the street; no paint, no steps, no arcades.
+    note: "One house 3.6 to 9.8 m wide (two to five ken) and 15 to 40 m deep. Slats 20 to 40 mm wide with gaps of the same to twice the width. Pent roof over the ground floor reaches out 0.9 m. Upper floor before about 1880 only 1.5 to 2 m high, later full height. Snow towns: covered walk in front, stronger posts. roof steps 0.45 0.45 (straight). Store houses beside it: thick white or black plaster, few heavy shutters, foot of square tiles with raised diagonal joints."
+    guess: [where, wealth, town, use, solid, crest, bands, fields, everyday, colours]
+    sure: estimated
+    src: []
+
+  japanese_farmhouse:
+    name: Japanese farmhouse (minka, with the steep praying-hands roofs)
+    family: east_asia
+    from: []
+    when: [1600, 1930]
+    again: [[1930, 1955, 0.4]]
+    where: { default: 0, JPN: 4 }
+    use: { faith: 0.02, palace: 0, civic: 0.05, shop: 0.15, house: 0.85, flats: 0, work: 0.5 }
+    wealth: [0, 0.85]
+    town: { centre: 0.03, ring: 0.1, edge: 0.4, village: 0.95 }
+    front:
+      storeys: [1, 1]
+      storey_m: [2.6, 3.2]
+      storey_ratio: 0.8
+      bay_m: [1.82, 1.97]
+      bays: [5, 10]
+      symmetry: 0.3
+      rhythm: free
+      base: 0.12
+      top: 0.02
+      solid: 0.4
+    window: { wide: 0.9, ratio: 0.95, sill_m: 0.45, panes: [2, 1], shutter: board, screen: paper }
+    arch: { flat: 1 }
+    arch_rise: 0
+    column: { plain_post: 0.8, chamfered_wood: 0.2 }
+    column_ratio: 18
+    column_gap: 12
+    roof: { hip: 0.42, hip_gable: 0.33, gable: 0.25 }
+    pitch_deg: [42, 60]
+    eave_m: 0.9
+    lift: 0
+    dome: {}
+    crest: { ridge_comb: 0.85 }
+    corner: post
+    cornice: { kind: overhang, high: 0.1, out_m: 0.9 }
+    bands: {}
+    fields: { slat_screen: 0.15, lattice_square: 0.4 }
+    relief_m: 0.02
+    wall: { infill: 0.55, boards: 0.45 }
+    colours: { wall: ['#b39d7e', '#6b5646', '#d2c9b6'], trim: ['#55443a'], accent: ['#3f4f3a'], roof: ['#726957', '#8a7e69', '#8c4a3c'] }
+    materials_roof: { thatch: 0.7, tile: 0.2, seam: 0.1 }
+    everyday: { arch: 0, column: 0.95, cornice: 1, bands: 0, fields: 0.5, roof: 1, colours: 1, window: 1 }
+    everyday_words: One large room block under a thick thatched roof that is more than half of the whole height; sliding paper screens and board shutters behind a narrow verandah, earth-plastered walls between dark posts.
+    tell: Huge shaggy roof over a low dark wall, set in a yard with hedge and store house; in snowy mountains a very steep gable roof with windows in the gable.
+    note: "Long side with the entrance. Roof 0.6 to 0.7 of the whole height, thatch 0.4 to 0.7 m thick, straight slopes, ridge with its own cover of bark, bamboo, tiles or crossed logs. Snow valleys: gable roof near 60 degrees with two to four floors inside. Since about 1955 most thatch is wrapped in painted steel sheet (brown red, blue or grey) with the same shape."
+    guess: [where, wealth, town, use, solid, roof, fields, everyday, colours, materials_roof]
+    sure: estimated
+    src: []
+
+  japanese_modern_house:
+    name: Japanese detached house since 1955
+    family: east_asia
+    from: [japanese_townhouse]
+    when: [1955, 2100]
+    again: []
+    where: { default: 0, JPN: 4.8 }
+    use: { faith: 0.05, palace: 0, civic: 0.1, shop: 0.4, house: 0.95, flats: 0.35, work: 0.2 }
+    wealth: [0.1, 0.95]
+    town: { centre: 0.4, ring: 0.9, edge: 0.95, village: 0.9 }
+    front:
+      storeys: [2, 2]
+      storey_m: [2.7, 3.0]
+      storey_ratio: 0.97
+      bay_m: [1.82, 3.64]
+      bays: [2, 4]
+      symmetry: 0.1
+      rhythm: free
+      base: 0.07
+      top: 0.03
+      solid: 0.78
+    window: { wide: 0.6, ratio: 0.75, sill_m: 0.9, panes: [2, 1], shutter: roller, screen: none }
+    arch: { flat: 1 }
+    arch_rise: 0
+    column: {}
+    column_ratio: 0
+    column_gap: 0
+    roof: { gable: 0.42, hip: 0.33, shed: 0.13, flat: 0.12 }
+    pitch_deg: [14, 27]
+    eave_m: 0.5
+    lift: 0
+    dome: {}
+    crest: { ridge_comb: 0.2 }
+    corner: plain
+    cornice: { kind: overhang, high: 0.03, out_m: 0.5 }
+    bands: { panel_joint: 0.35 }
+    fields: { panel_joint: 0.4, slat_screen: 0.1 }
+    relief_m: 0.01
+    wall: { panel: 0.6, render: 0.35, boards: 0.05 }
+    colours: { wall: ['#dcd5c7', '#c6bdac', '#a99d8b', '#8d8882', '#e6e3db'], trim: ['#5b524b', '#d9d9d6'], accent: ['#8a5f46'], roof: ['#4f5458', '#5c4b43', '#44566e', '#7c4c3c'] }
+    materials_roof: { tile: 0.4, slate: 0.33, seam: 0.27 }
+    everyday: { arch: 0, column: 0, cornice: 0.9, bands: 0.35, fields: 0.4, roof: 1, colours: 1, window: 1 }
+    everyday_words: Two full storeys on a small plot, pale mortar or printed siding boards, sliding aluminium windows with boxes for shutters, a balcony with a closed or barred rail on the sunny side for the washing, one car space, block wall or none towards a narrow street without pavement.
+    tell: Small two-storey houses with a metre or less between them, irregular fronts, wires overhead, low hipped or gabled roofs in grey, brown or glazed blue tile.
+    note: "South or street side of a wooden house on the 0.91 m module, 7 to 10 m wide. 1955 to 1980: mortar or boards, deep tiled roofs, one storey more often; 1980 to 2000: siding, glazed tiles, bay windows; from 2000: box forms, thin eaves (0 to 0.3 m), metal roofs, black or white with one wood-look field. Hokkaido: flat or steep metal roofs, no tiles, no yard wall. Okinawa: see ryukyu_house."
+    guess: [where, wealth, town, use, solid, bands, fields, everyday, colours, crest]
+    sure: estimated
+    src: []
+
+  korean_hanok:
+    name: Korean house and hall (hanok)
+    family: east_asia
+    from: [chinese_official]
+    when: [1392, 1965]
+    again: [[1985, 2100, 0.08]]
+    where: { default: 0, KOR: 4.5, PRK: 4.5 }
+    use: { faith: 0.9, palace: 1, civic: 0.6, shop: 0.6, house: 0.95, flats: 0, work: 0.4 }
+    wealth: [0, 1]
+    town: { centre: 0.8, ring: 0.5, edge: 0.5, village: 0.95 }
+    front:
+      storeys: [1, 1]
+      storey_m: [2.6, 3.4]
+      storey_ratio: 0.8
+      bay_m: [2.4, 3.0]
+      bays: [3, 6]
+      symmetry: 0.4
+      rhythm: free
+      base: 0.15
+      top: 0.06
+      solid: 0.45
+    window: { wide: 0.6, ratio: 1.5, sill_m: 0.35, panes: [2, 1], shutter: none, screen: paper }
+    arch: { flat: 1 }
+    arch_rise: 0
+    column: { plain_post: 0.85, red_post: 0.05, round: 0.1 }
+    column_ratio: 12
+    column_gap: 11
+    roof: { hip_gable: 0.35, gable: 0.35, hip: 0.3 }
+    pitch_deg: [24, 38]
+    eave_m: 1.2
+    lift: 0.07
+    dome: {}
+    crest: { ridge_comb: 0.55, ridge_end: 0.06 }
+    corner: post
+    cornice: { kind: overhang, high: 0.05, out_m: 1.2 }
+    bands: { dancheong: 0.04 }
+    fields: { lattice_square: 0.75, half_timber: 0.6 }
+    relief_m: 0.02
+    wall: { infill: 0.75, stone: 0.1, mud: 0.15 }
+    colours: { wall: ['#e2dccf', '#c9b697', '#a8a091'], trim: ['#7d6049', '#94775a'], accent: ['#3f7d6b', '#a3452f', '#2f5f86'], roof: ['#4f5253', '#64665f', '#a8925f'] }
+    materials_roof: { tile: 0.45, thatch: 0.5, stone: 0.05 }
+    everyday: { arch: 0, column: 0.95, cornice: 0.9, bands: 0, fields: 0.75, roof: 0.9, colours: 1, window: 1 }
+    everyday_words: Low L or U shaped house of small bays on a stone step, white or earth panels between unpainted posts, papered lattice doors, an open boarded hall in the middle; farmers' houses have a rounded straw roof tied with ropes, landowners' houses dark tiles.
+    tell: Soft double curve of dark tile with white plaster line at ridge and hips, bare brown wood and white panels, low stone platform and stone-and-earth yard wall.
+    respect: The many-coloured beam painting is only for palaces, shrines and temples, not for houses.
+    note: "Yard side of a middle-class house. roof steps 0.45 0.65 0.85. The eave line also bows inward in plan at the middle; corner lift 0.05 to 0.09 of half the eave, spread over the whole length instead of only the corner. Palace and temple halls: 3 to 7 bays of 3 to 5 m, brackets, painted beams, storey 4 to 6 m. Straw roof: hipped, 25 to 30 degrees, no lift."
+    guess: [where, wealth, town, use, solid, roof, bands, fields, everyday, colours, materials_roof]
+    sure: estimated
+    src: []
+
+  korean_modern_villa:
+    name: Korean low flats (villa, multi-household house)
+    family: east_asia
+    from: []
+    when: [1980, 2100]
+    again: []
+    where: { default: 0, KOR: 4 }
+    use: { faith: 0.05, palace: 0, civic: 0.1, shop: 0.5, house: 0.8, flats: 0.7, work: 0.2 }
+    wealth: [0.1, 0.7]
+    town: { centre: 0.4, ring: 0.95, edge: 0.7, village: 0.25 }
+    front:
+      storeys: [2, 5]
+      storey_m: [2.6, 3.0]
+      storey_ratio: 1
+      bay_m: [2.4, 3.6]
+      bays: [2, 4]
+      symmetry: 0.45
+      rhythm: free
+      base: 0.12
+      top: 0.05
+      solid: 0.72
+    window: { wide: 0.6, ratio: 0.7, sill_m: 0.9, panes: [2, 1], shutter: none, screen: grille }
+    arch: { flat: 0.95, round: 0.05 }
+    arch_rise: 1
+    column: { pilotis: 0.4 }
+    column_ratio: 6
+    column_gap: 8
+    roof: { flat: 0.9, gable: 0.1 }
+    pitch_deg: [0, 20]
+    eave_m: 0.15
+    lift: 0
+    dome: {}
+    crest: { balustrade: 0.6, tank: 0.35 }
+    corner: plain
+    cornice: { kind: flat_band, high: 0.03, out_m: 0.12 }
+    bands: { panel_joint: 0.2, dentil: 0.05 }
+    fields: { herringbone: 0.03 }
+    relief_m: 0.03
+    wall: { brick: 0.72, stone: 0.16, render: 0.09, tiles: 0.03 }
+    colours: { wall: ['#96513f', '#874638', '#a76a50', '#cbbfaa'], trim: ['#d3ccbf', '#a9a59c'], accent: ['#5b4038'], roof: ['#4f8b66', '#8e9187'] }
+    materials_roof: { flat: 0.95, tile: 0.05 }
+    everyday: { arch: 0.05, column: 0.4, cornice: 0.9, bands: 0.2, fields: 0.03, roof: 1, colours: 1, window: 1 }
+    everyday_words: Three to five low storeys of red-brown brick with pale concrete bands, sliding windows with steel bars below, an outside or glazed stair, a green painted flat roof with a rail and a water tank, almost touching the next house.
+    tell: Dense hillsides of red-brick boxes with bright green flat roofs and pale floor bands.
+    note: "Street side, 8 to 14 m wide. 1980 to 2000: half-sunk ground floor with small windows at street level, brick on all sides. After 2002: ground floor open on posts for cars, front of pale granite sheets, sides of render."
+    guess: [where, wealth, town, use, solid, column, crest, bands, everyday, colours]
+    sure: estimated
+    src: []
+
+  mongolian_ger_and_fence:
+    name: Mongolian ger and fenced yard
+    family: east_asia
+    from: []
+    when: [1200, 2100]
+    again: []
+    where: { default: 0, MNG: 4, CHN: 1, RUS: 0 }
+    boxes: [[87, 41.3, 120, 52.2]]
+    climate: [B, D]
+    use: { faith: 0.05, palace: 0.05, civic: 0.03, shop: 0.1, house: 0.85, flats: 0, work: 0.1 }
+    wealth: [0, 0.7]
+    town: { centre: 0.03, ring: 0.5, edge: 0.95, village: 0.8 }
+    front:
+      storeys: [1, 1]
+      storey_m: [2.2, 2.7]
+      storey_ratio: 1
+      bay_m: [5, 7]
+      bays: [1, 1]
+      symmetry: 1
+      rhythm: A
+      base: 0.04
+      top: 0
+      solid: 0.9
+    window: { wide: 0.14, ratio: 1.8, sill_m: 0, panes: [1, 1], shutter: none, screen: none }
+    arch: { flat: 1 }
+    arch_rise: 0
+    column: {}
+    column_ratio: 0
+    column_gap: 0
+    roof: { cone: 0.72, gable: 0.25, hip: 0.03 }
+    pitch_deg: [22, 32]
+    eave_m: 0
+    lift: 0
+    dome: {}
+    crest: { chimney: 0.95 }
+    corner: rounded
+    cornice: { kind: none, high: 0, out_m: 0 }
+    bands: { knot: 0.1, wave: 0.05 }
+    fields: { painted_blocks: 0.15 }
+    relief_m: 0
+    wall: { canvas: 0.72, planks: 0.12, brick: 0.08, logs: 0.08 }
+    colours: { wall: ['#e6e2d8', '#d5cfc1'], trim: ['#c4b89f', '#a7683f'], accent: ['#b5512f', '#2f6ea3', '#c78a33'], roof: ['#dbd7cc', '#3f7eaf', '#a6463c', '#4d8a5f'] }
+    materials_roof: { canvas: 0.72, seam: 0.2, corrugated: 0.08 }
+    everyday: { arch: 0, column: 0, cornice: 0, bands: 0.08, fields: 0.12, roof: 1, colours: 1, window: 1 }
+    everyday_words: White round felt tent about 6 m across with a painted wooden door to the south, a stove pipe through the crown ring and two or three ropes around the wall; in towns it stands in a yard with a board fence, often beside a small house with a bright metal gable roof.
+    tell: White low drums with a flat cone and one pipe on open grass, or hundreds of fenced square yards with a white tent and a blue, red or green metal roof in each.
+    note: "Ger: wall 1.2 to 1.7 m high, diameter 5 to 6.5 m for a family, crown 2.2 to 2.6 m above ground, roof about 25 degrees; door 0.8 by 1.5 m; the only window is the crown. Yard fence: upright boards 1.8 to 2.2 m high around 400 to 700 m2. Turn the door to the south."
+    guess: [where, wealth, town, use, roof, bands, fields, everyday, colours, materials_roof]
+    sure: estimated
+    src: []
+
+  chinese_rural_new:
+    name: New Chinese village house (tiled front)
+    family: east_asia
+    from: [chinese_south, chinese_north]
+    when: [1982, 2100]
+    again: []
+    where: { default: 0, CHN: 4.8 }
+    use: { faith: 0.03, palace: 0, civic: 0.3, shop: 0.6, house: 0.95, flats: 0.15, work: 0.3 }
+    wealth: [0.1, 0.8]
+    town: { centre: 0.1, ring: 0.35, edge: 0.85, village: 0.95 }
+    front:
+      storeys: [2, 4]
+      storey_m: [3.2, 3.8]
+      storey_ratio: 0.93
+      bay_m: [3.3, 4.2]
+      bays: [2, 4]
+      symmetry: 0.7
+      rhythm: ABA
+      base: 0.06
+      top: 0.08
+      solid: 0.6
+    window: { wide: 0.5, ratio: 0.9, sill_m: 0.9, panes: [3, 2], shutter: none, screen: grille }
+    arch: { flat: 0.88, round: 0.08, segmental: 0.04 }
+    arch_rise: 1
+    column: { square: 0.25, round: 0.15, corinthian: 0.04, baluster: 0.2 }
+    column_ratio: 9
+    column_gap: 9
+    roof: { flat: 0.52, gable: 0.28, hip: 0.2 }
+    pitch_deg: [0, 30]
+    eave_m: 0.5
+    lift: 0
+    dome: { onion: 0.01, half: 0.01 }
+    crest: { balustrade: 0.4, tank: 0.35, lightning_rod: 0.08, ridge_end: 0.05 }
+    corner: plain
+    cornice: { kind: flat_band, high: 0.04, out_m: 0.4 }
+    bands: { painted_blocks: 0.08, panel_joint: 0.2 }
+    fields: { tile_quarter: 0.08, panel_joint: 0.3 }
+    relief_m: 0.03
+    wall: { tiles: 0.55, brick: 0.22, render: 0.23 }
+    colours: { wall: ['#e2dfd7', '#d6c7b3', '#c6a199', '#9d5d48', '#b3b0a8'], trim: ['#b3a17f', '#8a3a30'], accent: ['#7c302a', '#3d6ea0', '#4f8a86'], roof: ['#9b4b3b', '#3f5f86', '#a5a29a'] }
+    materials_roof: { slab: 0.52, glazed_tile: 0.26, tile: 0.22 }
+    everyday: { arch: 0.1, column: 0.35, cornice: 0.8, bands: 0.15, fields: 0.2, roof: 1, colours: 1, window: 1 }
+    everyday_words: Concrete-frame box of two to four storeys with glazed tiles only on the front and bare brick or cement at the sides, wide blue or green tinted windows with bars, a big steel or copper-coloured door, a balcony with bulbous balusters, solar water heater on top.
+    tell: The front is shiny tile and the side is raw brick; high storeys, few openings on the side, red door papers at the entrance.
+    note: "Street side, 8 to 12 m wide, 9 to 12 m deep. 1982 to 1995: plain, two storeys, white mosaic or washed stone chips; 1995 to 2010: strip tiles, coloured glass, balusters; from 2010: stone-look tiles or paint, hipped glazed roofs, European columns; near big cities up to 6 or 8 storeys and only 1 to 2 m apart. North of the Huai mostly one or two storeys around a walled yard with a high tiled gate."
+    guess: [where, wealth, town, use, solid, arch, column, crest, bands, fields, everyday, colours, roof, materials_roof]
+    sure: estimated
+    src: []
+
+  chinese_estate:
+    name: Chinese housing estate (slabs, then towers)
+    family: east_asia
+    from: []
+    when: [1978, 2100]
+    again: []
+    where: { default: 0, CHN: 4.6, HKG: 4.5, MAC: 4 }
+    use: { faith: 0, palace: 0, civic: 0.1, shop: 0.4, house: 0.02, flats: 0.97, work: 0.1 }
+    wealth: [0.15, 0.95]
+    town: { centre: 0.7, ring: 0.97, edge: 0.7, village: 0.08 }
+    front:
+      storeys: [6, 33]
+      storey_m: [2.8, 3.0]
+      storey_ratio: 1
+      bay_m: [3.0, 4.2]
+      bays: [6, 16]
+      symmetry: 0.92
+      rhythm: ABAB
+      base: 0.05
+      top: 0.03
+      solid: 0.62
+    window: { wide: 0.6, ratio: 0.8, sill_m: 0.9, panes: [3, 2], shutter: none, screen: grille }
+    arch: { flat: 1 }
+    arch_rise: 0
+    column: {}
+    column_ratio: 0
+    column_gap: 0
+    roof: { flat: 0.88, mansard: 0.05, gable: 0.05, pyramid: 0.02 }
+    pitch_deg: [0, 25]
+    eave_m: 0
+    lift: 0
+    dome: {}
+    crest: { tank: 0.35, balustrade: 0.3, cupola: 0.1, lightning_rod: 0.6 }
+    corner: plain
+    cornice: { kind: parapet, high: 0.02, out_m: 0.1 }
+    bands: { panel_joint: 0.4, painted_blocks: 0.2 }
+    fields: { strip_window: 0.15, panel_joint: 0.3 }
+    relief_m: 0.05
+    wall: { render: 0.6, tiles: 0.3, stone: 0.04, concrete: 0.06 }
+    colours: { wall: ['#cdc5b6', '#b8a48d', '#a6765e', '#d8d3c8', '#918d86'], trim: ['#e0ddd4', '#8d6f5a'], accent: ['#a9523f', '#5f7f93'], roof: ['#a29f97', '#8f5a49'] }
+    materials_roof: { flat: 0.95, tile: 0.05 }
+    everyday: { arch: 0, column: 0, cornice: 0.9, bands: 0.35, fields: 0.3, roof: 1, colours: 1, window: 1 }
+    everyday_words: Repeated south-facing slabs of six or seven storeys (before about 2000) or groups of equal towers of 18 to 33 storeys (since), balconies glazed in by the owners, air-conditioner boxes and barred windows in columns, a wall and a gate around the whole block.
+    tell: Ten or more identical blocks in rows, all facing south, with glazed balconies and air-conditioner units, warm beige above brown lower floors.
+    note: "South side. Slab: 5 to 7 storeys without lift, stair every two flats, 40 to 70 m long, 10 to 12 m deep. Tower: 18 to 33 storeys, 25 to 40 m long, two to four flats a floor; the lowest 2 to 3 floors in darker stone or tile. Hong Kong: 30 to 60 storeys, cross-shaped plan, small tiles, much smaller windows."
+    guess: [where, wealth, town, use, solid, crest, bands, fields, everyday, colours, roof]
+    sure: estimated
+    src: []
+
+sources: {}
+new_words:
+  ear_gable: "roof: gable wall that rises over the ridge as one smooth arch, like the handles of a wok (Guangdong)"
+  painted_beam: "pattern: beam painting in long panels, middle third with a figure, ends with rosettes or brackets, blue and green with white or gold lines (Chinese caihua; Korean dancheong is related but has its own word)"
+  canvas: "wall and roof material: white cotton canvas over felt, held by ropes (ger, tents)"
+gaps: []
