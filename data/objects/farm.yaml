@@ -37,7 +37,7 @@ dung_cakes: { extends: stray, what: Stacked heap of dried dung cakes, size_m: [2
 
 cover: { extends: farm_thing, group: true, what: Roofs over crops, shape: ghouse, far: { as: box, until_m: 12000 }, priority: 6 }
 glass_house: { extends: cover, what: Glass greenhouse with many small ridges, size_m: [100, 64, 6], parts: { form: glass, tone: '#b9cdd2' } }
-plastic_house: { extends: cover, what: Flat plastic greenhouse on posts and wires, size_m: [90, 80, 3.9], parts: { form: plastic, tone: '#dfe4e0' } }
+plastic_house: { extends: cover, what: Flat plastic greenhouse on posts and wires, size_m: [90, 80, 3.9], parts: { form: plastic, tone: '#d0d5cf' } }
 tunnel_house: { extends: cover, what: Row of plastic tunnels, size_m: [60, 38, 3], parts: { form: tunnel, tone: '#d5dbd6' } }
 
 farm_facts:
