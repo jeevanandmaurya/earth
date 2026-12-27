@@ -44,7 +44,7 @@ const U = (h, i) => (hash(h, 401 + i) >>> 0) / 4294967296;
 /** one kind of the list by a number 0..1 */
 export function pickKind(list, r) { let t = 0; for (const [, w] of list) t += w; r *= t; for (const [k, w] of list) if ((r -= w) < 0) return k; return list.at(-1)?.[0] || null; }
 
-/** least pitch in degrees each covering stays tight at. FAO, Farm structures, table 5.10 (https://www.fao.org/4/s1250e/S1250E0l.htm) for sheet 12, tiles 30, slate 25,
+/** least pitch in degrees each covering stays tight at. FAO, Farm structures, table 5.10 (www.fao.org/4/s1250e/S1250E0l.htm) for sheet 12, tiles 30, slate 25,
  *  wood shingle 35, palm 34, grass 45, earth 6, fibre cement 20; the others are estimates */
 export const LEAST = { sheet_zinc: 12, sheet_painted: 12, clay_tile: 30, concrete_tile: 22, slate: 25, stone_slab: 20, wood_shingle: 35, thatch_palm: 34, thatch_reed: 45, thatch_grass: 45, earth: 6, fibre_cement: 20, asphalt_shingle: 18, seam_metal: 4, membrane: 2, concrete_slab: 0, glass: 18, plastic_film: 18, canvas: 25 };
 const PITCHED = new Set(['gable', 'hip', 'half_hip', 'gablet', 'mansard', 'gambrel', 'pyramid', 'cone', 'vault', 'sawtooth', 'swept', 'swept_hip', 'shed', 'dome']);
