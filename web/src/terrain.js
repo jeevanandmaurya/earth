@@ -5,7 +5,7 @@ import { valueRow, noise } from './noise.js';
 import { BW, BH, TH, T, DRY, bilin, bilinRow, cubic } from './raster.js';
 import { Settlement, LOT } from './settle.js'; import { tint, share } from './city.js'; import { Flora } from './flora.js';
 import { FACES } from './math.js'; import { Farm, peopleRow } from './farm.js'; import { Kits } from './kit.js'; import { Builder, Props } from './house.js'; import { buildings, outlines } from './mapdata.js';
-import { finder } from './towns.js'; import { far as distantThings, piece as place_, meets } from './things.js'; import { Objects } from './objects.js'; import { Skyline } from './skyline.js'; import { ways, bent, unstep } from './routes.js'; import { street, frame, tileRoads, mapRoads, roadWidth, Grid } from './street.js'; import { lift, hidden } from './bridge.js';
+import { finder } from './towns.js'; import { Light, SIDE, TOP, pools, row, power, burning, white, SPREAD } from './lamps.js'; import { far as distantThings, piece as place_, meets } from './things.js'; import { Objects } from './objects.js'; import { Skyline } from './skyline.js'; import { ways, bent, unstep } from './routes.js'; import { street, frame, tileRoads, mapRoads, roadWidth, Grid } from './street.js'; import { lift, hidden } from './bridge.js';
 
 import { Landforms, under, P as NUM, L0, L1, OCT, LAM, ROW, SS, QS, RU, RM, RS, RB, RW, RO, RQ } from './landform.js';
 const G1 = 129, GB = 131, N1 = 257, GG = GB * GB; // samples per chunk edge; with border
@@ -138,7 +138,20 @@ export class Terrain {
     if (l === SCATTER && LV?.length && LV[0]) this.footprints(LV, ctr, cd, pos, out);
     if (l >= 10 && l <= SCATTER && !live) { const m = GB * 65 + 65, k = (list[WHO[m]] ? sampleKG(list[WHO[m]], LA[m], LO[m]) : b.kg[b.idx(LA[m], LO[m])]) - 1, r = distantThings(this, c, pos, ctr, { LA, LO, H, W, URBF, VEG, T1S, way }, this.biomes[k].id, this.tree.climate_index.codes[k]); if (r) out.far = r; } // thin versions of what stands here
     if (l > SCATTER && !(live?.wait && !LV)) out.street = this.streets(LV?.length && LV[0] ? LV : null, seen.keys(), f, l, x, y, ctr, cd, pos, URB, LI);
+    if (l > 6 && lived && !quiet && this.epoch.people > 0) this.lamps(c, out);
     return out;
+  }
+  /** what lamps and houses throw on the ground at night, for each point the root of its strength: out.lamp, and out.white, 1 for orange lamps to 2 for white ones. Neither where all is dark */
+  lamps(c, out) {
+    const { cell, way, city, cd } = c, lat = Math.asin(cd[2]) * DEG, lon = Math.atan2(cd[1], cd[0]) * DEG, k = this.kits.at(lat, lon), used = this.light ? this.light.at(lat, lon) : 1, near = out.street, h = k.lamp.height_m, step = k.lamp.spacing_m, one = k.pole.town > .85, E = new Float32Array(SIDE * SIDE), sky = .02 * Math.min(1, used * 2), far = cell >= 30, mean = SPREAD * (.35 * burning(2, used) + .65 * burning(1, used)); let most = 0;
+    if (near) { const { inv } = frame(cd, out.center, out.pos); if (step > 0) pools(E, near.pools, inv, cell, h); delete near.pools; }
+    for (let j = 0, o = 0; j < SIDE; j++) for (let q = 0, i = (j + 1) * GB + 1; q < SIDE; q++, i++, o++) {
+      const town = Math.min(1, URBF[i] / .75); let e = E[o] + sky * town; if (W[i] < 0) { E[o] = 0; continue; } if (!town && !e) continue;
+      if (far) { const r = (hash(c.f, Math.round((c.u0 + 1) / c.st) + q, Math.round((c.v0 + 1) / c.st) + j, 51) & 1023) / 1023; e += mean * town * (.4 + 2.4 * r * r * r); } else if (!near && step > 0 && city && town > .05) e += city.glow(i, cell, step, h, one, used);
+      if (way && !near && step > 0 && town > .25 && way.w[i] > 0 && !way.rail[i]) e = Math.max(e, row(cell > 12 ? i * 7.3 : 0, Math.max(0, way.d[i] - way.w[i] / 2), step, h, Math.max(cell, 30)));
+      E[o] = e; if (e > most) most = e;
+    }
+    if (most < .002) return; const p = power(used) / TOP, L = out.lamp = new Uint8Array(SIDE * SIDE); for (let o = 0; o < L.length; o++) L[o] = Math.min(255, Math.sqrt(E[o] * p) * 255 + .5); out.white = 1 + white(k.lamp.light);
   }
   /** the grid: directions, latitudes and longitudes, tiles, map heights */
   lay(c) {
@@ -299,7 +312,7 @@ export class Terrain {
     for (const r of R) if (r.rank >= -1) for (let i = 1; i < r.P.length; i++) G.band(r.P[i - 1], r.P[i], r.hw - .1, 2);
     const names = this.towns.places, local = (this.lived?.list || []).filter(p => p.name && p.size > 1 && p.kind !== 2), towards = (dx, dy, h) => { const cl = Math.cos(F.lat * RAD); let best = null, m = 1e9; for (const p of names) { const a = (p[2] - F.lon) * 111.3 * cl, b = (p[1] - F.lat) * 111.3, d = Math.hypot(a, b); if (d < 3 || d > 400 || (a * dx + b * dy) / d < .6) continue; const s = d / Math.pow(p[3], .3) * (1 + (h & 7) * .02); if (s < m) { m = s; best = [p[0], d]; } } if (h % 5 < 3) for (const p of local) { /* most signs name the next village, the others a city */ const a = (p.lon - F.lon) * 111.3 * cl, b = (p.lat - F.lat) * 111.3, d = Math.hypot(a, b); if (d < 1.2 || d > 9 || (a * dx + b * dy) / d < .75) continue; const s = d / (1 + p.size) * .02; if (s < m) { m = s; best = [p.name, d]; } } return best ? best[0].replace(/[|]/g, ' ') + '~' + Math.round(best[1]) : ''; };
     let here = '', nd = 9; for (const p of [...names.map(p => [p[0], p[1], p[2]]), ...local.map(p => [p.name, p.lat, p.lon])]) { const d = Math.hypot((p[2] - F.lon) * 111.3 * Math.cos(F.lat * RAD), (p[1] - F.lat) * 111.3); if (d < nd) { nd = d; here = p[0]; } } const say = this.kits.writer(F.lat, F.lon); if (here && say && /[^\u0000-\u024f\u1e00-\u1eff]/.test(say.hello)) here = say.hello + '~' + here; // the place we are in, for the board at its edge
-    return street({ F, roads: R, kit, tree: this.objects, where: this.objects?.place(F.lat, F.lon), grid: G, coarse: l > 15 ? 0 : 1, toTile, towards, say, here });
+    return street({ F, roads: R, kit, tree: this.objects, where: this.objects?.place(F.lat, F.lon), light: this.light?.at(F.lat, F.lon), grid: G, coarse: l > 15 ? 0 : 1, toTile, towards, say, here });
   }
   /** height of the ground (or the water) at both ends of a bridge */
   banks(r, t) { const at = (x, y) => { const lat = 90 - (y + t.ty) * 7.5, q = this.point(lat, (x + t.tx) * 7.5 - 180, x >= 0 && y >= 0 && x < 1 && y < 1 ? t : t.look?.(((t.tx + Math.floor(x)) % 48 + 48) % 48, t.ty + Math.floor(y)) || t); return Math.max(q.height, q.level === null ? -1e9 : q.level + 1.5); }, n = r.p.length; if (r.ends) return r.ends; const e = r.ends = [at(r.p[0], r.p[1]), at(r.p[n - 2], r.p[n - 1])], town = (x, y) => bilin(t.urban, TH, TH, t.hx((x + t.tx) * 7.5 - 180), t.hy(90 - (y + t.ty) * 7.5), false) > 60; e.town = town(r.p[0], r.p[1]) && town(r.p[n - 2], r.p[n - 1]); /* lamps stand along bridges inside a town */ return e; }
