@@ -91,8 +91,8 @@ features:
     colors: {palette: ['#3f5f2c', '#4b6e33', '#5a8038', '#6f9142', '#8fae4c', '#35522f', '#7b8450', '#a08a63', '#8c8a80'], weights: ['22', '20', '18', '12', '7', '12', '5', '2', '2']}
     recipe: 'Place crowns by dart throwing with radii from the crown law, largest first (so big and small mix), 5-8 % of ground left as gaps. Give each crown a virtual kind out of 40 (hash in clusters of 1-4) with: base colour, clump size (0.6-3 m), dome flatness 0.3-0.9, gloss, flush day. Compute leaf age today from the flush day and read the colour course. Far away do the same per cell in the shader: Voronoi crowns with these radii, domes for the normal, dark lines between; at over 3 km fade to noise with the same mean and spread at 10, 40 and 200 m.'
     clue: 1
-    status: wrong
-    now: data/biosphere/communities.yaml amazon_rainforest has 4 canopy kinds on a 7.5 m grid, 178 stems per ha, and flowering_canopy weight 0.6 of 12.6 = 8.5 flowering trees per ha, all flowering on the same days, seen as even yellow dots
+    status: partly
+    now: 'data/biosphere: five kinds of crowns in four greens (usual, dark, pale, in new leaf) plus palms and kapok, tinted one by one; no course of leaf age through the year'
     check: 'nadir render of 25 ha: at least 9 colour clusters of 3 % or more, crown diameter p90/p50 at least 1.8, nearest-neighbour regularity (Clark-Evans R) of yellow crowns below 1.15, yellow crowns at most 10 in 25 ha'
     sure: measured
     sources: [50, 51, 47, 52, 53]
@@ -264,8 +264,8 @@ features:
     numbers: {mantle_width_m: {temperate_shrubs: [3, 8], herbs_in_front: [1, 3]}, leaves_reach_ground_after_years: [3, 8], crown_offset_outward_share: [0.2, 0.45], limbs_outward_length_gain: 1.5, height_loss_first_40_m_tropics: 0.3, climber_curtain_share_tropics: [0.4, 0.8], hidden_trunk_share: 0.8, shade_below_crown_edge_m: [2, 5], road_edge_hedge_height_m: [1.5, 4], kinds: {europe: 'hazel, blackthorn, hawthorn, dogwood, bramble', e_usa: 'sumac, sassafras, greenbrier, kudzu in the south', japan_korea: 'kudzu, Rubus, bamboo grass 0.5-2 m', wet_tropics: 'Cecropia/Macaranga, wild ginger, Merremia and Mikania climbers', taiga: 'young birch, willow, fireweed 1-1.8 m'}, backed: 30 % lower roof within about 40 m of an Amazon edge is in a study whose address could not be stored in full; all values here are therefore estimates}
     recipe: Within 15 m of a border switch to the edge form of each kind (outward limbs, foliage to the ground on the open side), then add a shrub row and a herb row with noise of 5-20 m wavelength so the line is never straight. In wet tropics drape a curtain mesh from roof to ground over 40-80 % of the length.
     clue: 1
-    status: missing
-    now: web/src/flora.js stops the tree grid at the border, bare trunks and lawn-like ground meet at a sharp line
+    status: partly
+    now: 'web/src/flora.js plants tall bushes and young trees of the undergrowth in cells of 3.6 m where the tree cover falls from over 0.5 to under 0.12 within some 15 m; no trees with limbs on the open side only, no climbers'
     check: at 50 random edge points seen from outside, trunk pixels between 0.5 m and 4 m height are visible in at most 25 %
     sure: estimated
     sources: []
@@ -914,8 +914,8 @@ features:
     colors: {ipe: ['#f4c714'], copaia: ['#8a7fc8'], erythrina: ['#d8452a']}
     recipe: Draw the few groups per km2 by Poisson; each tree gets own start day (normal, sd 14 days round the local dry season middle) and is coloured only for its 4-9 days, bare 2-4 weeks before.
     clue: 1
-    status: wrong
-    now: 'data/biosphere: flowering_canopy weight 0.6 of 12.6 at 178 stems per ha = 8.5 per ha, day 52, 40 days, share 0.85, all together; also used in congo_rainforest at weight 0.5'
+    status: partly
+    now: 'data/biosphere/communities.yaml: flowering_canopy weight 0.03 of 12.7 at 178 stems per ha = 0.4 per ha in the Amazon, none in the Congo; still all in flower on the same days'
     check: 'yellow crowns in 1 km2 of Para on day 220: 2-20; on day 60: 0; none in the Congo box'
     sure: estimated
     sources: [95]
