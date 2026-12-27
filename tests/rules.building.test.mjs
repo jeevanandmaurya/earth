@@ -113,3 +113,34 @@ test('cold and heat, wet and dry move the parts the right way', () => {
   assert.ok(LEAST.thatch_grass > LEAST.sheet_zinc);
 });
 test('there are non-dwellings everywhere', () => { for (const { name, facts } of PLACES) { const list = weights(O, facts, 'premises'); assert.ok(list.length >= 5, `${name}: ${list.length}`); assert.ok(building(O, facts, 5, 5, 'premises', list), name); } });
+
+// ---------------------------------------------------------------- roofs over any outline (web/src/house.js: crown)
+import { Builder, crown, fromPlan } from '../web/src/house.js';
+/** how often each edge is walked one way more than the other: what is left is the open border */
+const border = faces => { const E = new Map(), k = q => q.map(v => v.toFixed(3)).join(','); for (const { p } of faces) p.forEach((a, i) => { const x = k(a), y = k(p[(i + 1) % p.length]), id = x < y ? x + ' ' + y : y + ' ' + x; E.set(id, (E.get(id) || 0) + (x < y ? 1 : -1)); }); return [...E].filter(e => e[1]).map(e => e[0].split(' ').map(s => s.split(',').map(Number))); };
+const OUTLINES = { court: [[[0, 0], [30, 0], [32, 26], [-2, 24]], [[[8, 8], [8, 18], [22, 18], [22, 8]]]], trapezium: [[[0, 0], [14, 0], [11, 9], [1, 10]], []], triangle: [[[0, 0], [12, 0], [3, 10]], []], pentagon: [[[0, 0], [10, 0], [13, 7], [5, 12], [-2, 6]], []] };
+test('roofs over courts and crooked plots sit on the outline, with no gap', () => {
+  for (const [name, [R, holes]] of Object.entries(OUTLINES)) {
+    const F = crown(R, holes, 35); assert.ok(F, name); for (const e of border(F)) for (const p of e) assert.ok(Math.abs(p[2]) < 1e-9 && [R, ...holes].some(r => r.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < .002)), `${name}: open edge above the eaves at ${p}`);
+    const top = Math.max(...F.flatMap(f => f.p.map(p => p[2]))); assert.ok(top > 1 && top <= 6, `${name}: ${top}`);
+    for (const { p } of F) assert.ok(p.reduce((s, a, i) => s + a[0] * p[(i + 1) % p.length][1] - p[(i + 1) % p.length][0] * a[1], 0) > 0, `${name}: a face looks down`);
+  }
+  assert.equal(crown([[0, 0], [10, 0], [10, 7], [0, 7]], [], 35, 'gable'), null); assert.equal(crown(OUTLINES.triangle[0], [], 35, 'flat'), null);
+});
+test('the roof families of a rectangle are closed solids', () => {
+  for (const f of ['half_hip', 'gablet', 'gambrel', 'mansard', 'vault', 'swept', 'swept_hip']) { const F = crown([[0, 0], [12, 0], [12, 8], [0, 8]], [], 40, f); assert.ok(F?.length >= 4, f); assert.equal(border(F).length, 0, `${f} is open`); }
+});
+test('the builder draws them: more triangles than the flat lid, every number finite, nothing below ground', () => {
+  const at = (e, n) => [e, n, 0, 10], kit = kits.at(50, 10);
+  const build = o => { const B = new Builder([[1, 0, 0], [0, 1, 0], [0, 0, 1]], at, kit, null); B.bays = kit.bays; B.add({ floors: 2, sd: 12345, core: 0, front: null, ...o }); return B.done(); };
+  for (const [name, [R, holes]] of Object.entries(OUTLINES)) {
+    const flat = build({ R, holes }), roofed = build({ R, holes, pitch: 35 }); assert.ok(flat && roofed, name); const f = new Float32Array(roofed.v); let top = 0;
+    for (let i = 0; i < f.length; i += 8) { assert.ok(Number.isFinite(f[i]) && Number.isFinite(f[i + 1]) && Number.isFinite(f[i + 2]) && f[i + 2] > -3, name); top = Math.max(top, f[i + 2]); }
+    assert.ok(top > 6 && top < 14, `${name}: top ${top}`); assert.ok(roofed.i.length <= flat.i.length + 60, `${name}: ${flat.i.length / 3} -> ${roofed.i.length / 3} triangles`);
+  }
+  assert.ok(build({ R: [[0, 0], [12, 0], [12, 8], [0, 8]], pitch: 45, family: 'mansard' }).i.length > 0);
+});
+test('a house of the block rules (x east, y south) turns the right way round', () => {
+  const o = fromPlan({ p: [0, 0, 20, 0, 20, 15, 0, 15], hole: [5, 5, 15, 5, 15, 10, 5, 10], floors: 3, height: 9.4 }, (x, y) => [x, -y]), turn = R => R.reduce((s, a, i) => s + a[0] * R[(i + 1) % R.length][1] - R[(i + 1) % R.length][0] * a[1], 0);
+  assert.ok(turn(o.R) > 0 && turn(o.holes[0]) < 0); assert.equal(o.floors, 3); assert.equal(o.H, 9.4); assert.ok(crown(o.R, o.holes, 30));
+});

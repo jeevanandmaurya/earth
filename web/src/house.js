@@ -83,13 +83,13 @@ export class Builder {
   add(o) {
     const { R, holes = NONE, sd, front = null, core = 0 } = o, k = this.k, H0 = k.house, U = this.U, O = this.O, rn = i => (hash(sd, i) & 0xffff) / 65536, n = R.length; let area = 0, cx = 0, cy = 0; for (let i = 0, j = n - 1; i < n; j = i++) { area += R[j][0] * R[i][1] - R[i][0] * R[j][1]; cx += R[i][0] / n; cy += R[i][1] / n; } area /= 2; if (area < 5) return;
     const shed = area < 34, wide = area > 460, [s0, s1] = H0.storeys; let H = o.H, m = o.m || 0, fl = o.floors || 0; if (!H) { fl ||= shed ? 1 : wide ? Math.max(1, Math.round(s0 + rn(1) * 1.4)) : Math.round(s0 + (s1 - s0) * Math.pow(rn(1), 1.6)); H = fl * 3 + (fl > 4 ? 1 : 0); } if (H - m < 2) H = m + 2.4;
-    const tall = H > 15 || fl > 5, form = wide || tall || o.tower ? 'flat' : choose(H0.roofs, rn(5)), parts = form === 'flat' || n > 14 || holes.length ? null : wings(R), pitched = !!parts, tan = Math.tan(H0.pitch * (.88 + rn(6) * .24) * Math.PI / 180); let short = 0; if (pitched) { short = -Infinity; for (const p of parts) short = Math.max(short, p.W); } const rise = pitched ? Math.min(short * tan, 6.5) : 0, slope = pitched ? rise / short : 0;
+    const tall = H > 15 || fl > 5, cap = o.pitch && !tall && !shed ? crown(R, holes, o.pitch, o.family) : null, /* a roof asked for by the caller: rules/building.js */ form = cap || wide || tall || o.tower ? 'flat' : choose(H0.roofs, rn(5)), parts = form === 'flat' || n > 14 || holes.length ? null : wings(R), pitched = !!parts, tan = Math.tan(H0.pitch * (.88 + rn(6) * .24) * Math.PI / 180); let short = 0; if (pitched) { short = -Infinity; for (const p of parts) short = Math.max(short, p.W); } const rise = pitched ? Math.min(short * tan, 6.5) : 0, slope = pitched ? rise / short : 0;
     if (pitched && !fl && o.H) H = Math.max(m + 2.5, H - rise * .7); const floors = Math.max(1, fl || Math.round((H - m) / 3.1)), st = clamp(Math.round(((H - m) / floors - 2.2) * 10), 0, 31), eave = m + floors * (2.2 + st * .1), stilt = !tall && !m && !shed && area < 240 && rn(9) < H0.stilts ? 1.9 : 0;
     // ground: stand on the lower third of the slope, run walls into it
     this.into(cx, cy, S); O[0] = S[0]; O[1] = S[1]; O[2] = S[2]; if (this.C.length < n * 4) this.C = new Float64Array(n * 8); const C = this.C; let lo = Infinity, hi = -Infinity; for (let i = 0; i < n; i++) { this.into(R[i][0], R[i][1], S); const h = (S[0] - O[0]) * U[0] + (S[1] - O[1]) * U[1] + (S[2] - O[2]) * U[2], c = i * 4; C[c] = S[0]; C[c + 1] = S[1]; C[c + 2] = S[2]; C[c + 3] = h; if (h < lo) lo = h; if (h > hi) hi = h; }
     const base = O[3] = lo + Math.min(.7, (hi - lo) * .35) + .12 + stilt; for (let i = 0; i < n; i++) C[i * 4 + 3] = base - C[i * 4 + 3];
     const L = k.lin, vary = (c, a, s) => times(c, 1 - a / 2 + a * rn(s)), wc = o.colour || srgb(vary(calm(tall && rn(15) < .4 ? tone(TOWERS[hash(sd, 27) % TOWERS.length]) : L.walls[hash(sd, 21) % L.walls.length], tall ? .7 : .28), .3, 2)), roofTone = rn(14) < H0.odd_roofs ? tone(ODD[hash(sd, 25) % ODD.length]) : L.roofs[hash(sd, 22) % L.roofs.length], rc = srgb(vary(calm(roofTone, .3 + .42 * rn(13)), .5, 3)), trim = this.s.trim, fs = tall ? k.facTall : k.fac, fac = shed && !tall ? k.fac[k.fac.length - 1] : fs[hash(sd, 23) % fs.length], seed = hash(sd, 24) & 255, bay = this.bays[fac];
-    const shop = !shed && front && front.d < 16 && !stilt && rn(7) < (front.rank >= 2 ? H0.shop : core * H0.shop * 1.3), para = pitched || shed ? 0 : tall ? 1.1 : .35 + .7 * rn(8), top = eave + para, z0 = m ? m : stilt ? -.25 : lo - base - 1.2, front1 = []; let bestF = .6, fi = -1; const one = this.recs && !holes.length && square(R), NB = one ? [0, 0, 0, 0] : null; let turns = 0; /* one record holds all four walls, see form.js */
+    const shop = !shed && front && front.d < 16 && !stilt && rn(7) < (front.rank >= 2 ? H0.shop : core * H0.shop * 1.3), para = pitched || shed || cap ? 0 : tall ? 1.1 : .35 + .7 * rn(8), top = eave + para, z0 = m ? m : stilt ? -.25 : lo - base - 1.2, front1 = []; let bestF = .6, fi = -1; const one = this.recs && !cap && !holes.length && square(R), NB = one ? [0, 0, 0, 0] : null; let turns = 0; /* one record holds all four walls, see form.js */
     if (front) for (let i = 0; i < n; i++) { const q = R[(i + 1) % n], dx = q[0] - R[i][0], dy = q[1] - R[i][1], l = Math.hypot(dx, dy); if (l < 2.4) continue; const f = (dy * front.x - dx * front.y) / l + Math.min(l, 12) * .02; if (f > bestF) { bestF = f; fi = i; } }
     this.ink(wc, 0); for (let ri = 0; ri <= holes.length; ri++) { const r = ri ? holes[ri - 1] : R; for (let i = 0; i < r.length; i++) { const i1 = (i + 1) % r.length, p = r[i], q = r[i1], dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1, nx = dy / l, ny = -dx / l, nb = l < 2 ? 0 : Math.min(255, Math.max(1, Math.floor((l - .5) / bay))), w0 = (l - nb * bay) / 2, main = !ri && i === fi, facing = !ri && front && nx * front.x + ny * front.y > .7 && l > 3; if (facing) front1.push([p, q, dx / l, dy / l, nx, ny, l, nb, w0]);
       const flags = (shop && facing ? 1 : 0) | (main && !shop ? 2 : 0) | (main && !shop && nb > 2 && floors < 4 && rn(12) < H0.garage ? 4 : 0); if (one) { NB[i] = nb; turns |= flags << i * 3; continue; } this.nor(nx, ny, 0); this.sty(fac, seed, nb, st | flags << 5); if (ri) { this.spot(0, p[0], p[1]); this.spot(1, q[0], q[1]); } else for (let c = 0; c < 4; c++) { Q[c] = C[i * 4 + c]; Q[4 + c] = C[i1 * 4 + c]; } this.sheet(0, 1, z0, top, -w0, l - w0, z0 - m, top - m); } }
@@ -99,11 +99,21 @@ export class Builder {
           if (hip) { X(4, A * s, W * s); this.nor(ux * s * slope / ln, uy * s * slope / ln, nz); this.ink(rc, 255); this.sty(mat, seed, rust, 0); const c = this.v(1, zE, 0, 0); this.v(4, zE, 2 * W, 0); this.v(2, T, W, sl); this.tri(c, c + 1, c + 2); if (!shed) { this.nor(ux * s, uy * s, 0); this.ink(trim, 255); this.sty(6, seed, rust, 0); this.sheet(1, 4, zE - .16, zE + .02, 0, 1, 0, 1); } }
           else { X(4, a * s, -b * s); X(5, a * s, b * s); X(6, a * s, 0); this.nor(ux * s, uy * s, 0); this.ink(wc, 0); this.sty(fac, seed, 0, st); const c = this.v(4, eave - .01, 0, eave - m); this.v(5, eave - .01, 2 * b, eave - m); this.v(6, T, b, T - m); this.tri(c, c + 1, c + 2);
             if (!shed) { this.ink(trim, 255); this.sty(6, seed, rust, 0); X(8, A * s, 0); for (let t = 1; t > -2; t -= 2) { X(7, A * s, W * t); const c = this.v(7, zE - .16, 0, 0); this.v(8, T - .16, 1, 0); this.v(8, T + .02, 1, 1); this.v(7, zE + .02, 0, 1); this.quad(c, c + 1, c + 2, c + 3); } } } } } } // gable wall and barge boards
+    else if (cap) this.over(cap, eave, { rc: o.roofColour || srgb(vary(calm(roofTone, .2), .3, 4)), mat: ROOFS.indexOf(H0.roof), rust, wc, fac, seed, st, trim });
     else if (one) this.block({ ...box, lid: 1, lz: eave - z0, tilt: 0, rc: shed ? rc : srgb(vary(calm(this.s.flat[hash(sd, 26) % this.s.flat.length], .1), .45, 4)), mat: shed && !tall ? 3 : 5, rust });
     else { const F = [], hs2 = []; for (const q of R) F.push(q[0], q[1]); for (const r of holes) { hs2.push(F.length / 2); for (const q of r) F.push(q[0], q[1]); } const tr = earcut(F, hs2.length ? hs2 : null), b0 = this.n, mt = shed && !tall ? 3 : 5, fc = shed ? rc : srgb(vary(calm(this.s.flat[hash(sd, 26) % this.s.flat.length], .1), .45, 4)); this.nor(0, 0, 1); this.ink(fc, 255); this.sty(mt, seed, rust, 0); for (let i = 0; i < F.length; i += 2) { if (i < n * 2) for (let c = 0; c < 4; c++) Q[c] = C[i * 2 + c]; else this.spot(0, F[i], F[i + 1]); this.v(0, eave, F[i], F[i + 1]); } for (let i = 0; i < tr.length; i += 3) this.tri(b0 + tr[i], b0 + tr[i + 2], b0 + tr[i + 1]); }
-    if (!shed && !tall && !m) this.extend({ R, holes, form, pitched, eave, top, floors, rn, sd, wc, rc, front, fi, fac, seed, bay, st, area });
+    if (!shed && !tall && !m && !cap) this.extend({ R, holes, form, pitched, eave, top, floors, rn, sd, wc, rc, front, fi, fac, seed, bay, st, area });
     if (LOT.w && front && !m) this.yard({ R, rn, sd, wc, core, front, fac, seed, bay, tall, free: o.free });
-    this.count++; if (!shed && this.props) this.trims({ R, parts, form, pitched, eave, para, floors, st: 2.2 + st * .1, m, tall, area, front1, bay, shop, rn, sd, wc, cx, cy, slope, rise, stilt, fi, core, front });
+    this.count++; if (!shed && this.props) this.trims({ R, parts, form, pitched, eave, para, floors, st: 2.2 + st * .1, m, tall, area, front1, bay, shop, rn, sd, wc, cx, cy, slope, rise, stilt, fi, core, front, capped: !!cap });
+  }
+  /** the faces of crown(), their heights measured from the eaves z */
+  over(faces, z, q) {
+    for (const { p, ink } of faces) { if (!ink) continue; const k = p.length, a = p[0]; let nx = 0, ny = 0, nz = 0; for (let i = 0; i < k; i++) { const b = p[i], c = p[(i + 1) % k]; nx += (b[1] - c[1]) * (b[2] + c[2]); ny += (b[2] - c[2]) * (b[0] + c[0]); nz += (b[0] - c[0]) * (b[1] + c[1]); } const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+      const h = Math.hypot(nx, ny), tx = h > 1e-4 ? -ny / h : 1, ty = h > 1e-4 ? nx / h : 0; // the pattern runs level along the slope and up it
+      for (let i = 0; i < k; i++) this.spot(i, p[i][0], p[i][1]); this.nor(nx, ny, nz);
+      if (ink === 'roof') { this.ink(q.rc, 255); this.sty(q.mat, q.seed, q.rust, 0); } else if (ink === 'gable') { this.ink(q.wc, 0); this.sty(q.fac, q.seed, 0, q.st); } else { this.ink(q.trim, 255); this.sty(6, q.seed, q.rust, 0); }
+      const c = this.n; for (let i = 0; i < k; i++) { const dx = p[i][0] - a[0], dy = p[i][1] - a[1], dz = p[i][2] - a[2]; this.v(i, z + p[i][2], dx * tx + dy * ty, dz * h - (dx * ty - dy * tx) * nz); }
+      if (k === 3) this.tri(c, c + 1, c + 2); else this.quad(c, c + 1, c + 2, c + 3); }
   }
   /** what grows out of the box: a room on the flat roof, a lean-to veranda along the front */
   extend(q) {
@@ -180,6 +190,7 @@ export class Builder {
       if (q.shop) { if (chance(34, .55)) P.put('awning', on(l / 2, 0, st - (P.say ? 1.05 : .75)), yaw, Math.max(2, l - .6), 1, 1, AWNING[hash(sd, 35) % 6]); const X = P.say; if (X && l > 2.4) { const n = Math.max(1, Math.round(l / 4.4)), w = l / n; for (let i = 0; i < n && i < 9; i++) { const h = hash(sd, 45, i), t = (h & 7) && X.board(hash(sd, 46, i)); if (t) P.put('board|' + t, on((i + .5) * w, .02, st - .84), yaw, w - .06, 1, .64, X.tone(h >>> 8)); } } if ((X ? chance(33, X.upright * 2) : this.k.pole.mess > .55) && floors > 1) for (let i = 0; i < 2; i++) if (chance(36 + i, .6)) P.put(X ? 'tall|' + (X.board(hash(sd, 41, i)) || '') : this.s.blade[hash(sd, 41, i) % 4], on(i ? .5 : l - .5, 0, st + .3), yaw, 1, 1, 1 + rn(38 + i) * Math.min(1.6, (floors - 1) * .7), X ? X.tone(hash(sd, 39, i)) : BLADE[hash(sd, 39, i) % 6]); }
       else if (!tall && p === q.R[q.fi]) { const u = w0 + (Math.floor((hash(sd, 24) & 255) / 256 * nb) + .5) * bay; if (chance(40, H.porch) && l > 6) P.put('porch', on(l / 2, 0, 0), yaw, Math.min(l * .7, 7), 1, 1, pack(H.trim)); else if (floors < 4) { P.put('step', on(u, 0, 0), yaw); if (chance(41, .35)) P.put('hood', on(u, 0, 2.3), yaw, 1.6, 1, 1, wall); } } }
     if (q.stilt) for (const c of q.R) P.put('post', this.pos(q.cx + (c[0] - q.cx) * .94, q.cy + (c[1] - q.cy) * .94, -q.stilt - .8), 0, .22, .22, q.stilt + .8, 0x6a5a48);
+    if (q.capped) return; // a roof of crown(): nothing of a flat roof stands on it
     // on the roof
     const c = q.parts?.[0]; if (q.pitched) { if (chance(42, H.chimney)) { const s = (chance(43, .5) ? 1 : -1) * Math.max(0, c.L - (q.form === 'hip' ? c.W + .3 : .7)), t = c.W * .12; P.put('chimney', this.pos(c.x + c.ux * s - c.uy * t, c.y + c.uy * s + c.ux * t, eave + c.W * q.slope - .5), Math.atan2(c.uy, c.ux), 1, 1, 1, this.s.stack ??= pack(this.k.lin.walls[0].map((v, i) => Math.pow(this.k.id === 'united_kingdom' || v < .1 ? v : [.27, .10, .06][i], 1 / 2.2) * 255))); }
       if (chance(44, H.solar) && c.W > 2) { const t = (c.ux < 0 ? -1 : 1) * (this.south ? -1 : 1), sy = Math.min(c.W * .75, 1.9); P.put('solar', this.pos(c.x + c.uy * t * c.W * .5, c.y - c.ux * t * c.W * .5, eave + c.W * .5 * q.slope + .1), Math.atan2(-c.uy * t, -c.ux * t), Math.min(c.L * 1.1, 4.5), sy, sy * q.slope); } // on the slope that faces the noon sun
@@ -192,6 +203,42 @@ export class Builder {
   done() { const r = this.count ? { v: this.buf.slice(0, this.n * 32), i: this.I.slice(0, this.m), count: this.count } : null; if (this.buf.byteLength < 2e7 && (!ROOM || ROOM.buf.byteLength < this.buf.byteLength)) ROOM = { buf: this.buf, I: this.I }; this.buf = this.f = this.w = this.I = null; return r; }
 }
 Builder.prototype.C = new Float64Array(64); Builder.prototype.recs = false; /* true in form.js: whole boxes, roofs, yards and strips are handed over instead of their vertices */ Builder.prototype.spots = Q; const NONE = [], SHARE = [1.3, 1, .75, .5], POST = [110, 98, 82], TRUNK = [96, 82, 66], TINT = new Float64Array(3), BALL = Float64Array.from(ICO.flat()), AWNING = [0xa8322a, 0x2f6a4a, 0x2f5f94, 0xd8b04a, 0xe0ddd2, 0x7a4a2f], BLADE = [0xc22a1e, 0x1d4f9c, 0xf0f0ea, 0xf2c21a, 0x1b6b3f, 0xe88a2a];
+
+// ---------------------------------------------------------------- roofs a caller asks for, over any outline
+const convex = R => R.every((a, i) => { const b = R[(i + 1) % R.length], c = R[(i + 2) % R.length]; return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) > -1e-6; });
+const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+/** faces { p: [[east, north, height above the eaves]], ink } of a roof of `pitch` degrees over the outline R (counter-clockwise), or null where the roofs of the kit serve or nothing fits.
+ *  A house round a court (one hole with as many corners as the outline) gets a ridge all round; a convex plot of four corners a hipped roof, of other numbers a pyramid;
+ *  a rectangle takes the families of RISE and mansard (a plain gable or hip is left to the kit's roofs, which also carry chimneys and the like). */
+export function crown(R, holes, pitch, family = 'hip') {
+  if (family === 'flat' || !(pitch > 0)) return null;
+  const n = R.length, tan = Math.tan(Math.min(pitch, 60) * Math.PI / 180), F = [], at = (q, z = 0) => [q[0], q[1], z];
+  if (holes.length) {
+    if (holes.length !== 1 || holes[0].length !== n) return null;
+    const H = R.map(a => holes[0].reduce((best, b) => gap(a, b) < gap(a, best) ? b : best)), M = R.map((a, i) => lerp(a, H[i], .5)), band = R.reduce((s, a, i) => s + gap(a, H[i]), 0) / n, up = Math.min(4, tan * band * .35);
+    if (new Set(H).size !== n || band < 1.5) return null;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; F.push({ p: [at(R[i]), at(R[j]), at(M[j], up), at(M[i], up)], ink: 'roof' }, { p: [at(M[i], up), at(M[j], up), at(H[j]), at(H[i])], ink: 'roof' }); }
+    return F;
+  }
+  if (n < 3 || n > 12 || !convex(R)) return null;
+  if (square(R) && family !== 'pyramid') {
+    if (family !== 'mansard' && (family === 'gable' || family === 'hip' || !RISE[family])) return null;
+    const long = gap(R[0], R[1]) >= gap(R[1], R[2]) ? 0 : 1, a = R[long], b = R[long + 1], c = R[long + 2], L = gap(a, b) / 2, W = gap(b, c) / 2, ux = (b[0] - a[0]) / (2 * L), uy = (b[1] - a[1]) / (2 * L), cx = (a[0] + c[0]) / 2, cy = (a[1] + c[1]) / 2;
+    return skin(rise(family, L, W, tan), L, W, .3, .2, .12).faces.map(f => ({ p: f.p.map(([s, t, z]) => [cx + ux * s - uy * t, cy + uy * s + ux * t, z]), ink: f.ink }));
+  }
+  let c = [0, 0]; for (const p of R) c = [c[0] + p[0] / n, c[1] + p[1] / n];
+  const reach = Math.min(...R.map((a, i) => { const b = R[(i + 1) % n]; return Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / (gap(a, b) || 1); })), up = Math.min(6, tan * reach);
+  if (n === 4 && family !== 'pyramid') { // hipped: the ridge runs between the middles of the two shorter sides, drawn in by the half width
+    const k = gap(R[0], R[1]) + gap(R[2], R[3]) >= gap(R[1], R[2]) + gap(R[3], R[0]) ? 0 : 1, [A, B, C, D] = [0, 1, 2, 3].map(i => R[(i + k) % 4]), m = lerp(B, C, .5), o = lerp(D, A, .5), t = Math.min(.5, reach / (gap(o, m) || 1)), P = at(lerp(o, m, t), up), Q = at(lerp(o, m, 1 - t), up);
+    F.push({ p: [at(A), at(B), Q, P], ink: 'roof' }, { p: [at(B), at(C), Q], ink: 'roof' }, { p: [at(C), at(D), P, Q], ink: 'roof' }, { p: [at(D), at(A), P], ink: 'roof' }); return F;
+  }
+  const top = at(c, up); for (let i = 0; i < n; i++) F.push({ p: [at(R[i]), at(R[(i + 1) % n]), top], ink: 'roof' }); return F;
+}
+/** what add() wants of a house of the block rules (block.js: p and hole flat lists, floors, height). en(x, y) -> [east, north] of the frame */
+export function fromPlan(h, en) {
+  const ring = (p, ccw) => { const R = []; for (let i = 0; i < p.length; i += 2) R.push(en(p[i], p[i + 1])); let s = 0; R.forEach((a, i) => { const b = R[(i + 1) % R.length]; s += a[0] * b[1] - b[0] * a[1]; }); if (s > 0 !== ccw) R.reverse(); return R; };
+  return { R: ring(h.p, true), holes: h.hole ? [ring(h.hole, false)] : [], floors: h.floors, H: h.height };
+}
 
 // ---------------------------------------------------------------- a building as closed solids
 // Every part - body, roof, plinth, balcony, stair, chimney, minaret, silo - is a stack of rings: corners [x, y, z] in metres, counter-clockwise seen from above, joined from the lowest ring to the highest.
