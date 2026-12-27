@@ -37,6 +37,7 @@ export class Car {
     const ground = (u, w) => land(this.lat + w / M, this.lon + u / east) - h0, reach = F.L / 2 - F.r, balls = Math.max(1, Math.ceil(2 * reach / F.r)), wx = F.base / 2, wy = F.W * .42;
     const feel = (u, w, z) => { // the height below each wheel, and from them how the vehicle lies
       const H = [], rise = this.on === 'floor' ? MERGE : STEP; let floor = false; for (const [x, y] of [[wx, wy], [wx, -wy], [-wx, wy], [-wx, -wy]]) { const a = u + x * c - y * s, b = w + x * s + y * c, g = ground(a, b); if (some) { H.push(solid.support(a, b, z + this.pitch * x + this.roll * y, g, rise)); floor ||= solid.found === 'floor'; } else H.push(g); }
+      if (floor) { const W = [[wx, wy], [wx, -wy], [-wx, wy], [-wx, -wy]].map(([x, y]) => z + this.pitch * x + this.roll * y), hang = H.map((h, i) => h < W[i] - .8), k = hang.filter(Boolean).length; if (k && k < 3) hang.forEach((q, i) => { if (q) H[i] = W[i]; }); } // one or two wheels over a gap: the others carry it
       return { z: (H[0] + H[1] + H[2] + H[3]) / 4, pitch: (H[0] + H[1] - H[2] - H[3]) / (4 * wx), roll: (H[0] - H[1] + H[2] - H[3]) / (4 * wy), floor };
     };
     for (let i = 0; i < n; i++) {
