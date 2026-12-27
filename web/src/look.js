@@ -47,7 +47,7 @@ export class Look {
     E.full(P.compose, E.out, { ...F, uCloud: c.colors[0], uCloudT: c.colors[1], uShade: this.shade.colors[0], uSid: sid });
     if (E.show.plants && E.plants?.street.anchor && cam.height < 3500) E.plants.street.wires(U, M.sub(E.plants.street.anchor, cam.pos), cam.n, hdr); // drawn before the history pass, which smooths them
     E.full(P.taa, h, { ...F, uColor: E.out.colors[0], uHist: hp.colors[0], uKeep: cut ? 0 : 14 });
-    E.full(P.bloom, E.b1, { ...F, uColor: h.colors[0], uDir: [4.4 / hdr.w, 0] }); E.full(P.bloom, E.b2, { ...F, uColor: E.b1.colors[0], uDir: [0, 4.4 / hdr.h] }); E.full(P.final, null, { ...F, uColor: h.colors[0], uBloom: E.b2.colors[0], uRes: [E.canvas.width, E.canvas.height] });
+    E.full(P.bloom, E.b1, { ...F, uColor: h.colors[0], uDir: [4.4 / hdr.w, 0] }); E.full(P.bloom, E.b2, { ...F, uColor: E.b1.colors[0], uDir: [0, 4.4 / hdr.h] }); if (!E.veil) E.full(P.final, null, { ...F, uColor: h.colors[0], uBloom: E.b2.colors[0], uRes: [E.canvas.width, E.canvas.height] });
     this.prev = { pos: cam.pos, vp0: cam.vp0, fwd: cam.fwd, tm };
   }
 }
