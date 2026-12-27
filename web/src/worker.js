@@ -37,7 +37,7 @@ async function draw() {
   drawing = false; if (wants.size) draw();
 }
 /** the settlements under a piece also learn their streets and houses, where these can be seen */
-async function town(g, { f, l, x, y }) { if (l < 12 || !(terrain.epoch.people > 0)) return g; const S = 2 / (1 << l), n = faceDir(f, -1 + (x + .5) * S, -1 + (y + .5) * S); g.city = await city.view(g, Math.asin(n[2]) * DEG, Math.atan2(n[1], n[0]) * DEG, 10010 / (1 << l) * .75 + .15); return g; }
+async function town(g, { f, l, x, y }) { if (l < 11 || !(terrain.epoch.people > 0)) return g; const S = 2 / (1 << l), n = faceDir(f, -1 + (x + .5) * S, -1 + (y + .5) * S); g.city = await city.view(g, Math.asin(n[2]) * DEG, Math.atan2(n[1], n[0]) * DEG, 10010 / (1 << l) * .75 + .15); return g; }
 const EDGE = .03; // degrees
 function around(m, jobs, lat, lon) { const e = EDGE / Math.max(.05, Math.cos(lat / DEG)); for (const a of [-EDGE, EDGE]) for (const b of [-e, e]) { const tx = (Math.floor((lon + b + 180) / 7.5) + 48) % 48, ty = clamp((90 - lat - a) / 7.5 | 0, 0, 23), k = tx + '_' + ty; if (!m.has(k)) { m.set(k, null); jobs.push(tile(tx, ty).then(t => m.set(k, t))); } } }
 async function need(f, l, x, y) { // tiles under a chunk, and those within 3 km of it: heights at a tile's edge are read from both sides
