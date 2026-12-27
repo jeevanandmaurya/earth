@@ -90,7 +90,7 @@ The lumps follow from the seed by the hash of `math.js`, in the shader as in the
 Textures of 1920 x 256 texels of 16 bytes (7.9 MB), cut into pages of 480 texels; a piece takes whole pages for each list, and a texture that empties is given back. An instance is two numbers: the first texel, and how many records follow (at most 8 to 32) with the row of the piece in a table of 512 pieces (place seen from the camera, axes, steps, which doors are usual).
 The shader takes record and corner from `gl_VertexID` (record x 64 + corner). No value is `flat`: that is slow on Windows.
 
-Fineness follows the size on the screen: `s` = metres that .55 pixels cover there. Gutters are left out from s = .3, posts .25, crates .8, yard walls 1.6, sheds 2.4, yards 5; crowns change shape at .1 and .6. When a view costs more triangles than `budget.houses`, all of it is made coarser by one factor (`fit()`), which depends on the view alone.
+Fineness follows the size on the screen: `s` = metres that .55 pixels cover there. Gutters are left out from s = .3, posts .25, crates .8, yard walls 1.6, sheds 2.4, yards 5; crowns change shape at .1 and .6. When a view costs more triangles than `budget.houses`, all of it is made coarser by one factor (`fit()`), which depends on the view alone. There is a floor: walls and roofs of houses have no plainer shape than 10 to 14 triangles, so the coarsest step saves only about a fifth (Tokyo from 1500 m: .77 million triangles, .60 at the coarsest).
 
 ## Streets
 
