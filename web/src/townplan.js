@@ -188,8 +188,21 @@ let NH = 0, PX, PY, PA, PC, PN, PW, PD, PR, PH, PL, PROW, PSIDE, PS, PK, PNEXT, 
   [PX, PY, PA, PC, PN, PW, PD, PR] = old[0] ? old.map(F) : Array.from({ length: 8 }, () => F()); PH = I(was[0], Uint32Array); PL = I(was[1]); PROW = I(was[2]); PSIDE = I(was[3]); PNEXT = I(was[4]); PS = new Uint8Array(m); PK = new Uint8Array(m); F0 = new Int32Array(m); F1 = new Int32Array(m); NH = m; };
 /** what plots() needs of a line and what never changes about it */
 export function known(l) { const p = l.p, b = [1e9, 1e9, -1e9, -1e9]; for (let i = 0; i < p.length; i += 2) { const x = p[i], y = p[i + 1]; if (x < b[0]) b[0] = x; if (x > b[2]) b[2] = x; if (y < b[1]) b[1] = y; if (y > b[3]) b[3] = y; } l.key = l.a < l.b ? text(l.b, text(l.a)) : text(l.a, text(l.b)); l.fa = l.a[0] === 'f' ? 1 : 0; l.fb = l.b[0] === 'f' ? 1 : 0; l.bb = b; return l; }
+/** The switch: quarters laid out from facts by rules (rules/cityform.js, rules/block.js: blocks, plots, touching houses, courts) in place of the rows of plots below. Off: nothing changes.
+ *  To turn it on, hand over the two modules and a source of facts: FORM.rules = { ...cityform, ...block }; FORM.facts = (lat, lon) => ({ density, income, pop, dist, radius, year, slope, temp, rain, lat, iso });
+ *  FORM.on = true. The rules are handed over, not imported, so that the app loads no further file while the switch is off. */
+export const FORM = { on: false, rules: null, facts: null };
+/** plots() by the rules: the same list, each house also with its true outline p, floors, height, kind, use and court (hole) */
+function byRules(town, style, bx, by, box, lines) {
+  const B = town.block(bx, by), R = FORM.rules, pad = 450, all = lines || town.streets(bx, by, [box[0] - pad, box[1] - pad, box[2] + pad, box[3] + pad], true).lines, cell = (x, y) => [B.bx * 128 + Math.min(127, Math.max(0, Math.floor(x / B.W * CELLS))), B.by * 128 + Math.min(127, Math.max(0, Math.floor(y / B.H * CELLS)))];
+  const form = (x, y, h) => { const [lat, lon] = town.geo(B, x, y), f = { lat, ...(FORM.facts && FORM.facts(lat, lon)) }; return R.cityForm({ ...f, tradition: f.tradition || R.tradition(f.iso), h }); };
+  // half the way from plot to plot across a street: what the rule builds there, at least what is drawn, at most where the type of the cell puts its houses
+  const half = (l, F) => Math.max(l.hw ? l.hw + .5 : 1, Math.min(9, R.streetLine(F, l.cl < 5 ? 'main' : l.cl === 8 ? 'lane' : 'local') / 2));
+  const out = R.layTown(all, box, B.k, form, half); for (const h of out) h.t = all[h.line].t || style(...cell(h.x, h.y)); return out;
+}
 /** Building plots along the streets of a box: [{ x, y, a (direction of the front, radians, y south), w, d, h (random number), row, cl (class of its street), side (1: its street lies to the left of that direction, seen with y south), sb (metres from the middle of the street to the front row), t (building type) }]; style(cx, cy) -> building type of a pattern cell, with sc = 1 or its own scale */
 export function plots(town, style, bx, by, box, lines) {
+  if (FORM.on && FORM.rules) return byRules(town, style, bx, by, box, lines);
   const B = town.block(bx, by), cache = new Map(), cw = B.W / CELLS, ch = B.H / CELLS, at = (x, y) => { const a = Math.min(127, Math.max(0, Math.floor(x / cw))), b = Math.min(127, Math.max(0, Math.floor(y / ch))), k = b * 128 + a; let c = cache.get(k); if (c === undefined) cache.set(k, c = style(B.bx * 128 + a, B.by * 128 + b)); return c; };
   // how far a house can feel others: three houses in a row
   let big = 0; for (let y = box[1] - 400; y < box[3] + 400 + ch; y += ch) for (let x = box[0] - 400; x < box[2] + 400 + cw; x += cw) { const t = at(Math.min(x, box[2] + 400), Math.min(y, box[3] + 400)); if (t) { const e = Math.exp(t.z * 3); big = Math.max(big, Math.hypot(Math.min(90, Math.max(2.5, t.w * e)), Math.min(60, Math.max(2.5, t.d * (.4 + .6 * e) * (1 + t.z * .25))))); } }

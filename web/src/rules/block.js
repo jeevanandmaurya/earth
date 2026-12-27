@@ -181,3 +181,76 @@ export function measure(result, poly) {
   R.forEach((r, i) => { land += area(P[i]); side += r.sides; touch += r.touching; for (const p of r.plots) { A.push(p.area); W.push(p.w); } for (const g of r.ground) if (g.kind === 'garden') green += area(g.p); for (const b of r.houses) { const a = area(b.p) - (b.hole ? area(b.hole) : 0); built += a; floor += a * b.floors; count++; foot.push(a); high.push(b.floors); } });
   return { cover: built / land, far: floor / land, floors: built ? floor / built : 0, touch: side ? touch / side : 0, plotArea: middle(A), plotW: middle(W), houses: count, footprint: middle(foot), open: 1 - built / land, green: green / land };
 }
+
+// ---------------------------------------------------------------- the blocks of a grown town: what its streets enclose
+const toLine = (x, y, p) => { let d = 1e18, at = 0; for (let i = 0; i + 3 < p.length; i += 2) { const dx = p[i + 2] - p[i], dy = p[i + 3] - p[i + 1], k = clamp(((x - p[i]) * dx + (y - p[i + 1]) * dy) / (dx * dx + dy * dy || 1), 0, 1), e = Math.hypot(p[i] + dx * k - x, p[i + 1] + dy * k - y); if (e < d) { d = e; at = i; } } return [d, at]; };
+const within = (p, x, y, eps) => { let s = signed(p) < 0 ? -1 : 1; for (let i = 0, n = p.length; i < n; i += 2) { const j = (i + 2) % n, dx = p[j] - p[i], dy = p[j + 1] - p[i + 1], l = Math.hypot(dx, dy) || 1; if (s * (dx * (y - p[i + 1]) - dy * (x - p[i])) / l < -eps) return false; } return true; };
+const inPoly = (p, x, y) => { let r = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if (p[i + 1] > y !== p[j + 1] > y && x < (p[j] - p[i]) * (y - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) r = !r; return r; };
+/** does the line come closer to the outline than w, or run through it? Exact for every piece of the line, however long */
+function tooNear(p, l, w) {
+  const n = p.length;
+  for (let k = 0; k + 3 < l.length; k += 2) {
+    const ax = l[k], ay = l[k + 1], bx = l[k + 2], by = l[k + 3];
+    if (inPoly(p, ax, ay) || inPoly(p, bx, by)) return true;
+    for (let i = 0; i < n; i += 2) {
+      const cx = p[i], cy = p[i + 1], dx = p[(i + 2) % n], dy = p[(i + 3) % n], s = (u, v, x, y, z, t) => (z - x) * (v - y) - (t - y) * (u - x);
+      if (s(cx, cy, ax, ay, bx, by) > 0 !== s(dx, dy, ax, ay, bx, by) > 0 && s(ax, ay, cx, cy, dx, dy) > 0 !== s(bx, by, cx, cy, dx, dy) > 0) return true;
+      if (toLine(cx, cy, [ax, ay, bx, by])[0] < w || toLine(ax, ay, [cx, cy, dx, dy])[0] < w || toLine(bx, by, [cx, cy, dx, dy])[0] < w) return true;
+    }
+  }
+  return false;
+}
+/** points that lie within tol of the line through what is kept are left out, so that a gently bent street does not cut its block to shreds */
+function straighten(p, tol) {
+  const n = p.length / 2; if (n <= 3) return p; const keep = new Uint8Array(n); let far = 0, best = -1; for (let i = 1; i < n; i++) { const d = Math.hypot(p[2 * i] - p[0], p[2 * i + 1] - p[1]); if (d > best) { best = d; far = i; } } keep[0] = keep[far] = 1;
+  const part = (a, b) => { let worst = tol, at = -1; const ax = p[2 * a], ay = p[2 * a + 1], bx = p[2 * (b % n)], by = p[2 * (b % n) + 1]; for (let i = a + 1; i < b; i++) { const d = toLine(p[2 * i], p[2 * i + 1], [ax, ay, bx, by])[0]; if (d > worst) { worst = d; at = i; } } if (at >= 0) { keep[at] = 1; part(a, at); part(at, b); } };
+  part(0, far); part(far, n); const o = []; for (let i = 0; i < n; i++) if (keep[i]) o.push(p[2 * i], p[2 * i + 1]); return o;
+}
+/** the closed blocks of a net of lines { a, b (names of its end points), p: [x0, y0, ...] }: [{ p: outline along the middles of the streets, lines: their indices }]. Dead ends are left out of the outlines */
+export function faces(lines) {
+  const at = new Map(), E = []; lines.forEach((l, i) => { if (l.a === l.b || l.p.length < 4) return; const e = { i, a: l.a, b: l.b, p: Array.from(l.p), dead: false }; E.push(e); for (const n of [l.a, l.b]) { let k = at.get(n); if (!k) at.set(n, k = []); k.push(e); } });
+  const todo = [...at.keys()]; while (todo.length) { const n = todo.pop(), live = at.get(n).filter(e => !e.dead); if (live.length === 1) { const e = live[0]; e.dead = true; todo.push(e.a === n ? e.b : e.a); } }
+  // the two ways along every street, round each end point sorted by direction
+  const H = []; for (const e of E) { if (e.dead) continue; const back = []; for (let k = e.p.length - 2; k >= 0; k -= 2) back.push(e.p[k], e.p[k + 1]); const f = { from: e.a, to: e.b, p: e.p, i: e.i }, g = { from: e.b, to: e.a, p: back, i: e.i }; f.twin = g; g.twin = f; H.push(f, g); }
+  const out = new Map(); for (const h of H) { h.angle = Math.atan2(h.p[3] - h.p[1], h.p[2] - h.p[0]); let k = out.get(h.from); if (!k) out.set(h.from, k = []); k.push(h); }
+  for (const k of out.values()) k.sort((a, b) => a.angle - b.angle || a.p[2] - b.p[2] || a.p[3] - b.p[3]);
+  const done = new Set(), faces = [];
+  for (const h0 of H) {
+    if (done.has(h0)) continue; const p = [], used = []; let h = h0, n = 0;
+    while (!done.has(h) && n++ < 200) { done.add(h); for (let k = 0; k + 2 < h.p.length; k += 2) p.push(h.p[k], h.p[k + 1]); used.push(h.i); const k = out.get(h.to), i = k.indexOf(h.twin); h = k[(i + k.length - 1) % k.length]; }
+    if (h !== h0 || p.length < 6 || signed(p) <= 60) continue;   // the outer side of a net turns the other way
+    let low = 0; for (let i = 2; i < p.length; i += 2) if (p[i] < p[low] || p[i] === p[low] && p[i + 1] < p[low + 1]) low = i; faces.push({ p: p.slice(low).concat(p.slice(0, low)), lines: used });   // the same start, wherever the walk began
+  }
+  return faces;
+}
+/** Houses of a grown town by the rules. lines: streets as townplan.js gives them; box: [x0, y0, x1, y1], houses with their middle in it are returned; seed: number of this part of the world;
+ *  formAt(x, y, h) -> form of cityform.js; half(line, form) -> half the width between the plots of its two sides, m. Returns [{ p, floors, height, kind, use, hole, x, y, a, w, d, h, row, side, sb, cl, line }] */
+export function layTown(lines, box, seed, formAt, half) {
+  const out = [];
+  for (const f of faces(lines)) {
+    const P = f.p; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, cx = 0, cy = 0; for (let i = 0; i < P.length; i += 2) { x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]); y0 = Math.min(y0, P[i + 1]); y1 = Math.max(y1, P[i + 1]); cx += P[i] * 2 / P.length; cy += P[i + 1] * 2 / P.length; }
+    if (x1 < box[0] || y1 < box[1] || x0 >= box[2] || y0 >= box[3] || x1 - x0 > 900 || y1 - y0 > 900) continue;   // wider than that is open land, not a block
+    const h = hash(Math.round(cx), Math.round(cy), seed, 17), F = formAt(cx, cy, h), wide = new Map() /* for this block alone: a width taken over from a neighbour would depend on what was asked first */, W = i => { let w = wide.get(i); if (w === undefined) wide.set(i, w = half(lines[i], F)); return w; };
+    // every street that runs past the block, the dead ends inside it too
+    const near = []; lines.forEach((l, i) => { const p = l.p; let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let k = 0; k < p.length; k += 2) { a = Math.min(a, p[k]); c = Math.max(c, p[k]); b = Math.min(b, p[k + 1]); d = Math.max(d, p[k + 1]); } if (c > x0 - 15 && a < x1 + 15 && d > y0 - 15 && b < y1 + 15) near.push(i); });
+    const edge = straighten(P, 2.5);
+    convex(edge).forEach((q, n) => {
+      // step back from the streets: every outer edge of the piece by half the width of the street it follows
+      let s = q; for (const e of edges(q, t => t === STREET)) { const mx = (q.p[2 * e.i] + q.p[(2 * e.i + 2) % q.p.length]) / 2, my = (q.p[2 * e.i + 1] + q.p[(2 * e.i + 3) % q.p.length]) / 2; let best = 1e9, w = 4; for (const i of f.lines) { const d = toLine(mx, my, lines[i].p)[0]; if (d < best) { best = d; w = W(i); } } s = cut(s, e.nx, e.ny, e.c - w, STREET); if (!s) return; }
+      if (area(s.p) < 60) return; const r = layBlock(s.p, F, hash(h, n, 5), { street: s.t.map(t => t === STREET ? 1 : 0) });
+      r.houses.forEach((o, k) => {
+        const p = o.p, m = p.length / 2; let x = 0, y = 0; for (let i = 0; i < m; i++) { x += p[2 * i] / m; y += p[2 * i + 1] / m; }
+        if (!(x >= box[0] && y >= box[1] && x < box[2] && y < box[3])) return;
+        // no house on a street: straightened outlines and dead ends are checked against the true lines
+        for (const i of near) if (tooNear(p, lines[i].p, W(i) - .3)) return;
+        let best = 1e9, li = f.lines[0], seg = 0; for (const i of near) { const [d, j] = toLine(x, y, lines[i].p); if (d < best) { best = d; li = i; seg = j; } }
+        const l = lines[li].p, ex = l[seg + 2] - l[seg], ey = l[seg + 3] - l[seg + 1], a = Math.atan2(ey, ex), c = Math.cos(a), sn = Math.sin(a); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (let i = 0; i < p.length; i += 2) { const u = (p[i] - x) * c + (p[i + 1] - y) * sn, v = (p[i + 1] - y) * c - (p[i] - x) * sn; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+        // the rectangle that stands for this house where only a rectangle is understood: of its area and frontage, shrunk until it lies inside the outline
+        let w = u1 - u0, d = Math.min(area(p) / (w || 1), v1 - v0), ok = false; for (let t = 0; t < 14 && !ok; t++) { ok = [[-1, -1], [1, -1], [1, 1], [-1, 1]].every(([i, j]) => within(p, x + i * w / 2 * c - j * d / 2 * sn, y + i * w / 2 * sn + j * d / 2 * c, .002)); if (!ok) { w *= .93; d *= .93; } }
+        if (!ok || w < 2 || d < 2) return;
+        out.push({ x, y, a, w, d, h: hash(h, n, k, 9), row: o.kind === 'front' || o.kind === 'tower' || o.kind === 'slab' ? 0 : 1, side: (x - l[seg]) * -ey + (y - l[seg + 1]) * ex < 0 ? -1 : 1, sb: W(li) + F.front, cl: lines[li].cl, line: li, p, floors: o.floors, height: o.height, kind: o.kind, use: o.use, hole: o.hole });
+      });
+    });
+  }
+  return out;
+}
