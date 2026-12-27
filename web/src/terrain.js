@@ -11,6 +11,7 @@ import { Landforms, under, P as NUM, L0, L1, OCT, LAM, ROW, SS, QS, RU, RM, RS, 
 const G1 = 129, GB = 131, N1 = 257, GG = GB * GB; // samples per chunk edge; with border
 // ---- working memory, used again for every piece of ground: a piece is built in one go, nothing here outlives chunk()
 const P = new Float64Array(GG * 3), LA = new Float64Array(GG), LO = new Float64Array(GG), BS = new Float32Array(GG), PK = new Float32Array(GG), CAP = new Float32Array(GG), H = new Float32Array(GG), W = new Float32Array(GG), H0 = new Float32Array(GG); // direction, latitude, longitude, map height, summits and their caps, height, height above water
+const SMEAR = { h: 0x808000, r: 1e6, roof: 0, back: 0, lot: 1, pm: 1 }, STAND = .9, SHADE = .86; /* walls and shadows between the houses, which finer levels really have */ // a spot of town without a street of its own; roofs of the grown towns over those of the map (tests/far.test.mjs)
 const WHO = new Uint8Array(GG), URB = new Uint8Array(GG), STEEP = new Uint8Array(GG), VEG = new Float32Array(GG * 4), TINT = new Float32Array(GG * 3), URBF = new Float64Array(GG), INK = new Float64Array(GG), PCOL = new Float64Array(GG * 3), PMIX = new Float64Array(GG), PSET = new Uint8Array(GG), T1S = new Uint8Array(G1 * G1 * 4), T1W = new Uint32Array(T1S.buffer); // number of the tile, town, farmland that is too steep, cover, tint, then what is painted on: towns, water, colour and how much of it
 const KEPT = new Float64Array(GG * 4), TINTED = new Float64Array(4); const [COV, SND, DRYC, SAND, PN, PN2, NS, NC, REL, WRM, WOOD, WRK, WAT, PAVE, WOODS, TA, WOODY, CROP, MIX, LEV, LAKE] = Array.from({ length: 21 }, () => new Float64Array(ROW)), COL = new Float64Array(ROW * 3), SYS = new Int16Array(ROW), U3 = [0, 0, 0];
 /** a buffer that grows as needed */
@@ -117,9 +118,9 @@ export class Terrain {
     const c = { f, l, u0, v0, S, st, cell, cd, tileAt, list: [null], near: l >= 5 ? land.near(cd, cell * 100, b) : null, quiet: !!(LI || live?.wait), wait: !!live?.wait, LI, LH, map: null, MX: null, MY: null, SL: null, lam0: L0, grid: 0, form: null, fast: !live && this.fast || null, reef: 0, riv: null, way: null, BU: null, minH: 0, maxH: 0, minD: 0 }; // quiet: real pictures are here or on their way: invent no towns, roads or fields
     this.lay(c); if (live) this.stream(c, live); const list = c.list, tiles = list.slice(1), seen = { keys: () => tiles }, quiet = c.quiet, near = c.near;
     if (cell < L0 / 2) c.form = this.forms(f, u0, v0, st, cell, tileAt, l >= 4, near, LH ? OCT : 0, c.fast); c.reef = land.onReef;
-    if (tiles.length && !quiet) { if (cell < 900) c.riv = this.carve(f, u0, v0, st, cell, tiles, 0); if (cell < 45) c.way = this.carve(f, u0, v0, st, cell, tiles, 1); } const way = c.way, map = c.map; c.BU = lived && lived.paint(LA, LO, GB, cell, finder(f, l, x, y)); this.lived = lived; const city = c.city = !quiet && lived?.city || null; if (city && cell < 30) city.paint(LA, LO, GB, cell); c.town = city && cell < 30 ? this.towns.style(LA[GG >> 1], LO[GG >> 1]) : null;
+    if (tiles.length && !quiet) { if (cell < 900) c.riv = this.carve(f, u0, v0, st, cell, tiles, 0); if (cell < 45) c.way = this.carve(f, u0, v0, st, cell, tiles, 1); } const way = c.way, map = c.map; c.BU = lived && lived.paint(LA, LO, GB, cell, finder(f, l, x, y)); this.lived = c.lived = lived; const city = c.city = !quiet && lived?.city || null; if (city && cell < 30) city.paint(LA, LO, GB, cell); const smear = !quiet && lived && cell >= 30 && l >= 9 && this.epoch.people > 0; c.town = city && cell < 30 || smear ? this.towns.style(LA[GG >> 1], LO[GG >> 1]) : null;
     WAT.fill(0); PAVE.fill(0); WOODS.fill(0); const fast = c.form && c.fast; if (fast) { for (let j = 0; j < GB; j++) { this.climate(c, j); this.siteRow(c, j); } fast.P.set(P); fast.base.set(BS); fast.grid(cell, c.form.split, c.form.step, c.form.ns, c.form.all); }
-    for (let j = 0; j < GB; j++) { if (fast) this.fastRow(c, j); else this.climate(c, j); if (LH || map) this.streamRow(c, j); if (c.form && !fast) this.landRow(c, j); this.waterRow(c, j); this.coverRow(c, j); if (LI) this.pictureRow(c, j); if (cell < 30 && !quiet) this.townRow(c, j); this.keepRow(c, j); }
+    for (let j = 0; j < GB; j++) { if (fast) this.fastRow(c, j); else this.climate(c, j); if (LH || map) this.streamRow(c, j); if (c.form && !fast) this.landRow(c, j); this.waterRow(c, j); this.coverRow(c, j); if (LI) this.pictureRow(c, j); if ((cell < 30 || c.town) && !quiet) this.townRow(c, j); this.keepRow(c, j); }
     if (way && !LH) this.beds(way);
     // positions (relative to the chunk centre) for a 65x65 mesh; .w is height above local water
     let mid = 0; for (let j = 0; j < 9; j++) for (let k = 0; k < 9; k++) mid += H[(j * 16 + 1) * GB + k * 16 + 1] / 81; const ctr = place(cd, mid); // centre on the ground, so size and distance are right in high country
@@ -131,7 +132,7 @@ export class Terrain {
     if (l === SCATTER) out.scatter = this.scatter(f, l, x, y, ctr, pos, t0, t2, LA, LO, cell, this.biomes[(list[WHO[GB * 65 + 65]] ? sampleKG(list[WHO[GB * 65 + 65]], LA[GB * 65 + 65], LO[GB * 65 + 65]) : b.kg[b.idx(LA[GB * 65 + 65], LO[GB * 65 + 65])]) - 1].id, URB, bare, !!LI, cd, seen.keys()); if (out.scatter?.town) { out.build = out.scatter.town.build; out.props = out.scatter.town.props; delete out.scatter.town; }
 
     if (l === SCATTER && LV?.length && LV[0]) this.footprints(LV, ctr, cd, pos, out);
-    if (l >= 10 && l <= SCATTER && !live) { const m = GB * 65 + 65, k = (list[WHO[m]] ? sampleKG(list[WHO[m]], LA[m], LO[m]) : b.kg[b.idx(LA[m], LO[m])]) - 1, r = distantThings(this, c, pos, ctr, { LA, LO, H, W, URBF, VEG, T1S }, this.biomes[k].id, this.tree.climate_index.codes[k]); if (r) out.far = r; } // thin versions of what stands here
+    if (l >= 10 && l <= SCATTER && !live) { const m = GB * 65 + 65, k = (list[WHO[m]] ? sampleKG(list[WHO[m]], LA[m], LO[m]) : b.kg[b.idx(LA[m], LO[m])]) - 1, r = distantThings(this, c, pos, ctr, { LA, LO, H, W, URBF, VEG, T1S, way }, this.biomes[k].id, this.tree.climate_index.codes[k]); if (r) out.far = r; } // thin versions of what stands here
     if (l > SCATTER && !(live?.wait && !LV)) out.street = this.streets(LV?.length && LV[0] ? LV : null, seen.keys(), f, l, x, y, ctr, cd, pos, URB, LI);
     return out;
   }
@@ -213,11 +214,18 @@ export class Terrain {
   }
   /** streets, plots and highways are painted straight into the ground colour */
   townRow(c, j) {
-    const { cell, l, way, town } = c, far = l < SCATTER; for (let k = 0, i = j * GB; k < GB; k++, i++) {
+    if (c.cell >= 30) return this.smearRow(c, j);
+    const { cell, way, town } = c, far = false; /* the roofs stand there, as thin things (things/houses.js) */ for (let k = 0, i = j * GB; k < GB; k++, i++) {
       const urb = URBF[i], road = way !== null && way.w[i] > 0; if (!(urb > .02 || road) || !(MIX[k] < .3 && H[i] > LEV[k] + .5)) continue; let R = .13, G = .125, Bc = .12, pm = MIX[k];
       const q = town && urb > .02 ? c.city.spot(i) : null; if (q) { const pm_ = share(q, urb, c.city); tint(q, town, urb, PN[k], cell, far, TINTED); R = TINTED[0]; G = TINTED[1]; Bc = TINTED[2]; pm = Math.max(pm, pm_); WOODY[k] = lerp(WOODY[k], WOODY[k] * TINTED[3], pm_); }
       if (road) { const rail = way.rail[i], e = cell < 5 && !rail ? roadWidth(way.w[i]) : way.w[i], d = way.d[i], a = clamp((e / 2 - d) / cell + .5, 0, 1) * clamp(e / cell, .25, 1); if (a > 0) { const v = rail ? .15 : .075; R = lerp(R, v, pm ? a : 1); G = lerp(G, v * (rail ? .85 : 1), pm ? a : 1); Bc = lerp(Bc, v * (rail ? .72 : 1.05), pm ? a : 1); pm = Math.max(pm, a); WOODY[k] *= 1 - a; } if (d < e / 2 + 9) { WOODY[k] = 0; URB[i] = 0; } }
       if (pm > 0) { const p = k * 3; COL[p] = R; COL[p + 1] = G; COL[p + 2] = Bc; MIX[k] = pm; PSET[i] = 1; } }
+  }
+  /** further out no house stands any more and the ground carries the town: the mean colour of its roofs, yards, streets and gardens, as much roof as the map has there */
+  smearRow(c, j) {
+    const { cell, town, l } = c, q = SMEAR, X0 = Math.round((c.u0 + 1) / c.st), Y0 = Math.round((c.v0 + 1) / c.st) + j, shade = SHADE, some = l === 9 ? .7 : 1; for (let k = 0, i = j * GB; k < GB; k++, i++) {
+      const urb = URBF[i]; if (urb < .18 || !(MIX[k] < .3 && H[i] > LEV[k] + .5)) continue; const h = hash(c.f, X0 + k, Y0, 91), one = (h & 255) / 255, two = (h >>> 8 & 255) / 255, roofs = c.lived.roofs(LA[i], LO[i]) * (.55 + .9 * one), road = clamp(town.street_m / 75, .04, .2); q.roof = clamp(roofs * STAND + .02, .02, .6); const pm = Math.max(MIX[k], smooth(.18, .27, urb)) * some;
+      tint(q, town, urb, PN[k], cell, true, TINTED); const p = k * 3, lit = shade * (.8 + .4 * two); /* one block is lighter than the next */ COL[p] = lerp(TINTED[0], .085, road) * lit; COL[p + 1] = lerp(TINTED[1], .085, road) * lit; COL[p + 2] = lerp(TINTED[2], .088, road) * lit; WOODY[k] = lerp(WOODY[k], WOODY[k] * TINTED[3], pm); MIX[k] = pm; PSET[i] = 1; }
   }
   /** nothing grows on a road or beside it; the row goes into the arrays the textures are made of */
   keepRow(c, j) {

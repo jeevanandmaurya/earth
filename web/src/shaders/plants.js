@@ -2,7 +2,7 @@
 import { COMMON } from './common.js';
 import { LIGHT } from './air.js';
 // ---- one light for every plant, near or far, so that the change from mesh to picture does not show
-const FOLIAGE = `
+export const FOLIAGE = `
 uniform vec3 uThrough;uniform float uGloss;uniform float uThroughK;
 /* light under a canopy, scattered leaf to leaf and coming through them (the eye opens to it): greenish, from all sides */
 vec3 deep(vec3 c,vec3 L,vec3 A,float mu){return c*(L*max(mu,0.)*vec3(.24,.29,.15)+A*vec3(.48,.56,.42));}
@@ -17,7 +17,7 @@ vec3 lightPlant(vec3 c,float leaf,vec3 n,float ao,float sh,vec3 V,vec3 up,float 
  return (c*front*mix(1.,.82,leaf)*sh+thr*mix(.22,1.,sh))*L*in_+c*(A*sky*mix(1.2,1.0,leaf)*mix(.45,1.,open)+bounce)+c*L*max(mu,0.)*vec3(.10,.104,.072)*mix(.6,1.,ao)+spec*L+mix(vec3(dot(deep(c,L,A,mu),vec3(.3,.6,.1)))*.55,deep(c,L,A,mu),.25+.75*leaf)*(1.-sh*open)+c*vec3(.006,.0075,.01)*uMoonLit*smoothstep(.02,-.1,mu);}
 `;
 // each tree its own green: yellower or bluer, lighter or darker (same in mesh and picture)
-const TINT = `vec3 turned(vec3 c,vec3 leafC,vec3 turnC,float turn,float r,float h){float a=fract(r*17.31),k=sat(turn*1.7-r*.75+(h-.5)*.55)*(a<.22?.25:a<.40?.65:1.);vec3 t=mix(vec3(dot(turnC,vec3(.3,.6,.1))),turnC,.80);t=mix(t,dot(turnC,vec3(.3,.6,.1))*vec3(1.15,.80,.52),smoothstep(.62,.95,fract(r*7.77+h*.6))*.75);return c*mix(vec3(1),t/leafC,k);}
+export const TINT = `vec3 turned(vec3 c,vec3 leafC,vec3 turnC,float turn,float r,float h){float a=fract(r*17.31),k=sat(turn*1.7-r*.75+(h-.5)*.55)*(a<.22?.25:a<.40?.65:1.);vec3 t=mix(vec3(dot(turnC,vec3(.3,.6,.1))),turnC,.80);t=mix(t,dot(turnC,vec3(.3,.6,.1))*vec3(1.15,.80,.52),smoothstep(.62,.95,fract(r*7.77+h*.6))*.75);return c*mix(vec3(1),t/leafC,k);}
 vec3 treeTint(vec4 r){float a=fract(r.z*5.31+r.y*.37),b=fract(r.z*11.7);return mix(vec3(1.20,1.07,.74),vec3(.82,.96,1.14),a)*(.80+.40*b);}
 `;
 const INST = `layout(location=3)in vec4 iP;layout(location=4)in vec4 iR; // foot and height; yaw, tint, random, rank or dryness
