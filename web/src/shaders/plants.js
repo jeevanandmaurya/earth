@@ -106,14 +106,16 @@ void main(){vec3 g=normalize(vN),up=uUp;bool leaf=vM.x>.5;vec4 t=leaf?texture(uL
 }`;
 // ---- pictures: 6 bearings x 3 heights of the eye, colour + facing, lit when drawn
 export const IMP_VS = COMMON + INST + SIZE + `
-layout(location=0)in vec2 aQ;uniform float uExt;uniform float uFar;uniform float uShadowPass;
+layout(location=0)in vec2 aQ;uniform float uExt;uniform float uWide;uniform float uFar;uniform float uShadowPass;
 out vec2 vQ;out vec3 vP;flat out vec4 vR;flat out vec2 vS;flat out vec3 vRt;flat out vec3 vUt;flat out vec3 vTo;flat out float vK;
-void main(){float H=iP.w;vec3 b=uBase+iP.xyz,ctr=b+uUp*H*.5,to=uShadowPass>.5?uSun:normalize(-ctr);float dist=length(ctr),el=asin(clamp(dot(to,uUp),-1.,1.)),e=el+(iR.z-.5)*.12;
+void main(){float H=iP.w;vec3 b=uBase+iP.xyz,ctr=b+uUp*H*.5;float dist=length(ctr),R=meshReach(H),lim=uFar*mix(1.,.42,iR.w);vP=vRt=vUt=vTo=vec3(0);vQ=vS=vec2(0);vR=vec4(0);vK=0.;gl_Position=vec4(9.,9.,9.,1.);if(dist>lim||(uShadowPass<.5&&dist<R*.80))return; // still a mesh, or a thin crown by now
+ vec3 to=uShadowPass>.5?uSun:normalize(-ctr);float el=asin(clamp(dot(to,uUp),-1.,1.)),e=el+(iR.z-.5)*.12;
  float ring=e<.40?0.:e<.96?1.:2.,be=ring<.5?.14:ring<1.5?.663:1.257;vec3 h=to-uUp*dot(to,uUp);float hl=length(h);h=hl>.02?h/hl:uNorth;vec3 rt=normalize(cross(uUp,h));vTo=h*cos(be)+uUp*sin(be);vUt=uUp*cos(be)-h*sin(be);vRt=rt;
  float az=atan(dot(h,uNorth),dot(h,uEast))-iR.x;vS=vec2(floor(fract(az/(2.*PI))*6.),ring);
- float R=meshReach(H);vK=uShadowPass>.5?1.:smoothstep(R*.80,R*.93,dist);float lim=uFar*mix(1.,.42,iR.w),out_=1.-smoothstep(lim*.84,lim,dist);
+ vK=uShadowPass>.5?1.:smoothstep(R*.80,R*.93,dist);float out_=1.-smoothstep(lim*.84,lim,dist);
  float w=girth(H,iR.z),S=uExt*H*out_*(1.+.18*sat(dist/uFar));if(vK<=0.||out_<=0.)S=0.;
- vec3 r=b+uUp*H*.5*out_+rt*aQ.x*S*w+vUt*(aQ.y*2.-1.)*S;vQ=vec2(aQ.x*.5+.5,aQ.y);vP=r;vR=iR;gl_Position=uVP*vec4(r,1.);if(uLog>.5)gl_Position=logz(gl_Position);}`;
+ vec2 q=vec2(aQ.x,aQ.y*2.-1.)*min(vec2(1.),vec2(uWide,.5*cos(be)+uWide*sin(be))/uExt*1.03); /* only the part of the picture the tree fills */
+ vec3 r=b+uUp*H*.5*out_+rt*q.x*S*w+vUt*q.y*S;vQ=q*.5+.5;vP=r;vR=iR;gl_Position=uVP*vec4(r,1.);if(uLog>.5)gl_Position=logz(gl_Position);}`;
 export const IMP_FS = COMMON + LIGHT + FOLIAGE + TINT + `
 in vec2 vQ;in vec3 vP;flat in vec4 vR;flat in vec2 vS;flat in vec3 vRt;flat in vec3 vUt;flat in vec3 vTo;flat in float vK;out vec4 o;
 uniform sampler2DArray uAtlas;uniform sampler2DArray uFacing;uniform float uLayer;uniform vec3 uUp;uniform float uDepthOnly;uniform float uSnowT;uniform vec3 uLeafC;uniform vec3 uTurnC;uniform float uTurn;uniform float uFresh;uniform float uCell;uniform float uSpan;
