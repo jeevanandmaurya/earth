@@ -59,7 +59,8 @@ export function mesh(m, parts) {
 // ---------------------------------------------------------------- far: thin records (thin.js)
 /** what each part that can be seen from kilometres away looks like there: [shape, x, y, z, width, depth, height, roof colour, wall colour, turned by a quarter] */
 export function thin(parts) {
-  const o = [], add = (s, x, y, z, a, b, h, roof, wall, turn = 0) => { if (h + z > 0) o.push([s, x, y, Math.max(0, z), a, b, h + Math.min(0, z), roof, wall, turn]); };
+  const o = [], add = (s, x, y, z, a, b, h, roof, wall, turn = 0) => { if (h + Math.min(0, z) < 2.6) return; if (s <= SHAPE.hip) { a = Math.max(a, 2.4); b = Math.max(b, 2.4); } /* nothing that would not be seen */ const n = s <= SHAPE.hip ? Math.ceil(Math.max(a, b) / 130) : 1, t = turn * Math.PI / 2 + (b > a ? Math.PI / 2 : 0), l = Math.max(a, b) / n; // no walls longer than a large house's: a palace is several records
+    for (let i = 0; i < n; i++) { const u = (i + .5) * l - n * l / 2; o.push([s, x + Math.cos(t) * u, y + Math.sin(t) * u, Math.max(0, z), n > 1 && a >= b ? l : a, n > 1 && b > a ? l : b, h + Math.min(0, z), roof, wall, turn]); } };
   for (const p of parts) {
     const [op, x, y, z, a, b, h, c] = p; if (op === 'win') continue;
     if (op === 'quad') { const [p0, p1, p2, p3] = p.slice(1, 5), w = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), lo = Math.min(p0[2], p1[2], p2[2], p3[2]); add(SHAPE.box, (p0[0] + p1[0] + p2[0] + p3[0]) / 4, (p0[1] + p1[1] + p2[1] + p3[1]) / 4, lo, w, 2.5, Math.max(p0[2], p1[2], p2[2], p3[2]) - lo, p[5], p[5], Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) / (Math.PI / 2)); continue; } // turned by any angle: quarters of a circle
