@@ -1,4 +1,5 @@
 // Ground. Units: metres relative to the camera; air and clouds in km from Earth's centre.
+import { TOP, SPREAD } from '../lamps.js';
 import { COMMON } from './common.js';
 import { LIGHT } from './air.js';
 import { FARM } from './farm.js';
@@ -313,9 +314,7 @@ col=mix(col,vec3(.27,.215,.15)*(.9+.3*n16.x),smoothstep(.46,.60,v1.g+(v0.a-.5)*.
  float ao=(1.-.3*cav*(1.-sn))*sat(.62+.38*smoothstep(.15,.55,t0.z))*mix(1.,.68+.32*smoothstep(.08,.55,hgt),near),wood=smoothstep(.3,.8,tree)*(1.-paved)*(1.-fcv)*(1.-live)*smoothstep(1500.,300.,dist);
  uvec2 no=uvec2(clamp(octe(n)*.5+.5,0.,1.)*4095.+.5);o=uvec4(pk9(col),no.x|(no.y<<12)|(uint(clamp(G.x/1.1,0.,1.)*255.+.5)<<24),pk4(vec4(ao,hgt,shd,rk)),pk4(vec4(sn,damp,wood,(floor(wet*127.+.5)+(pond>riv?128.:0.))/255.)));}`;
 /* light on it: sun, sky, moon, lamps, and the shine of water */
-export const LIT_FS = COMMON + LIGHT + PLACE + `out vec4 o;uniform highp usampler2D uLook;uniform sampler2DArray uT0;uniform sampler2DArray uT1;uniform sampler2D uNight;uniform sampler2D uNoise;uniform float uPeople;
-float lampAt(vec2 q,float s,float w){vec2 i=floor(q/s),j=mod(i,1024.);float h=hash1(j+3.7),k=hash1(j*1.7+41.);vec2 d=q-(i+.25+.5*vec2(h,k))*s;float v=fract(h*7.3+k*3.1);return exp(-dot(d,d)/(w*w*.6))*(.04+1.6*v*v*v*v);}
-float lamps(vec2 q,float px){float L=log2(max(px*7./38.,1.)),f=fract(L),s=38.*exp2(floor(L));return mix(lampAt(q,s,px),lampAt(q,s*2.,px),smoothstep(.3,1.,f));} // as many as the eye can tell apart
+export const LIT_FS = COMMON + LIGHT + PLACE + `out vec4 o;uniform highp usampler2D uLook;uniform sampler2DArray uT0;uniform sampler2DArray uT1;uniform sampler2D uNight;uniform sampler2DArray uLampT;uniform sampler2D uNoise;uniform float uPeople;
 vec4 ng(vec2 u,vec2 a,vec2 b){return textureGrad(uNoise,u,a,b);}
 ${GROUND}
 void main(){if(!place())discard;ivec2 ip=ivec2(gl_FragCoord.xy);uvec4 c1=texelFetch(uLook,ip,0);vec4 c0=vec4(un9(c1.x),float(c1.y>>24)/255.*1.1);vec3 col=c0.rgb,n=oct(vec2(c1.y&4095u,(c1.y>>12)&4095u)/4095.*2.-1.),geo=oct(textureLod(uT0,vT,0.).xy*2.-1.),pe=uCam+vP,up=normalize(pe);vec4 k1=un4(c1.z),k2=un4(c1.w);float aos=k1.x,hgt=k1.y,shd=k1.z,rk=k1.w,sn=k2.x,damp=k2.y,wood=k2.z,wet=floor(k2.w*255.+.5);bool still_=wet>127.;wet=(still_?wet-128.:wet)/127.;
@@ -330,9 +329,8 @@ void main(){if(!place())discard;ivec2 ip=ivec2(gl_FragCoord.xy);uvec4 c1=texelFe
  if(sn>.3&&near>.01){float gl=step(.9965,hash1(floor(q*90.)+floor(V.xy*40.)));res+=L*gl*sh*sn*near*2.5;} // ice crystals
  if(wet>.01){float still=still_?.22:1.,wf=smoothstep(3.,.1,px);vec2 rp=((textureLod(uNoise,q/19.+uTime*.004,log2(max(px*26.,1.))).rg-.5)+(textureLod(uNoise,q.yx/7.-uTime*.007,log2(max(px*70.,1.))).ba-.5)*.6)*wf*still;vec3 wn=normalize(up+un(rp*.16,ax,up)),H=normalize(V+uSun);float F0=.02+.98*pow(1.-max(dot(V,wn),0.),5.);vec3 sky=skyAmbient(mu)*mix(vec3(1.5,1.75,2.05),vec3(.16,.22,.12),wood);res=mix(res,res*(1.-F0)+sky*F0*mix(1.,.55,cloudShade(up,mu)<.7?1.:0.)+L*pow(max(dot(wn,H),0.),mix(900.,140.,wf))*mix(2.,still_?2.2:6.,1.-wf)*sh,wet);}
  if(damp>.25&&wet<.9){float ro=mix(.85,.16,smoothstep(.25,.95,damp)),a2=ro*ro*ro*ro,nv=max(dot(n,V),.05),nh=max(dot(n,normalize(V+uSun)),0.),dd=nh*nh*(a2-1.)+1.,F=.02+.98*pow(1.-nv,5.)*(1.-ro)*(1.-ro)*.6;res+=(L*max(nl,0.)*sh*(1.-shd)*9.7*a2/(3.14*dd*dd)*.25/(nv*.8+.2)*F+skyAmbient(mu)*vec3(.95,1.,1.)*F*(1.-ro)*(1.-.92*wood)*smoothstep(.02,.2,nv))*(1.-wet)*(1.-rk*.3);} // a film of water shines
- // people at night
- float nt=smoothstep(.03,-.12,mu);if(nt>0.){float a1=textureLod(uT1,vec3(((vT.xy*129.-.5)*2.+.5)/257.,vT.z),0.).a,paved=smoothstep(.40,.58,a1)*(1.-smoothstep(.72,.88,a1)),nbg=ng(Q/4096.,gx/4096.,gy/4096.).g;vec3 nl2=textureLod(uNight,geoUV(up),max(0.,log2(max(px,vI.x)/9800.))).rgb;float li=pow(max(nl2.r-.02,0.),1.35)*nt*uPeople*(1.-wet),up_=smoothstep(11.,14.6,log(max(dist,1.))); /* the ground itself never shines: lamps light its own colour, and from the air each lamp is a point; only from space do they run together */
-     if(up_<1.){vec2 lp=mod(Q,34.)-17.;float pool=mix(.03,mix(.07+.6*exp(-dot(lp,lp)*.009),.2,smoothstep(3.,12.,px)),vI.x<30.?paved:.4);res+=col*vec3(1.,.68,.36)*min(li*2.,1.)*pool*.06*(1.-up_);
-      float pw=clamp(max(length(gx),length(gy)),px,px*(vI.x<30.?5.:2.2));res+=mix(vec3(1.,.62,.28),vec3(1.,.82,.6),nbg)*(lamps(Q,pw)*smoothstep(1.5,5.,px)*min(li*3.,1.)*(vI.x<30.?.5:.3) /* pieces without houses on them (cells over 30 m): smaller and dimmer lamps, as if seen between walls */+li*.006)*(1.-up_);}
-     res+=vec3(1.,.62,.28)*li*1.5*up_;}
+ // people at night: the ground shines nowhere by itself. Lamps and houses light its own colour, and from the air the bright spots under the lamps are seen as points; from space the light runs together
+ float nt=smoothstep(.03,-.12,mu)*uPeople,wl=texelFetch(uPiece,ivec2(2,int(vT.z+.5)),0).w,up_=smoothstep(11.,14.6,log(max(dist,1.)));
+ if(nt>0.){float e=wl>.5?textureLod(uLampT,vT,0.).r:0.;e*=e*${TOP.toFixed(1)}*(1.-wet);if(up_<1.&&e>0.)res+=nt*mix(vec3(1.,.55,.20),vec3(1.,.88,.70),wl-1.)*(col*e*.075+e*e*.22*smoothstep(1.5,5.,px)/(1.+px/40.))*(1.-up_);
+  if(up_>0.){float li=pow(max(textureLod(uNight,geoUV(up),max(0.,log2(max(px,vI.x)/9800.))).r-.02,0.),1.35)*(1.-wet);res+=nt*vec3(1.,.62,.28)*1.5*up_*li*(wl<-.5?1.:mix(min(e/${SPREAD.toFixed(2)},1.),1.,smoothstep(12.2,13.2,log(dist))));}} // the satellite's picture is for space only; nearer than 500 km the map of towns says where in it the light is
  o=vec4(res,1.);}`;

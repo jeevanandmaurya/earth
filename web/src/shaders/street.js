@@ -43,14 +43,14 @@ void main(){float dist=length(vP),fade=uDeck>.5?1.:smoothstep(860.,560.,dist);if
  vec3 L=sunLight(RE+.05,mu)*cloudShade(uUp,mu);float s=shadow(vP,uUp),nt=smoothstep(.04,-.06,mu);c=mix(c,vec3(.80,.84,.9),uSnowT*(ty<.5?.30*smoothstep(.3,.7,n1.g):.85));float rain=textureLod(uWeather,geoUV(normalize(uCam+vP)),0.).b*uCloudOn*(1.-uSnowT),damp=smoothstep(.02,.25,rain);c*=mix(1.,.55,damp);vec3 N;if(uDeck>.5&&ty>2.5){N=normalize(cross(Px,Py));if(dot(N,V)<0.)N=-N;}else N=normalize(uUp+Eu*dn.x+Ev*dn.y);float nl=max(dot(N,uSun),0.)*step(-.02,mu);
  vec3 res=c*(L*nl*s*3.1*(1.-.85*shd)*facing(nl,max(dot(N,V),.04),dot(V,uSun),ro)+skyAmbient(mu)*3.1);{float F=.02+.98*pow(1.-max(dot(uUp,V),0.),5.);res+=skyAmbient(mu)*1.3*F*damp*(.35+.65*smoothstep(.45,.6,n1.r))*A;}
  vec3 H=normalize(V+uSun);res+=L*s*pow(max(dot(H,uUp),0.),40.)*gloss*.07*(.5+n1.r);
- if(nt>0.&&lit>.5&&uLamp.x>1.){float ph=mod(v,uLamp.x*(rank<1.5?1.:1.)),d0=min(ph,uLamp.x-ph),i=floor(v/uLamp.x+.5);float uo=abs(u)-hw*.55,h2=uLamp.y*uLamp.y,e=0.;for(int k=0;k<2;k++){float d=k==0?d0:uLamp.x-d0;float r2=d*d+uo*uo*.6+h2;e+=h2*uLamp.y/(r2*sqrt(r2));}res+=c*uLampC*e*.13*nt;}
+ if(nt>0.&&lit>.5&&uLamp.x>1.){float st=uLamp.x*(rank<1.5?uLamp.z:1.),ph=mod(v,st),d0=min(ph,st-ph);float uo=abs(u)-hw*.55,h2=uLamp.y*uLamp.y,e=0.;for(int k=0;k<2;k++){float d=k==0?d0:st-d0;float r2=d*d+uo*uo*.6+h2;e+=h2*uLamp.y/(r2*sqrt(r2));}res+=c*uLampC*e*.13*nt;}
  o=vec4(res,A*fade);}`;
 export const PROP_VS = COMMON + `
 layout(location=0)in vec3 aPos;layout(location=1)in vec3 aNor;layout(location=2)in vec4 aCol;layout(location=3)in vec2 aUV;layout(location=4)in vec4 iP;layout(location=5)in vec4 iS; // position, yaw; scale, packed colour
 uniform mat4 uVP;uniform float uLog;uniform vec3 uUp;uniform vec3 uEast;uniform vec3 uNorth;uniform vec3 uBase;uniform float uNear;out vec3 vP;out vec3 vN;out vec4 vC;out vec2 vUV;out vec3 vL;flat out vec3 vT;flat out float vR;
-void main(){float c=cos(iP.w),s=sin(iP.w);vec3 q=aPos*iS.xyz,m=aNor/iS.xyz;vec3 p=vec3(q.x*c-q.y*s,q.x*s+q.y*c,q.z),n=vec3(m.x*c-m.y*s,m.x*s+m.y*c,m.z);vP=uBase+iP.xyz+uEast*p.x+uNorth*p.y+uUp*p.z;vN=normalize(uEast*n.x+uNorth*n.y+uUp*n.z);vC=aCol;vUV=aUV;vL=q;float k=iS.w;vT=lin(vec3(floor(k/65536.),mod(floor(k/256.),256.),mod(k,256.))/255.);vR=hash1(iP.xy*.37+iP.w);gl_Position=uVP*vec4(vP,1.);if(uLog>.5)gl_Position=logz(gl_Position);if(length(uBase+iP.xyz)<uNear)gl_Position=vec4(9.,9.,9.,1.);}`; // nobody stands inside a car
+void main(){float yaw=iP.w;vec2 tip=vec2(0);if(yaw>500.){float w=yaw-1000.,k=floor((w+.5)/512.),kb=floor((k+.5)/481.);yaw=(w-512.*k)*.012271846;tip=vec2((k-481.*kb-240.)*.002,(kb-30.)*.012);} /* a vehicle on a slope: lean() of things/vehicles.js */float c=cos(yaw),s=sin(yaw);vec3 q=aPos*iS.xyz,m=aNor/iS.xyz;q.z+=dot(q.xy,tip);vec3 p=vec3(q.x*c-q.y*s,q.x*s+q.y*c,q.z),n=vec3(m.x*c-m.y*s,m.x*s+m.y*c,m.z);vP=uBase+iP.xyz+uEast*p.x+uNorth*p.y+uUp*p.z;vN=normalize(uEast*n.x+uNorth*n.y+uUp*n.z);vC=aCol;vUV=aUV;vL=q;float k=iS.w;vT=lin(vec3(floor(k/65536.),mod(floor(k/256.),256.),mod(k,256.))/255.);vR=hash1(iP.xy*.37+yaw);gl_Position=uVP*vec4(vP,1.);if(uLog>.5)gl_Position=logz(gl_Position);if(length(uBase+iP.xyz)<uNear)gl_Position=vec4(9.,9.,9.,1.);}`; // nobody stands inside a car
 export const PROP_FS = COMMON + LIGHT + `
-in vec3 vP;in vec3 vN;in vec4 vC;in vec2 vUV;in vec3 vL;flat in vec3 vT;flat in float vR;out vec4 o;uniform float uDepthOnly;uniform vec3 uUp;uniform float uSnowT;uniform sampler2D uNoise;uniform sampler2D uAtlas;
+in vec3 vP;in vec3 vN;in vec4 vC;in vec2 vUV;in vec3 vL;flat in vec3 vT;flat in float vR;out vec4 o;uniform float uDepthOnly;uniform float uLampsHere;uniform vec3 uUp;uniform float uSnowT;uniform sampler2D uNoise;uniform sampler2D uAtlas;
 void main(){int m=int(vC.a*255./10.+.5);vec4 tx=vec4(1);if(m==9||m>12)tx=texture(uAtlas,vUV);if(m==9&&tx.a<.5)discard;
 #ifdef DEPTH
  o=vec4(1);}
@@ -74,7 +74,7 @@ void main(){int m=int(vC.a*255./10.+.5);vec4 tx=vec4(1);if(m==9||m>12)tx=texture
  if(dot(n,uUp)>.6&&m!=5)c=mix(c,vec3(.8,.84,.9),uSnowT*.8);
  vec3 L=sunLight(RE+.05,mu)*cloudShade(uUp,mu),R=reflect(-V,n);float s=shadow(vP,n),au=dot(n,uUp),nl=max(dot(n,uSun),0.),F=.05+.95*pow(1.-max(dot(n,V),0.),5.);nl=mix(nl,sat((dot(n,uSun)+.4)/1.4)*.8,thin);
  vec3 res=c*(L*s*nl*3.1+skyAmbient(mu)*3.1*(.62+.38*au)+L*.17*max(mu,0.)*(1.-au));vec3 sky=skyAmbient(mu)*mix(vec3(.55,.5,.45),vec3(2.3,2.5,2.8),smoothstep(-.12,.10,dot(R,uUp)));res=mix(res,res*(1.-F*gloss)+sky*F*gloss,1.)+sky*gloss*.05+L*s*pow(max(dot(R,uSun),0.),spec)*gloss*4.;
- res+=c*vec3(1.,.72,.42)*nt*.03;o=vec4(res+glow*nt+(m==5?c*.25:vec3(0)),1.);}
+ res+=c*vec3(1.,.72,.42)*nt*.03*uLampsHere;o=vec4(res+glow*nt+(m==5?c*.25:vec3(0)),1.);}
 #endif
 `;
 export const WIRE_VS = COMMON + `

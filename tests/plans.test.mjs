@@ -25,3 +25,12 @@ test('squares kept on the device are read by whoever needs them', async () => {
   const join = bus(), two = await towns(src, A, T), three = await towns(src, A, T); two.city.plans.join(join()); three.city.plans.join(join()); two.city.plans.open(new Ground(F, 4e7)); await turn(); await turn();
   const u = (await three(...a)).city; await three.city.ready(u, want, turn); assert.ok(three.city.plans.grew <= 1, three.city.plans.grew + ' grown again'); assert.deepEqual(see(u, a), truth); const x = (await two(...a)).city; await two.city.ready(x, want, turn); assert.equal(two.city.plans.grew, 0); assert.deepEqual(see(x, a), truth);
 });
+test('an empty place as the very first one asked for: every growing function in fresh modules', async () => {
+  const fresh = (n, k) => import(`../web/src/${n}.js?empty=${k}`), type = { w: 11, d: 9, s: 8, g: 13, t: .1, u: .7, r: 0, z: .35, y: .2, high: 3.4 }, box = [70000, 70000, 70600, 70600], none = () => null;
+  for (const [k, lines, style] of [[0, [], none], [1, [], () => type], [2, null, none], [3, null, () => type]]) { const { Town, plots } = await fresh('townplan', k), t = new Town(none, () => 0); assert.deepEqual(plots(t, style, 150, 50, box, lines), []); }
+  const T0 = await fresh('townplan', 4), t = () => new T0.Town(none, () => 0); assert.deepEqual(t().streets(150, 50, box).lines, []); const T1 = await fresh('townplan', 5), u = new T1.Town(none, () => 0); assert.equal(u.junctions(150, 50, 70000, 70000, 300), 0); const T2 = await fresh('townplan', 6); assert.equal(new T2.Town(none, () => 0).sketch(150, 50, box)(70100, 70100, {}), false);
+  { const T3 = await fresh('townplan', 7), v = new T3.Town(none, () => 0); v.main = () => []; assert.deepEqual(v.streets(150, 50, box).lines, []); v.main = () => [{ cl: 2, id: 1, p: [69900, 70300, 70700, 70310] }]; assert.ok(v.streets(150, 50, box).lines.length > 0); }
+  const P = await fresh('plans', 0); assert.deepEqual(P.openStreets(P.packStreets([], 0)), { raw: [], own: 0 }); assert.deepEqual(P.openHouses(P.packHouses([])), []);
+  // the open sea and the desert, asked of a city that has done nothing yet
+  for (const [la, lo] of [[23.2, 11.9], [-40, -120]]) { const g = await towns(src, A, T), a = at(la, lo, 14), G = await g(...a); G.city ||= null; const c = g.city; await c.open(); const { View } = await import('../web/src/city.js'), v = new View(c, { lived: G, tiles: new Map(), cells: new Map(), lat: la, lon: lo, km: 1 }); await c.ready(v, needs(...a, la, lo), turn); assert.deepEqual(see(v, a), []); }
+});
