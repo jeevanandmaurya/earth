@@ -1,3 +1,76 @@
-# What stands on fields and farmyards.
+# What stands on fields and farmyards. web/src/things/farm.js builds and places them. Sizes and shares estimated from docs/features/farms.yaml (bales, loose_stacks,
+# greenhouse_and_tunnel, silo_and_grain_bin, tube_well_house, farm_look). amount.per_km2: how many on a square kilometre of fields; per_ha: bales on a cut field.
 farm_thing: { group: true, what: Things of the field and the farmyard, far: { as: box, until_m: 4000 }, priority: 4 }
-round_bale: { extends: farm_thing, what: Round straw bale, size_m: [1.4, 1.2, 1.4], far: { as: dot, until_m: 1500 }, sure: estimated }
+
+bale: { extends: farm_thing, group: true, what: Pressed straw and hay, shape: bale, far: { as: dot, until_m: 700 } }
+round_bale: { extends: bale, what: Round straw bale, size_m: [1.4, 1.2, 1.35], parts: { form: round, tone: '#d9bf7e' }, amount: { per_ha: 6 }, share: { default: 0, 'USA CAN AUS ZAF RUS UKR KAZ BLR POL CZE SVK HUN MDA LTU LVA EST CHE URY ARG MEX BRA': 10, 'DEU FRA DNK NLD BEL LUX': 8, 'GBR IRL': 4 } }
+wrapped_bale: { extends: bale, what: Bale wrapped in white film, size_m: [1.3, 1.2, 1.3], parts: { form: round, tone: '#e9ebea' }, amount: { per_ha: 5 }, share: { default: 0, 'SWE NOR FIN ISL FRO': 10, 'NZL JPN KOR': 8, 'AUT EST LVA': 3 } }
+black_bale: { extends: bale, what: Bale wrapped in black film, size_m: [1.3, 1.2, 1.3], parts: { form: round, tone: '#1c1e1f' }, amount: { per_ha: 5 }, share: { default: 0, 'GBR IRL': 7 } }
+square_bale: { extends: bale, what: Large square bale, size_m: [1.2, 2.4, 0.9], parts: { form: square, tone: '#d9bf7e' }, amount: { per_ha: 6 }, share: { default: 0, 'DEU FRA DNK NLD BEL LUX': 4, 'ESP ITA PRT GRC TUR': 6, 'USA AUS GBR': 3 } }
+small_bale: { extends: bale, what: Small square bale, size_m: [0.46, 0.9, 0.36], parts: { form: small, tone: '#cfb674' }, amount: { per_ha: 25 }, share: { default: 0, 'TUR SYR MAR DZA TUN EGY ROU BGR SRB': 6, 'CHL PER COL': 3, 'ITA ESP PRT GRC': 4 } }
+
+straw_stack: { extends: farm_thing, group: true, what: Straw and hay heaped by hand, shape: haystack, far: { as: dot, until_m: 950 } }
+dome_stack: { extends: straw_stack, what: Dome of straw round a pole, size_m: [3.7, 3.7, 3.8], parts: { form: dome, tone: '#d2b970' }, amount: { per_km2: 25 }, share: { default: 0, 'IND BGD NPL BTN LKA THA LAO KHM VNM MMR MYS IDN PHL PRK': 10 } }
+kupp_stack: { extends: straw_stack, what: Cone of chaff tied round with straw rope, size_m: [3.4, 3.4, 4.1], parts: { form: kupp, tone: '#cfae6a' }, amount: { per_km2: 14 }, share: { default: 0, PAK: 10, IND: 4 } }
+cone_stack: { extends: straw_stack, what: Cone of sheaves, size_m: [3.6, 3.6, 3.3], parts: { form: cone, tone: '#b59a5a' }, amount: { per_km2: 18 }, share: { default: 0, 'ETH ERI SOM': 10, 'TCD MLI NER SDN SDS MRT SEN BFA GMB': 6, 'KEN UGA TZA RWA BDI MDG MWI ZMB ZWE MOZ NAM BWA': 4 } }
+pole_stack: { extends: straw_stack, what: Pear-shaped hay stack on a pole, size_m: [3.1, 3.1, 4.3], parts: { form: pear, tone: '#9b9157' }, amount: { per_km2: 8 }, share: { default: 0, 'ROU MNE SRB BIH ALB MKD BGR UKR MDA GEO': 8 } }
+hay_rack: { extends: straw_stack, what: Roofed wooden drying rack, size_m: [5.6, 1.6, 4.7], parts: { form: rack, tone: '#b7a469' }, amount: { per_km2: 5 }, share: { default: 0, SVN: 10 } }
+long_stack: { extends: straw_stack, what: Loaf-shaped rick of straw or stalks, size_m: [5.2, 2.6, 2.8], parts: { form: loaf, tone: '#c0a263' }, amount: { per_km2: 10 }, share: { default: 0, 'CHN IRN AFG UZB TKM TJK KGZ PER BOL ECU': 8, IND: 2 } }
+
+store: { extends: farm_thing, group: true, what: Buildings of the farmyard, far: { as: box, until_m: 12000 } }
+grain_bin: { extends: store, what: Corrugated steel grain bin, size_m: [8, 8, 9.6], shape: silo, parts: { form: bin, tone: '#c3c8ca' } }
+tower_silo: { extends: store, what: Tall silo, size_m: [6, 6, 20], shape: silo, parts: { form: tower, tone: '#b1aca0' } }
+machine_shed: { extends: store, what: Open shed for machines, size_m: [22, 12, 6.5], shape: barn, parts: { tone: '#8a7466' } }
+silage_clamp: { extends: store, what: Silage under black film and tyres, size_m: [24, 10, 2.5], shape: clamp }
+
+water: { extends: farm_thing, group: true, what: Things that bring water to fields and cattle, far: { as: dot, until_m: 900 } }
+pump_house: { extends: water, what: Tube well with a brick pump house and tank, size_m: [5, 3, 2.7], shape: pumphouse, parts: { tone: '#a5533a' }, amount: { per_km2: { default: 0, IND: 8, PAK: 12, BGD: 6, 'NPL IRN SYR MEX EGY': 3, 'CHN TUR MAR YEM SAU': 2 } } }
+open_well: { extends: water, what: Wide open well with a low wall, size_m: [6.6, 6.6, 0.8], shape: well, amount: { per_km2: { default: 0, IND: 4, 'YEM ETH': 1 } } }
+wind_pump: { extends: water, what: Wind wheel on a lattice tower pumping water, size_m: [3.2, 3.2, 9.9], shape: windpump, amount: { per_km2: { default: 0, AUS: 0.25, 'ZAF NAM': 0.4, 'ARG URY': 0.3, USA: 0.08, BWA: 0.2 } } }
+water_trough: { extends: water, what: Round steel stock tank, size_m: [3.6, 3.6, 0.7], shape: trough, amount: { per_km2: { default: 0, 'USA AUS ARG ZAF NZL BRA': 0.8, 'CAN MEX URY NAM': 0.5 } } }
+pivot_arm: { extends: water, what: Centre pivot irrigation arm, size_m: [4, 400, 4.2], shape: pivot, far: { as: line, until_m: 4000 } }
+
+stray: { extends: farm_thing, group: true, what: Small things on and beside fields, far: { as: none } }
+beehives: { extends: stray, what: Row of beehives, size_m: [4, 0.6, 0.9], shape: hive, amount: { per_km2: { default: 0.15, 'ROU BGR GRC TUR ESP SVN SRB': 0.8, 'USA RUS UKR ARG NZL CHN': 0.4, 'ISL GRL SAU': 0 } } }
+scarecrow: { extends: stray, what: Scarecrow, size_m: [1.4, 0.3, 1.9], shape: scarecrow, amount: { per_km2: { default: 0.1, 'IND BGD NPL JPN KOR CHN VNM THA IDN PHL LKA': 2 } } }
+dung_cakes: { extends: stray, what: Stacked heap of dried dung cakes, size_m: [2.2, 2.2, 1.6], shape: dungcake, amount: { per_km2: { default: 0, IND: 9, 'PAK NPL': 6, BGD: 3 } } }
+
+cover: { extends: farm_thing, group: true, what: Roofs over crops, shape: ghouse, far: { as: box, until_m: 12000 }, priority: 6 }
+glass_house: { extends: cover, what: Glass greenhouse with many small ridges, size_m: [100, 64, 6], parts: { form: glass, tone: '#b9cdd2' } }
+plastic_house: { extends: cover, what: Flat plastic greenhouse on posts and wires, size_m: [90, 80, 3.9], parts: { form: plastic, tone: '#d0d5cf' } }
+tunnel_house: { extends: cover, what: Row of plastic tunnels, size_m: [60, 38, 3], parts: { form: tunnel, tone: '#d5dbd6' } }
+
+farm_facts:
+  group: true
+  what: Farmyards and greenhouse areas by place
+  rules:
+    baled: 0.5        # share of cut fields with bales still lying
+    yard:             # chance that a farmstead has each
+      barn: { default: 0.45, 'IND BGD NPL PAK': 0, africa: 0.05 }
+      bins: { default: 0.05, 'USA CAN': 0.6, 'ARG BRA AUS': 0.35, 'DEU FRA GBR DNK POL HUN ROU UKR RUS KAZ': 0.2 }
+      silo: { default: 0, 'USA CAN': 0.25, 'NLD DEU AUT CHE BEL': 0.15, 'DNK SWE NOR FIN POL': 0.1 }
+      clamp: { default: 0, 'DEU NLD DNK BEL GBR IRL FRA CHE AUT POL NZL': 0.3, 'USA CAN': 0.15 }
+    # [south, west, north, east, share of the fields covered, kind]
+    greenhouses:
+      - [51.93, 4.12, 52.06, 4.36, 0.6, glass_house]     # Westland
+      - [52.0, 4.45, 52.07, 4.62, 0.35, glass_house]     # Bleiswijk
+      - [52.22, 4.72, 52.3, 4.85, 0.3, glass_house]      # Aalsmeer
+      - [36.68, -2.95, 36.83, -2.6, 0.85, plastic_house] # Campo de Dalias
+      - [36.84, -2.22, 36.99, -2.04, 0.6, plastic_house] # Nijar
+      - [36.7, -3.4, 36.76, -3.2, 0.5, plastic_house]
+      - [36.87, 30.5, 37.0, 30.95, 0.35, plastic_house]  # Antalya
+      - [36.25, 30.1, 36.33, 30.25, 0.6, plastic_house]  # Kumluca
+      - [36.75, 118.6, 37.1, 119.0, 0.45, tunnel_house]  # Shouguang
+      - [36.75, 14.4, 37.05, 14.7, 0.3, plastic_house]   # Ragusa
+      - [30.0, -9.65, 30.25, -9.4, 0.35, plastic_house]  # Chtouka
+      - [37.2, -7.2, 37.3, -6.8, 0.25, tunnel_house]     # Huelva
+      - [37.7, -1.1, 37.9, -0.85, 0.15, plastic_house]   # Murcia
+      - [41.35, 12.85, 41.5, 13.2, 0.2, plastic_house]   # Latina
+      - [35.85, 128.2, 36.0, 128.4, 0.4, tunnel_house]   # Seongju
+      - [24.7, -107.6, 24.95, -107.3, 0.15, plastic_house] # Culiacan
+      - [-0.82, 36.3, -0.7, 36.45, 0.3, plastic_house]   # Naivasha
+      - [4.75, -74.3, 5.0, -74.1, 0.25, plastic_house]   # Bogota savanna
+      - [0.0, -78.25, 0.12, -78.1, 0.2, plastic_house]   # Cayambe
+      - [11.75, 108.35, 12.0, 108.55, 0.4, plastic_house] # Lam Dong
+      - [51.05, 4.45, 51.15, 4.65, 0.12, glass_house]    # Mechelen
+      - [31.2, 34.3, 31.35, 34.5, 0.2, plastic_house]
