@@ -78,7 +78,7 @@ void main(){if(vK.z<.99&&ign(gl_FragCoord.xy+mod(uFrame,16.)*5.588)>vK.z)discard
 #ifdef QUAD
  bool crown=vK.x>.5;if(crown){float r=dot(vQ,vQ);if(vH.x>.5&&vH.x<1.5){float q=abs(vQ.x)/max(.02,(1.-vQ.y)*.52);r=mix(q*q,r,vH.y);}else if(vH.x>1.5){vec2 q=vec2(vQ.x,(vQ.y-.6)/.42);r=mix(dot(q,q),r,vH.y);}if(r>.70+.42*vn(vQ*2.3+vL.y))discard;}
 #endif
- if(vL.x>.01&&ign(gl_FragCoord.yx+mod(uFrame,16.)*3.7+vL.y)<vL.x*.62)discard; // bare crowns let the ground through
+ if(vL.x>.01&&ign(gl_FragCoord.yx+mod(uFrame,16.)*3.7+vL.y)<vL.x*.72)discard; // bare crowns let the ground through
 #ifdef DEPTH
  o=vec4(1);
 #else
@@ -88,11 +88,11 @@ void main(){if(vK.z<.99&&ign(gl_FragCoord.xy+mod(uFrame,16.)*5.588)>vK.z)discard
 #else
  bool crown=vK.x>.5;vec3 n=normalize(crown?vN:fN),V=-normalize(vP),c=crown?vC:fC;vec2 at=vQ;float ht=vC.x,sky_=vK.w;
 #endif
- float mu=dot(uUp,uSun),nt=smoothstep(.04,-.06,mu),ao=crown?1.:mix(.62,1.,ht),au=dot(n,uUp),nl=dot(n,uSun);if(au>.35)c=mix(c,vec3(.80,.84,.90),vS*(crown?.55:.85));
+ float mu=dot(uUp,uSun),nt=smoothstep(.04,-.06,mu),ao=crown?1.:mix(.62,1.,ht),au=dot(n,uUp),nl=dot(n,uSun);float sn=crown?vS*(.24+.60*smoothstep(.05,.6,au))*(.5+.5*sky_):au>.35?vS*.85:0.;c=mix(c,vec3(.80,.84,.90),sn);
  vec3 L=sunLight(RE+.05,mu)*cloudShade(uUp,mu),K=skyAmbient(mu)*3.1;float s=shadow(vP,n),d=crown?max(nl,0.)*.80+.20*max(mu,0.):max(nl,0.);
  vec3 res=c*(L*s*d*3.1*(crown?.86:1.)+K*(.62+.38*au)*ao+L*.17*max(mu,0.)*(1.-au));if(crown)res+=c*L*vec3(.16,.15,.05)*s*sat(.3-nl);
  if(vK.y>.5){vec3 R=reflect(-V,n);float F=.05+.95*pow(1.-max(dot(n,V),0.),5.);res=mix(res,skyAmbient(mu)*mix(vec3(.55,.5,.45),vec3(2.3,2.5,2.8),smoothstep(-.12,.10,dot(R,uUp))),.45*F+.05);}
- if(crown){float px=length(vP)*uPix,m=vn(at/3.6+vL.y);c*=mix(1.,.62+.76*m,sat(1.6-px/3.));res=lightPlant(c,1.-vS*.5,n,mix(.55,1.,sky_)*mix(1.,.76+.42*m,sat(1.6-px/3.)),s,V,uUp,uGloss);}
+ if(crown){float px=length(vP)*uPix,m=vn(at/3.6+vL.y);c*=mix(1.,.62+.76*m,sat(1.6-px/3.));res=lightPlant(c,1.-vS*.5,n,mix(.55,1.,max(sky_,vL.x*.8))*mix(1.,.76+.42*m,sat(1.6-px/3.)),s,V,uUp,uGloss);}
  else if(nt>0.&&au<.5&&vL.x>-.5){ // windows, a room each: near ones one by one, far ones as the light of the whole house
   vec2 q=at/vec2(3.3,3.05),f=fract(q);float px=length(vP)*uPix,far=smoothstep(.7,2.2,px),r=hash1(floor(q)+vL.y),w=step(r,uLampOn)*step(abs(f.x-.5),.19)*step(abs(f.y-.55),.22)*(.5+r/max(uLampOn,.05)),all=uLampOn*.05*(.2+3.2*vK.w*vK.w*vK.w); /* a few houses are bright */
   res+=mix(vec3(1.,.66,.34),vec3(.92,.88,.82),step(.7,fract(vL.y*.37+floor(q.y)*.31)))*mix(w,all,far)*nt*.30;}

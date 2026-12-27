@@ -24,6 +24,13 @@ export class Flora {
   province(lat, lon) { for (const p of this.provinces) { const b = p.box; if (lon >= b[0] && lon <= b[2] && lat >= b[1] && lat <= b[3] && inside(p.area, lon, lat)) return p; } return null; }
   /** the community that fills this biome here; borders between provinces wander by some 15 km */
   community(lat, lon, biome) { const p = this.province(lat + noise(lat * 4, lon * 4, 3) * .15, lon + noise(lat * 4, lon * 4, 9) * .15) || this.province(lat, lon); return { p, c: this.com[p?.biomes[biome] || this.b.biomes[biome].community] }; }
+  /** Which community fills which part of a piece. Climate comes in squares of 3 km and pieces have straight sides, woods have neither: a tree asks for its own place, and the border sways by some hundred metres.
+   *  LL(gx, gy) -> [lat, lon] for 0..128 across the piece, biome(lat, lon) -> id. gives { kinds: [{ p, c, biome }], of(gx, gy) -> number of one of them, null where the whole piece has one }. The same for near trees and far crowns */
+  stands(LL, biome) {
+    const kinds = [], num = new Map(), one = (gx, gy) => { const [lat, lon] = LL(gx, gy), w = 1 / Math.max(.05, Math.cos(lat * Math.PI / 180)), x = lon / w, h = hash(Math.round(lat * 1e5), Math.round(x * 1e5), 25), la = lat + ((h & 1023) / 1023 - .5) * .0014 /* the two mingle over 150 m */ + noise(lat * 160, x * 160, 21) * .010 + noise(lat * 700, x * 700, 22) * .003, lo = lon + (((h >>> 10 & 1023) / 1023 - .5) * .0014 + noise(lat * 160, x * 160, 23) * .010 + noise(lat * 700, x * 700, 24) * .003) * w, b = biome(la, lo), { p, c } = this.community(la, lo, b), k = b + '|' + c.id + '|' + (p?.id || ''); let n = num.get(k); if (n === undefined) { num.set(k, n = kinds.length); kinds.push({ p, c, biome: b }); } return n; };
+    one(64, 64); for (let j = 0; j <= 6; j++) for (let i = 0; i <= 6; i++) one(i * 128 / 6, j * 128 / 6); if (kinds.length === 1) return { kinds, of: null };
+    const got = new Int16Array(65 * 65).fill(-1); return { kinds, of: (gx, gy) => { const i = Math.min(64, Math.max(0, Math.round(gx / 2))), j = Math.min(64, Math.max(0, Math.round(gy / 2))), k = j * 65 + i; return got[k] < 0 ? got[k] = one(i * 2, j * 2) : got[k]; } };
+  }
   /** kinds that stand here, commonest first */
   species(lat, lon, biome) { const { p, c } = this.community(lat, lon, biome), w = {}; for (const l of ['canopy', 'emergent', 'lower']) if (c[l].per_ha !== 0) for (const [k, v] of c.m[l].e) w[k] = Math.max(w[k] || 0, v / c.m[l].t * (l === 'canopy' ? 1 : .4)); return { community: c.id, province: p?.id || null, realm: p?.realm || null, species: Object.keys(w).sort((a, b) => w[b] - w[a]) }; }
   /** real metres per metre of cube face around a region, so rows keep their spacing everywhere */
@@ -46,15 +53,16 @@ export class Flora {
    *  veg(gx, gy) -> { tree, dry, sand, urb, crop } (0..1), org: chunk centre }. Lists are ordered so that any prefix is a fair sample. */
   scatter(g) {
     const R = (h, q) => (hash(h, q) & 0xffff) / 65536;
-    const { p, c } = this.community(g.lat, g.lon, g.biome), P = this.plants, tmp = {}, org0 = g.org[0], org1 = g.org[1], org2 = g.org[2], B = this.b.biomes[g.biome], forest = B.trees.cover > .35, S = g.size, per = FACE_M / (1 << g.l) / 128, X0 = g.x * per * 128, Y0 = g.y * per * 128;
+    const all = g.stands || { kinds: [{ ...this.community(g.lat, g.lon, g.biome), biome: g.biome }], of: null }, P = this.plants, tmp = {}, org0 = g.org[0], org1 = g.org[1], org2 = g.org[2], S = g.size, per = FACE_M / (1 << g.l) / 128, X0 = g.x * per * 128, Y0 = g.y * per * 128;
     const put = (id, e, u, h, sc = 1) => { const H = P[id].height_m, s = lerp(H[0], H[1], clamp(u, 0, 1)) * sc; let l = tmp[id]; if (!l) l = tmp[id] = { a: new Float64Array(512), n: 0 }; let { a, n } = l; if (n === a.length) { l.a = new Float64Array(n * 2); l.a.set(a); a = l.a; } a[n] = e[0]; a[n + 1] = e[1]; a[n + 2] = e[2]; a[n + 3] = s; a[n + 4] = (hash(h, 6) & 0xffff) / 65536 * 6.283; a[n + 5] = (hash(h, 7) & 0xffff) / 65536; a[n + 6] = (hash(h, 8) & 0xffff) / 65536; a[n + 7] = (hash(h, 9) & 0xffff) / 65536 * .6 + (1 - u) * .4; l.n = n + 8; };
     const wave = (e, L, o) => WAVE.like((org0 + e[0]) / L + o, (org1 + e[1]) / L, (org2 + e[2]) / L) * .5 + .5, planted = new Map();
+    for (let me = 0; me < all.kinds.length; me++) { const { p, c, biome } = all.kinds[me], B = this.b.biomes[biome], forest = B.trees.cover > .35, other = (gx, gy) => all.of !== null && all.of(gx, gy) !== me; // each community on its own ground
     const isBlock = (gx, gy, crop, tree) => { const t = crop > .22 ? 1 : g.live && tree > .35 ? B.farm * .8 : 0; return t ? this.field(p, g.f, X0 + gx * per, Y0 + gy * per, t, g.coldest) : null; };
     const layer = (spacing, seed, fn) => { const n = Math.max(1, Math.round(S / spacing)), st = 128 / n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const h = hash(g.f, g.x * n + i, g.y * n + j, seed); fn((i + (hash(h, 1) & 0xffff) / 65536) * st, (j + (hash(h, 2) & 0xffff) / 65536) * st, h); } };
     // canopy: grouped in open country, broken by gaps in closed forest
     if (B.trees.cover > 0) layer(c.canopy.spacing_m, 5, (gx, gy, h) => {
       // cheap questions first: most places are settled before any noise is asked for
-      const v = g.veg(gx, gy), tree = v.tree, crop = v.crop; let cov = tree; const e = g.at(gx, gy); if (e[3] < .3) return; const town = v.urb > .16, shore = e[3] < c.shore.max_m && !town; if (cov <= 0 && !shore) return;
+      if (other(gx, gy)) return; const v = g.veg(gx, gy), tree = v.tree, crop = v.crop; let cov = tree; const e = g.at(gx, gy); if (e[3] < .3) return; const town = v.urb > .16, shore = e[3] < c.shore.max_m && !town; if (cov <= 0 && !shore) return;
       const open = 1 - smooth(.35, .8, cov), want = R(h, 3); if (want > (shore ? Math.max(cov * 2.6, forest ? .8 : .4) : cov * Math.max(1, lerp(1, 2.6, c.clump * open)) * 1.000001)) return; if (forest && R(h, 10) < .75 && wave(e, 64, 11) > .76) return;
       cov *= lerp(1, 2.6 * smooth(.42, .78, wave(e, 38, 0)), c.clump * open); if (cov > .5 && !town && want > cov * .0999999) cov *= 1 - .9 * smooth(.70, .80, wave(e, 27, 5)); if (shore) cov = Math.max(cov, forest ? .8 : .4); if (want > cov) return;
       const b = isBlock(gx, gy, crop, tree); if (b && b.layout !== 'line') return; if (town) { const t = pick(p?.street_.t ? p.street_ : c.m.canopy, R(h, 4)); put(t, e, R(h, 5) * .75, h, .92); return; }
@@ -62,14 +70,15 @@ export class Flora {
       put(id, e, u, h, forest ? (.68 + .55 * wave(e, 55, 13) + (R(h, 11) - .5) * .34) * (R(h, 12) < .03 ? 1.28 : 1) * lerp(.62, 1, smooth(.05, .45, tree)) : B.trees.cover < .06 ? .55 : 1); // where trees barely grow they stay small
     });
     const wild = v => (forest ? smooth(.05, .5, v.tree) : (1 - v.crop) * (1 - v.sand * .85) * (g.live ? .2 + .8 * smooth(0, .15, v.tree) : 1)) * (1 - smooth(.04, .2, v.urb));
-    const extra = (per_ha, m, seed, size) => { if (per_ha > 0 && m.e.length) layer(Math.sqrt(HA / per_ha), seed, (gx, gy, h) => { const v = g.veg(gx, gy); if (R(h, 3) > wild(v)) return; const e = g.at(gx, gy); if (e[3] < .5 || (v.crop > .22 && isBlock(gx, gy, v.crop, v.tree))) return; put(pick(m, clamp(R(h, 4) * .7 + .3 * wave(e, 60, 4), 0, .999)), e, size(h), h); }); };
+    const extra = (per_ha, m, seed, size) => { if (per_ha > 0 && m.e.length) layer(Math.sqrt(HA / per_ha), seed, (gx, gy, h) => { if (other(gx, gy)) return; const v = g.veg(gx, gy); if (R(h, 3) > wild(v)) return; const e = g.at(gx, gy); if (e[3] < .5 || (v.crop > .22 && isBlock(gx, gy, v.crop, v.tree))) return; put(pick(m, clamp(R(h, 4) * .7 + .3 * wave(e, 60, 4), 0, .999)), e, size(h), h); }); };
     extra(c.emergent.per_ha, c.m.emergent, 21, h => R(h, 5)); extra(c.lower.per_ha, c.m.lower, 23, h => Math.pow(R(h, 5), 2.2) * .55);
     extra(c.dead.logs_per_ha, table({ fallen_log: 1 }), 25, h => R(h, 5) ** 2); extra(c.dead.snags_per_ha, table({ dead_tree: 1 }), 27, h => R(h, 5));
     // rows set out by people
     if (p?.planted_.length && (g.live ? B.farm : g.farm)) for (let j = -1; j <= per * 256 / BLOCK[1] + 1; j++) for (let i = -1; i <= per * 256 / BLOCK[0] + 1; i++) { const b = this.block(p, g.f, X0 + i * BLOCK[0] * .5, Y0 + j * BLOCK[1] * .5, 1, g.coldest); if (b) planted.set(b.h, b); }
     for (const b of planted.values()) { const d = b.d, H = P[d.species], pl = d.plant_m / b.k, row = d.row_m / b.k, line = d.layout === 'line', m = 6; for (let r = 0, v = line ? 2 : m; v < (line ? 3 : BLOCK[1] - 4); v += row, r++) for (let u = m + (d.layout === 'triangle' && r & 1 ? pl / 2 : 0), t = 0; u < BLOCK[0] - 4; u += pl, t++) {
       const h = hash(b.h, r, t, 31); if (R(h, 1) < .035) continue; const jt = Math.min(.5, pl * .06), q = b.back(u + (R(h, 2) - .5) * jt, v + (R(h, 3) - .5) * jt), gx = (q[0] - X0) / per, gy = (q[1] - Y0) / per; if (gx < 0 || gy < 0 || gx >= 128 || gy >= 128) continue; const w = g.veg(gx, gy); if (w.urb > .3 || !(line ? isBlock(gx, gy, w.crop > .12 ? 1 : 0, 0) : isBlock(gx, gy, w.crop, w.tree)) || this.F.h !== b.h) continue; const e = g.at(gx, gy); if (e[3] < .6) continue; const age = (b.h >>> 20) / 4096; put(d.species, e, lerp(d.age[0], d.age[1], clamp(age * .75 + R(h, 5) * .25, 0, 1)), h); } }
-    const list = {}; for (const id in tmp) { const { a, n } = tmp[id]; list[id] = ranked(a, n / 8); } return { list, community: c.id, province: p?.id || null };
+    }
+    const { p, c } = all.kinds[0], list = {}; for (const id in tmp) { const { a, n } = tmp[id]; list[id] = ranked(a, n / 8); } return { list, community: c.id, province: p?.id || null };
   }
 }
 

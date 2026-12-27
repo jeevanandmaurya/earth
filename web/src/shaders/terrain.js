@@ -333,6 +333,6 @@ void main(){if(!place())discard;ivec2 ip=ivec2(gl_FragCoord.xy);uvec4 c1=texelFe
  // people at night
  float nt=smoothstep(.03,-.12,mu);if(nt>0.){float a1=textureLod(uT1,vec3(((vT.xy*129.-.5)*2.+.5)/257.,vT.z),0.).a,paved=smoothstep(.40,.58,a1)*(1.-smoothstep(.72,.88,a1)),nbg=ng(Q/4096.,gx/4096.,gy/4096.).g;vec3 nl2=textureLod(uNight,geoUV(up),max(0.,log2(max(px,vI.x)/9800.))).rgb;float li=pow(max(nl2.r-.02,0.),1.35)*nt*uPeople*(1.-wet),up_=smoothstep(11.,14.6,log(max(dist,1.))); /* the ground itself never shines: lamps light its own colour, and from the air each lamp is a point; only from space do they run together */
      if(up_<1.){vec2 lp=mod(Q,34.)-17.;float pool=mix(.03,mix(.07+.6*exp(-dot(lp,lp)*.009),.2,smoothstep(3.,12.,px)),vI.x<30.?paved:.4);res+=col*vec3(1.,.68,.36)*min(li*2.,1.)*pool*.06*(1.-up_);
-      float pw=clamp(max(length(gx),length(gy)),px,px*5.);res+=mix(vec3(1.,.62,.28),vec3(1.,.82,.6),nbg)*(lamps(Q,pw)*smoothstep(1.5,5.,px)*min(li*3.,1.)*.5+li*.006)*(1.-up_);}
+      float pw=clamp(max(length(gx),length(gy)),px,px*(vI.x<30.?5.:2.2));res+=mix(vec3(1.,.62,.28),vec3(1.,.82,.6),nbg)*(lamps(Q,pw)*smoothstep(1.5,5.,px)*min(li*3.,1.)*(vI.x<30.?.5:.3) /* pieces without houses on them (cells over 30 m): smaller and dimmer lamps, as if seen between walls */+li*.006)*(1.-up_);}
      res+=vec3(1.,.62,.28)*li*1.5*up_;}
  o=vec4(res,1.);}`;
