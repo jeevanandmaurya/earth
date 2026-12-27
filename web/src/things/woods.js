@@ -14,7 +14,7 @@ export function fields(c) {
 /** metres across and along the rows of a field -> east, north */
 export const back = (f, dx, dy) => [dx * f.c + dy * f.s, -dx * f.s + dy * f.c];
 export function far(c) {
-  const N = PER[c.l]; if (!N || !c.land) return; const { grid, T, thin, F } = c, { flora } = T, { p: prov, c: com } = flora.community(c.lat, c.lon, c.biome), B = T.tree.spheres.biosphere.biomes[c.biome], forest = B.trees.cover > .35, wild = mix(flora, com.m.canopy), street = prov?.street_?.t ? mix(flora, prov.street_) : wild, step = c.size / N, A = step * step, own = com.canopy.spacing_m ** 2, L = fields(c), K = id => c.tree.kind(id);
+  const N = PER[c.l]; if (!N || !c.land) return; const { grid, T, thin, F } = c, { flora } = T, all = T.stands(grid.LA, grid.LO, grid.H[c.at(64, 64)]), kinds = all.kinds.map(({ p, c: com, biome }) => { const cover = T.tree.spheres.biosphere.biomes[biome].trees.cover, wild = mix(flora, com.m.canopy); return { cover, forest: cover > .35, wild, street: p?.street_?.t ? mix(flora, p.street_) : wild, own: com.canopy.spacing_m ** 2 }; }), step = c.size / N, A = step * step, L = fields(c), K = id => c.tree.kind(id);
   /** n trees of one kind that stand in a square, as one crown: as much ground under it as under all of them */
   const stand = (kind, s, n, one, H, p, h) => {
     let w = one; if (n < 1) { if (U(h, 3) > n) return; } else w = Math.max(one, Math.min(one * Math.sqrt(n), step * kind.parts.swell)); if (H < 1.5) return;
@@ -29,9 +29,9 @@ export function far(c) {
         if (P.gap && P.edge && f.ed < band / 2 && f.ed < f.bd + 1e-6) { const V = f.ex <= f.ey, side = V ? (f.fx < f.w / 2 ? -f.ex : f.ex) : (f.fy < f.l / 2 ? -f.ey : f.ey), t = (R(1) - .5) * step; tree(pick(S.edge.trees, R(4)), 'hedge', A / (band * P.gap), V ? side : t, V ? t : side); continue; }
         if (tr && !f.off) { const id = pick(tr.species, R(4)); tree(id, tr.wild ? 'woodlot' : plant(flora, id)?.palm ? 'palm_grove' : 'orchard', A / (tr.gap_m * tr.row_m), (R(1) - .5) * step * .5, (R(2) - .5) * step * .5, tr.wild ? 0 : tr.crown_m); continue; }
         if (S.field_trees.per_ha) { tree(pick(S.field_trees.species, R(4)), 'field_tree', S.field_trees.per_ha * A / 1e4, (R(1) - .5) * step, (R(2) - .5) * step); continue; } } }
-    const gx = (i + R(1)) / N * 128, gy = (j + R(2)) / N * 128, k = c.at(gx, gy), tree = grid.VEG[k * 4]; if (tree < .02 || grid.W[k] < .5) continue; const town = grid.URBF[k] > .16, m = town ? street : wild; if (!m) continue;
+    const gx = (i + R(1)) / N * 128, gy = (j + R(2)) / N * 128, k = c.at(gx, gy), tree = grid.VEG[k * 4]; if (tree < .02 || grid.W[k] < .5) continue; const { cover, forest, wild, street, own } = kinds[all.of ? all.of(gx, gy) : 0], town = grid.URBF[k] > .16, m = town ? street : wild; if (!m) continue;
     const s = choose(m, R(4)), t = K(town ? 'street_trees' : s.palm ? 'palm_stand' : tree > .45 ? (s.shape === SHAPE.cone ? 'conifer_wood' : 'closed_wood') : forest ? 'open_wood' : 'savanna'), v = t.vary.tall;
-    const H = lerp(s.h[0], s.h[1], lerp(v[0], v[1], Math.pow(R(5), flora.skew))) * (town ? .92 : forest ? .955 * lerp(.62, 1, smooth(.05, .45, tree)) : B.trees.cover < .06 ? .55 : 1); stand(t, s, tree * A / own, s.across(H), H, c.spot(gx, gy), h);
+    const H = lerp(s.h[0], s.h[1], lerp(v[0], v[1], Math.pow(R(5), flora.skew))) * (town ? .92 : forest ? .955 * lerp(.62, 1, smooth(.05, .45, tree)) : cover < .06 ? .55 : 1); stand(t, s, tree * A / own, s.across(H), H, c.spot(gx, gy), h);
   }
 }
 const PLANT = new Map(), MIX = new Map();
