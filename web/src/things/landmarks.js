@@ -88,7 +88,7 @@ function neighbourhoods(c, half) {
 function around(c, size, margin, f, want) {
   if (!c.lived?.list || !c.tree) return; const half = size / 2 + margin;
   for (const s of [...c.lived.list, ...neighbourhoods(c, half + 450)]) { const [e, n] = c.F.fromLL(s.lat, s.lon); if (Math.abs(e) > half + 450 || Math.abs(n) > half + 450) continue; const list = plan(c.tree, s); if (!list.some(want)) continue;
-    for (const b of sites(c.city, s, list)) if (want(b) && Math.abs(e + b.e) < half && Math.abs(n + b.n) < half) f(b, e + b.e, n + b.n, b.box.map(([x, y]) => [e + x, n + y])); }
+    for (const b of sites(c.l < 13 ? null : c.city /* from ten kilometres off a few metres do not show, and planning the streets round every village takes long */, s, list)) if (want(b) && Math.abs(e + b.e) < half && Math.abs(n + b.n) < half) f(b, e + b.e, n + b.n, b.box.map(([x, y]) => [e + x, n + y])); }
 }
 export function piece(c) {
   if (!(c.people >= 1)) return; const near = famedNear(c), half = c.size / 2;

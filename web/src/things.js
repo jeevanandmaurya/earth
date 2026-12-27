@@ -21,7 +21,9 @@ export class Piece {
     this.tree = T.objects; this.where = T.objects?.place(F.lat, F.lon, climate, biome); this.kit = T.kits.at(F.lat, F.lon); this.style = T.towns.style(F.lat, F.lon); this.cities = this.people > 0 ? T.towns.near(F.lat, F.lon) : []; this.land = c.maxH > -.5 && grid.W[GB * 65 + 65] > -400;
   }
   /** the main roads of the map around this piece, as the streets close by draw them */
-  mainRoads(pad) { const c = this.ground_, t = c.tileAt?.((this.lon + 180) / 7.5 | 0, (90 - this.lat) / 7.5 | 0); return t ? mapRoads(t, this.F, this.f, this.size / 2, pad) : []; }
+  /** the real main roads to 60 m round the piece: searched once, for every family */
+  mainRoads() { return this.roads_ ||= this.findRoads(60); }
+  findRoads(pad) { const c = this.ground_, t = c.tileAt?.((this.lon + 180) / 7.5 | 0, (90 - this.lat) / 7.5 | 0); return t ? mapRoads(t, this.F, this.f, this.size / 2, pad) : []; }
   /** keep houses off an outline */
   hold(R) { this.held.push(R); }
   /** index in the grid of a point: steps of a cell from the corner of the piece, 0..128 */
