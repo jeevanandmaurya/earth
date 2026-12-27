@@ -118,6 +118,10 @@ export function layout(S, emit) {
   if (Math.abs(F.lat) > 75) return;
   const near = ports.filter(p => Math.abs(p.lat - F.lat) < .3 && Math.abs(p.lon - F.lon) * cl < .3).map(p => { F.plane(p.lat, p.lon, here); return { ...p, e: here[0], n: here[1] }; });
   const port = (e, n, what, r) => near.find(p => what.some(w => p.what.includes(w)) && Math.hypot(e - p.e, n - p.n) < r * Math.sqrt(p.size));
+  if (S.hold) { // the yard behind the quay: nobody lives there
+    if (near.some(p => /[cb]/.test(p.what))) shoreline(S, W, 45, 405, (e, n, nx, ny) => { const p = port(e, n, ['c', 'b'], 1100); if (!p) return; const d = p.what.includes('c') ? 240 : 90, at = (u, v) => [e - nx * u - ny * v, n - ny * u + nx * v]; S.hold([at(-4, -30), at(-4, 30), at(d, 30), at(d, -30)]); });
+    return;
+  }
   /** one thing of a group or a kind, sized and painted by its own number */
   const one = (id, h) => { const k = tree.raw[id].group ? tree.pick(id, place, h) : tree.kind(id); if (!k) return null; const d = tree.differ(k, place, h), long = d.long ?? 1; return { k, long, L: k.size_m[1] * long, B: k.size_m[0] * (.4 + .6 * long), col: d.paint || '#e8e6e0', deep: k.parts.deep ?? .3 }; };
   const put = (o, e, n, yaw, how) => emit(o.k, e, n, yaw, o.long, o.col, how || {});
@@ -203,6 +207,8 @@ function shoreline(S, W, step, salt, f) {
 
 // ---------------------------------------------------------------- near and far
 const hex = c => parseInt(c.slice(1), 16);
+/** port yards keep houses out, see layout() */
+export function claim(c) { const l = c.l ?? 14; if (!c.tree || l < 12 || c.ground_ && !(c.ground_.minD < 0)) return; layout({ F: c.F, tree: c.tree, lived: c.lived, cities: c.cities, level: l, hold: R => c.hold(R) }, () => 0); }
 export function piece(c) {
   let wet = false; for (let j = 0; j <= 128 && !wet; j += 4) for (let i = 0; i <= 128; i += 4) if (c.at(i, j)[3] < 0) { wet = true; break; } if (!wet || !c.tree) return;
   layout({ F: c.F, tree: c.tree, lived: c.lived, cities: c.cities, level: 14 }, (k, e, n, yaw, long, col, how) => {

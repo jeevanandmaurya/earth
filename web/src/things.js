@@ -5,6 +5,7 @@ import * as houses from './things/houses.js'; import * as towers from './things/
 import * as people from './things/people.js'; import * as animals from './things/animals.js'; import * as water from './things/water.js'; import * as energy from './things/energy.js'; import * as farm from './things/farm.js'; import * as street from './things/street.js';
 /** A family may export, all of it optional:
  *  far(c)     thin versions for a piece of ground of level 10 to 14 (9.8 km to 610 m wide): c.thin.put(...)
+ *  claim(c)   before all others, near and far alike: c.hold(outline) for working ground no house may stand on (greenhouses, port yards)
  *  piece(c)   things standing on a piece of level 14, seen for some kilometres: c.props.put(...)
  *  road(c)    things along one road of a piece of level 15 or more: c.put(...), called by street.js
  *  shapes     { name: (MADE, face, ...arguments) => Mesh } for props.js; reach: { name: metres at which it is a pixel or two wide }; hours: { name: 24 numbers 0..1, the part that is there at each hour }
@@ -38,7 +39,7 @@ export class Piece {
 export const meets = (held, R) => held.some(H => apart(H, R) === false);
 const apart = (A, B) => { for (const P of [A, B]) for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], x = q[1] - p[1], y = p[0] - q[0]; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const v of A) { const d = v[0] * x + v[1] * y; a0 = Math.min(a0, d); a1 = Math.max(a1, d); } for (const v of B) { const d = v[0] * x + v[1] * y; b0 = Math.min(b0, d); b1 = Math.max(b1, d); } if (a1 < b0 || b1 < a0) return true; } return false; };
 /** the thin things of a piece, or null */
-export function far(T, c, pos, ctr, grid, biome, climate) { const p = new Piece(T, c, pos, ctr, grid, biome, climate); each('far', p); return p.thin.done(); }
-export const piece = c => each('piece', c), road = c => each('road', c);
+export function far(T, c, pos, ctr, grid, biome, climate) { const p = new Piece(T, c, pos, ctr, grid, biome, climate); each('claim', p); each('far', p); return p.thin.done(); }
+export const piece = c => { each('claim', c); each('piece', c); }, road = c => each('road', c);
 /** name -> shape and reach of every family, for props.js */
 export const SHAPES = Object.assign({}, ...Object.values(FAMILIES).map(m => m.shapes || {})), REACH = Object.assign({}, ...Object.values(FAMILIES).map(m => m.reach || {})), HOURS = Object.assign({}, ...Object.values(FAMILIES).map(m => m.hours || {})), /* name -> (recipe, month 0..12): is it there this week? */ WHEN = Object.assign({}, ...Object.values(FAMILIES).map(m => m.when || {}));

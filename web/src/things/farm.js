@@ -50,13 +50,13 @@ export function things(e) {
 const near = (a, b, p, r) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(a[0] + dx * t - p[0], a[1] + dy * t - p[1]) < r; };
 
 /** greenhouses of this piece: blocks of a grid, `merge` blocks a side taken as one. [{ kind, p, w, d, lat, lon }] */
-export function houses(e, merge = 1) {
+export function houses(e, merge = 1, all = false) {
   const o = [], R = facts(e.tree), r = e.size * .75 / 1000;
   for (const b of R.greenhouses) {
     if (b[0] > e.lat + r / KM || b[2] < e.lat - r / KM) continue; const cl = Math.cos(e.lat * RAD); if (b[1] > e.lon + r / KM / cl || b[3] < e.lon - r / KM / cl) continue;
     const kind = e.tree.kind(b[5]), [w, d] = kind.size_m, dlat = (d + 10) * merge / 1000 / KM, dlon = (w + 8) * merge / 1000 / KM / Math.cos((b[0] + b[2]) / 2 * RAD);
     for (let j = Math.floor(Math.max(b[0], e.lat - r / KM) / dlat), j1 = Math.floor(Math.min(b[2], e.lat + r / KM) / dlat); j <= j1; j++) for (let i = Math.floor(Math.max(b[1], e.lon - r / KM / cl) / dlon), i1 = Math.floor(Math.min(b[3], e.lon + r / KM / cl) / dlon); i <= i1; i++) {
-      const lat = (j + .5) * dlat, lon = (i + .5) * dlon, h = hash(i, j, 845 + merge); if (U(h, 1) >= b[4]) continue; const p = e.F.fromLL(lat, lon); if (Math.abs(p[0]) >= e.size || Math.abs(p[1]) >= e.size || !e.F.own(p[0], p[1]) || e.dry && !e.dry(p[0], p[1])) continue; /* the map of built ground holds the great greenhouse lands as built: what stands there is this */
+      const lat = (j + .5) * dlat, lon = (i + .5) * dlon, h = hash(i, j, 845 + merge); if (U(h, 1) >= b[4]) continue; const p = e.F.fromLL(lat, lon); if (Math.abs(p[0]) >= e.size || Math.abs(p[1]) >= e.size || !all && !e.F.own(p[0], p[1]) || e.dry && !e.dry(p[0], p[1])) continue; /* the map of built ground holds the great greenhouse lands as built: what stands there is this */
       if (e.main.some(m => m.P.some((a, k) => k && near(m.P[k - 1], a, p, m.hw + Math.min(w, d) * merge / 2)))) continue;
       o.push({ kind, p, lat, lon, w: w * merge * (.86 + .14 * U(h, 2)), d: d * merge * (.86 + .14 * U(h, 3)) });
     }
@@ -64,6 +64,12 @@ export function houses(e, merge = 1) {
   return o;
 }
 
+/** the ground under glass, also of blocks that reach in from the neighbour */
+export function claim(c) {
+  const l = c.l ?? 14, R = c.tree?.raw.farm_facts?.parts?.greenhouses || c.tree?.raw.farm_facts?.rules?.greenhouses; if (!R || l < 11) return;
+  const e = { T: c.T, tree: c.tree, F: c.F, lat: c.lat, lon: c.lon, size: c.size, main: c.main || c.mainRoads(20), dry: null };
+  for (const s of houses(e, l === 11 ? 2 : 1, true)) { const x = s.w / 2 + 3, y = s.d / 2 + 3, [a, b] = s.p; c.hold([[a - x, b - y], [a + x, b - y], [a + x, b + y], [a - x, b + y]]); }
+}
 export function far(c) {
   if (c.l < 11 || c.l > 14 || !c.land || !c.T.objects?.raw.farm_facts) return; const { T, F, thin, l, grid } = c;
   const e = { T, tree: c.tree, F, lat: c.lat, lon: c.lon, size: c.size, main: c.mainRoads(20), dry: (E, N) => grid.W[c.of(E, N)] > .5, worked: (E, N) => { const k = c.of(E, N); return grid.W[k] < .5 || grid.URBF[k] > .3 ? -1 : grid.VEG[k * 4 + 3]; } };
