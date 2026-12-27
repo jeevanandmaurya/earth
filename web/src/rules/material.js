@@ -59,6 +59,23 @@ export function pattern(M, u, v, a, b, seed) {
 /** the `materials` table of building_materials.yaml with `extends` resolved (one level or more) */
 export function library(raw) { const out = {}, get = id => { if (out[id]) return out[id]; const { extends: e, ...own } = raw[id]; return out[id] = e ? { ...get(e), ...own } : own; }; for (const id in raw) get(id); return out; }
 
+// ---------------------------------------------------------------- age: the same pattern made old and wet
+/** surf: from pattern(). E: { soot, moss, streak, fade, rust, dust, splash_m, wet } — ageing() of a material with readiness 1, plus wet 0..1 (rain now or just before).
+ *  soil: linear colour of the dust of the place. v is the height above the ground. Each stain covers exactly its share, so far away it is its share of the colour. */
+export function weather(M, surf, E, soil, u, v, a, b, seed) {
+  let c = surf.c, rough = surf.rough; const p = max(a, b), at = (x, y, share, size, s) => share <= 0 ? 0 : mix(share, stain(even(x, y, s), share, .12), near(p / size));
+  const fade = E.fade * M[24], grey = luma(c); c = mix3(c, [mix(c[0], grey, .5) * 1.12, mix(c[1], grey, .5) * 1.12, mix(c[2], grey, .5) * 1.12], fade);
+  const soot = E.soot * M[22]; c = mix3(c, [.06, .058, .055], .75 * at(u / 1.3, v / 2.1, soot, 1.3, seed + 11));
+  const run = E.streak * M[26]; c = mix3(c, [c[0] * .5, c[1] * .48, c[2] * .45], at(u / .14, v / 2.2, run, .14, seed + 13));
+  const moss = E.moss * M[23], green = at(u / .35, v / .35, moss, .35, seed + 15); c = mix3(c, [.055, .07, .025], .85 * green); rough = mix(rough, 1, green);
+  const rust = E.rust * M[25]; c = mix3(c, [.16, .06, .03], at(u / .5, v / 1.4, rust, .5, seed + 17));
+  c = mix3(c, soil, E.dust);
+  if (E.splash_m > 0) { const k = clamp(1 - v / E.splash_m, 0, 1); c = mix3(c, [soil[0] * .7, soil[1] * .7, soil[2] * .7], .6 * k * k); }
+  const wet = E.wet || 0; c = scale(c, mix(1, M[11], wet)); rough = mix(rough, rough * .4, wet);
+  return { c, rough, su: surf.su, sv: surf.sv, j: surf.j };
+}
+// ---- end of weathering
+
 // ---------------------------------------------------------------- which material where
 // A place is a set of facts: { rock (class of data/geosphere/rocks.yaml), rain (mm a year), temp (yearly mean C), forest 0..1, gdp (dollars a person, purchasing power),
 // year (built), urban 0..1, coast_km, port_km, iso }. Every candidate gets a weight from those facts; custom (by country, from the data) multiplies it.
@@ -136,3 +153,7 @@ export function ageing(m, env) {
   const dust = E.dust * down(E.rain, 150, 900) * .5, splash = .15 + .35 * up(E.rain, 200, 1500) + .5 * up(E.rh, .7, .9) * up(years, 20, 60);
   return { soot, moss, streak, fade, rust, dust, splash_m: splash };
 }
+
+/** the table the shader reads under MATERIALS: one material (7 vec4) for each wall pattern of kit.js WALLS, in that order */
+export const WALL_LOOK = { render: 'render_beige', brick: 'brick_red', boards: 'wood_painted', panel: 'concrete_panel', stone: 'stone_limestone', corrugated: 'metal_galv', tiles: 'ceramic_tile', planks: 'wood_grey', logs: 'wood_grey', infill: 'brick_hollow', mud: 'mud_plaster', curtain: 'ceramic_tile' };
+export function wallTable(D, walls) { const M = library(D.materials), o = new Float32Array(walls.length * 28); walls.forEach((k, i) => o.set(pack(M[WALL_LOOK[k]]), i * 28)); return o; }

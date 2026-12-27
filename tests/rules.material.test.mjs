@@ -92,3 +92,8 @@ test('ageing follows the place', () => {
   const z = M.metal_galv; assert.ok(R.ageing(z, { coast_km: .2, rh: .85, years: 12 }).rust > R.ageing(z, { coast_km: 500, rh: .4, years: 12 }).rust);
   for (const a of [wet, dry, city]) for (const [k, v] of Object.entries(a)) assert.ok(v >= 0 && v <= 1.5, k);
 });
+test('ageing and rain: stains keep their share from near to far', () => {
+  const E = { soot: .3, moss: .25, streak: .3, fade: .5, rust: .2, dust: .1, splash_m: 0, wet: 0 }, soil = [.3, .2, .1];
+  for (const id of ['render_white', 'brick_red', 'metal_galv']) { const P = R.pack(M[id]), mean = a => { const r = rnd(11), s = [0, 0, 0], n = 30000; for (let i = 0; i < n; i++) { const u = r() * 600, v = r() * 600, c = R.weather(P, R.pattern(P, u, v, a, a, 5), E, soil, u, v, a, a, 5).c; for (let k = 0; k < 3; k++) s[k] += c[k] / n; } return s; }, A = mean(.005), B = mean(5); for (let k = 0; k < 3; k++) assert.ok(Math.abs(A[k] / B[k] - 1) < .04, `${id}: ${(A[k] / B[k]).toFixed(3)}`);
+    const wet = R.weather(P, R.pattern(P, 1, 1, 5, 5, 5), { ...E, wet: 1 }, soil, 1, 1, 5, 5, 5), dry = R.weather(P, R.pattern(P, 1, 1, 5, 5, 5), E, soil, 1, 1, 5, 5, 5); assert.ok(wet.c[0] <= dry.c[0] && wet.rough < dry.rough, id); }
+});

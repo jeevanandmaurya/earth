@@ -29,4 +29,17 @@ Surf mPattern(Mat m,float u,float v,float a,float b,float seed){
  float big=mNear(max(a,b)/1.7);if(big>0.)c*=1.+1.2*vary*mNoise(u/1.7,v/1.7,seed+8.).x*big;
  float gs=m.e.z;if(gs>0.){float k=mNear(max(a,b)/gs)*m.e.w;if(k>0.){vec3 g=mNoise(u/gs,v/gs,seed+9.);c*=1.+2.*k*g.x;su+=.3*k*g.y;sv+=.3*k*g.z;}}
  return Surf(mix(c,m.c.rgb,j),rough,vec2(su,sv),j);}
+struct Env{vec4 a,b;};/* a: soot, moss, streaks, fading | b: rust, dust, splash height, wet: the amounts of ageing() */
+float mAt(float p,float x,float y,float share,float size,float s){return share<=0.?0.:mix(share,mStain(mEven(x,y,s),share,.12),mNear(p/size));}
+Surf mWeather(Mat m,Surf s,Env E,vec3 soil,float u,float v,float a,float b,float seed){
+ vec3 c=s.c;float rough=s.r,p=max(a,b);
+ float fade=E.a.w*m.g.x,grey=dot(c,vec3(.2126,.7152,.0722));c=mix(c,mix(c,vec3(grey),.5)*1.12,fade);
+ float soot=E.a.x*m.f.z;c=mix(c,vec3(.06,.058,.055),.75*mAt(p,u/1.3,v/2.1,soot,1.3,seed+11.));
+ float run=E.a.z*m.g.z;c=mix(c,c*vec3(.5,.48,.45),mAt(p,u/.14,v/2.2,run,.14,seed+13.));
+ float moss=E.a.y*m.f.w,green=mAt(p,u/.35,v/.35,moss,.35,seed+15.);c=mix(c,vec3(.055,.07,.025),.85*green);rough=mix(rough,1.,green);
+ float rust=E.b.x*m.g.y;c=mix(c,vec3(.16,.06,.03),mAt(p,u/.5,v/1.4,rust,.5,seed+17.));
+ c=mix(c,soil,E.b.y);
+ if(E.b.z>0.){float k=clamp(1.-v/E.b.z,0.,1.);c=mix(c,soil*.7,.6*k*k);}
+ float wet=E.b.w;c*=mix(1.,m.c.w,wet);rough=mix(rough,rough*.4,wet);
+ return Surf(c,rough,s.s,s.j);}
 `;

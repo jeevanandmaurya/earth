@@ -1,6 +1,6 @@
 // Buildings: walls with windows, doors and shop fronts drawn from the style table of data/anthroposphere/facades.yaml, and roofs.
 // Units: metres relative to the camera; air and clouds in km from Earth's centre.
-import { COMMON } from './common.js'; import { LIGHT } from './air.js'; import { NIGHT } from './night.js'; import { FORM_GLSL } from '../form.js';
+import { COMMON } from './common.js'; import { LIGHT } from './air.js'; import { NIGHT } from './night.js'; import { FORM_GLSL } from '../form.js'; import { MATERIAL_GLSL } from './material.js';
 /** what one draw takes from the records of form.js. texels: of 16 bytes a record; id of a corner in the index buffer: record of the run x 64 + corner */
 export const KIND = { box: 0, sheet: 1, face: 2, yard: 3, strip: 4, crown: 5 }, PAGE = 480, BANKW = 1920, PIECES = 512;
 /** Every record lies in a large texture and an instance is a run of up to 63 of them: so one call draws the walls of a whole town.
@@ -47,7 +47,15 @@ void main(){int r=gl_VertexID>>6,v=gl_VertexID&63;gl_Position=vec4(9.,9.,9.,1.);
  gl_Position=uVP*vec4(vP,1.);if(uLog>.5)gl_Position=logz(gl_Position);}`;
 /** what throws shadows, and what is laid down for the eye before anything is painted: solid parts need no picture at all, crowns only their ragged edge */
 export const CAST_FS = `void main(){}`, CROWN_FS = `in vec3 vP;in vec3 vN;in vec2 vUV;in vec4 vS;uniform sampler2D uNoise;void main(){if(vS.x<8.5&&dot(texture(uNoise,vUV*.83+floor(vS.y+.5)*.113).rg,vec2(.6,.4))<.42+.24*(1.-abs(dot(normalize(vN),normalize(vP)))))discard;}`;
-export const BLD_FS = COMMON + LIGHT + NIGHT + `
+/** Walls from their material facts (rules/material.js) instead of the drawn patterns. OFF: only with the define MATERIALS, which nothing passes yet.
+ *  Needs uWall (wallTable()), uEnv (two vec4 of ageing()) and uSoil (dust colour of the place). */
+const MATERIAL_HEAD = `
+#ifdef MATERIALS
+` + MATERIAL_GLSL + `
+uniform vec4 uWall[84];uniform vec4 uEnv[2];uniform vec3 uSoil;
+#endif
+`;
+export const BLD_FS = COMMON + LIGHT + NIGHT + MATERIAL_HEAD + `
 in vec3 vP;in vec3 vN;in vec4 vC;in vec2 vUV;in vec4 vS;out vec4 o;uniform vec3 uUp;uniform float uSnowT;uniform sampler2D uNoise;uniform vec4 uFac[96];uniform vec3 uDoor[16];
 #ifdef LEAF
 #define TOP true
@@ -94,13 +102,19 @@ void main(){vec4 S=floor(vS+.5);GX=dFdx(vUV);GY=dFdy(vUV);
   if(m!=6&&m!=9&&m!=10)c=mix(c,vec3(.8,.84,.9),uSnowT*smoothstep(.3,.7,dot(n,uUp))*.92);
  }else{int s0=int(S.x),s=(s0&31)*4,ds=(s0>>5)*4;vec4 A=uFac[s],B=uFac[s+1],C=uFac[s+2],D=uFac[s+3];float nb=S.z,code=S.w,st=2.2+mod(code,32.)*.1,fl=floor(code/32.+.001);bool shop=mod(fl,2.)>.5,door=mod(floor(fl/2.),2.)>.5,gar=mod(floor(fl/4.),2.)>.5,tower=shop&&gar;if(tower)shop=gar=false; /* shop and garage together: a storey of a tower (things/towers.js) */
   vec3 T=normalize(cross(uUp,n));if(dot(T,PX)*GX.x+dot(T,PY)*GY.x<0.)T=-T;vec3 Vl=vec3(dot(V,T),dot(V,uUp),slant);float a=px/slant*.55+.0015,ay=px*.55+.0015;
-  int k=int(D.x+.5);float wear=.5;vec3 base=c;c=wall(k,vUV,max(a,ay),c,seed,nz);if(k!=11)c*=1.-.30*smoothstep(.45,.85,nw.r)*smoothstep(0.,1.,nz.b+.3)*.8;c*=mix(.66,1.,smoothstep(-.3,1.3,vUV.y+nz.r*.7));
+  int k=int(D.x+.5);float wear=.5;vec3 base=c;
+#ifdef MATERIALS
+  {int q=k*7;Mat m=Mat(uWall[q],uWall[q+1],uWall[q+2],uWall[q+3],uWall[q+4],uWall[q+5],uWall[q+6]);if(k==0||k==2||k==3||k==6){m.a.rgb=base;if(m.d.z<=0.)m.c.rgb=base;}
+   float se=floor(seed);Surf sf=mWeather(m,mPattern(m,vUV.x,vUV.y,a,ay,se),Env(uEnv[0],uEnv[1]),uSoil,vUV.x,vUV.y,a,ay,se);c=sf.c;}
+#else
+  c=wall(k,vUV,max(a,ay),c,seed,nz);if(k!=11)c*=1.-.30*smoothstep(.45,.85,nw.r)*smoothstep(0.,1.,nz.b+.3)*.8;c*=mix(.66,1.,smoothstep(-.3,1.3,vUV.y+nz.r*.7));
   {vec4 pa=textureGrad(uNoise,vUV/vec2(7.,5.5)+seed*.0917,GX/vec2(7.,5.5),GY/vec2(7.,5.5));float age=hash1(vec2(seed,11.3)),far1=sat(.6/a);if(k!=11){
    c*=1.+(hash1(vec2(floor(vUV.y/st),seed*.7))-.5)*.22*far1;
    if(k!=10){/* old repairs and damp: soft-edged, faint */c=mix(c,c*vec3(.72,.70,.68)+vec3(.015),smoothstep(.52,.76,pa.r+(nz.g-.5)*.16)*age);c=mix(c,c*1.07+vec3(.012),smoothstep(.56,.78,pa.a+(nz.g-.5)*.16)*(1.-age*.5));}
    float drip=textureGrad(uNoise,vec2(vUV.x/.55,vUV.y/13.)+seed*.31,vec2(GX.x/.55,GX.y/13.),vec2(GY.x/.55,GY.y/13.)).g;c*=1.-.45*smoothstep(.55,.74,drip)*smoothstep(.15,.95,fract(vUV.y/st))*(.25+.75*age)*sat(.2/a);
    c=mix(c,c*vec3(.55,.50,.42),smoothstep(1.25,.25,vUV.y+pa.g*1.1)*(.3+.7*age));
    if(k!=10&&k!=5&&k!=7&&k!=8){float fb=fract(vUV.y/st+.04);c=mix(c,vec3(dot(base,vec3(.3,.55,.15)))*1.05,step(fb,.08)*step(.5,vUV.y)*.5*sat(.1/a));c*=1.-.3*step(.92,fb)*sat(.1/a);c*=mix(1.,.62,step(vUV.y,.42)*step(-2.,vUV.y));}}}
+#endif
   float fy=floor(vUV.y/st),bx=floor(vUV.x/A.z);vec2 p=vec2(vUV.x-(bx+.5)*A.z,vUV.y-fy*st),h=A.xy*.5,ctr=vec2(0.,A.w+h.y);bool on=vUV.x>0.&&bx<nb&&fy>=0.&&vC.a<.01&&p.y<st;h.y=min(h.y,(st-A.w)*.5-.12);ctr.y=A.w+h.y;vec2 q=p-ctr;float id=hash1(vec2(bx,fy)+seed*1.7),id2=hash1(vec2(fy,bx)+seed*3.1),w=0.,far=smoothstep(.35,1.4,px);vec3 lit=mix(vec3(1.,.66,.34),vec3(.92,.88,.82),step(.7,id2));
   float dm=0.;bool ground=on&&fy<.5;
   if(ground&&shop){ // shop front: glass or a roller shutter under a painted board, no real names
