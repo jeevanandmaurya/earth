@@ -8,6 +8,7 @@ import * as people from './things/people.js'; import * as animals from './things
  *  piece(c)   things standing on a piece of level 14, seen for some kilometres: c.props.put(...)
  *  road(c)    things along one road of a piece of level 15 or more: c.put(...), called by street.js
  *  shapes     { name: (MADE, face, ...arguments) => Mesh } for props.js; reach: { name: metres at which it is a pixel or two wide }; hours: { name: 24 numbers 0..1, the part that is there at each hour }
+ *  when       { name: (recipe, month) => is it there now? }: things of one season
  *  check(raw, need)  its own rules for data/objects/<family>.yaml. c.tree: Objects of objects.js, c.where: the Place of the piece */
 export const FAMILIES = { landmarks, towers, houses, woods, vehicles, people, animals, water, energy, farm, street };
 const each = (what, c) => { for (const k in FAMILIES) FAMILIES[k][what]?.(c); };
@@ -40,4 +41,4 @@ const apart = (A, B) => { for (const P of [A, B]) for (let i = 0; i < P.length; 
 export function far(T, c, pos, ctr, grid, biome, climate) { const p = new Piece(T, c, pos, ctr, grid, biome, climate); each('far', p); return p.thin.done(); }
 export const piece = c => each('piece', c), road = c => each('road', c);
 /** name -> shape and reach of every family, for props.js */
-export const SHAPES = Object.assign({}, ...Object.values(FAMILIES).map(m => m.shapes || {})), REACH = Object.assign({}, ...Object.values(FAMILIES).map(m => m.reach || {})), HOURS = Object.assign({}, ...Object.values(FAMILIES).map(m => m.hours || {}));
+export const SHAPES = Object.assign({}, ...Object.values(FAMILIES).map(m => m.shapes || {})), REACH = Object.assign({}, ...Object.values(FAMILIES).map(m => m.reach || {})), HOURS = Object.assign({}, ...Object.values(FAMILIES).map(m => m.hours || {})), /* name -> (recipe, month 0..12): is it there this week? */ WHEN = Object.assign({}, ...Object.values(FAMILIES).map(m => m.when || {}));
