@@ -38,6 +38,7 @@ void main(){int r=gl_VertexID>>6,v=gl_VertexID&63;gl_Position=vec4(9.,9.,9.,1.);
  uvec4 b=texelFetch(uRec,at+ivec2(1,0),0);if(uKind==1)sheet(a,b,v);else{uvec4 d=texelFetch(uRec,at+ivec2(2,0),0);if(uKind==0){if(!box(a,b,d,v))return;}else if(uKind==2)face(a,b,d,v);else if(uKind==3)yard(a,b,d,v);else strip(a,b,d,v);}
 #endif
  vec3 N=cross(U.xyz,E.xyz);vP=O.xyz+E.xyz*fP.x+N*fP.y+U.xyz*fP.z;
+ if(fC.a>.5&&abs(fS.x-10.)<.5)vP-=U.xyz*1.5*smoothstep(320.,220.,length(vP)); /* street paving of a town piece lies on coarser ground than the streets drawn near (level 15 and more): there it goes under, or it covers wheels */
 #ifndef DEPTH
  vN=E.xyz*fN.x+N*fN.y+U.xyz*fN.z;vC=fC;vUV=fUV;vS=fS;if(fC.a<.5)vS.x+=32.*E.w; /* which doors are usual here */
 #elif defined(LEAF)
