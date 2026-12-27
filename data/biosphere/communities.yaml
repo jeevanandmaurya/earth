@@ -6,7 +6,7 @@
 #   clump              0 even .. 1 strongly grouped, both in where trees stand and which kinds stand together
 #   shore              kinds that take over within max_m above water
 lowland_rainforest:
-  canopy: { spacing_m: 7.5, mix: { rainforest_canopy: 6, rainforest_pale: 3, flowering_canopy: 0.5, rainforest_palm: 2 } }
+  canopy: { spacing_m: 7.5, mix: { rainforest_canopy: 4, rainforest_dark: 2.4, rainforest_pale: 2.6, rainforest_flush: 0.7, rainforest_palm: 2 } }
   emergent: { per_ha: 2.5, mix: { kapok: 1 } }
   lower: { per_ha: 320, mix: { rainforest_young: 5, rainforest_palm: 2, cecropia: 0.6 } }
   shrubs: { per_ha: 520, mix: { understorey_palm: 3, rainforest_shrub: 4, tree_fern: 0.3 } }
@@ -14,11 +14,11 @@ lowland_rainforest:
   dead: { logs_per_ha: 14, snags_per_ha: 4 }
   clump: 0.45
   shore: { max_m: 2.5, mix: { mangrove: 1 } }
-amazon_rainforest: { extends: lowland_rainforest, canopy: { mix: { rainforest_canopy: 6, rainforest_pale: 3, flowering_canopy: 0.6, rainforest_palm: 3 } }, shore: { max_m: 3, mix: { cecropia: 3, fan_palm: 1, rainforest_palm: 2 } } }
+amazon_rainforest: { extends: lowland_rainforest, canopy: { mix: { rainforest_canopy: 4, rainforest_dark: 2.4, rainforest_pale: 2.6, rainforest_flush: 0.7, flowering_canopy: 0.03, rainforest_palm: 3 } }, shore: { max_m: 3, mix: { cecropia: 3, fan_palm: 1, rainforest_palm: 2 } } }
 congo_rainforest: { extends: lowland_rainforest, lower: { per_ha: 260, mix: { rainforest_young: 5, oil_palm: 0.6, cecropia: 0.3 } } }
-dipterocarp_rainforest: { extends: lowland_rainforest, canopy: { mix: { rainforest_canopy: 7, rainforest_pale: 2, dipterocarp: 1 } }, emergent: { per_ha: 9, mix: { dipterocarp: 1 } }, lower: { per_ha: 320, mix: { rainforest_young: 6, bamboo: 0.4, tree_fern: 0.5 } } }
+dipterocarp_rainforest: { extends: lowland_rainforest, canopy: { mix: { rainforest_canopy: 4.4, rainforest_dark: 2.6, rainforest_pale: 1.8, rainforest_flush: 0.5, dipterocarp: 1 } }, emergent: { per_ha: 9, mix: { dipterocarp: 1 } }, lower: { per_ha: 320, mix: { rainforest_young: 6, bamboo: 0.4, tree_fern: 0.5 } } }
 papuan_rainforest: { extends: dipterocarp_rainforest, emergent: { per_ha: 5, mix: { araucaria: 1, dipterocarp: 1 } }, lower: { per_ha: 320, mix: { rainforest_young: 5, tree_fern: 2, banana: 0.3 } } }
-atlantic_rainforest: { extends: lowland_rainforest, canopy: { mix: { rainforest_canopy: 5, rainforest_pale: 3, flowering_canopy: 1.0, rainforest_palm: 2 } }, emergent: { per_ha: 1, mix: { royal_palm: 1 } }, lower: { per_ha: 340, mix: { rainforest_young: 4, cecropia: 2, tree_fern: 1.2, rainforest_palm: 2 } } }
+atlantic_rainforest: { extends: lowland_rainforest, canopy: { mix: { rainforest_canopy: 3.4, rainforest_dark: 1.8, rainforest_pale: 2.6, rainforest_flush: 0.6, flowering_canopy: 0.1, rainforest_palm: 2 } }, emergent: { per_ha: 1, mix: { royal_palm: 1 } }, lower: { per_ha: 340, mix: { rainforest_young: 4, cecropia: 2, tree_fern: 1.2, rainforest_palm: 2 } } }
 queensland_rainforest: { extends: lowland_rainforest, emergent: { per_ha: 3, mix: { gum_tree: 1 } }, lower: { per_ha: 320, mix: { rainforest_young: 5, tree_fern: 1.4, understorey_palm: 1 } } }
 cloud_forest: { extends: lowland_rainforest, canopy: { spacing_m: 6, mix: { evergreen_broadleaf: 6, podocarp: 1 } }, emergent: { per_ha: 0, mix: {} }, lower: { per_ha: 380, mix: { tree_fern: 3, evergreen_broadleaf: 2 } }, field: { fern: 0.9 } }
 ghats_rainforest: { extends: lowland_rainforest, canopy: { mix: { rainforest_canopy: 5, mango: 1, rainforest_palm: 1.4, dipterocarp: 0.4 } }, lower: { per_ha: 320, mix: { rainforest_young: 4, bamboo: 1, coconut_palm: 0.8, banana: 0.6 } } }
@@ -46,9 +46,9 @@ sudan_savanna: { extends: broadleaf_savanna, canopy: { spacing_m: 12, mix: { dry
 east_african_savanna: { extends: broadleaf_savanna, canopy: { spacing_m: 13, mix: { umbrella_acacia: 7, thorn_acacia: 3, candelabra_euphorbia: 0.7, baobab: 0.15 } }, lower: { per_ha: 24, mix: { thorn_acacia: 3 } }, field: { prairie_grass: 0.9 }, shore: { max_m: 4, mix: { fever_tree: 4, fan_palm: 0.6 } } }
 miombo_woodland: { extends: broadleaf_savanna, canopy: { spacing_m: 9, mix: { miombo: 7, dry_forest_tree: 2, baobab: 0.15 } }, lower: { per_ha: 70, mix: { miombo: 2, dry_forest_tree: 1 } } }
 mopane_woodland: { extends: miombo_woodland, canopy: { spacing_m: 9, mix: { mopane: 7, baobab: 0.5, thorn_acacia: 2 } }, field: { dry_tuft: 0.6 } }
-cerrado: { extends: broadleaf_savanna, canopy: { spacing_m: 9, mix: { dry_forest_tree: 7, flowering_canopy: 0.8, jacaranda: 0.4 } }, lower: { per_ha: 90, mix: { dry_forest_tree: 3 } }, field: { prairie_grass: 0.9 }, shore: { max_m: 3, mix: { fan_palm: 4, cecropia: 1 } } }
+cerrado: { extends: broadleaf_savanna, canopy: { spacing_m: 9, mix: { dry_forest_tree: 7, flowering_canopy: 0.3, jacaranda: 0.4 } }, lower: { per_ha: 90, mix: { dry_forest_tree: 3 } }, field: { prairie_grass: 0.9 }, shore: { max_m: 3, mix: { fan_palm: 4, cecropia: 1 } } }
 llanos: { extends: broadleaf_savanna, canopy: { spacing_m: 13, mix: { fan_palm: 5, rain_tree: 1.5, dry_forest_tree: 2 } }, shore: { max_m: 4, mix: { fan_palm: 4, rainforest_canopy: 3 } } }
-central_american_dry: { extends: broadleaf_savanna, canopy: { spacing_m: 9, mix: { dry_forest_tree: 5, rain_tree: 1, kapok: 0.3, flowering_canopy: 0.6 } }, lower: { per_ha: 120, mix: { dry_forest_tree: 2, thorn_acacia: 1, cardon: 0.3 } } }
+central_american_dry: { extends: broadleaf_savanna, canopy: { spacing_m: 9, mix: { dry_forest_tree: 5, rain_tree: 1, kapok: 0.3, flowering_canopy: 0.25 } }, lower: { per_ha: 120, mix: { dry_forest_tree: 2, thorn_acacia: 1, cardon: 0.3 } } }
 gum_savanna: { extends: broadleaf_savanna, canopy: { spacing_m: 10, mix: { savanna_gum: 8, ghost_gum: 0.6 } }, lower: { per_ha: 60, mix: { savanna_gum: 2, wattle: 2, understorey_palm: 0.6 } }, shore: { max_m: 3, mix: { gum_tree: 3, understorey_palm: 1 } } }
 kimberley_savanna: { extends: gum_savanna, canopy: { mix: { savanna_gum: 7, baobab: 1.2 } }, field: { spinifex: 0.6, prairie_grass: 0.4 } }
 indian_savanna: { extends: broadleaf_savanna, canopy: { spacing_m: 11, mix: { neem: 3, dry_forest_tree: 3, palmyra: 1.5, thorn_acacia: 2, banyan: 0.25, mango: 1, teak: 1 } }, shrubs: { per_ha: 120, mix: { thorn_shrub: 3, prickly_pear: 0.3 } }, field: { dry_tuft: 0.7 }, shore: { max_m: 4, mix: { coconut_palm: 4, palmyra: 2 } } }
@@ -143,7 +143,7 @@ south_china_forest: { extends: laurel_forest, canopy: { mix: { evergreen_broadle
 south_japan_forest: { extends: laurel_forest, canopy: { mix: { sugi: 5, evergreen_broadleaf: 4, moso_bamboo: 1.5, cherry: 0.6, japanese_maple: 1 } } }
 southern_us_forest: { extends: laurel_forest, canopy: { mix: { southern_pine: 6, oak: 2, hickory_tulip: 1, live_oak: 0.8, red_maple: 1 } }, lower: { per_ha: 130, mix: { red_maple: 1, oak: 1 } }, shrubs: { per_ha: 340, mix: { saw_palmetto: 3, shrub_leafy: 2 } }, field: { prairie_grass: 0.5, fern: 0.15 }, shore: { max_m: 4, mix: { live_oak: 4, fan_palm: 2, southern_pine: 1 } } }
 central_us_forest: { extends: appalachian_forest, canopy: { mix: { oak: 6, hickory_tulip: 3, elm_ash: 2, red_maple: 1 } } }
-parana_forest: { extends: laurel_forest, canopy: { spacing_m: 7.5, mix: { araucaria: 4, evergreen_broadleaf: 5, flowering_canopy: 0.5 } }, lower: { per_ha: 230, mix: { evergreen_broadleaf: 3, tree_fern: 2, rainforest_palm: 0.6 } } }
+parana_forest: { extends: laurel_forest, canopy: { spacing_m: 7.5, mix: { araucaria: 4, evergreen_broadleaf: 5, flowering_canopy: 0.15 } }, lower: { per_ha: 230, mix: { evergreen_broadleaf: 3, tree_fern: 2, rainforest_palm: 0.6 } } }
 east_australian_forest: { extends: laurel_forest, canopy: { spacing_m: 8, mix: { gum_tree: 9, casuarina: 0.5 } }, emergent: { per_ha: 0, mix: {} }, lower: { per_ha: 140, mix: { wattle: 4, gum_tree: 2, tree_fern: 0.4 } }, shrubs: { per_ha: 320, mix: { maquis_shrub: 3, wattle: 1, grass_tree: 0.7 } }, field: { dry_tuft: 0.5, bracken: 0.3 }, shore: { max_m: 4, mix: { casuarina: 1, gum_tree: 2 } } }
 mountain_ash_forest: { extends: east_australian_forest, canopy: { spacing_m: 8, mix: { mountain_ash: 5, gum_tree: 3 } }, lower: { per_ha: 230, mix: { tree_fern: 5, wattle: 3 } }, field: { fern: 0.7, bracken: 0.3 }, dead: { logs_per_ha: 18, snags_per_ha: 6 } }
 po_plain: { extends: oak_beech_forest, canopy: { mix: { oak: 3, lombardy_poplar: 2, elm_ash: 3, plane_tree: 1 } } }

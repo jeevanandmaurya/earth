@@ -7,7 +7,7 @@ const inside = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 2; i
 const table = m => { const e = Object.entries(m || {}), t = e.reduce((a, x) => a + x[1], 0); return { e, t }; };
 const pick = (m, q) => { q *= m.t; for (const [k, w] of m.e) { if (q < w) return k; q -= w; } return m.e.length ? m.e[m.e.length - 1][0] : null; };
 
-const WAVE = new Wave(9);
+const WAVE = new Wave(9), RIM = [[3, 0], [-3, 0], [0, 3], [0, -3]]; // some 15 m to each side, in steps of a piece's grid
 /** rows of eight in the order of their last number, which becomes their rank 0..1: numbers are dropped into as many boxes as there are rows, then each box is put in order */
 function ranked(a, n) {
   const at = new Uint32Array(n + 1), box = new Uint32Array(n), ord = new Uint32Array(n), o = new Float64Array(n * 8), of = k => { const b = a[k * 8 + 7] * n | 0; return b < 0 ? 0 : b >= n ? n - 1 : b; }; for (let k = 0; k < n; k++) at[(box[k] = of(k)) + 1]++; for (let b = 0; b < n; b++) at[b + 1] += at[b];
@@ -19,7 +19,8 @@ export class Flora {
   constructor(tree) {
     const b = this.b = tree.spheres.biosphere; this.plants = b.plants; this.crownExp = b.growth.allometry; this.skew = this.crownExp.size_skew;
     this.provinces = Object.entries(b.provinces).map(([id, p]) => { const x = p.area.filter((_, i) => !(i & 1)), y = p.area.filter((_, i) => i & 1); return { id, ...p, box: [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)], street_: table(p.street), planted_: Object.entries(p.planted) }; });
-    this.com = Object.fromEntries(Object.entries(b.communities).map(([id, c]) => [id, { id, ...c, m: Object.fromEntries(['canopy', 'emergent', 'lower', 'shrubs', 'shore'].map(l => [l, table(c[l].mix)])) }]));
+    this.com = Object.fromEntries(Object.entries(b.communities).map(([id, c]) => [id, { id, ...c, m: Object.fromEntries(['canopy', 'emergent', 'lower', 'shrubs', 'shore'].map(l => [l, table(c[l].mix)])) }])); // the edge of a wood: its tall bushes, and young ones of its undergrowth
+    for (const c of Object.values(this.com)) { const e = {}; for (const [k, w] of c.m.shrubs.e) if (this.plants[k].height_m[1] >= 2.5 && ['shrub', 'tree'].includes(this.plants[k].form)) e[k] = w / c.m.shrubs.t; for (const [k, w] of c.m.lower.e) if (['shrub', 'tree', 'conifer'].includes(this.plants[k].form)) e[k] = (e[k] || 0) + w / c.m.lower.t * .5; c.edge_ = Object.keys(e).length ? table(e) : null; }
   }
   province(lat, lon) { for (const p of this.provinces) { const b = p.box; if (lon >= b[0] && lon <= b[2] && lat >= b[1] && lat <= b[3] && inside(p.area, lon, lat)) return p; } return null; }
   /** the community that fills this biome here; borders between provinces wander by some 15 km */
@@ -69,6 +70,10 @@ export class Flora {
       const q = clamp(R(h, 4) * (1 - c.clump * .7) + smooth(.12, .88, wave(e, 95, 2)) * c.clump * .7, 0, .9999), id = pick(shore ? c.m.shore : c.m.canopy, q), stand = wave(e, 210, 7), u = Math.pow(R(h, 5), this.skew) * .68 + smooth(.2, .8, stand) * .32;
       put(id, e, u, h, forest ? (.68 + .55 * wave(e, 55, 13) + (R(h, 11) - .5) * .34) * (R(h, 12) < .03 ? 1.28 : 1) * lerp(.62, 1, smooth(.05, .45, tree)) : B.trees.cover < .06 ? .55 : 1); // where trees barely grow they stay small
     });
+    // the green mantle of a wood: bushes and young trees with leaves down to the ground where it meets open land. Only on the slope of the tree cover, and only where it goes from closed to open within some 15 m
+    if (forest && c.edge_) layer(4.8, 29, (gx, gy, h) => {
+      if (R(h, 4) > .85) return; const t = g.veg(gx, gy).tree; if (t < .10 || t > .62) return; let hi = t, lo = t; for (const [a, b] of RIM) { const x = gx + a, y = gy + b; if (x < 0 || y < 0 || x > 127.9 || y > 127.9) continue; const w = g.veg(x, y).tree; if (w > hi) hi = w; if (w < lo) lo = w; } if (hi < .5 || lo > .12 || other(gx, gy)) return;
+      const v = g.veg(gx, gy); if (v.urb > .1) return; const e = g.at(gx, gy); if (e[3] < .5 || (v.crop > .22 && isBlock(gx, gy, v.crop, v.tree))) return; const id = pick(c.edge_, R(h, 5)), bush = P[id].height_m[1] < 8; put(id, e, bush ? .45 + .55 * R(h, 12) : R(h, 12) * .4, h, bush ? 1 : .42); });
     const wild = v => (forest ? smooth(.05, .5, v.tree) : (1 - v.crop) * (1 - v.sand * .85) * (g.live ? .2 + .8 * smooth(0, .15, v.tree) : 1)) * (1 - smooth(.04, .2, v.urb));
     const extra = (per_ha, m, seed, size) => { if (per_ha > 0 && m.e.length) layer(Math.sqrt(HA / per_ha), seed, (gx, gy, h) => { if (other(gx, gy)) return; const v = g.veg(gx, gy); if (R(h, 3) > wild(v)) return; const e = g.at(gx, gy); if (e[3] < .5 || (v.crop > .22 && isBlock(gx, gy, v.crop, v.tree))) return; put(pick(m, clamp(R(h, 4) * .7 + .3 * wave(e, 60, 4), 0, .999)), e, size(h), h); }); };
     extra(c.emergent.per_ha, c.m.emergent, 21, h => R(h, 5)); extra(c.lower.per_ha, c.m.lower, 23, h => Math.pow(R(h, 5), 2.2) * .55);
