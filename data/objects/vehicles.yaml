@@ -1,8 +1,430 @@
-# Vehicles. Format and rules: docs/OBJECTS.md. A share is what part of its group a kind has at a place.
-vehicle: { group: true, what: Anything on wheels, far: { as: box, until_m: 2500 }, priority: 3 }
-two_wheeler: { extends: vehicle, group: true, what: Motorbikes and bicycles, share: { default: 6, IND: 55, VNM: 80, north_america: 1 }, far: { as: dot, until_m: 700 } }
-motorcycle: { extends: two_wheeler, what: Light motorcycle with one rider, size_m: [0.74, 1.98, 1.1], share: { default: 7, NLD DNK: 1 }, vary: { paint: { '#1c1d20': 5, '#8a1f1f': 2, '#2b4d86': 1 }, riders: { one: 6, two: 3, three: 1 } }, sure: estimated }
-bicycle: { extends: two_wheeler, what: City bicycle, size_m: [0.6, 1.8, 1.05], share: { default: 3, NLD DNK: 9 }, vary: { paint: { '#1c1d20': 5, '#2b4d86': 1, '#8f9396': 2 } }, sure: estimated }
-car: { extends: vehicle, group: true, what: Passenger cars, share: { default: 80, IND: 22, VNM: 9 }, vary: { long: [0.95, 1.06], dirt: { default: [0.05, 0.3], south_asia: [0.2, 0.6] } } }
-hatchback: { extends: car, what: Small car with a rear door, size_m: [1.76, 4.07, 1.49], share: { default: 40, north_america: 12 }, sure: estimated }
-sedan: { extends: car, what: Car with a boot, size_m: [1.8, 4.68, 1.44], share: { default: 30, north_america: 35 }, sure: estimated }
+# Vehicles. Format and rules: docs/OBJECTS.md. A share is the part of its group a kind has at a place (parts of traffic for the groups, of cars for the cars ...).
+# Shares and colours by country come from docs/features/life.yaml (tables country, traffic, car_shapes, minibus, vehicle_dirt); sizes from its features. A group that
+# grew long is split again (two_wheeler: motorbike, bicycle; bus: big_bus, shared). parts.form names the builder in web/src/things/vehicles.js, the other parts its numbers.
+vehicle:
+  group: true
+  what: Anything on wheels
+  far: { as: box, until_m: 5600 }
+  priority: 3
+  parts:   # facts of the place, not of a kind
+    busy: { default: 1, 'AFG BGD CIV EGY GHA GIN GNB HKG HTI IDN IND LBR MAC NGA PAK PHL SLE VNM': 3, 'AGO BDI BEN BFA BOL BRA CAF CHN CMR COD COG COL CYN CYP DJI DOM DZA ECU ERI ESP ETH GIB GMB GRC GTM GUY HND IRN IRQ ISR ITA JOR JPN KEN KHM KOR LAO LBN LKA MAR MCO MDG MDV MEX MLI MLT MMR MOZ MRT MWI NER NIC NPL PER PNG PRT PRY PSX RWA SDN SDS SEN SGP SLV SOL SOM SYR TCD TGO THA TJK TLS TUN TUR TWN TZA UGA UZB YEM ZMB ZWE': 2, 'ATA ATF BRN BWA CAN EST FIN FLK FRO GRL ISL KIR LTU LVA MHL NAM NOR NZL SGS SWE SYC TKM TUV': 0 }   # 0 empty .. 3 packed streets
+    motor: { default: 200, 'ABW ARE BHS BMU BRA BRB CUW CYM GEO HUN ISR LAO LKA LVA MAC MDA MEX MNE ROU RUS SRB SUR TCA THA TUR': 400, 'AFG ASM BFA COK CPV CUB EGY FJI FSM GHA GMB GRL HKG IDN IRQ KEN MAR MMR NAM NGA NPL PAK PSX PYF TCD UZB VEN WSM ZWE': 100, 'ALB ARM BIH BLR BWA CHN COL ECU LBN MKD MNG OMN PAN': 300, 'AND AUS BRN CAN CYP CZE EST FIN FRA ITA JPN LIE LUX MYS NZL POL PRT SMR TWN USA': 700, 'ARG BEL BGR BHR CHL CRI DOM FRO HRV IRL KOR KWT LBY NLD QAT SVK SWE SYR': 500, 'ATG AUT CHE DEU DNK ESP FLK GBR GRC IMN ISL JEY LTU MLT NOR SVN TTO': 600, 'BDI BEN BGD CAF CIV CMR COM DJI ERI ETH GIN GNB KHM KIR MDG MHL MLI MOZ NER PNG PRK RWA SDN SEN SLB SLE SOM TGO TJK TUV TZA UGA VNM ZMB': 0 }   # motor vehicles per 1000 people
+    parked: { default: 0.25, 'ABW ATG BHS BMU BOL BRB BTN CUW CYM DMA GRD GTM HND IND JAM KNA LCA NIC PER SLV TCA TTO VCT VIR': 0.3, 'AFG IDN LKA MMR NPL VNM': 0.2, 'AGO BEN BFA CAF CMR COD COG DJI GAB GNQ MDV MLI NCL NER PLW PNG SLB SOL SOM TCD TGO VUT': 0.1, 'ALB BGR BIH CZE EST HRV HUN IRN KOS LTU LVA MKD MNE POL ROU SRB SVK SVN': 0.55, 'AND CYN CYP ESP GIB GRC ITA MLT PRT SMR': 0.75, 'ARE BHR BLZ BRA COL DOM ECU FIN FLK FRO GUY ISL KWT NOR OMN PRY QAT SAU SUR SWE': 0.4, 'ARG BRN CHL CRI DZA IRL LBY MAR MEX MYS PAN PRI SAH TUN URY VEN': 0.45, 'ARM AZE BLR CHN GEO IRQ JOR KOR LBN MDA PSX RUS SYR UKR': 0.5, 'ASM BGD CIV COK FJI FSM GHA GIN GMB GNB GUM HTI KIR LBR MDG MHL MNP MRT NGA NIU PYF SEN SLE TLS TON TUV WSM': 0.15, 'ATA ATF SGS': 0, 'AUS CAN HKG NZL THA USA': 0.35, 'AUT BEL CHE DEU EGY FRA LIE LUX MAC MCO TUR TWN': 0.6, 'BDI ERI ETH RWA UGA': 0.08, 'CUB KEN MOZ MWI SDN SDS TZA ZMB ZWE': 0.12, 'DNK NLD': 0.65, 'GBR IMN ISR JEY': 0.7, 'GRL SGP': 0.05, 'JPN': 0.02, 'PRK': 0.01 }   # chance a kerb slot holds a car
+    moto_parked: { default: 3, 'ABW ATG AUT BEL BHS BMU BRB CHE COM CPV CUW CYM DEU DJI DMA ERI ETH FIN FLK FRA FRO GBR GRD GRL HKG IMN IRL IRQ ISL JAM JEY JOR KNA KOR LBN LCA LIE LUX MCO MOZ MUS MWI NOR PRK PSX SDN SDS SGP SOL SOM STP SWE SYC SYR TCA TTO TUR VCT VIR ZMB ZWE': 1, 'AFG BDI BEN BFA LAO MDV MLI MMR NER NPL PAK RWA TCD TGO TLS': 20, 'AGO CAF CIV CMR COD COG GAB GHA GIN GMB GNB GNQ HTI LBR MRT NGA SEN SLE': 10.3, 'ALB ARE ARM ASM AUS AZE BGR BHR BIH BLR BTN BWA CAN COK CZE DNK EST FJI FSM GEO GUM HRV HUN JPN KAZ KGZ KIR KOS KWT LBY LSO LTU LVA MDA MHL MKD MNE MNG MNP NAM NCL NIU NLD NZL OMN PLW PNG POL PRI PYF QAT ROU RUS SAU SLB SRB SVK SVN SWZ TJK TKM TON TUV UKR USA UZB VUT WSM ZAF': 0.2, 'AND BGD CYN CYP ESP GIB GRC IRN ISR MLT PRT SMR': 6.3, 'ARG CHL CRI MEX PAN URY': 2.7, 'ATA ATF SGS YEM': 5.9, 'BLZ BRA DOM ECU GUY PRY SUR VEN': 13.5, 'BOL CUB GTM HND NIC PER SLV': 7.7, 'BRN MYS': 9.4, 'CHN': 18, 'COL': 10, 'DZA MAR SAH TUN': 4.3, 'EGY': 5, 'IDN': 30, 'IND': 28, 'ITA UGA': 12, 'KEN TZA': 8.6, 'KHM THA': 25, 'LKA PHL': 14, 'MAC': 18.9, 'MDG': 3.6, 'TWN VNM': 45 }   # two-wheelers standing per 100 m of town street
+    bike_parked: { default: 1, 'BEL': 15, 'CHE CHN FIN': 12, 'DEU JPN SWE': 14, 'DNK': 45, 'GBR': 4, 'IND': 5, 'NLD': 60, 'USA': 1.5 }   # bicycles standing per 100 m
+    pavement: { default: 0.1, 'BRA': 0.05, 'DEU': 0.08, 'EGY POL RUS': 0.3, 'GBR GRC': 0.25, 'IND UKR': 0.35, 'ITA': 0.12, 'JPN': 0, 'KOR': 0.15, 'USA': 0.01 }   # part of parked cars up on the pavement
+    facing: { default: 0.93, 'AFG BGD BTN IND LKA MDV NPL PAK': 0.7, 'GBR': 0.62, 'JPN USA': 0.99 }   # part parked facing with traffic
+    discipline: { default: 0.8, 'AFG BTN IND LKA MDV NPL PAK': 0.4, 'AGO BDI BEN BFA BWA CAF CIV CMR COD COG DJI ERI ETH GAB GHA GIN GMB GNB GNQ HTI KEN LBR LSO MDG MLI MOZ MRT MWI NAM NER NGA RWA SDN SDS SEN SLE SOL SOM SWZ TCD TGO TZA UGA YEM ZAF ZMB ZWE': 0.7, 'ALB BGR BIH CHL CHN CZE EST HKG HRV HUN KOR KOS LTU LVA MKD MNE POL ROU SRB SVK SVN TWN': 0.9, 'AND AUS AUT BEL CAN CHE CYN CYP DEU DNK ESP FIN FLK FRA FRO GBR GIB GRC GRL IMN IRL ISL ISR ITA JEY JPN LIE LUX MCO MLT NLD NOR NZL PRI PRT SGP SMR SWE USA': 0.95, 'ARG BRA BRN IDN KHM LAO MEX MMR MYS PHL THA TLS TUR': 0.75, 'BGD': 0.25, 'DZA EGY IRN IRQ JOR LBN MAR SYR TUN': 0.62, 'VNM': 0.5 }   # 1 strict lanes .. 0 none
+    dirt: { default: 0.25, 'AFG AUS BDI BLR DJI EGY ERI ETH IRQ KAZ KEN KGZ MNG RUS RWA SDN SOL SOM TJK TKM TZA UGA UKR UZB YEM': 0.45, 'ALB AND AUT BEL BGR BIH CHE CYN CYP CZE DEU DNK ESP FRA FRO GBR GIB GRC GRL HRV HUN IMN IRL ISR ITA JEY KOS LIE LUX MCO MKD MLT MNE NLD POL PRT ROU SMR SRB SVK SVN USA': 0.12, 'BFA MLI MRT NER SDS SEN TCD': 0.55, 'BGD BOL COL ECU IND NPL PAK PER': 0.4, 'CAN EST FIN ISL LTU LVA NOR SWE': 0.3, 'HKG JPN KOR MAC SGP TWN': 0.05 }   # mean dust on paint
+    helmet: { default: 0.6, 'AFG DJI LBY SOL SOM YEM': 0.05, 'AGO GHA KEN MDG PRY TZA': 0.45, 'ALB BGR BIH GRC HRV KOS MKD MNE NIC PHL SRB SVN': 0.75, 'AND ARE BHR BRN BTN BWA CYN CYP GIB ITA KWT LSO MYS NAM OMN PRT QAT SAU SMR SWZ ZAF': 0.9, 'ARG BLZ CHL COM CPV CRI ECU GUY IDN MEX MUS PAN PRI PRK STP SUR SYC URY VEN': 0.8, 'ARM ASM AZE COK FJI FSM GEO GUM KIR MHL MNP NIU PYF TON TUV WSM': 0.5, 'ATA ATF SGS': 0, 'AUS ESP HKG JPN NZL SGP': 0.99, 'AUT BEL CHE COL DEU DNK FIN FLK FRA FRO GBR GRL IMN IRL ISL JEY LIE LUX MCO NLD NOR SWE': 0.97, 'BDI KAZ KGZ MNG NCL PLW PNG SLB TJK TKM UGA UZB VUT': 0.4, 'BEN BGD BLR MDA RUS TLS UKR USA': 0.7, 'BFA EGY MLI NER PAK TCD TGO': 0.2, 'BRA KOR': 0.88, 'CAF COD COG GAB GNQ MDV': 0.15, 'CAN': 0.68, 'CHN': 0.62, 'CIV GIN GNB LBR NGA SLE': 0.25, 'CMR HTI SDN SDS': 0.1, 'CUB': 0.85, 'CZE EST HUN LTU LVA POL ROU SVK': 0.93, 'DOM ERI ETH LBN': 0.3, 'DZA KHM LAO MAR MOZ MWI SAH TUN ZMB': 0.55, 'GMB IRN IRQ JOR MRT PSX SEN SYR': 0.35, 'ISR MLT RWA': 0.95, 'LKA': 0.96, 'MAC NPL TWN': 0.98, 'THA': 0.52, 'VNM': 0.92 }   # part of riders wearing one
+    pillion: { default: [0.27, 0.05], 'ABW ARG ATG BHS BLZ BMU BOL BRA BRB CHL COL COM CPV CRI CUB CUW CYM DMA DOM ECU GRD GTM GUY HND JAM KNA LCA MEX MUS NIC PAN PER PRY SLV STP SUR SYC TCA TTO URY VCT VEN VIR': [0.26, 0.02], 'AFG BGD BTN IND LKA MDV NPL PAK': [0.32, 0.08], 'AGO BDI BEN BFA BWA CAF CIV CMR COD COG DJI ERI ETH GAB GHA GIN GMB GNB GNQ HTI KEN LBR LSO MDG MLI MOZ MRT MWI NAM NER NGA RWA SDN SDS SEN SLE SOL SOM SWZ TCD TGO TZA UGA YEM ZAF ZMB ZWE': [0.45, 0.13], 'ALB AND AUS AUT BEL BGR BIH CAN CHE CYN CYP CZE DEU DNK ESP EST FIN FRA FRO GBR GIB GRC GRL HRV HUN IMN IRL ISL ISR ITA JEY JPN KOS LIE LTU LUX LVA MCO MKD MLT MNE NLD NOR NZL POL PRI PRT ROU SMR SRB SVK SVN SWE USA': [0.07, 0] }   # part with two, with three on a motorbike
+    taxi: { default: [], 'AGO ETH GNB': ['#1f5fb0', '#f2f2ee'], 'ARE': ['#e0d2b0', '#c22a1e'], 'ARG CHL SEN': ['#17181a', '#f2c318'], 'AUS BEN BHR BOL BRA EGY ESP GEO GTM HND IND ISR ITA KEN KHM LKA MNG NPL PER PHL PRI SRB SVN TZA UKR VEN': ['#f2f2ee', '#f2f2ee'], 'AZE': ['#5a2f7a', '#5a2f7a'], 'BDI': ['#f2f2ee', '#1f5fb0'], 'BFA SAU': ['#2f8a4a', '#2f8a4a'], 'BGD COD DZA ERI NGA PAK PSX TUN': ['#e2b52b', '#e2b52b'], 'BGR BLR CAF CMR COL ECU GIN GRC HUN IRN JOR LBR LTU MLI PAN PRY SDN SYR TCD TGO TWN USA UZB': ['#f2c318', '#f2c318'], 'CHN': ['#2f6fb0', '#e2b52b'], 'CIV': ['#e8801c', '#e8801c'], 'COG DJI': ['#2f8a4a', '#f2f2ee'], 'CRI MAR': ['#c22a1e', '#c22a1e'], 'CUB': ['#f2c318', '#17181a'], 'DEU': ['#e9dfb8', '#e9dfb8'], 'GAB MYS': ['#c22a1e', '#f2f2ee'], 'GBR IMN JEY JPN': ['#17181a', '#17181a'], 'GHA': ['wings'], 'GMB': ['#f2c318', '#2f8a4a'], 'HKG': ['#c22a1e', '#c9ccd0'], 'IDN': ['#7fc0e0', '#7fc0e0'], 'IRQ': ['#f2c318', '#f2f2ee'], 'KOR LBN': ['#c9ccd0', '#c9ccd0'], 'KWT': ['#e8d9b0', '#e8d9b0'], 'LBY': ['#17181a', '#f2f2ee'], 'MAC': ['#17181a', '#f0e6c8'], 'MDG': ['#e6dcb8', '#e6dcb8'], 'MEX': ['#f2f2ee', '#d92a7a'], 'MOZ MRT THA': ['#2f8a4a', '#f2c318'], 'OMN': ['#f2f2ee', '#e8761f'], 'PRT': ['#17181a', '#6fb5a0'], 'QAT': ['#3fb0b0', '#3fb0b0'], 'RUS TUR': ['#f2b01e', '#f2b01e'], 'SGP': ['#1f5fb0', '#1f5fb0'], 'SLE URY': ['#f2f2ee', '#f2c318'], 'VNM': ['#f2f2ee', '#2f8a4a'], 'YEM': ['#f2f2ee', '#e2b52b'] }   # body and roof of a taxi; none: a plain car with a sign
+    taxis: { default: 0.05, 'AFG BGD CIV EGY GHA GIN GNB HTI IDN IND LBR MAC NGA PAK PHL SLE VNM': 0.12, 'HKG': 0.3 }   # part of the cars of a large town that are taxis
+    minibus: { default: [['#f2f2ee'], [''], ''], 'ABW AFG ALB AND ARE ARG ARM ASM ATA ATF ATG AUS AUT AZE BDI BEL BEN BFA BGD BGR BHR BHS BIH BLR BLZ BMU BRA BRN BTN CAF CAN CHE CHL CHN CIV COK COL COM CPV CRI CUB CUW CYM CYN CYP CZE DEU DJI DMA DNK DOM DZA ECU ERI ESP EST FIN FJI FLK FRA FRO FSM GAB GBR GIB GIN GMB GNB GNQ GRC GRD GRL GTM GUM GUY HND HRV HTI HUN IDN IMN IND IRL IRQ ISL ISR ITA JAM JEY JOR JPN KAZ KGZ KHM KIR KNA KOR KOS KWT LAO LBN LBR LBY LCA LIE LKA LTU LUX LVA MAC MCO MDA MDV MHL MKD MLT MMR MNE MNG MNP MRT MUS MWI MYS NAM NCL NER NIC NIU NLD NOR NPL NZL OMN PAK PAN PHL PLW PNG POL PRI PRK PRT PRY PYF QAT ROU SAH SAU SDN SDS SGP SGS SLB SLE SLV SMR SOL SOM SRB STP SUR SVK SVN SWE SWZ SYC SYR TCA TCD TGO THA TJK TKM TON TUV TWN UGA URY USA UZB VCT VEN VIR VNM VUT WSM YEM ZAF ZWE': [['#f2f2ee'], [], ''], 'AGO': [['#1f7ac0'], [], '#f2f2ee'], 'BOL': [['#f2f2ee', '#c9ccd0'], [], ''], 'BRB': [['#f2f2ee'], ['#8a2320'], ''], 'BWA EGY': [['#f2f2ee'], ['#1f5fb0'], ''], 'CMR': [['#e8b81c'], [], ''], 'COD': [['#e8b81c'], ['#1f5fb0'], ''], 'COG': [['#2f8a4a'], [], '#f2f2ee'], 'ETH': [['#1f5fb0'], [], '#f2f2ee'], 'GEO RUS': [['#f2f2ee', '#e2b52b'], [], ''], 'GHA': [['#f2f2ee', '#c9ccd0', '#24488a', '#c22a1e'], [], ''], 'HKG': [['#f0e6c8'], [], '#c22a1e'], 'IRN': [['#e2b52b'], [], ''], 'KEN': [['#f2f2ee', '#17181a', '#24488a', '#8a2320'], ['#e2b52b'], ''], 'LSO RWA': [['#f2f2ee'], ['#e2b52b'], ''], 'MAR': [['#f2f2ee', '#8fb0c9', '#e6dcb8'], [], ''], 'MDG': [['#f2f2ee'], ['#1f5fb0', '#c22a1e', '#2f8a4a'], ''], 'MEX': [['#f2f2ee'], ['#2f8a4a', '#8a2320', '#1f5fb0'], ''], 'MLI': [['#2f8a4a'], [], ''], 'MOZ': [['#f2f2ee'], ['#2f8a4a'], ''], 'NGA': [['#e8b81c'], ['#17181a'], ''], 'PER': [['#f2f2ee', '#2f8a4a', '#c22a1e'], [], ''], 'PSX': [['#e8761f'], [], ''], 'SEN': [['#1f56a0'], [], '#f0c419'], 'TLS': [['#1f7ac0', '#e2b52b', '#2f8a4a', '#c22a1e'], [], ''], 'TTO': [['#f2f2ee'], ['#c22a1e', '#2f8a4a', '#e2b52b', '#17181a', '#7a4a24'], ''], 'TUN': [['#f2f2ee'], ['#c22a1e', '#1f5fb0', '#e2b52b'], ''], 'TUR': [['#f2f2ee', '#7fb8d8', '#e2b52b'], [], ''], 'TZA': [['#f2f2ee'], ['#1f5fb0', '#2f8a4a', '#c22a1e', '#e2b52b', '#7a4a24'], ''], 'UKR': [['#e2b52b', '#f2f2ee'], [], ''], 'ZMB': [['#1f5fb0'], ['#e8761f'], ''] }   # bodies, stripes and roof of the shared minibus
+    three_color: { default: ['#1f5fb0', '#e8b81c'], 'ABW AGO ALB AND ARE ARG ARM ASM ATA ATF ATG AUS AUT AZE BDI BEL BEN BFA BGR BHR BHS BIH BLR BLZ BMU BOL BRA BRB BRN BTN BWA CAF CAN CHE CHL CIV CMR COD COG COK COL COM CPV CRI CUW CYM CYN CYP CZE DEU DJI DMA DNK DOM DZA ECU ERI ESP EST FIN FJI FLK FRA FRO FSM GAB GBR GEO GIB GIN GMB GNB GNQ GRC GRD GRL GUM GUY HKG HRV HTI HUN IMN IND IRL IRN ISL ISR ITA JAM JEY JOR JPN KAZ KGZ KIR KNA KOR KOS KWT LBN LBR LBY LCA LIE LSO LTU LUX LVA MAC MAR MCO MDA MDV MEX MHL MKD MLI MLT MMR MNE MNG MNP MOZ MRT MUS MWI MYS NAM NCL NER NIU NLD NOR NPL NZL OMN PAN PLW PNG POL PRI PRK PRT PRY PSX PYF QAT ROU RUS RWA SAH SAU SDS SEN SGP SGS SLB SLE SMR SOL SRB STP SUR SVK SVN SWE SWZ SYC SYR TCA TCD TGO TJK TKM TLS TON TTO TUN TUR TUV TWN UGA UKR URY USA UZB VCT VEN VIR VNM VUT WSM YEM ZAF ZMB ZWE': ['#1f5fb0', '#c22a1e', '#2f8a4a', '#e8b81c'], 'AFG NGA': ['#e2b52b', '#2f8a4a'], 'BGD': ['#1f7a3a'], 'CHN': ['#23407c', '#c22a1e', '#2f7a3f'], 'CUB': ['#e8b81c'], 'EGY': ['#17181a', '#e2b52b', '#c9372c'], 'ETH': ['#1f5fb0', '#f2f2ee'], 'GHA': ['#c9372c', '#23407c'], 'GTM': ['#c22a1e', '#c22a1e', '#2360a8', '#e2b52b'], 'HND SLV': ['#c22a1e', '#23407c'], 'IDN': ['#1f5fb0', '#e8761f'], 'IRQ': ['#c9372c', '#e2b52b', '#23407c'], 'KEN': ['#c9372c', '#2360a8', '#2f8a4a', '#e2b52b'], 'KHM': ['#1f4fa0', '#2f8a4a', '#c9372c'], 'LAO': ['#1f4fa0', '#c9372c', '#2f8a4a'], 'LKA': ['#c22a1e', '#1f4fa0', '#2f8a4a', '#17181a'], 'MDG': ['#e2b52b', '#2f8a4a', '#c9372c'], 'NIC': ['#c22a1e', '#23407c', '#2f8a4a'], 'PAK': ['#2f8a4a', '#2360a8', '#c9372c'], 'PER': ['#c22a1e', '#23407c', '#e6b820'], 'PHL': ['#c9ccd0', '#24589f', '#c22a1e', '#2f8a4a', '#e8c21c'], 'SDN': ['#e2b52b', '#17181a', '#2360a8'], 'SOM': ['#e2b52b', '#1f5fb0'], 'THA': ['#1f4fa0', '#e6c21f', '#2f8a4a', '#c9372c'], 'TZA': ['#e2b52b', '#1f5fb0', '#c9372c'] }   # bodies of the three-wheelers
+    tractor: { default: 0.01, 'ALB AND AUT BEL BGR BIH CHE CYN CYP CZE DEU DNK ESP EST FIN FRA FRO GBR GIB GRC GRL HRV HUN IMN IRL ISL ISR ITA JEY KOS LIE LTU LUX LVA MCO MKD MLT MNE NLD NOR POL PRT ROU SMR SRB SVK SVN SWE': 0.015, 'IND PAK': 0.08, 'TUR': 0.03 }   # part of the traffic on a country road that is a tractor
+    small_bikes_banned: { default: 0, 'CHN IDN JPN KOR THA TWN VNM': 1 }   # no small two-wheelers on motorways
+    filter: { default: 0.05, 'ABW ARG ATG BHS BLZ BMU BOL BRA BRB CHL COL COM CPV CRI CUB CUW CYM DMA DOM ECU GRD GTM GUY HND JAM KNA LCA MEX MUS NIC PAN PER PRY SLV STP SUR SYC TCA TTO URY VCT VEN VIR': 0.4, 'AFG BGD BRN BTN CHN IDN IND KHM LAO LKA MDV MMR MYS NPL PAK PHL SGP THA TLS TWN VNM': 0.8, 'AGO BDI BEN BFA BWA CAF CIV CMR COD COG DJI ERI ETH GAB GHA GIN GMB GNB GNQ HTI KEN LBR LSO MDG MLI MOZ MRT MWI NAM NER NGA RWA SDN SDS SEN SLE SOL SOM SWZ TCD TGO TZA UGA YEM ZAF ZMB ZWE': 0.5, 'AND CYN CYP ESP GIB GRC ISR ITA MLT PRT SMR': 0.6 }   # two-wheelers that gather at the front of a queue
+  sure: estimated
+two_wheeler:
+  extends: vehicle
+  group: true
+  what: Motorbikes and bicycles
+  share: { default: 14, 'ABW ASM ATG BHS BMU BRB COK COM CPV CUW CYM DMA FJI FSM GRD GUM JAM KIR KNA LCA MHL MNP MUS NCL NIU PLW PNG PYF SLB STP SYC TCA TON TTO TUV VCT VIR VUT WSM': 3, 'AFG PAK': 48.5, 'AGO CAF CIV CMR COD COG GAB GHA GIN GMB GNB GNQ HTI LBR MRT NGA SEN SLE': 24, 'ALB BGR BIH CZE EST HRV HUN KOS LTU LVA MKD MNE POL ROU SRB SVK SVN': 2, 'AND CYN CYP ESP GIB GRC ISR ITA MLT PRT SMR': 16, 'ARE ARM AZE BHR BLR GEO KAZ KGZ KWT LBY MDA MNG OMN QAT RUS SAU TJK TKM UKR UZB': 1, 'ARG CHL CRI MEX PAN URY': 7, 'AUS NZL': 1.5, 'AUT BEL CHE DEU FIN FLK FRA FRO GBR GRL IMN IRL ISL JEY LIE LUX MCO NOR SWE': 5.5, 'BDI RWA UGA': 51.4, 'BEN BFA MLI NER TCD TGO': 64, 'BGD': 16.5, 'BLZ BRA COL DNK DOM ECU GUY NLD PRY SUR VEN': 32, 'BOL GTM HND NIC PER SLV': 19, 'BRN MYS': 21, 'BTN': 0.5, 'BWA LSO NAM SWZ ZAF': 0.9, 'CAN PRI USA': 0.8, 'CHN': 21.5, 'CUB': 26, 'DJI ETH SDN SDS SOL SOM': 6, 'DZA MAR SAH TUN': 10, 'EGY': 11.4, 'ERI PRK': 38, 'HKG IRQ JOR LBN PSX SYR TUR': 4, 'IDN TLS': 61, 'IND': 54.5, 'JPN SGP': 5, 'KEN TZA': 20.4, 'KHM LAO MMR': 51.7, 'KOR': 3.5, 'LKA PHL': 33, 'MAC TWN': 43, 'MDG': 11, 'MDV': 84, 'MOZ MWI ZMB ZWE': 6.5, 'NPL': 60.5, 'THA': 31.5, 'VNM': 75.5 }
+  far: { as: dot, until_m: 700 }
+motorbike:
+  extends: two_wheeler
+  group: true
+  what: Motorbikes, scooters and mopeds
+  share: { default: 13, 'ABW ATG AUT BEL BHS BMU BRB CHE COM CPV CUW CYM DEU DMA FIN FLK FRA FRO GBR GRD GRL IMN IRL ISL JAM JEY KNA LCA LIE LUX MCO MOZ MUS MWI NOR STP SWE SYC TCA TTO VCT VIR ZMB ZWE': 2.5, 'AFG PAK': 46, 'AGO CAF CIV CMR COD COG GAB GHA GIN GMB GNB GNQ HTI LBR MRT NGA SEN SLE': 23, 'ALB ARE BGR BHR BIH CZE EST HRV HUN KOS KWT LBY LTU LVA MKD MNE OMN POL QAT ROU SAU SRB SVK SVN': 1, 'AND BGD CYN CYP ESP GIB GRC IRN ISR ITA MLT PRT SMR': 14, 'ARG CHL CRI MEX PAN URY': 6, 'ARM AZE BLR BTN GEO KAZ KGZ MDA MNG RUS TJK TKM UKR UZB': 0.5, 'ASM COK DNK FJI FSM GUM KIR MHL MNP NCL NIU NLD PLW PNG PYF SLB TON TUV VUT WSM': 2, 'AUS NZL': 0.9, 'BDI RWA UGA': 48, 'BEN BFA MLI NER TCD TGO': 61, 'BLZ BRA COL DOM ECU GUY PRY SUR VEN': 30, 'BOL CHN CUB GTM HND NIC PER SLV': 17, 'BRN MYS': 20.8, 'BWA LSO NAM SWZ ZAF': 0.7, 'CAN PRI USA': 0.4, 'DJI ETH IRQ JOR LBN PSX SDN SDS SGP SOL SOM SYR TUR': 4, 'DZA MAR SAH TUN': 9.5, 'EGY': 11, 'ERI KOR PRK': 3, 'HKG': 3.5, 'IDN TLS': 60, 'IND KHM LAO MMR': 50, 'JPN': 1.5, 'KEN TZA': 19, 'LKA PHL THA': 31, 'MAC TWN': 42, 'MDG': 8, 'MDV': 82, 'NPL': 58, 'VNM': 73 }
+  vary: { paint: { '#17181a': 3, '#9c1f22': 2, '#23407c': 1, '#8b9096': 1, '#eeeeec': 1, '#c9651f': 1 } }
+commuter:
+  extends: motorbike
+  what: Small motorbike with a tank between the knees
+  size_m: [0.75, 2.02, 1.06]
+  share: { default: 80, 'AFG BGD BTN IND LKA MDV NPL PAK': 62, 'AGO BDI BEN BFA BWA CAF CIV CMR COD COG DJI ERI ETH GAB GHA GIN GMB GNB GNQ HTI KEN LBR LSO MDG MLI MOZ MRT MWI NAM NER NGA RWA SDN SDS SEN SLE SOL SOM SWZ TCD TGO TZA UGA YEM ZAF ZMB ZWE': 92, 'ALB AUS AUT BEL BGR BIH CAN CHE CZE DEU DNK EST FIN FRA FRO GBR GRL HRV HUN IMN IRL ISL JEY KOS LIE LTU LUX LVA MCO MKD MNE NLD NOR NZL POL PRI ROU SRB SVK SVN SWE USA': 5, 'AND CHN CYN CYP ESP GIB GRC HKG ISR ITA JPN KOR MAC MLT PRT SMR': 10, 'BRN IDN KHM LAO MMR MYS PHL SGP THA TLS VNM': 0, 'TWN': 3 }
+  parts: { form: two, style: commuter, wheel: 0.62, base: 1.27, seat: 0.79, tyre: 0.085 }
+underbone:
+  extends: motorbike
+  what: Step-through motorbike of South East Asia
+  size_m: [0.7, 1.92, 1.05]
+  share: { default: 0, 'BRN IDN KHM LAO MMR MYS PHL SGP THA TLS VNM': 50 }
+  parts: { form: two, style: underbone, wheel: 0.57, base: 1.23, seat: 0.77, tyre: 0.075 }
+scooter:
+  extends: motorbike
+  what: Scooter with leg shield and floor board
+  size_m: [0.72, 1.82, 1.1]
+  share: { default: 15, 'AFG BGD BTN IND LKA MDV NPL PAK': 35, 'AGO BDI BEN BFA BWA CAF CIV CMR COD COG DJI ERI ETH GAB GHA GIN GMB GNB GNQ HTI KEN LBR LSO MDG MLI MOZ MRT MWI NAM NER NGA RWA SDN SDS SEN SLE SOL SOM SWZ TCD TGO TZA UGA YEM ZAF ZMB ZWE': 8, 'ALB AUS AUT BEL BGR BIH CAN CHE CZE DEU DNK EST FIN FRA FRO GBR GRL HRV HUN IMN IRL ISL JEY KOS LIE LTU LUX LVA MCO MKD MNE NLD NOR NZL POL PRI ROU SRB SVK SVN SWE USA': 20, 'AND CYN CYP ESP GIB GRC HKG ISR ITA JPN KOR MLT PRT SMR': 70, 'BRN IDN KHM LAO MMR MYS PHL SGP THA TLS VNM': 47, 'CHN MAC': 5, 'TWN': 97 }
+  parts: { form: two, style: scooter, wheel: 0.43, base: 1.27, seat: 0.76, tyre: 0.095 }
+electric_scooter:
+  extends: motorbike
+  what: Electric scooter
+  size_m: [0.68, 1.65, 1.05]
+  share: { default: 0, 'CHN MAC': 85 }
+  parts: { form: two, style: electric, wheel: 0.4, base: 1.2, seat: 0.74, tyre: 0.09 }
+big_bike:
+  extends: motorbike
+  what: Large motorcycle
+  size_m: [0.85, 2.2, 1.15]
+  share: { default: 5, 'AFG BGD BRN BTN IDN IND KHM LAO LKA MDV MMR MYS NPL PAK PHL SGP THA TLS VNM': 3, 'AGO BDI BEN BFA BWA CAF CHN CIV CMR COD COG DJI ERI ETH GAB GHA GIN GMB GNB GNQ HTI KEN LBR LSO MAC MDG MLI MOZ MRT MWI NAM NER NGA RWA SDN SDS SEN SLE SOL SOM SWZ TCD TGO TWN TZA UGA YEM ZAF ZMB ZWE': 0, 'ALB AUS AUT BEL BGR BIH CAN CHE CZE DEU DNK EST FIN FRA FRO GBR GRL HRV HUN IMN IRL ISL JEY KOS LIE LTU LUX LVA MCO MKD MNE NLD NOR NZL POL PRI ROU SRB SVK SVN SWE USA': 75, 'AND CYN CYP ESP GIB GRC HKG ISR ITA JPN KOR MLT PRT SMR': 20 }
+  parts: { form: two, style: heavy, wheel: 0.66, base: 1.5, seat: 0.8, tyre: 0.15 }
+bicycle:
+  extends: two_wheeler
+  group: true
+  what: Bicycles
+  share: { default: 1, 'ABW ARM ATG AZE BHS BLR BMU BRB COM CPV CUW CYM DMA DZA GEO GRD HKG JAM KAZ KGZ KNA KOR LCA MAR MDA MNG MUS RUS SAH STP SYC TCA THA TJK TKM TTO TUN UKR UZB VCT VIR': 0.5, 'AFG BGD NPL PAK VNM': 2.5, 'AND BLZ BOL BRA COL CYN CYP DJI DOM ECU ESP ETH GIB GRC GTM GUY HND ISR ITA LKA MDV MLT NIC PER PHL PRT PRY SDN SDS SLV SMR SOL SOM SUR VEN': 2, 'ARE BHR BTN IRN IRQ JOR KWT LBN LBY OMN PSX QAT SAU SYR TUR': 0, 'AUS NZL': 0.6, 'AUT BEL BEN BFA CHE DEU FIN FLK FRA FRO GBR GRL IMN IRL ISL JEY LIE LUX MCO MDG MLI NER NOR SWE TCD TGO': 3, 'BDI RWA UGA': 3.4, 'BRN BWA LSO MYS NAM SWZ ZAF': 0.2, 'CAN EGY PRI USA': 0.4, 'CHN IND': 4.5, 'CUB': 9, 'DNK NLD': 30, 'ERI PRK': 35, 'JPN': 3.5, 'KEN TZA': 1.4, 'KHM LAO MMR': 1.7, 'MOZ MWI ZMB ZWE': 4 }
+  vary: { paint: { '#17181a': 3, '#6f7377': 1, '#23407c': 1, '#8b2320': 1, '#2f5a3a': 1 } }
+city_bicycle:
+  extends: bicycle
+  what: Upright town bicycle
+  size_m: [0.6, 1.78, 1.08]
+  share: 90
+  parts: { form: two, style: bicycle, wheel: 0.7, base: 1.07, seat: 0.94, tyre: 0.04 }
+road_bicycle:
+  extends: bicycle
+  what: Sport bicycle with bent back rider
+  size_m: [0.45, 1.72, 1.0]
+  share: { default: 5, 'AUS BEL CAN COL ESP FRA GBR ITA JPN NZL PRI USA': 30 }
+  parts: { form: two, style: sport, wheel: 0.68, base: 1.0, seat: 0.95, tyre: 0.028 }
+cargo_bike:
+  extends: bicycle
+  what: Box bicycle that carries children or goods
+  size_m: [0.7, 2.45, 1.05]
+  share: { default: 0, 'BEL CHE DEU SWE': 2, 'DNK': 9, 'NLD': 6 }
+  parts: { form: two, style: cargo, wheel: 0.6, base: 1.7, seat: 0.92, tyre: 0.045 }
+three_wheeler:
+  extends: vehicle
+  group: true
+  what: Auto rickshaws, motorcycle taxis and cargo three-wheelers
+  share: { default: 1.5, 'ABW ALB AND ARE ARG ARM ASM ATG AUS AUT AZE BEL BGR BHR BHS BIH BLR BLZ BMU BRA BRB BRN BTN BWA CAN CHE CHL COK COL COM CPV CRI CUW CYM CYN CYP CZE DEU DMA DNK DOM ECU ERI ESP EST FIN FJI FLK FRA FRO FSM GBR GEO GIB GRC GRD GRL GUM GUY HKG HRV HUN IMN IRL IRN IRQ ISL ISR ITA JAM JEY JOR JPN KAZ KGZ KIR KNA KOR KOS KWT LBN LBY LCA LIE LSO LTU LUX LVA MAC MCO MDA MDV MEX MHL MKD MLT MNE MNG MNP MUS MYS NAM NCL NIU NLD NOR NZL OMN PAN PLW PNG POL PRI PRK PRT PRY PSX PYF QAT ROU RUS SAU SGP SLB SMR SRB STP SUR SVK SVN SWE SWZ SYC SYR TCA TJK TKM TON TTO TUR TUV TWN UKR URY USA UZB VCT VEN VIR VUT WSM ZAF': 0, 'AFG IND PAK': 13, 'AGO CAF CIV CMR COD COG GAB GHA GIN GMB GNB GNQ HTI KHM LAO LBR MMR MRT NGA NPL SEN SLE': 4, 'BDI DZA IDN MAR RWA SAH TLS TUN UGA': 0.5, 'BEN BFA CHN MDG MLI NER TCD TGO': 3, 'BGD': 24, 'BOL GTM HND NIC PER PHL SLV': 14, 'CUB': 6, 'DJI ETH SDN SDS SOL SOM': 23, 'EGY': 11, 'KEN TZA': 3.5, 'LKA': 21, 'MOZ MWI ZMB ZWE': 1, 'VNM': 0.4 }
+  far: { as: box, until_m: 1500 }
+auto_rickshaw:
+  extends: three_wheeler
+  what: Auto rickshaw with cabin and soft hood
+  size_m: [1.3, 2.63, 1.7]
+  share: { default: 90, 'AGO CIV CMR GHA KHM MRT NER SEN': 30, 'BEN BFA CAF COD COG MAR MLI PER SYR TCD TGO THA': 15, 'BGD': 45, 'CHN': 3, 'IND': 82, 'NPL': 50, 'PAK': 55, 'PHL': 12 }
+  parts: { form: three, style: auto }
+  where: { not: [USA, CAN, DEU, GBR, FRA, RUS, JPN, KOR, AUS, NZL, CHL, SAU, ARE, KAZ, TUR, ARG] }
+e_rickshaw:
+  extends: three_wheeler
+  what: Battery rickshaw with a flat roof on thin posts
+  size_m: [1.0, 2.8, 1.8]
+  share: { default: 0, 'BGD': 55, 'IND': 15, 'NPL': 50 }
+  parts: { form: three, style: erick }
+  where: { in: [IND, BGD, NPL] }
+thai_tuktuk:
+  extends: three_wheeler
+  what: Open tuk-tuk with arched roof
+  size_m: [1.35, 2.9, 1.75]
+  share: { default: 0, 'LAO': 20, 'THA': 70 }
+  parts: { form: three, style: tuktuk }
+  where: { in: [THA, LAO] }
+sidecar_tricycle:
+  extends: three_wheeler
+  what: Motorbike with a passenger sidecar
+  size_m: [1.6, 2.0, 1.6]
+  share: { default: 0, 'IDN': 30, 'PHL': 88, 'THA': 15 }
+  parts: { form: three, style: sidecar }
+  where: { in: [PHL, IDN, THA] }
+remork:
+  extends: three_wheeler
+  what: Motorbike towing a passenger trailer
+  size_m: [1.35, 3.9, 1.9]
+  share: { default: 0, 'KHM': 70, 'LAO': 50 }
+  parts: { form: three, style: remork }
+  where: { in: [KHM, LAO] }
+bench_mototaxi:
+  extends: three_wheeler
+  what: Motorbike front with a passenger bench under a canopy
+  size_m: [1.25, 2.75, 1.85]
+  share: { default: 0, 'BOL COL CUB ECU SLV': 50, 'LAO': 30, 'MMR': 60, 'PAK': 45, 'PER': 75 }
+  parts: { form: three, style: bench }
+  where: { in: [PER, BOL, ECU, COL, PAK, MMR, CUB, SLV, LAO] }
+cargo_tricycle:
+  extends: three_wheeler
+  what: Motor tricycle with a load bed
+  size_m: [1.25, 3.2, 1.25]
+  share: { default: 6, 'AGO CIV CMR GHA MRT NER SEN': 70, 'BEN BFA CAF CHN COD COG MAR MLI SYR TCD TGO': 85, 'BGD IND': 3, 'ITA VNM': 100, 'KHM MMR': 15, 'PHL': 0 }
+  parts: { form: three, style: cargo }
+car:
+  extends: vehicle
+  group: true
+  what: Passenger cars
+  share: { default: 55, 'ABW ATG BHS BMU BRB COM CPV CUW CYM DMA GRD JAM KNA LCA MUS STP SYC TCA TTO VCT VIR': 78, 'AFG PAK': 25, 'AGO CAF CIV CMR COD COG GAB GHA GIN GMB GNB GNQ HTI LBR MAC MRT NGA SEN SLE TWN': 47, 'ALB BGR BIH CZE EST HRV HUN KOS LTU LVA MKD MNE POL ROU SRB SVK SVN': 81, 'AND CYN CYP ESP GIB GRC ISR ITA MLT PRT SMR': 70, 'ARE BHR KWT LBY OMN QAT SAU': 87, 'ARG CHL CRI MEX PAN URY': 75, 'ARM AUT AZE BEL BLR CHE DEU FIN FLK FRA FRO GBR GEO GRL IMN IRL ISL JEY JPN KAZ KGZ LIE LUX MCO MDA MNG NOR RUS SWE TJK TKM UKR UZB': 80, 'ASM COK FJI FSM GUM IRQ JOR KIR LBN MHL MNP NCL NIU PLW PNG PSX PYF SLB SYR TON TUR TUV VUT WSM': 74, 'AUS NZL': 89, 'BDI RWA UGA': 27, 'BEN BFA MLI NER NPL TCD TGO': 20, 'BGD': 12, 'BLZ BRA COL DOM ECU GUY PRY SUR VEN': 53, 'BOL GTM HND NIC PER SLV': 45, 'BRN MYS': 68, 'BTN': 88, 'BWA LSO NAM SWZ ZAF': 76, 'CAN PRI USA': 91, 'CHN HKG': 62, 'CUB': 42, 'DJI ETH IDN SDN SDS SOL SOM TLS': 26, 'DNK NLD': 56, 'DZA IRN MAR SAH TUN': 73, 'EGY': 50, 'ERI PRK': 30, 'IND': 22, 'KEN TZA': 43, 'KHM LAO MMR PHL': 33, 'KOR': 79, 'LKA': 28, 'MDG': 52, 'MDV': 8, 'MOZ MWI ZMB ZWE': 60, 'SGP': 72, 'VNM': 16 }
+  vary: { long: [0.95, 1.06] }
+hatchback:
+  extends: car
+  what: Small car with a rear door
+  size_m: [1.75, 4.0, 1.48]
+  share: { default: 40, 'AFG KAZ KGZ MNG TJK TKM UZB': 22, 'AGO BDI BEN BFA CAF CIV CMR COD COG COM CPV DJI EGY ERI ETH GAB GHA GIN GMB GNB GNQ HTI IRQ JOR KEN LBN LBR MDG MLI MRT MUS NER NGA PHL PSX RWA SDN SDS SEN SLE SOL SOM STP SYC SYR TCD TGO THA TUR TZA UGA YEM': 17, 'AND CYN CYP ESP GIB GRC ISR ITA MLT PRT SMR': 53, 'ARE BHR CAN KWT OMN PRI QAT SAU USA': 6, 'ARM AZE BLR GEO KHM LAO MDA MMR RUS UKR VNM': 18, 'ASM AUS COK FJI FSM GUM KIR MHL MNP NCL NIU NZL PLW PNG PYF SLB TON TUV VUT WSM': 26, 'BGD BTN IND LKA MDV NPL PAK': 50, 'BRN MYS SGP': 42, 'BWA LSO MOZ MWI NAM SWZ ZAF ZMB ZWE': 41, 'CHN CUB PRK': 10, 'DZA LBY MAR SAH TUN': 45, 'FIN FLK FRO GRL IRN ISL NOR SWE': 24, 'HKG KOR MAC TWN': 8, 'IDN TLS': 30, 'JPN': 25 }
+  parts: { form: four, wheel: 0.6, base: 2.52, front: 0.8, cowl: 0.27, screen: 60, roof: 0.86, back: 33, belt: 0.62, nose: 0.72, deck: 0, sill: 0.3, bed: 0 }
+sedan:
+  extends: car
+  what: Car with a boot
+  size_m: [1.8, 4.6, 1.45]
+  share: { default: 9, 'ABW ARG ATG BHS BLZ BMU BOL BRA BRB CHL COL CRI CUW CYM DMA DOM ECU GRD GTM GUY HND JAM KNA LCA MEX NIC PAN PER PRY SLV SUR TCA TTO URY VCT VEN VIR': 24, 'AFG KAZ KGZ MNG TJK TKM UZB': 48, 'AGO BDI BEN BFA CAF CIV CMR COD COG COM CPV DJI ERI ETH GAB GHA GIN GMB GNB GNQ HTI KEN LBR MDG MLI MRT MUS NER NGA RWA SDN SDS SEN SLE SOL SOM STP SYC TCD TGO TZA UGA': 38, 'AND CYN CYP ESP GIB GRC ISR ITA MLT PRT SMR': 7, 'ARE BHR DZA KWT LBY MAR OMN QAT SAH SAU TUN': 34, 'ARM AZE BLR GEO MDA RUS UKR': 43, 'ASM AUS COK FJI FSM GUM KIR MHL MNP NCL NIU NZL PLW PNG PYF SLB TON TUV VUT WSM': 14, 'BGD BTN IND LKA MDV NPL PAK': 17, 'BRN MYS SGP': 30, 'BWA CUB LSO MOZ MWI NAM SWZ ZAF ZMB ZWE': 18, 'CAN KHM LAO MMR PRI USA VNM': 22, 'CHN PRK': 46, 'EGY IRQ JOR LBN PSX SYR TUR YEM': 47, 'HKG KOR MAC TWN': 44, 'IDN TLS': 5, 'IRN': 55, 'JPN': 10, 'PHL': 33, 'THA': 21 }
+  parts: { form: four, wheel: 0.64, base: 2.68, front: 0.87, cowl: 0.29, screen: 62, roof: 0.68, back: 58, belt: 0.63, nose: 0.7, deck: 0.98, sill: 0.3, bed: 0 }
+estate:
+  extends: car
+  what: Long car with a rear door
+  size_m: [1.82, 4.7, 1.48]
+  share: { default: 14, 'ABW ARG ATG BHS BLZ BMU BOL BRA BRB CAN CHL COL CRI CUB CUW CYM DMA DOM ECU EGY GRD GTM GUY HKG HND IRN IRQ JAM JOR KNA KOR LBN LCA MAC MEX NIC PAN PER PRI PRY PSX SLV SUR SYR TCA TTO TUR TWN URY USA VCT VEN VIR YEM': 1, 'AFG KAZ KGZ MNG TJK TKM UZB': 3, 'AGO ARM AZE BDI BEN BFA BLR CAF CIV CMR COD COG COM CPV DJI ERI ETH GAB GEO GHA GIN GMB GNB GNQ HTI KEN LBR MDA MDG MLI MRT MUS NER NGA RUS RWA SDN SDS SEN SLE SOL SOM STP SYC TCD TGO TZA UGA UKR': 4, 'AND CYN CYP ESP GIB GRC ISR ITA MLT PRT SMR': 6, 'ARE BGD BHR BRN BTN BWA CHN IDN IND KHM KWT LAO LKA LSO MDV MMR MOZ MWI MYS NAM NPL OMN PAK PHL PRK QAT SAU SGP SWZ THA TLS VNM ZAF ZMB ZWE': 0, 'ASM AUS COK DZA FJI FSM GUM KIR LBY MAR MHL MNP NCL NIU NZL PLW PNG PYF SAH SLB TON TUN TUV VUT WSM': 2, 'FIN FLK FRO GRL ISL NOR SWE': 26, 'JPN': 5 }
+  parts: { form: four, wheel: 0.65, base: 2.75, front: 0.9, cowl: 0.28, screen: 61, roof: 0.9, back: 32, belt: 0.63, nose: 0.72, deck: 0, sill: 0.3, bed: 0 }
+suv:
+  extends: car
+  what: Tall off-road styled car
+  size_m: [1.86, 4.5, 1.68]
+  share: { default: 33, 'ABW ARG ATG BHS BLZ BMU BOL BRA BRB BRN CHL COL CRI CUW CYM DMA DOM ECU GRD GTM GUY HND IDN JAM KNA LCA MEX MYS NIC PAN PER PRY SGP SLV SUR TCA TLS TTO URY VCT VEN VIR': 20, 'AFG BWA KAZ KGZ LSO MNG MOZ MWI NAM SWZ TJK TKM UZB ZAF ZMB ZWE': 21, 'AGO BDI BEN BFA CAF CIV CMR COD COG COM CPV DJI ERI ETH GAB GHA GIN GMB GNB GNQ HTI KEN LBR MDG MLI MRT MUS NER NGA RWA SDN SDS SEN SLE SOL SOM STP SYC TCD TGO TZA UGA': 29, 'AND ARM AZE BLR CYN CYP ESP GEO GIB GRC ISR ITA MDA MLT PHL PRT RUS SMR UKR': 30, 'ARE BHR KWT OMN QAT SAU': 46, 'ASM AUS COK FJI FSM GUM KIR MHL MNP NCL NIU NZL PLW PNG PYF SLB TON TUV VUT WSM': 38, 'BGD BTN IND LKA MDV NPL PAK': 27, 'CAN PRI USA': 48, 'CHN FIN FLK FRO GRL ISL NOR PRK SWE': 37, 'CUB': 3, 'DZA LBY MAR SAH TUN': 10, 'EGY IRQ JOR LBN PSX SYR THA TUR YEM': 22, 'HKG KOR MAC TWN': 39, 'IRN': 12, 'JPN': 13, 'KHM LAO MMR VNM': 36 }
+  parts: { form: four, wheel: 0.72, base: 2.68, front: 0.9, cowl: 0.28, screen: 57, roof: 0.9, back: 28, belt: 0.64, nose: 0.9, deck: 0, sill: 0.4, bed: 0 }
+mpv:
+  extends: car
+  what: Tall family car with seven seats
+  size_m: [1.72, 4.4, 1.72]
+  share: { default: 3, 'ABW ARG ARM ASM ATG AUS AZE BHS BLR BLZ BMU BOL BRA BRB BWA CHL COK COL CRI CUB CUW CYM DMA DOM ECU FJI FSM GEO GRD GTM GUM GUY HND JAM KIR KNA LCA LSO MDA MEX MHL MNP MOZ MWI NAM NCL NIC NIU NZL PAN PER PLW PNG PRY PYF RUS SLB SLV SUR SWZ TCA TON TTO TUV UKR URY VCT VEN VIR VUT WSM ZAF ZMB ZWE': 2, 'AFG AGO ARE BDI BEN BFA BHR CAF CAN CIV CMR COD COG COM CPV DJI EGY ERI ETH GAB GHA GIN GMB GNB GNQ HTI IRQ JOR KAZ KEN KGZ KWT LBN LBR MDG MLI MNG MRT MUS NER NGA OMN PRI PSX QAT RWA SAU SDN SDS SEN SLE SOL SOM STP SYC SYR TCD TGO TJK TKM TUR TZA UGA USA UZB YEM': 4, 'BGD BRN BTN CHN IND KHM LAO LKA MDV MMR MYS NPL PAK PRK SGP VNM': 6, 'HKG KOR MAC TWN': 5, 'IDN TLS': 38, 'IRN': 0, 'JPN': 10, 'PHL': 12 }
+  parts: { form: four, wheel: 0.62, base: 2.7, front: 0.8, cowl: 0.2, screen: 52, roof: 0.93, back: 18, belt: 0.6, nose: 0.85, deck: 0, sill: 0.34, bed: 0 }
+pickup:
+  extends: car
+  what: Pickup with cab and open bed
+  size_m: [1.86, 5.3, 1.8]
+  share: { default: 1, 'ABW ARG ATG BHS BLZ BMU BOL BRA BRB CHL COL CRI CUW CYM DMA DOM ECU GRD GTM GUY HND JAM KNA LCA MEX NIC PAN PER PRY SLV SUR TCA TTO URY VCT VEN VIR': 13, 'AGO BDI BEN BFA CAF CIV CMR COD COG COM CPV DJI ERI ETH GAB GHA GIN GMB GNB GNQ HTI KEN LBR MDG MLI MRT MUS NER NGA PHL RWA SDN SDS SEN SLE SOL SOM STP SYC TCD TGO TZA UGA': 8, 'ARE BHR KWT OMN QAT SAU': 10, 'ASM AUS BWA COK FJI FSM GUM KHM KIR LAO LSO MHL MMR MNP MOZ MWI NAM NCL NIU NZL PLW PNG PYF SLB SWZ TON TUV VNM VUT WSM ZAF ZMB ZWE': 18, 'BGD BTN IND JPN LKA MDV NPL PAK': 0, 'BRN MYS SGP': 2, 'CAN PRI USA': 19, 'DZA LBY MAR SAH TUN': 5, 'EGY IRQ JOR LBN PSX SYR TUR YEM': 6, 'HKG KOR MAC TWN': 3, 'IDN IRN TLS': 7, 'THA': 37 }
+  parts: { form: four, wheel: 0.77, base: 3.1, front: 0.9, cowl: 0.27, screen: 55, roof: 0.6, back: 10, belt: 0.65, nose: 1.02, deck: 0, sill: 0.45, bed: 0.64 }
+light_box_car:
+  extends: car
+  what: Japanese light car, tall and boxy
+  size_m: [1.475, 3.4, 1.75]
+  share: { default: 0, 'JPN': 37 }
+  parts: { form: four, wheel: 0.53, base: 2.5, front: 0.46, cowl: 0.15, screen: 42, roof: 0.97, back: 8, belt: 0.55, nose: 0.8, deck: 0, sill: 0.3, bed: 0 }
+  where: { in: [JPN] }
+old_sedan:
+  extends: car
+  what: Boxy saloon of the 1970s to 1990s
+  size_m: [1.63, 4.2, 1.42]
+  share: { default: 0, 'AFG DZA IRN KAZ KGZ LBY MAR MNG SAH TJK TKM TUN UZB': 1, 'ARM AZE BLR GEO MDA RUS UKR': 2, 'CUB': 30, 'EGY IRQ JOR LBN PSX SYR TUR YEM': 3 }
+  parts: { form: four, wheel: 0.56, base: 2.45, front: 0.75, cowl: 0.31, screen: 48, roof: 0.68, back: 40, belt: 0.62, nose: 0.76, deck: 0.9, sill: 0.3, bed: 0 }
+classic_car:
+  extends: car
+  what: Large American car of the 1950s
+  size_m: [1.95, 5.2, 1.6]
+  share: { default: 0, 'CUB': 45 }
+  parts: { form: four, wheel: 0.72, base: 2.95, front: 0.95, cowl: 0.34, screen: 45, roof: 0.66, back: 48, belt: 0.64, nose: 0.95, deck: 1.02, sill: 0.3, bed: 0 }
+  where: { in: [CUB] }
+light_commercial:
+  extends: vehicle
+  group: true
+  what: Vans and small goods vehicles
+  share: { default: 4, 'ABW ARG ARM ATG AUS AZE BHS BLR BMU BRB CHL COM CPV CRI CUW CYM DMA GEO GRD JAM KAZ KGZ KNA LCA MDA MEX MNG MOZ MUS MWI NZL PAN RUS STP SYC TCA TJK TKM TTO UKR URY UZB VCT VIR ZMB ZWE': 5, 'AFG BEN BFA BGD MDV MLI NER NPL PAK TCD TGO VNM': 2, 'ALB BGR BIH CZE EST HRV HUN IRQ JOR JPN KOR KOS LBN LTU LVA MKD MNE POL PSX ROU SRB SVK SVN SYR TUR': 8, 'AND CYN CYP ESP GIB GRC ISR ITA MLT PRT SMR': 9, 'ASM COK DZA FJI FSM GUM KIR LKA MAR MDG MHL MNP NCL NIU PLW PNG PYF SAH SLB TON TUN TUV VUT WSM': 6, 'AUT BEL CHE DEU FIN FLK FRA FRO GBR GRL IMN IRL ISL JEY LIE LUX MCO NOR SWE': 9.5, 'BDI BLZ BRA COL CUB DJI DOM ECU EGY ERI ETH GUY IDN IRN KHM LAO MMR PRK PRY RWA SDN SDS SOL SOM SUR THA TLS UGA VEN': 3, 'DNK NLD': 7, 'HKG': 14, 'IND': 1, 'SGP': 11 }
+  vary: { long: [0.95, 1.06] }
+panel_van:
+  extends: light_commercial
+  what: Closed delivery van
+  size_m: [1.98, 5.3, 2.3]
+  share: { default: 90, 'BGD IND LKA NPL PAK': 20, 'CHN IDN JPN KHM LAO MMR PHL THA VNM': 25 }
+  parts: { form: four, wheel: 0.68, base: 3.3, front: 0.95, cowl: 0.17, screen: 45, roof: 0.99, back: 4, belt: 0.52, nose: 1.0, deck: 0, sill: 0.36, bed: 0, panel: 1 }
+small_van:
+  extends: light_commercial
+  what: Narrow tall van of Asian towns
+  size_m: [1.6, 4.1, 1.9]
+  share: { default: 8, 'BGD IND LKA NPL PAK': 0, 'CHN IDN KHM LAO MMR PHL THA VNM': 50, 'JPN KOR': 30 }
+  parts: { form: four, wheel: 0.55, base: 2.35, front: 0.6, cowl: 0.11, screen: 35, roof: 0.98, back: 6, belt: 0.55, nose: 0.95, deck: 0, sill: 0.32, bed: 0 }
+mini_truck:
+  extends: light_commercial
+  what: Very small truck with a low flat bed
+  size_m: [1.5, 3.8, 1.85]
+  share: { default: 2, 'BGD IND LKA NPL PAK': 80, 'CHN IDN KHM LAO MMR PHL THA VNM': 25, 'JPN': 0 }
+  parts: { form: four, wheel: 0.55, base: 2.1, front: 0.55, cowl: 0.05, screen: 15, roof: 0.34, back: 4, belt: 0.58, nose: 0.95, deck: 0, sill: 0.36, bed: 0.38 }
+kei_truck:
+  extends: light_commercial
+  what: Japanese light truck
+  size_m: [1.475, 3.4, 1.77]
+  share: { default: 0, 'JPN': 45 }
+  parts: { form: four, wheel: 0.53, base: 1.9, front: 0.42, cowl: 0.05, screen: 14, roof: 0.35, back: 4, belt: 0.55, nose: 0.88, deck: 0, sill: 0.34, bed: 0.39 }
+  where: { in: [JPN, THA, MMR, PAK, LKA] }
+lorry:
+  extends: vehicle
+  group: true
+  what: Goods lorries
+  share: { default: 9, 'ABW ATG BHS BMU BRB COM CPV CUW CYM DMA GRD IND JAM KNA LCA MAC MDV MUS STP SYC TCA TTO TWN VCT VIR VNM': 4, 'AFG ALB ARE ARG BEN BFA BGR BHR BIH BLZ BRA BRN BTN BWA CHL CHN COL CRI CZE DOM DZA ECU EST GUY HRV HUN IDN IRN IRQ JOR KHM KOS KWT LAO LBN LBY LKA LSO LTU LVA MAR MEX MKD MLI MMR MNE MYS NAM NER NPL OMN PAK PAN PHL POL PRY PSX QAT ROU SAH SAU SRB SUR SVK SVN SWZ SYR TCD TGO THA TLS TUN TUR URY VEN ZAF': 5, 'AGO CAF CIV CMR COD COG GAB GHA GIN GMB GNB GNQ HKG HTI KOR LBR MDG MRT NGA SEN SLE': 7, 'AND AUT BEL CHE CYN CYP DEU DNK ESP FIN FLK FRA FRO GBR GIB GRC GRL IMN IRL ISL ISR ITA JEY LIE LUX MCO MLT NLD NOR PRT SMR SWE': 3, 'ARM ASM AZE BDI BGD BLR BOL COK EGY FJI FSM GEO GTM GUM HND JPN KAZ KGZ KIR MDA MHL MNG MNP NCL NIC NIU PER PLW PNG PYF RUS RWA SGP SLB SLV TJK TKM TON TUV UGA UKR UZB VUT WSM': 6, 'AUS CAN NZL PRI USA': 3.5, 'CUB': 8, 'ERI PRK': 18 }
+  far: { as: box, until_m: 5600 }
+  vary: { paint: { '#eeeeec': 4, '#a32624': 2, '#24488a': 2, '#d8a31f': 1, '#2f6a45': 1, '#17181a': 1 }, cargo: { '#e6e6e2': 3, '#24488a': 1, '#8f9599': 2, '#a0402a': 1, '#3d7a4a': 1 } }
+box_lorry:
+  extends: lorry
+  what: Rigid lorry with a closed body
+  size_m: [2.4, 8.0, 3.5]
+  share: { default: 30, 'ABW ARE ARG ARM ASM ATA ATF ATG AZE BHR BHS BLR BLZ BMU BOL BRA BRB BRN CHL CHN COK COL COM CPV CRI CUB CUW CYM DMA DOM DZA ECU EGY FJI FLK FSM GEO GRD GTM GUM GUY HKG HND IDN IRN IRQ JAM JOR KAZ KGZ KHM KIR KNA KOR KWT LAO LBN LBY LCA MAC MAR MDA MEX MHL MMR MNG MNP MUS MYS NCL NIC NIU OMN PAN PER PHL PLW PNG PRK PRY PSX PYF QAT RUS SAH SAU SGP SGS SLB SLV STP SUR SYC SYR TCA THA TJK TKM TLS TON TTO TUN TUR TUV TWN UKR URY UZB VCT VEN VIR VNM VUT WSM': 28, 'AFG': 18, 'AGO BDI BEN BFA BWA CAF CIV CMR COD COG DJI ERI ETH GAB GHA GIN GMB GNB GNQ HTI KEN LBR LSO MDG MLI MOZ MRT MWI NAM NER NGA RWA SDN SDS SEN SLE SOL SOM SWZ TCD TGO TZA UGA YEM ZAF ZMB ZWE': 25, 'ALB AND AUT BEL BGR BIH CHE CYN CYP CZE DEU DNK ESP EST FIN FRA FRO GBR GIB GRC GRL HRV HUN IMN IRL ISL ISR ITA JEY KOS LIE LTU LUX LVA MCO MKD MLT MNE NLD NOR POL PRT ROU SMR SRB SVK SVN SWE': 14, 'AUS CAN NZL PRI USA': 11, 'BGD LKA MDV': 44, 'BTN IND NPL': 22, 'JPN': 47, 'PAK': 9 }
+  parts: { form: truck, body: box }
+open_lorry:
+  extends: lorry
+  what: Rigid lorry with drop sides and a load
+  size_m: [2.4, 7.8, 3.0]
+  share: { default: 17, 'ABW ARE ARG ARM ASM ATA ATF ATG AZE BHR BHS BLR BLZ BMU BOL BRA BRB BRN CHL CHN COK COL COM CPV CRI CUB CUW CYM DMA DOM DZA ECU EGY FJI FLK FSM GEO GRD GTM GUM GUY HKG HND IDN IRN IRQ JAM JOR KAZ KGZ KHM KIR KNA KOR KWT LAO LBN LBY LCA MAC MAR MDA MEX MHL MMR MNG MNP MUS MYS NCL NIC NIU OMN PAN PER PHL PLW PNG PRK PRY PSX PYF QAT RUS SAH SAU SGP SGS SLB SLV STP SUR SYC SYR TCA THA TJK TKM TLS TON TTO TUN TUR TUV TWN UKR URY UZB VCT VEN VIR VNM VUT WSM': 16, 'AFG': 11, 'AGO BDI BEN BFA BWA CAF CIV CMR COD COG DJI ERI ETH GAB GHA GIN GMB GNB GNQ HTI KEN LBR LSO MDG MLI MOZ MRT MWI NAM NER NGA RWA SDN SDS SEN SLE SOL SOM SWZ TCD TGO TZA UGA YEM ZAF ZMB ZWE': 15, 'ALB AND AUT BEL BGR BIH CHE CYN CYP CZE DEU DNK ESP EST FIN FRA FRO GBR GIB GRC GRL HRV HUN IMN IRL ISL ISR ITA JEY KOS LIE LTU LUX LVA MCO MKD MLT MNE NLD NOR POL PRT ROU SMR SRB SVK SVN SWE': 8, 'AUS CAN NZL PRI USA': 7, 'BGD LKA MDV': 26, 'BTN IND NPL': 13, 'JPN': 28, 'PAK': 5 }
+  parts: { form: truck, body: open }
+tanker:
+  extends: lorry
+  what: Tank lorry
+  size_m: [2.45, 8.2, 3.1]
+  share: { default: 6, 'AFG': 4, 'AGO BDI BEN BFA BTN BWA CAF CIV CMR COD COG DJI ERI ETH GAB GHA GIN GMB GNB GNQ HTI IND KEN LBR LSO MDG MLI MOZ MRT MWI NAM NER NGA NPL RWA SDN SDS SEN SLE SOL SOM SWZ TCD TGO TZA UGA YEM ZAF ZMB ZWE': 5, 'ALB AND AUT BEL BGR BIH CHE CYN CYP CZE DEU DNK ESP EST FIN FRA FRO GBR GIB GRC GRL HRV HUN IMN IRL ISL ISR ITA JEY KOS LIE LTU LUX LVA MCO MKD MLT MNE NLD NOR POL PRT ROU SMR SRB SVK SVN SWE': 3, 'AUS CAN NZL PAK PRI USA': 2, 'BGD JPN LKA MDV': 10 }
+  parts: { form: truck, body: tanker }
+semi_trailer:
+  extends: lorry
+  what: Flat-fronted tractor with a long trailer
+  size_m: [2.5, 16.4, 4.0]
+  share: { default: 47, 'ABW ARE ARG ARM ASM ATA ATF ATG AZE BHR BHS BLR BLZ BMU BOL BRA BRB BRN CHL CHN COK COL COM CPV CRI CUB CUW CYM DMA DOM DZA ECU EGY FJI FLK FSM GEO GRD GTM GUM GUY HKG HND IDN IRN IRQ JAM JOR KAZ KGZ KHM KIR KNA KOR KWT LAO LBN LBY LCA MAC MAR MDA MHL MMR MNG MNP MUS MYS NCL NIC NIU OMN PAN PER PHL PLW PNG PRK PRY PSX PYF QAT RUS SAH SAU SGP SGS SLB SLV STP SUR SYC SYR TCA THA TJK TKM TLS TON TTO TUN TUR TUV TWN UKR URY UZB VCT VEN VIR VNM VUT WSM': 50, 'AFG': 8, 'AGO BDI BEN BFA BWA CAF CIV CMR COD COG DJI ERI ETH GAB GHA GIN GMB GNB GNQ HTI KEN LBR LSO MDG MLI MOZ MRT MWI NAM NER NGA RWA SDN SDS SEN SLE SOL SOM SWZ TCD TGO TZA UGA YEM ZAF ZMB ZWE': 55, 'ALB AND AUT BEL BGR BIH CHE CYN CYP CZE DEU DNK ESP EST FIN FRA FRO GBR GIB GRC GRL HRV HUN IMN IRL ISL ISR ITA JEY KOS LIE LTU LUX LVA MCO MKD MLT MNE NLD NOR POL PRT ROU SMR SRB SVK SVN SWE': 75, 'AUS CAN MEX NZL USA': 0, 'BGD LKA MDV': 20, 'BTN IND NPL': 10, 'JPN': 15, 'PAK': 4, 'PRI': 80 }
+  parts: { form: truck, body: semi }
+bonneted_semi:
+  extends: lorry
+  what: Long-nosed American tractor with a trailer
+  size_m: [2.55, 20.5, 4.1]
+  share: { default: 0, 'AUS CAN NZL USA': 80, 'MEX': 50 }
+  parts: { form: truck, body: nose }
+  where: { in: [USA, CAN, MEX, AUS, NZL] }
+painted_lorry_india:
+  extends: lorry
+  what: Painted lorry with a crown board and tarpaulin load
+  size_m: [2.44, 8.4, 3.6]
+  share: { default: 0, 'BTN IND NPL': 50 }
+  parts: { form: truck, body: india }
+  where: { in: [IND, NPL, BTN] }
+  vary: { paint: { '#d9791f': 3, '#d8a31f': 2, '#a32624': 2, '#24488a': 1, '#7a4a24': 1 }, cargo: { '#7a4a24': 1, '#2f6a45': 1, '#24488a': 1, '#a32624': 1 } }
+painted_lorry_pakistan:
+  extends: lorry
+  what: Tall painted lorry with a carved prow
+  size_m: [2.5, 8.8, 4.2]
+  share: { default: 0, 'AFG': 60, 'PAK': 80 }
+  parts: { form: truck, body: pak }
+  where: { in: [PAK, AFG] }
+  vary: { paint: { '#a32624': 3, '#1f5f9a': 2, '#2f7a4a': 1, '#d8a31f': 1, '#6a2f6a': 1 }, cargo: { '#d8a31f': 1, '#a32624': 1, '#2f7a4a': 1 } }
+bus:
+  extends: vehicle
+  group: true
+  what: Buses and shared vans
+  share: { default: 16, 'ABW ATG BHS BMU BRB COM CPV CUW CYM DMA GRD JAM KNA LCA MUS STP SYC TCA TTO VCT VIR': 10, 'AFG BEN BFA DZA IRN MAR MLI NER PAK SAH TCD TGO TUN': 5, 'AGO CAF CIV CMR COD COG GAB GHA GIN GMB GNB GNQ HTI LBR MRT NGA SEN SLE': 13.5, 'ALB BGR BIH CZE EST HRV HUN IDN IND KOS LTU LVA MKD MNE POL ROU SRB SVK SVN THA TLS': 4, 'AND AUT BEL BRN CHE CYN CYP DEU DNK ESP FIN FLK FRA FRO GBR GIB GRC GRL IMN IRL ISL ISR ITA JEY LIE LUX MAC MCO MDV MLT MYS NLD NOR PRT SMR SWE TWN VNM': 2, 'ARE BHR KHM KWT LAO LBY MMR OMN QAT SAU': 3, 'ARG ARM AZE BLR CHL CRI GEO KAZ KGZ MDA MEX MNG PAN RUS TJK TKM UKR URY UZB': 8, 'ASM COK FJI FSM GUM KIR MHL MNP NCL NIU PLW PNG PYF SLB TON TUV VUT WSM': 11, 'AUS JPN NZL': 1, 'BDI BOL GTM HND NIC PER RWA SLV UGA': 12, 'BGD BLZ BRA COL DOM ECU GUY LKA NPL PRY SUR VEN': 7, 'BTN KOR': 2.5, 'BWA LSO NAM SWZ ZAF': 14, 'CAN PRI USA': 0.7, 'CHN': 4.5, 'CUB SGP': 6, 'DJI ETH SDN SDS SOL SOM': 30, 'EGY MOZ MWI ZMB ZWE': 18, 'ERI IRQ JOR LBN PHL PRK PSX SYR TUR': 9, 'HKG': 13, 'KEN TZA': 20, 'MDG': 15 }
+  far: { as: box, until_m: 5600 }
+big_bus:
+  extends: bus
+  group: true
+  what: Buses
+  share: { default: 25, 'ABW ATG BEN BFA BHS BMU BRB COM CPV CUW CYM DMA GRD JAM KNA LCA MLI MUS NER STP SYC TCA TCD TGO TTO VCT VIR': 20, 'AFG DZA IRN MAR PAK SAH TUN': 40, 'AGO CAF CIV CMR COD COG GAB GHA GIN GMB GNB GNQ HTI LBR MOZ MRT MWI NGA SEN SLE ZMB ZWE': 11, 'ALB BGR BIH CZE EST HRV HUN IND KOS LTU LVA MKD MNE POL ROU SRB SVK SVN VNM': 75, 'AND AUS AUT BEL BRN CAN CHE CYN CYP DEU DNK ESP FIN FLK FRA FRO GBR GIB GRC GRL IMN IRL ISL ISR ITA JEY JPN KOR LIE LUX MAC MCO MLT MYS NLD NOR NZL PRI PRT SGP SMR SWE TWN USA': 100, 'ARE BHR CUB ERI KWT LBY OMN PRK QAT SAU': 67, 'ARG CHL CRI MDV MEX PAN THA URY': 50, 'ARM AZE BLR GEO KAZ KGZ MDA MNG RUS TJK TKM UKR UZB': 38, 'ASM COK FJI FSM GUM KIR MHL MNP NCL NIU PLW PNG PYF SLB TON TUV VUT WSM': 18, 'ATA ATF SGS YEM': 12, 'BDI RWA UGA': 8, 'BGD LKA': 86, 'BLZ BRA COL DOM ECU GUY NPL PRY SUR VEN': 57, 'BOL GTM HND KHM LAO MMR NIC PER SLV': 33, 'BTN': 60, 'BWA LSO MDG NAM SWZ ZAF': 7, 'CHN': 89, 'DJI ETH SDN SDS SOL SOM': 13, 'EGY': 17, 'HKG': 69, 'IRQ JOR LBN PHL PSX SYR TUR': 22, 'KEN TZA': 15 }
+  vary: { paint: { default: ['#eeeeec', '#24488a', '#2f7a4a', '#d8a31f', '#c43a2a', '#8f9599'], 'GBR IMN JEY': ['#c41e24', '#c41e24', '#eeeeec'], 'IND': ['#c43a2a', '#2f8a4a', '#e8761f', '#eeeeec'], 'HKG': ['#d9b23a', '#c43a2a'], 'RUS UKR BLR KAZ': ['#eeeeec', '#2f7a4a', '#d8a31f'] } }
+city_bus:
+  extends: big_bus
+  what: Low-floor town bus
+  size_m: [2.5, 12.0, 3.1]
+  share: { default: 78, 'AFG AGO BDI BEN BFA BGD BTN BWA CAF CIV CMR COD COG DJI ERI ETH GAB GHA GIN GMB GNB GNQ HTI IND KEN KHM LAO LBR LKA LSO MDG MDV MLI MMR MOZ MRT MWI NAM NER NGA NPL PAK RWA SDN SDS SEN SLE SOL SOM SWZ TCD TGO TZA UGA YEM ZAF ZMB ZWE': 12, 'CAN GBR HKG IRL SGP USA': 35, 'GTM HND NIC PAN SLV': 40 }
+  parts: { form: bus, style: city }
+ordinary_bus:
+  extends: big_bus
+  what: Bus with open barred windows and a roof rack
+  size_m: [2.45, 10.5, 3.2]
+  share: { default: 0, 'AFG AGO BDI BEN BFA BGD BTN BWA CAF CIV CMR COD COG DJI ERI ETH GAB GHA GIN GMB GNB GNQ HTI IND KEN KHM LAO LBR LKA LSO MDG MDV MLI MMR MOZ MRT MWI NAM NER NGA NPL PAK RWA SDN SDS SEN SLE SOL SOM SWZ TCD TGO TZA UGA YEM ZAF ZMB ZWE': 70, 'CUB EGY IDN PHL VNM': 40 }
+  parts: { form: bus, style: ordinary }
+coach:
+  extends: big_bus
+  what: High-floor long-distance coach
+  size_m: [2.5, 12.2, 3.6]
+  share: 20
+  parts: { form: bus, style: coach }
+double_decker:
+  extends: big_bus
+  what: Bus with two decks
+  size_m: [2.5, 10.9, 4.35]
+  share: { default: 0, 'GBR HKG': 50, 'IRL SGP': 35, 'LKA': 3 }
+  parts: { form: bus, style: double }
+  where: { in: [GBR, IRL, HKG, SGP, LKA] }
+school_bus:
+  extends: big_bus
+  what: Yellow school bus with a bonnet
+  size_m: [2.44, 11.0, 3.1]
+  share: { default: 0, 'CAN USA': 55 }
+  parts: { form: bus, style: school }
+  where: { in: [USA, CAN] }
+  vary: { paint: ['#f2a900'] }
+chicken_bus:
+  extends: big_bus
+  what: Old school bus repainted, with a roof rack
+  size_m: [2.44, 10.8, 3.4]
+  share: { default: 0, 'GTM HND NIC SLV': 55, 'PAN': 20 }
+  parts: { form: bus, style: chicken }
+  where: { in: [GTM, HND, SLV, NIC, PAN] }
+  vary: { paint: ['#b3201f', '#1f5fa8', '#2f8a4a', '#e2b52b', '#eeeeec'] }
+shared:
+  extends: bus
+  group: true
+  what: Shared minibuses, jeepneys and the like
+  share: { default: 75, 'ABW ATG BEN BFA BHS BMU BRB COM CPV CUW CYM DMA GRD JAM KNA LCA MLI MUS NER STP SYC TCA TCD TGO TTO VCT VIR': 80, 'AFG DZA IRN MAR PAK SAH TUN': 60, 'AGO CAF CIV CMR COD COG GAB GHA GIN GMB GNB GNQ HTI LBR MOZ MRT MWI NGA SEN SLE ZMB ZWE': 89, 'ALB BGR BIH CZE EST HRV HUN IND KOS LTU LVA MKD MNE POL ROU SRB SVK SVN VNM': 25, 'AND AUS AUT BEL BRN CAN CHE CYN CYP DEU DNK ESP FIN FLK FRA FRO GBR GIB GRC GRL IMN IRL ISL ISR ITA JEY JPN KOR LIE LUX MAC MCO MLT MYS NLD NOR NZL PRI PRT SGP SMR SWE TWN USA': 0, 'ARE BHR CUB ERI KWT LBY OMN PRK QAT SAU': 33, 'ARG CHL CRI MDV MEX PAN THA URY': 50, 'ARM AZE BLR GEO KAZ KGZ MDA MNG RUS TJK TKM UKR UZB': 62, 'ASM COK FJI FSM GUM KIR MHL MNP NCL NIU PLW PNG PYF SLB TON TUV VUT WSM': 82, 'ATA ATF SGS YEM': 88, 'BDI RWA UGA': 92, 'BGD LKA': 14, 'BLZ BRA COL DOM ECU GUY NPL PRY SUR VEN': 43, 'BOL GTM HND KHM LAO MMR NIC PER SLV': 67, 'BTN': 40, 'BWA LSO MDG NAM SWZ ZAF': 93, 'CHN': 11, 'DJI ETH SDN SDS SOL SOM': 87, 'EGY': 83, 'HKG': 31, 'IRQ JOR LBN PHL PSX SYR TUR': 78, 'KEN TZA': 85 }
+minibus:
+  extends: shared
+  what: Shared passenger van
+  size_m: [1.85, 5.1, 2.2]
+  share: { default: 100, 'HTI': 30, 'LAO THA': 20, 'PHL': 35, 'SEN': 65 }
+  parts: { form: four, wheel: 0.66, base: 2.9, front: 0.95, cowl: 0.14, screen: 40, roof: 0.98, back: 8, belt: 0.55, nose: 0.98, deck: 0, sill: 0.34, bed: 0 }
+jeepney:
+  extends: shared
+  what: Jeepney with long nose and open windows
+  size_m: [1.95, 6.4, 2.35]
+  share: { default: 0, 'PHL': 65 }
+  parts: { form: bus, style: jeepney }
+  where: { in: [PHL] }
+  vary: { paint: ['#c9ccd0', '#c9ccd0', '#a32624', '#24488a', '#2f7a4a', '#d8a31f'] }
+songthaew:
+  extends: shared
+  what: Pickup with two benches under a high roof
+  size_m: [1.85, 5.4, 2.2]
+  share: { default: 0, 'HTI': 70, 'KHM MMR': 40, 'LAO THA': 80 }
+  parts: { form: four, wheel: 0.77, base: 3.1, front: 0.9, cowl: 0.27, screen: 55, roof: 0.52, back: 10, belt: 0.52, nose: 1.02, deck: 0, sill: 0.45, bed: 0.54, canopy: 1 }
+  where: { in: [THA, LAO, MMR, KHM, HTI] }
+  vary: { paint: ['#b0201f', '#24488a', '#2f7a4a', '#d8a31f', '#eeeeec'] }
+car_rapide:
+  extends: shared
+  what: Painted rounded minibus of Dakar
+  size_m: [2.0, 6.0, 2.6]
+  share: { default: 0, 'SEN': 35 }
+  parts: { form: bus, style: rapide }
+  where: { in: [SEN] }
+  vary: { paint: ['#1f56a0'] }
+slow:
+  extends: vehicle
+  group: true
+  what: Cycle rickshaws, carts and tractors
+  share: { default: 0.5, 'ABW ALB AND ARE ARG ARM ASM ATG AUS AUT AZE BEL BGR BHR BHS BIH BLR BLZ BMU BOL BRA BRB BRN BTN CAN CHE CHL CHN COK COL COM CPV CRI CUW CYM CYN CYP CZE DEU DMA DNK DOM ECU ESP EST FIN FJI FLK FRA FRO FSM GBR GEO GIB GRC GRD GRL GTM GUM GUY HKG HND HRV HUN IMN IRL IRN IRQ ISL ISR ITA JAM JEY JOR JPN KAZ KGZ KIR KNA KOR KOS KWT LBN LBY LCA LIE LKA LTU LUX LVA MAC MCO MDA MDV MEX MHL MKD MLT MNE MNG MNP MUS MYS NCL NIC NIU NLD NOR NZL OMN PAN PER PLW PNG POL PRI PRT PRY PSX PYF QAT ROU RUS SAU SGP SLB SLV SMR SRB STP SUR SVK SVN SWE SYC SYR TCA THA TJK TKM TON TTO TUR TUV TWN UKR URY USA UZB VCT VEN VIR VUT WSM': 0, 'AFG IND NPL PAK': 1.5, 'BDI BWA KEN LSO NAM RWA SWZ TZA UGA VNM ZAF': 0.1, 'BEN BFA MLI NER TCD TGO': 1, 'BGD': 32.5, 'CUB': 9, 'DJI ETH SDN SDS SOL SOM': 3, 'EGY': 0.6, 'ERI PHL PRK': 2, 'KHM LAO MMR': 0.3, 'MDG': 6 }
+  far: { as: box, until_m: 1500 }
+  vary: { paint: ['#1f7a5a', '#b3202c', '#1f5f9a', '#e2b52b', '#6a4a34'] }
+cycle_rickshaw:
+  extends: slow
+  what: Cycle rickshaw with the passengers behind
+  size_m: [1.05, 2.5, 1.8]
+  share: { default: 0, 'BGD': 98, 'CUB': 56, 'IND MDG': 67, 'LAO NPL PHL TLS': 100 }
+  parts: { form: three, style: rickshaw }
+  where: { in: [BGD, IND, NPL, CHN, MDG, CUB, PHL, MEX] }
+pedicab:
+  extends: slow
+  what: Cycle rickshaw with the passenger in front
+  size_m: [1.1, 2.4, 1.5]
+  share: { default: 0, 'IDN KHM MMR VNM': 100 }
+  parts: { form: three, style: pedicab }
+  where: { in: [VNM, IDN, KHM, MYS, MMR] }
+handcart:
+  extends: slow
+  what: Flat handcart pushed by a man
+  size_m: [1.0, 2.4, 1.45]
+  share: { default: 0, 'AFG PAK': 55, 'AGO ATA ATF BDI BEN BFA BWA CAF CIV CMR COD COG DJI DZA EGY ERI ETH GAB GHA GIN GMB GNB GNQ HTI KEN LBR LSO MAR MLI MOZ MRT MWI NAM NER NGA PRK RWA SAH SDN SDS SEN SGS SLE SOL SOM SWZ TCD TGO TUN TZA UGA YEM ZAF ZMB ZWE': 40, 'BGD': 1, 'CUB IND': 18, 'MDG': 13 }
+  parts: { form: cart, style: hand }
+ox_cart:
+  extends: slow
+  what: Cart behind two oxen
+  size_m: [1.7, 4.9, 1.7]
+  share: { default: 0, 'IND MDG': 13, 'NIC PRY SDS TCD': 40 }
+  parts: { form: cart, style: ox }
+  where: { in: [IND, MMR, KHM, LAO, MDG, PRY, NIC, TCD, SDS] }
+donkey_cart:
+  extends: slow
+  what: Cart behind a donkey
+  size_m: [1.3, 3.6, 1.5]
+  share: { default: 0, 'AFG BFA EGY ERI ETH MAR MLI MRT NAM NER PAK SDN SEN SOM': 40, 'AGO ATA ATF BDI BEN BWA CAF CIV CMR COD COG DJI DZA GAB GHA GIN GMB GNB GNQ HTI KEN LBR LSO MOZ MWI NGA PRK RWA SAH SDS SGS SLE SOL SWZ TCD TGO TUN TZA UGA YEM ZAF ZMB ZWE': 5, 'CUB MDG': 2, 'IND': 3 }
+  parts: { form: cart, style: donkey }
+tractor:
+  extends: slow
+  what: Farm tractor with a trailer
+  size_m: [2.0, 7.6, 2.3]
+  share: { default: 0, 'ABW ALB AND ARE ARG ARM ASM ATG AUS AUT AZE BEL BGR BHR BHS BIH BLR BLZ BMU BOL BRA BRB BRN BTN CAN CHE CHL CHN COK COL COM CPV CRI CUW CYM CYN CYP CZE DEU DMA DNK DOM ECU ESP EST FIN FJI FLK FRA FRO FSM GBR GEO GIB GRC GRD GRL GTM GUM GUY HKG HND HRV HUN IMN IRL IRN IRQ ISL ISR ITA JAM JEY JOR JPN KAZ KGZ KIR KNA KOR KOS KWT LBN LBY LCA LIE LKA LTU LUX LVA MAC MCO MDA MDV MEX MHL MKD MLT MNE MNG MNP MUS MYS NCL NIC NIU NLD NOR NZL OMN PAN PER PLW PNG POL PRI PRT PRY PSX PYF QAT ROU RUS SAU SGP SLB SLV SMR SRB STP SUR SVK SVN SWE SYC SYR TCA THA TJK TKM TON TTO TUR TUV TWN UKR URY USA UZB VCT VEN VIR VUT WSM': 100, 'AFG PAK': 5, 'AGO ATA ATF BDI BEN BFA BWA CAF CIV CMR COD COG DJI DZA EGY ERI ETH GAB GHA GIN GMB GNB GNQ HTI KEN LBR LSO MAR MLI MOZ MRT MWI NAM NER NGA PRK RWA SAH SDN SDS SEN SGS SLE SOL SOM SWZ TCD TGO TUN TZA UGA YEM ZAF ZMB ZWE': 20, 'CUB': 9, 'IND': 2, 'MDG': 7 }
+  parts: { form: cart, style: tractor }
+  vary: { paint: ['#a82a22', '#23508f', '#2f7a3a', '#2f7a3a', '#d9791f'] }

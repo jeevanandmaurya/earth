@@ -1,6 +1,6 @@
 // Everything on Earth that is not ground, water or air: one file a family in things/, and this calls them. What a kind of thing is, where it stands and how it
 // looks is written in data/objects/*.yaml (read by objects.js); a family only holds the few shapes its kinds share and the rules that place them. docs/OBJECTS.md
-import { Thin } from './thin.js'; import { frame } from './street.js';
+import { Thin } from './thin.js'; import { frame, mapRoads } from './street.js';
 import * as houses from './things/houses.js'; import * as towers from './things/towers.js'; import * as landmarks from './things/landmarks.js'; import * as woods from './things/woods.js'; import * as vehicles from './things/vehicles.js';
 import * as people from './things/people.js'; import * as animals from './things/animals.js'; import * as water from './things/water.js'; import * as energy from './things/energy.js'; import * as farm from './things/farm.js'; import * as street from './things/street.js';
 /** A family may export, all of it optional:
@@ -15,9 +15,11 @@ const GB = 131, LIN = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 
 /** one piece of ground as the families see it. grid: the arrays of terrain.js, 131 x 131 with a border of one: LA, LO, H height, W height above water, URBF 0..1 town, VEG 4 numbers (trees, dry, sand, crop), T1S colour of the ground (129 x 129, gamma) */
 export class Piece {
   constructor(T, c, pos, ctr, grid, biome, climate) {
-    this.T = T; this.f = c.f; this.l = c.l; this.x = Math.round((c.u0 + 1) / c.S); this.y = Math.round((c.v0 + 1) / c.S); this.cell = c.cell; this.size = c.cell * 128; this.grid = grid; this.biome = biome; const F = this.F = frame(c.cd, ctr, pos); this.lat = F.lat; this.lon = F.lon; this.thin = new Thin(F); this.lived = T.lived; this.city = c.city; this.people = T.epoch.people; this.held = [];
+    this.T = T; this.f = c.f; this.l = c.l; this.x = Math.round((c.u0 + 1) / c.S); this.y = Math.round((c.v0 + 1) / c.S); this.cell = c.cell; this.size = c.cell * 128; this.grid = grid; this.biome = biome; const F = this.F = frame(c.cd, ctr, pos); this.lat = F.lat; this.lon = F.lon; this.thin = new Thin(F); this.lived = T.lived; this.city = c.city; this.people = T.epoch.people; this.held = []; this.ground_ = c;
     this.tree = T.objects; this.where = T.objects?.place(F.lat, F.lon, climate, biome); this.kit = T.kits.at(F.lat, F.lon); this.style = T.towns.style(F.lat, F.lon); this.cities = this.people > 0 ? T.towns.near(F.lat, F.lon) : []; this.land = c.maxH > -.5 && grid.W[GB * 65 + 65] > -400;
   }
+  /** the main roads of the map around this piece, as the streets close by draw them */
+  mainRoads(pad) { const c = this.ground_, t = c.tileAt?.((this.lon + 180) / 7.5 | 0, (90 - this.lat) / 7.5 | 0); return t ? mapRoads(t, this.F, this.f, this.size / 2, pad) : []; }
   /** keep houses off an outline */
   hold(R) { this.held.push(R); }
   /** index in the grid of a point: steps of a cell from the corner of the piece, 0..128 */
