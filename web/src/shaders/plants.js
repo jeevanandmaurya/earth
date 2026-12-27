@@ -28,14 +28,15 @@ const SIZE = `uniform float uMesh;uniform vec4 uAllo; // typical height, crown e
 float meshReach(float h){return uMesh*clamp(h/16.,.38,1.);}
 float girth(float h,float r){return pow(clamp(h/uAllo.x,.25,3.),uAllo.y)*(.86+.28*r);}
 `;
-export const PLANT_VS = COMMON + INST + SIZE + `
+export const PLANT_VS = 'invariant gl_Position;\n' + COMMON + INST + SIZE + `
 layout(location=0)in vec3 aPos;layout(location=1)in vec3 aNor;layout(location=2)in vec2 aUV;layout(location=5)in vec4 aOff;layout(location=6)in vec4 aMisc; // aOff: from own centre, rank; aMisc: leaf?, open sky, hue
-uniform float uWindK;uniform float uKeep;uniform float uFull;uniform float uFade;
+uniform float uWindK;uniform float uKeep;uniform float uFull;uniform float uFade;uniform vec4 uMore; // uKeep: share of the foliage; 0: by the height in pixels (all of it at uFull), below 0: the same but never more than this. uMore: growth of what stays, step by step (grow.js)
 out vec3 vP;out vec3 vN;out vec2 vUV;out vec4 vM;flat out vec4 vR;out float vH;
 void main(){vec3 b=uBase+iP.xyz;float H=iP.w,dist=length(b+uUp*H*.4),leaf=step(.5,aMisc.x);
- float px=H/(max(dist,.5)*uPix),keep=uKeep>0.?uKeep:clamp(px/uFull,.30,1.),go=uFade>0.?1.-smoothstep(uFade*.62,uFade,dist):uFade<0.?1.:1.-smoothstep(meshReach(H)*.93,meshReach(H)*1.02,dist);
+ float px=H/(max(dist,.5)*uPix),keep=uKeep>0.?uKeep:clamp(px/uFull,.08,uKeep<0.?-uKeep:1.),go=uFade>0.?1.-smoothstep(uFade*.62,uFade,dist):uFade<0.?1.:1.-smoothstep(meshReach(H)*.93,meshReach(H)*1.02,dist);
  vec3 mid=aPos-aOff.xyz,off=aOff.xyz;float w=girth(H,iR.z);
- float grow=mix(1.,min(sat((keep*1.12-aOff.w)/.12)*pow(keep,-.5),1.85),leaf)*go;
+ vec4 st=clamp(vec4(-log2(keep)*1.0977)-vec4(0.,1.,2.,3.),0.,1.);float there=sat((keep*1.12-aOff.w)/(.12*keep)),grow=there*(1.+leaf*dot(st,uMore))*go;
+ mid.xy*=1.-leaf*min(.7,max(grow-1.,0.)*length(off.xy)*.8/max(length(mid.xy),.001)); /* larger sprays sit further in, the outline stays */
  mid.xy*=w;off.xy*=mix(pow(clamp(H/uAllo.x,.25,3.),uAllo.z),w,leaf);off*=grow;if(uFade>0.)mid.z*=mix(.0,1.,go);
  if(leaf>.5&&uKeep<=0.&&uFade>=0.)off*=smoothstep(.35,2.2,length(b+uUp*mid.z*H+(uEast*(mid.x*cos(iR.x)-mid.y*sin(iR.x))+uNorth*(mid.x*sin(iR.x)+mid.y*cos(iR.x)))*H)); // never a leaf in the eye
  vec3 q=mid+off;float c=cos(iR.x),s=sin(iR.x);q.x*=iR.y>.5?1.:-1.;q.xy+=q.z*vec2(iR.y-.5,fract(iR.z*7.3)-.5)*.07;
@@ -43,14 +44,27 @@ void main(){vec3 b=uBase+iP.xyz;float H=iP.w,dist=length(b+uUp*H*.4),leaf=step(.
  float gust=sin(uTime*.9+iP.x*.05+iP.y*.07)*.6+.4*sin(uTime*2.3+iP.y*.21+aPos.z*3.),fl=leaf*sin(uTime*5.+aMisc.z*40.+p.x*2.)*.02;
  p.xy+=vec2(1.,.45)*(gust*aPos.z*aPos.z*min(H,14.)*.011+fl)*uWindK;
  vP=b+uEast*p.x+uNorth*p.y+uUp*p.z;vN=uEast*n.x+uNorth*n.y+uUp*n.z;vUV=aUV;vM=vec4(leaf,aMisc.yz,aOff.w);vR=iR;vH=aPos.z;gl_Position=uVP*vec4(vP,1.);if(uLog>.5)gl_Position=logz(gl_Position);}`;
-export const PLANT_FS = COMMON + LIGHT + FOLIAGE + TINT + `
+// Leaves throw a broken shade of their own: how soft its edge is cannot be seen, so a few looks at the map do; beyond some metres two, which the frames after one another blend
+const LEAF_SHADE = `float leafShade(vec3 P,vec3 n){if(uShOn<.5)return 1.;float rn=ign(gl_FragCoord.xy+mod(uFrame,16.)*5.588);for(int i=0;i<3;i++){float sc=1./length(vec3(uShM[i][0][0],uShM[i][1][0],uShM[i][2][0]));vec3 q=(uShM[i]*vec4(P+n*sc*.0035,1.)).xyz*.5+.5;vec2 m=abs(q.xy-.5);float ed=max(m.x,m.y);if(ed<.485-.05*rn&&q.z<1.&&q.z>0.){
+ q.z-=.0006;float A=rn*6.2832,w=1.3/float(textureSize(uSh0,0).x);vec2 r=vec2(cos(A),sin(A))*w;float s=(shTap(i,q+vec3(r,0))+shTap(i,q-vec3(r,0)))*.5;
+#ifndef FAR
+ r=vec2(-r.y,r.x);s=s*.5+(shTap(i,q+vec3(r,0))+shTap(i,q-vec3(r,0)))*.25;
+#endif
+ return i==2?mix(s,1.,smoothstep(.36,.45,ed)):s;}}return 1.;}
+`;
+export const PLANT_FS = COMMON + LIGHT + FOLIAGE + TINT + LEAF_SHADE + `
 in vec3 vP;in vec3 vN;in vec2 vUV;in vec4 vM;flat in vec4 vR;in float vH;layout(location=0)out vec4 o;
 #ifdef BAKE
 layout(location=1)out vec4 o1;uniform mat4 uTurnM;
 #endif
 uniform sampler2D uLeaf;uniform sampler2D uBark;uniform vec3 uLeafC;uniform vec3 uTurnC;uniform float uTurn;uniform float uFresh;uniform vec3 uBarkC;uniform float uBare;uniform vec3 uBloomC;uniform float uBloomK;uniform vec3 uUp;uniform float uSnowT;uniform float uMoss;
 vec3 autumn(vec3 c,float r,float h){c=turned(c,uLeafC,uTurnC,uTurn,r,h);return c*mix(vec3(1),vec3(1.35,1.18,.9),uFresh);}
+
+#ifdef FAR
+float vnoise2(vec2 p){return .5;}
+#else
 float vnoise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash1(i),hash1(i+vec2(1,0)),f.x),mix(hash1(i+vec2(0,1)),hash1(i+1.),f.x),f.y);}
+#endif
 /* a shoot, its side twigs running forward and finer ones off those; thinned to their share of cover where too small to draw */
 bool twig(vec2 u,float k){float v=u.y-.5+.05*sin(u.x*9.+k*31.),d=abs(v),reach=.46*(1.-u.x*.55);if(d>reach)return false;float f=max(fwidth(u.x),fwidth(u.y));
  if(f>.05)return hash1(floor(gl_FragCoord.xy)+k*71.)<.075;
@@ -63,7 +77,7 @@ void main(){vec3 g=normalize(vN),up=uUp;bool leaf=vM.x>.5;vec4 t=leaf?texture(uL
  if(t.a<.5&&uBare<=0.)discard;
  bool cut=t.a<(uBare>0.?.40:.5);
  stalk=t.r<.31;
-#ifdef DEPTH
+#if defined(DEPTH)&&!defined(PRE)
  if(!stalk&&hash1(floor(vUV*48.)+vM.z*97.+vR.z*31.)<.34)discard; /* real crowns let flecks of sun through */
 #endif
  if(uBare>0.&&fract(vM.z*13.1+vR.z*3.+floor(vUV.x*5.)*.37+floor(vUV.y*5.)*.61)<uBare*1.02){if(!twig(vUV,vM.z))discard;stalk=true;}else if(cut)discard;}
@@ -86,7 +100,7 @@ void main(){vec3 g=normalize(vN),up=uUp;bool leaf=vM.x>.5;vec4 t=leaf?texture(uL
 #else
  vec3 V=normalize(-vP);float sn=uSnowT*smoothstep(.15,.65,dot(n,up))*(leaf?(stalk?.22:.55+.35*ao):.6)*smoothstep(.2,.5,ao);c=mix(c,vec3(.80,.84,.90),sn);
  float lf=leaf&&!stalk?1.-sn:0.;
- float lit=shadow(vP+(leaf?uSun*.25:vec3(0)),g),fleck=leaf?step(.90,fract(vM.z*57.3+vR.z*11.)):smoothstep(.66,.74,vnoise2(vUV*vec2(3.1,1.7)+vR.z*29.))*step(.25,vnoise2(vUV*vec2(.7,.35)+vR.y*7.));lit=max(lit,fleck*.55); /* flecks of sun that found a way down */o=vec4(lightPlant(c,lf,n,ao,lit,V,up,uGloss),1.);
+ float lit=leafShade(vP+(leaf?uSun*.25:vec3(0)),g),fleck=leaf?step(.90,fract(vM.z*57.3+vR.z*11.)):smoothstep(.66,.74,vnoise2(vUV*vec2(3.1,1.7)+vR.z*29.))*step(.25,vnoise2(vUV*vec2(.7,.35)+vR.y*7.));lit=max(lit,fleck*.55); /* flecks of sun that found a way down */o=vec4(lightPlant(c,lf,n,ao,lit,V,up,uGloss),1.);
 #endif
 #endif
 }`;
