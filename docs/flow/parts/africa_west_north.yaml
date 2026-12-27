@@ -1,0 +1,41 @@
+# West, North and Central Africa. Format: FORMAT.md
+places:
+  - id: lagos_mushin
+    name: Mushin, Lagos (dense mainland district)
+    lat: 6.535
+    lon: 3.349
+    radius_km: 1
+    country: NGA
+    kind: informal
+    values:
+      street_width_m: { value: 10, range: [6, 12], sure: measured, sources: [1], note: "all of Lagos built before 1990 (10.05 m); districts built later 7.05 m" }
+      street_share: { value: 0.17, range: [0.13, 0.22], sure: measured, sources: [1], note: "all of Lagos built before 1990, share of built-up area" }
+      block_ha: { value: 5.8, range: [1.5, 7], sure: measured, sources: [1], note: "all of Lagos built before 1990" }
+      people_per_km2: { value: 55000, range: [37000, 117000], sure: measured, sources: [2], note: "whole district of 17 km2, projection for 2022; other counts of the same district are twice as high" }
+  - id: cairo_imbaba
+    name: Imbaba, Cairo (informal district on the west bank)
+    lat: 30.080
+    lon: 31.205
+    radius_km: 0.7
+    country: EGY
+    kind: informal
+    values:
+      street_width_m: { value: 5, range: [3, 10], sure: estimated, sources: [3], note: "city mean of the part built before 1990 is 10.17 m; lanes of informal districts are much narrower" }
+      street_share: { value: 0.26, range: [0.15, 0.3], sure: measured, sources: [3], note: "all of Cairo built before 1990" }
+      block_ha: { value: 2.5, range: [0.5, 4], sure: measured, sources: [3], note: "all of Cairo built before 1990" }
+  - id: algiers_centre
+    name: Algiers centre
+    lat: 36.768
+    lon: 3.055
+    radius_km: 0.7
+    country: DZA
+    kind: city
+    values:
+      street_width_m: { value: 9.5, range: [7, 14], sure: measured, sources: [4], note: "all of Algiers built before 1990 (9.49 m)" }
+      street_share: { value: 0.23, range: [0.18, 0.3], sure: measured, sources: [4], note: "all of Algiers built before 1990" }
+      block_ha: { value: 4.5, range: [0.6, 6], sure: measured, sources: [4], note: "all of Algiers built before 1990; blocks of the centre are smaller" }
+sources:
+  1: { title: "Atlas of Urban Expansion 2016: Lagos", url: "http://www.atlasofurbanexpansion.org/cities/view/Lagos", year: 2016 }
+  2: { title: "Mushin, Lagos (area, census 2006 and projection 2022)", url: "https://en.wikipedia.org/wiki/Mushin,_Lagos", year: 2022 }
+  3: { title: "Atlas of Urban Expansion 2016: Cairo", url: "http://www.atlasofurbanexpansion.org/cities/view/Cairo", year: 2016 }
+  4: { title: "Atlas of Urban Expansion 2016: Algiers", url: "http://www.atlasofurbanexpansion.org/cities/view/Algiers", year: 2016 }

@@ -1,0 +1,59 @@
+# Reference numbers: Europe and Russia (with Siberia). Format: FORMAT.md in this folder.
+places:
+  - id: paris_11e
+    name: "Paris, 11th arrondissement (Voltaire, Charonne)"
+    lat: 48.859
+    lon: 2.379
+    radius_km: 1
+    country: FRA
+    kind: city
+    values:
+      people_per_km2: { value: 37650, range: [37000, 40000], sure: measured, sources: [1], note: "whole arrondissement, 3.67 km2, 2023" }
+      street_width_m: { value: 9.2, range: [8, 14], sure: measured, sources: [2], note: "mean of all streets of Paris agglomeration built before 1990; inner Paris is wider" }
+      street_share: { value: 0.21, range: [0.2, 0.3], sure: measured, sources: [2], note: "share of built-up area, agglomeration built before 1990" }
+      temp_c: { value: 12.8, range: [12.3, 13.3], sure: measured, sources: [3], note: "station Paris-Montsouris 1991-2020" }
+      temp_jan_c: { value: 5.4, range: [4.9, 5.9], sure: measured, sources: [3] }
+      temp_jul_c: { value: 20.9, range: [20.4, 21.4], sure: measured, sources: [3] }
+      rain_mm: { value: 634, range: [600, 680], sure: measured, sources: [3] }
+  - id: tura_taiga
+    name: "Larch taiga near Tura, Evenkia"
+    lat: 64.209
+    lon: 100.464
+    radius_km: 5
+    country: RUS
+    kind: forest
+    values:
+      tree_height_m: { value: 3.4, range: [3, 8], sure: measured, sources: [4, 5], note: "mean canopy height at the flux tower, stand 105 years old; the tallest trees of a denser stand 4 km north of Tura reach 11 m" }
+      elevation_m: { value: 250, range: [150, 350], sure: measured, sources: [4], note: "at the flux tower" }
+      temp_c: { value: -9.2, range: [-10, -7.5], sure: measured, sources: [4] }
+      rain_mm: { value: 317, range: [290, 390], sure: measured, sources: [4] }
+  - id: hyytiala_forest
+    name: "Pine and spruce forest at Hyytiala, Pirkanmaa"
+    lat: 61.847
+    lon: 24.295
+    radius_km: 3
+    country: FIN
+    kind: forest
+    values:
+      elevation_m: { value: 181, range: [145, 200], sure: measured, sources: [6], note: "at the tower" }
+      temp_c: { value: 3.5, range: [3.3, 4.6], sure: measured, sources: [7, 6], note: "1981-2010; another source gives 3.8" }
+      rain_mm: { value: 711, range: [650, 760], sure: measured, sources: [7], note: "1981-2010" }
+  - id: galicia_ordes
+    name: "Small fields and woods near Ordes, A Coruna, Galicia"
+    lat: 43.077
+    lon: -8.407
+    radius_km: 4
+    country: ESP
+    kind: farmland
+    values:
+      field_ha: { value: 0.27, range: [0.2, 0.8], sure: measured, sources: [8], note: "736125 ha of rural land in 2677548 parcels in the province of A Coruna; parcels in use side by side can form somewhat larger fields" }
+      people_per_km2: { value: 142, range: [60, 150], sure: measured, sources: [8], note: "whole province with its cities" }
+sources:
+  1: { title: "INSEE, comparison of territories: Paris 11e Arrondissement (75111)", url: "https://www.insee.fr/fr/statistiques/1405599?geo=COM-75111", year: 2023 }
+  2: { title: "Atlas of Urban Expansion, 2016 edition, volume 2: Blocks and Roads (city tables)", url: "https://lincolninst.edu/sites/default/files/pubfiles/atlas-of-urban-expansion-2016-volume-2-full.pdf", year: 2016 }
+  3: { title: "Climate table of Paris-Montsouris (Meteo-France normals 1991-2020)", url: "https://en.wikipedia.org/wiki/Template:Paris_weatherbox", year: 2020 }
+  4: { title: "AsiaFlux site page: Tura (TUR), larch forest on permafrost", url: "https://asiaflux.nies.go.jp/site-info/TUR.html", year: 2010 }
+  5: { title: "Tree census of a larch stand near Tura that grew after a fire in 1901 (Tohoku University repository)", url: "https://tohoku.repo.nii.ac.jp/record/11916/files/AA00459426031085.pdf", year: 2008 }
+  6: { title: "FLUXNET site page: Hyytiala (FI-Hyy)", url: "https://fluxnet.org/sites/siteinfo/FI-Hyy", year: 2020 }
+  7: { title: "ICOS ecosystem station labelling report: Hyytiala (FI-Hyy)", url: "https://www.icos-cp.eu/sites/default/files/cmis/FI-Hyy%20ICOS%20Ecosystem%20Station%20Labelling%20Report.pdf", year: 2018 }
+  8: { title: "Galician Institute of Statistics: Basic data on Galicia, territory (rural cadastre 2024)", url: "https://www.ige.gal/estatico/html/gl/DatosBasicos/PDF/Territorio.pdf", year: 2024 }
