@@ -83,3 +83,12 @@ Measured on a phone with 4 GB of memory (Mali-G57), where the old version lost i
 - When the graphics are lost, nothing made before can be used again. The page remembers place, time and direction, starts anew one step lighter, and after three times within three minutes leaves the decision to the visitor (`restart` in app.js).
 - places.bin (26 MB) is no longer fetched whole: a region is about 20 KB, and each part is kept on the device (`from` in places.js). The server must know ranges.
 - First visit: 6.9 MB until the globe is complete, 15.8 MB with Paris, instead of about 33 and 42 MB. After an update only changed program files are fetched (marks in version.json).
+
+### Done once and kept (quality `lite` only)
+
+Measured on a phone-sized picture on the PC (RTX 3050), not yet on a phone. Graphics time per picture in Paris 11.4 ms before, 9.7 after; open fields 4.9 before and after (within the noise).
+
+- `rest`: 45 pictures after the last change nothing is drawn any more, until something is touched, loaded, or 30 s of sunlight have passed. Cars, water and clouds stand still meanwhile.
+- `long`: ground farther than 120 m is painted anew every 16th picture instead of every 4th. The place it is fetched from must be rounded differently each time, or edges fray while moving.
+- `calm`: shadow maps are kept longer, do not sway, and at most one is drawn in a picture: 2.8 to 1.1 ms in Paris.
+- `fit`: the canvas has the size that is worked out and the browser enlarges it: last step 0.24 to 0.10 ms. On the phone this step was the dearest, 22 of 86 ms.

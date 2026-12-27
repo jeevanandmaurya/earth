@@ -52,7 +52,7 @@ uvec4 sh_;bool place(){sh_=texelFetch(uShape,ivec2(gl_FragCoord.xy),0);if(sh_.w=
  vec3 r1=ry+uInv[0].xyz*2./uRes.x,r2=ry+uInv[1].xyz*2./uRes.y;float nr=dot(tri,ry);nr=abs(nr)<1e-5?1e-5:nr;float k1=nr/dot(tri,r1),k2=nr/dot(tri,r2);k1=k1>0.?clamp(k1,.2,5.):5.;k2=k2>0.?clamp(k2,.2,5.):5.;Px=(r1*k1-ry)*zv;Py=(r2*k2-ry)*zv; // the neighbour pixels' places on the plane of this triangle
  return true;}
 `;
-const WAS = `uniform highp usampler2D uWas1;uniform mat4 uPrev;uniform vec3 uMove;uniform vec2 uJit;uniform int uTurn;`;
+const WAS = `uniform highp usampler2D uWas1;uniform mat4 uPrev;uniform vec3 uMove;uniform vec2 uJit;uniform int uTurn;uniform int uTurn2;uniform float uLong;`;
 /* What the ground is made of: colour, facing and the rest that light needs, packed (see the end). Farmland is a program of its own: the time a compiler needs grows faster than the program, and two are prepared side by side */
 const LOOK = COMMON + LIGHT + PLACE + `out uvec4 o;uniform sampler2D uSoil;vec3 vF;vec4 vS;${CHART}
 uniform sampler2DArray uT0;uniform sampler2DArray uT1;uniform sampler2DArray uT2;uniform sampler2DArray uMatC;uniform sampler2DArray uMatN;
@@ -72,8 +72,8 @@ void mat(int l,vec2 q,vec3 tone,float w,float fade,inout Mat m,vec2 dx,vec2 dy){
  vec2 d=(textureLod(uMatN,vec3(q.yx/16.+.37,L),bl).gr-.5)*.9; /* the wide copy only brings light and dark patches: its stones and leaves would be eight times too large */ if(fade>.01)d+=(st(uMatN,u,L,dx,dy).rg-.5)*2.2*fade;
  float hw=w*exp2((a.a-.5)*9.*fade);m.c+=k*tone*hw;m.d+=d*hw;m.h+=a.a*hw;m.w+=hw;m.p+=uMatP[l]*hw;}
 `;
-/* most of the look does not change from one frame to the next: blocks of 8x8 pixels take turns, the others fetch their place from the last picture (CRAG_FS decides and says where, KEEP_FS fetches), unless something else was there */
-const KEEP = ` ivec2 bl=ivec2(gl_FragCoord.xy)>>3;if(uTurn>=0&&(((bl.x&1)|((bl.y&1)<<1))!=uTurn)){vec4 h=uPrev*vec4(vP+uMove,1.);vec2 u=((h.xy/h.w+uJit)*.5+.5)*uRes;if(h.w>0.&&all(greaterThan(u,vec2(0)))&&all(lessThan(u,uRes))){uvec4 w1=texelFetch(uWas1,ivec2(u),0);float zw=min(uintBitsToFloat(w1.x),6e4),zv=min(h.w,6e4),dz=length(vec2(dot(Px,uInv[3].xyz),dot(Py,uInv[3].xyz)));if((w1.w>>16)==(sh_.w>>16)&&abs(zw-zv)<zv*.004+dz*1.5){KEEP_}}}`;
+/* most of the look does not change from one frame to the next: blocks of 8x8 pixels take turns, the others fetch their place from the last picture (CRAG_FS decides and says where, KEEP_FS fetches), unless something else was there. Ground farther than uLong metres waits four times as long (phones); there the place is rounded differently in every picture (twice the shift), or slow movement would be lost each time and edges fray */
+const KEEP = ` ivec2 bl=ivec2(gl_FragCoord.xy)>>3;if(uTurn>=0&&(((bl.x&1)|((bl.y&1)<<1))!=uTurn||(uLong>0.&&dot(vP,vP)>uLong*uLong&&(((bl.x>>1)&1)|(bl.y&2))!=uTurn2))){vec4 h=uPrev*vec4(vP+uMove,1.);vec2 u=((h.xy/h.w+uJit*(uLong>0.?2.:1.))*.5+.5)*uRes;if(h.w>0.&&all(greaterThan(u,vec2(0)))&&all(lessThan(u,uRes))){uvec4 w1=texelFetch(uWas1,ivec2(u),0);float zw=min(uintBitsToFloat(w1.x),6e4),zv=min(h.w,6e4),dz=length(vec2(dot(Px,uInv[3].xyz),dot(Py,uInv[3].xyz)));if((w1.w>>16)==(sh_.w>>16)&&abs(zw-zv)<zv*.004+dz*1.5){KEEP_}}}`;
 export const KEEP_FS = COMMON + `out uvec4 o;uniform highp usampler2D uWas;uniform highp usampler2D uCrag;void main(){uvec4 k=texelFetch(uCrag,ivec2(gl_FragCoord.xy),0);if(k.w!=1u)discard;o=texelFetch(uWas,ivec2(k.xy),0);}`;
 /* the map, the climate and the noise at this pixel */
 const HERE = ` vec4 t0=textureLod(uT0,vT,0.),t1=textureLod(uT1,vec3(((vT.xy*129.-.5)*2.+.5)/257.,vT.z),0.),t2=textureLod(uT2,vT,0.);vec3 pe=uCam+vP,up=normalize(pe),n=oct(t0.xy*2.-1.),geo=n;float dist=length(vP);vec3 V=-vP/dist;
