@@ -39,7 +39,7 @@ test('shares by country follow the tables within a fifth', () => {
     const total = Object.values(T).reduce((a, b) => a + b, 0);
     for (const g in PROFILE) { const want = PROFILE[g].reduce((a, k) => a + T[k], 0) / total, got = (count[g] || 0) / N; if (want >= .03) assert.ok(Math.abs(got - want) < want * .2, `${iso} ${g}: ${got.toFixed(3)} for ${want.toFixed(3)}`); else assert.ok(got < want + .015, `${iso} ${g}: ${got.toFixed(3)} for ${want.toFixed(3)}`); }
     const shp = life.car_shapes[life.country[iso].cars], cars = {}; let n = 0; for (let i = 0; i < N; i++) { const k = tree.pick('car', p, hash(i, 9)); cars[k.id] = (cars[k.id] || 0) + 1; n++; }
-    for (const [id, s] of [['hatchback', 'hatch'], ['sedan', 'sedan'], ['suv', 'suv'], ['pickup', 'pickup'], ['estate', 'estate'], ['mpv', 'mpv'], ['light_box_car', 'light_box_car']]) { const want = shp[s] / Object.values(shp).reduce((a, b) => a + b, 0); if (want > .08) assert.ok(Math.abs((cars[id] || 0) / n - want) < want * .2, `${iso} ${id}: ${((cars[id] || 0) / n).toFixed(3)} for ${want.toFixed(3)}`); }
+    for (const [id, s] of [['hatchback', 'hatch'], ['sedan', 'sedan'], ['suv', 'suv'], ['pickup', 'pickup'], ['estate_car', 'estate'], ['mpv', 'mpv'], ['light_box_car', 'light_box_car']]) { const want = shp[s] / Object.values(shp).reduce((a, b) => a + b, 0); if (want > .08) assert.ok(Math.abs((cars[id] || 0) / n - want) < want * .2, `${iso} ${id}: ${((cars[id] || 0) / n).toFixed(3)} for ${want.toFixed(3)}`); }
   }
 });
 test('no kind where it must not be', () => {
