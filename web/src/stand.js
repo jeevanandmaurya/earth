@@ -28,7 +28,7 @@ export function cropMesh(habit, far) {
   return { v: new Float32Array(V), i: new Uint16Array(I) };
 }
 export class Stand {
-  constructor(gl, prog, planet, farm, opt) { this.gl = gl; this.prog = prog; this.planet = planet; this.farm = farm; this.R = opt.grass * 1.3; this.near = opt.grass * .17; this.k = opt.density; this.mesh = {}; this.tex = texture(gl, { w: 1, h: 1, data: new Uint8Array([198, 128, 128, 255]) }); this.cells = new Map(); this.groups = []; this.key = ''; }
+  constructor(gl, prog, planet, farm, opt) { this.gl = gl; this.prog = prog; this.planet = planet; this.farm = farm; this.R = opt.grass * 1.3; this.near = opt.grass * .17; this.k = opt.density; this.mesh = {}; this.tex = texture(gl, { w: 1, h: 1, data: new Uint8Array([198, 128, 128, 255]) }); this.cells = new Map(); this.groups = []; this.key = ''; this.had = new WeakMap(); this.last = 0; }
   get(h, far) { const id = far ? h + '.far' : h; if (this.mesh[id]) return this.mesh[id]; const gl = this.gl, m = cropMesh(h, far), va = gl.createVertexArray(); gl.bindVertexArray(va); buffer(gl, m.v); [[0, 3, 0], [1, 3, 12], [6, 3, 24]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 36, o); }); buffer(gl, m.i, gl.ELEMENT_ARRAY_BUFFER); const ib = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ib); for (const l of [3, 4]) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 32, (l - 3) * 16); gl.vertexAttribDivisor(l, 1); } gl.bindVertexArray(null); return this.mesh[id] = { va, ib, n: m.i.length }; }
   /** one square metre and a half of field: where its plants stand */
   cell(x, y, cl) {
@@ -41,8 +41,10 @@ export class Stand {
       L.push(dx, dy, U(h, 3), U(h, 4), U(h, 5)); }
     return { p: s.p, f, now, c, L, h: ha, yaw: G.along ? Math.atan2(-f.s, f.c) + (across ? 0 : Math.PI / 2) : null };
   }
+  /** is there a field at all within reach? */
+  crops(C) { for (const n of this.planet.ready) { if (!n.bare || Math.hypot(n.c[0] - C[0], n.c[1] - C[1], n.c[2] - C[2]) - n.r > this.R + 5) continue; let has = this.had.get(n.bare); if (has === undefined) this.had.set(n.bare, has = n.bare.includes(2)); if (has) return true; } return false; }
   gather(C, geo) {
-    const S = 1.5, cl = Math.cos(Math.round(geo.lat * 50) / 50 * RAD), cx = Math.floor(geo.lon * M * cl / S), cy = Math.floor(geo.lat * M / S), key = `${cx >> 1},${cy >> 1},${this.planet.stats.fresh},${this.farm.stamp}`; if (key === this.key) return; if (this.farm.stamp !== this.stamp) { this.cells.clear(); this.stamp = this.farm.stamp; } this.key = key; this.anchor = C.slice();
+    const S = 1.5, cl = Math.cos(Math.round(geo.lat * 50) / 50 * RAD), cx = Math.floor(geo.lon * M * cl / S), cy = Math.floor(geo.lat * M / S), key = `${cx >> 1},${cy >> 1},${this.planet.stats.fresh},${this.farm.stamp}`; if (key === this.key) return; const spot = cx + ',' + cy, now = performance.now(); if (spot === this.spot && now - this.last < 250) return; /* only new ground: soon enough */ this.spot = spot; this.last = now; if (!this.crops(C)) { this.key = key; this.groups = []; return; } if (this.farm.stamp !== this.stamp) { this.cells.clear(); this.stamp = this.farm.stamp; } this.key = key; this.anchor = C.slice();
     const k = Math.ceil(this.R / S), E = enu(geo.lat, geo.lon), G = new Map(), keep = new Map(); for (let j = -k; j <= k; j++) for (let i = -k; i <= k; i++) { const d2 = (i * i + j * j) * S * S; if (d2 > this.R * this.R) continue; const x = cx + i, y = cy + j, id = x + ',' + y; let c = this.cells.get(id); if (c === undefined || c && c.made !== this.planet.stats.fresh && !c.L.length) { c = this.cell(x, y, cl); if (c) c.made = this.planet.stats.fresh; } if (c) keep.set(id, c); if (!c || !c.L.length) continue;
       const d = Math.sqrt(d2), o = sub(c.p, C), g = c.now, G2 = c.c.grow; if (!c.h) continue;
       // near: every plant. Farther: a few clumps, each a patch of canopy; they sink into the painted canopy at the rim
