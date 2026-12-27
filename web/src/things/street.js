@@ -225,9 +225,9 @@ const court = (F, k, e, n, yaw) => { const R = rect(e, n, yaw, k.size_m[0], k.si
 const square = (F, roads, m, yaw, w, b) => { if (onRoad(roads, null, m[0], m[1], Math.min(w, b) / 2)) return null; const R = rect(m[0], m[1], yaw, w, b, 1); return dryAt(F, R) ? R : null; };
 /** no house stands on what far() shows; close by piece() looks at the small streets too and does this itself */
 export function claim(c) {
-  if (c.l !== 12 && c.l !== 13 || !(c.people >= 1) || !c.tree || !c.land) return; const { F, tree, where: p } = c, roads = c.mainRoads();
-  byRoads(tree, p, roads, c.lived, F, c.kit.left ? -1 : 1, (k, r, h, [e, n], yaw) => { const R = k.id !== 'toll_gate' && court(F, k, e, n, yaw); if (R) c.hold(R); });
-  if (c.l === 13) markets(tree, p, c.lived, F, c.size, (h, m, yaw, w, b) => { const R = square(F, roads, m, yaw, w, b); if (R) c.hold(R); });
+  if (c.l !== 12 && c.l !== 13 || !(c.people >= 1) || !c.tree || !c.land) return; const { F, tree, where: p } = c, roads = c.mainRoads(), S = c.street_ = { by: [], markets: [] }; /* what stands, for far() */
+  byRoads(tree, p, roads, c.lived, F, c.kit.left ? -1 : 1, (...a) => { const [k, , , [e, n], yaw] = a, toll = k.id === 'toll_gate', R = !toll && court(F, k, e, n, yaw); if (R) c.hold(R); if (R || toll) S.by.push(a); });
+  if (c.l === 13) markets(tree, p, c.lived, F, c.size, (...a) => { const R = square(F, roads, ...a.slice(1)); if (R) { c.hold(R); S.markets.push(a); } });
 }
 export function piece(c) {
   if (!(c.people >= 1) || !c.tree || !c.where) return; const { tree, where: p, F } = c, left = c.kit.left ? -1 : 1;
@@ -244,10 +244,10 @@ export function piece(c) {
 }
 /** from further off: the roofs of petrol stations and toll plazas, and the cloths of the markets */
 export function far(c) {
-  if (c.l < 12 || c.l > 13 || !(c.people >= 1) || !c.tree || !c.land) return; const { F, thin, tree, where: p } = c, left = c.kit.left ? -1 : 1, roads = c.mainRoads();
+  if (c.l < 12 || c.l > 13 || !(c.people >= 1) || !c.tree || !c.land) return; const { F, thin, tree, where: p } = c, S = c.street_ || (claim(c), c.street_);
   const lin = v => [v >> 16, v >> 8 & 255, v & 255].map(q => (q / 255) ** 2.2), box = (e, n, yaw, w, d, hi, lift, col, rank) => { if (!F.own(e, n)) return; const g = F.at(e, n); if (g[3] > .5) thin.put(SHAPE.box, g, yaw, w, d, hi, col, col, { lift, rank }); };
-  byRoads(tree, p, roads, c.lived, F, left, (k, r, h, [e, n], yaw) => { if (k.id !== 'toll_gate' && !court(F, k, e, n, yaw)) return; const col = lin(colour(tree, p, k, h).paint); if (k.id === 'toll_gate') box(e, n, yaw, 6.2, 2 * r.hw + 3, .9, 5.5, col, .1); else box(e, n, yaw, 17.2, 10.2, .9, 4.9, col, .1); });
-  if (c.l === 13) markets(tree, p, c.lived, F, c.size, (h, m, yaw, w, b) => { if (square(F, roads, m, yaw, w, b)) stalls(tree, p, h, m, yaw, w, b, (k, g, e, n, a) => { if (g % 2 || k.id === 'tarp_goods') return; box(e, n, a, k.size_m[0] * 2, k.size_m[1], .25, 2.1, lin(colour(tree, p, k, g).paint), .5); }); });
+  for (const [k, r, h, [e, n], yaw] of S.by) { const col = lin(colour(tree, p, k, h).paint); if (k.id === 'toll_gate') box(e, n, yaw, 6.2, 2 * r.hw + 3, .9, 5.5, col, .1); else box(e, n, yaw, 17.2, 10.2, .9, 4.9, col, .1); }
+  for (const [h, m, yaw, w, b] of S.markets) stalls(tree, p, h, m, yaw, w, b, (k, g, e, n, a) => { if (g % 2 || k.id === 'tarp_goods') return; box(e, n, a, k.size_m[0] * 2, k.size_m[1], .25, 2.1, lin(colour(tree, p, k, g).paint), .5); });
 }
 
 export const samples = 'stall|canopy|0 stall|parasol|1 stall|tarp|2 stcart|push|1 stcart|food|0 stshed|tea|1 stkiosk|kiosk|0 stkiosk|vend|0 stkiosk|phone|0 stkiosk|cabinet|1 stgoods|crates|0 stgoods|sacks|1 stgoods|rail|0 stgoods|tyres|1 stgoods|chairs|2 stcafe|set|0 stcafe|shade|1 stsig|post|0 stsig|arm|0 stsig|flat|0 stfur|shelter|1 stfur|flagstop|0 stfur|bench|0 stfur|bin|1 stfur|twin|0 stfur|hydrant|0 stfur|stands|0 sthump|hump|0 stwash|line|1 strest|pots|2 strest|jar|1 strest|cans|0 strest|drum|1 strest|gas|2 strest|flowers|1 stbin|wheelie|0 stbin|big|1 stbin|bags|0 stheap|sand|1 stheap|bricks|0 stheap|pipes|0 stheap|rubbish|2 stlitter|litter|0 stflag|porch|0 stflag|pole|1 stbunt|bunting|0 stbunt|lantern|1 stfuel|station|0 sttoll|roof|0 sttoll|booth|0'.split(' ');
