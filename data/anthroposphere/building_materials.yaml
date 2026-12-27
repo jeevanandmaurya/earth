@@ -59,6 +59,8 @@ materials:
   asphalt_old:     { extends: asphalt_new, albedo: [0.13, 0.12, 0.11], low: [0.09, 0.085, 0.077], high: [0.16, 0.15, 0.14], vary: 0.12, rough: 0.9, sure: {colour: measured, size: estimated}, sources: [g4, g5] }
   concrete_road:   { use: [road], albedo: [0.27, 0.26, 0.23], low: [0.18, 0.17, 0.15], high: [0.36, 0.34, 0.31], joint: [0.07, 0.065, 0.06], unit_m: [4.5, 3.5], joint_m: 0.012, bond: 0, profile: flat, relief_m: 0.004, vary: 0.05, grain: [8, 0.18], rough: 0.85, wet: 0.65, age: {soot: 0.5}, sure: {colour: measured, size: estimated}, sources: [g4, g5] }
   sett_stone:      { extends: stone_granite, use: [road], unit_m: [0.11, 0.11], joint: [0.13, 0.11, 0.09], bond: 0.5, relief_m: 0.008, rough: 0.65, sure: {colour: estimated, size: estimated}, sources: [] }
+  gravel:          { use: [road], albedo: [0.23, 0.215, 0.195], low: [0.15, 0.14, 0.125], high: [0.32, 0.30, 0.27], unit_m: [0, 0], profile: flat, vary: 0.1, grain: [15, 0.4], rough: 0.95, wet: 0.6, sure: {colour: estimated, size: estimated}, sources: [] }
+  laterite_road:   { use: [road], albedo: [0.30, 0.13, 0.065], low: [0.20, 0.09, 0.05], high: [0.40, 0.20, 0.10], unit_m: [0, 0], profile: flat, vary: 0.12, grain: [6, 0.3], rough: 0.95, wet: 0.5, sure: {colour: estimated, size: estimated}, sources: [] }
 rules_of_thumb:
   wet_brick: { share_of_dry_luminance: [0.47, 0.58], sure: measured, sources: [b1] }
   pavement_age: { new_albedo: 0.05, aged_albedo: [0.10, 0.15], sure: measured, sources: [g4, g5] }
@@ -70,3 +72,44 @@ gaps:
   - "plastic sheet and cloth: not researched"
   - "granite, slate, clay tile, wood, thatch, rust colours: no opened colour measurement (several pages refused the fetch); estimated"
   - "brick, block and tile sizes other than the Indian standard: estimated"
+
+# ---------------------------------------------------------------- what physics cannot tell: custom and law, by country (ISO 3166)
+# Factors on the shares that web/src/rules/material.js works out. All estimated, from general knowledge of building stocks; no census table was taken over.
+custom:
+  - { countries: [USA, CAN], wall: {wood_painted: 14, brick: 0.6, render: 0.5, block: 0.3, stone: 0.3}, roof: {bitumen: 8, tile: 0.5, metal: 0.6}, sure: estimated }
+  - { countries: [JPN], wall: {wood_painted: 2, ceramic: 2, render: 1.5, brick: 0.05, stone: 0.05}, roof: {metal: 2, tile: 1.5}, sure: estimated }
+  - { countries: [GBR, IRL, NLD, BEL, DNK], wall: {brick: 3, wood_painted: 0.15, wood_grey: 0.2}, sure: estimated }
+  - { countries: [SWE, NOR, FIN], wall: {wood_painted: 3}, sure: estimated }
+  - { countries: [RUS, BLR, UKR, KAZ], wall: {panel: 3, brick: 1.5}, roof: {metal: 3}, sure: estimated }
+  - { countries: [CHN, TWN], wall: {ceramic: 8, panel: 2, render: 1.5}, roof: {concrete: 2, tile: 2, metal: 0.5}, sure: estimated }
+  - { countries: [KOR], wall: {brick: 2, panel: 2}, sure: estimated }
+  - { countries: [IND, BGD, PAK, NPL], wall: {brick: 2.5}, roof: {concrete: 3, metal: 0.7}, sure: estimated }
+  - { countries: [PHL, GHA, GTM], wall: {block: 3, brick: 0.2}, roof: {metal: 3, tile: 0.3}, sure: estimated }
+  - { countries: [FRA, CHE, AUT, DEU, ITA, ESP, PRT], wall: {render: 3, wood_painted: 0.2, wood_grey: 0.4}, sure: estimated }
+  - { countries: [GRC], wall: {render: 6, brick: 0.3}, sure: estimated }
+  - { countries: [IDN], roof: {tile: 6}, sure: estimated }
+  - { countries: [AUS, NZL], wall: {brick: 1.8, wood_painted: 1.5}, roof: {metal: 3}, sure: estimated }
+  - { countries: [BRA, COL, EGY, TUR, MAR, DZA], wall: {hollow: 8, render: 1.5}, sure: estimated }
+
+# ---------------------------------------------------------------- paint and lime wash: linear colours, shares of painted walls. Muted unless a real custom says otherwise
+paints:
+  plain: { share: { white: 0.34, cream: 0.24, ochre: 0.14, grey: 0.12, earth: 0.10, pink: 0.03, blue: 0.015, green: 0.015 }, sure: estimated }
+  colours:
+    white: [0.72, 0.70, 0.65]
+    cream: [0.62, 0.52, 0.34]
+    ochre: [0.45, 0.28, 0.11]
+    grey: [0.30, 0.30, 0.28]
+    earth: [0.30, 0.17, 0.10]
+    pink: [0.50, 0.26, 0.22]
+    blue: [0.20, 0.32, 0.47]
+    green: [0.22, 0.34, 0.24]
+    falu_red: [0.20, 0.045, 0.035]
+    yellow: [0.62, 0.40, 0.09]
+    turquoise: [0.14, 0.40, 0.38]
+  customs:
+    - { countries: [SWE, FIN], on: [wood_painted], share: 0.55, colours: { falu_red: 0.8, yellow: 0.15, white: 0.05 }, sure: estimated }
+    - { countries: [NOR, ISL, GRL], on: [wood_painted], share: 0.45, colours: { falu_red: 0.35, white: 0.35, yellow: 0.15, blue: 0.15 }, sure: estimated }
+    - { countries: [GRC], on: [render], share: 0.7, colours: { white: 1 }, sure: estimated }
+    - { countries: [JAM, BHS, BRB, CUW, TTO, DOM, CUB], on: [render, wood_painted, concrete], share: 0.55, colours: { turquoise: 0.25, pink: 0.25, yellow: 0.25, blue: 0.25 }, sure: estimated }
+    - { countries: [MEX, GTM, COL, PER, BOL], on: [render, concrete], share: 0.3, colours: { ochre: 0.3, yellow: 0.2, pink: 0.2, blue: 0.15, green: 0.15 }, sure: estimated }
+    - { countries: [IND, NPL, MDG], on: [render, concrete], share: 0.25, colours: { turquoise: 0.2, pink: 0.3, blue: 0.2, yellow: 0.3 }, sure: estimated }

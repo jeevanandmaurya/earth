@@ -54,6 +54,85 @@ export function pattern(M, u, v, a, b, seed) {
   const gs = M[18]; if (gs > 0) { const k = near(max(a, b) / gs) * M[19]; if (k > 0) { const g = noise(u / gs, v / gs, seed + 9); c = scale(c, 1 + 2 * k * g[0]); su += .3 * k * g[1]; sv += .3 * k * g[2]; } }
   return { c: mix3(c, [M[8], M[9], M[10]], j), rough, su, sv, j };
 }
+// ---- end of the pattern, which the shader has too
 
 /** the `materials` table of building_materials.yaml with `extends` resolved (one level or more) */
 export function library(raw) { const out = {}, get = id => { if (out[id]) return out[id]; const { extends: e, ...own } = raw[id]; return out[id] = e ? { ...get(e), ...own } : own; }; for (const id in raw) get(id); return out; }
+
+// ---------------------------------------------------------------- which material where
+// A place is a set of facts: { rock (class of data/geosphere/rocks.yaml), rain (mm a year), temp (yearly mean C), forest 0..1, gdp (dollars a person, purchasing power),
+// year (built), urban 0..1, coast_km, port_km, iso }. Every candidate gets a weight from those facts; custom (by country, from the data) multiplies it.
+const up = (x, a, b) => step3(a, b, x), down = (x, a, b) => 1 - step3(a, b, x);
+const HARD = { granite: 1, limestone: 1, sandstone: .9, schist: .8, basalt: .7, andesite: .7, shale: .25, sediment: .2, alluvium: .08, loess: .02 };
+const CLAY = { alluvium: 1, loess: .9, shale: .9, sediment: .8, sandstone: .45, limestone: .4, schist: .35, andesite: .35, basalt: .3, granite: .3 };
+export const STONE = { granite: 'stone_granite', limestone: 'stone_limestone', sandstone: 'stone_sandstone', sediment: 'stone_sandstone', shale: 'stone_dark_schist', schist: 'stone_dark_schist', basalt: 'stone_basalt', andesite: 'stone_basalt', alluvium: 'stone_granite', loess: 'stone_limestone' };
+const fill = p => ({ rock: 'sediment', rain: 700, temp: 14, forest: .3, gdp: 12000, year: 1980, urban: .5, coast_km: 200, port_km: p.coast_km ?? 200, iso: '', ...p });
+function weights(q) {
+  const P = fill(q), poor = down(P.gdp, 2500, 16000), rich = up(P.gdp, 12000, 40000), old = down(P.year, 1890, 1960), modern = up(P.year, 1950, 1990), rural = 1 - P.urban;
+  const dry = down(P.rain, 250, 800), wet = up(P.rain, 900, 2000), cold = down(P.temp, 3, 11), hot = up(P.temp, 18, 25), hard = HARD[P.rock] ?? .3, clay = CLAY[P.rock] ?? .5, trees = P.forest, reach = down(P.port_km, 100, 1200);
+  const wall = {
+    earth: (.02 + poor * (.3 + 1.2 * dry) * (.3 + .7 * rural)) * (1 - .8 * wet) * (1 - .6 * modern * (1 - poor)) * (1 - .7 * cold),
+    stone: hard * (.05 + 1.2 * old + .25 * poor * rural * dry) * (1 - .5 * trees),
+    wood: trees * trees * 3 * (.35 + .9 * cold + .5 * hot * poor + .3 * old) + .06 * up(P.gdp, 15000, 40000) * (.5 + .5 * reach), // sawn timber is also traded
+    brick: clay * (.15 + .9 * up(P.gdp, 1200, 7000)) * (1 - .35 * dry) * (1 - .4 * cold * trees),
+    block: up(P.gdp, 900, 5000) * modern * (.15 + .7 * down(P.gdp, 15000, 45000)) * (.5 + .5 * reach) * (1 - .5 * cold) * (.55 + .45 * P.urban),
+    hollow: up(P.gdp, 1500, 7000) * modern * clay * .08 * (1 - .6 * cold),
+    render: .1 + .5 * P.urban + .4 * dry * up(P.gdp, 3000, 15000) + .3 * old * P.urban,
+    concrete: modern * P.urban * (.15 + .3 * hot), panel: up(P.year, 1955, 1968) * down(P.year, 1992, 2010) * P.urban * (.1 + .7 * cold) * (1 - .8 * up(P.gdp, 35000, 55000)), ceramic: .02 + .08 * modern * wet * P.urban,
+  };
+  const roof = {
+    thatch: poor * poor * rural * (.3 + .7 * wet) * (1 - .6 * modern) * 1.2,
+    metal: .06 + up(P.gdp, 700, 3000) * modern * (.35 + 1.1 * poor) * (.5 + .5 * reach),
+    tile: clay * (.3 + .8 * old + .4 * (1 - cold)) * (1 - .5 * dry * poor) * (.2 + .8 * max(old, up(P.gdp, 1000, 6000))) * (1 - .75 * up(trees, .5, .85)), // kilns need fuel and buyers; in deep forest timber and leaves are nearer than clay
+    slate: (P.rock === 'schist' || P.rock === 'shale' ? 1 : .03) * (.15 + 1.2 * old) * up(P.rain, 450, 900),
+    concrete: modern * (.15 + .5 * P.urban + .9 * dry) * up(P.gdp, 1200, 6000) * (1 - .8 * cold) * (1 - .5 * wet * rich),
+    bitumen: modern * up(P.gdp, 6000, 25000) * (.08 + .3 * P.urban * cold),
+    wood: trees * trees * cold * (.2 + 1.5 * old),
+    mud: poor * dry * rural * 1.2,
+  };
+  return { P, wall, roof, old };
+}
+const fit = (C, custom, iso) => { for (const c of custom || []) if (c.countries.includes(iso)) for (const k in c) if (k in { wall: 1, roof: 1 }) for (const n in c[k]) { if (n in C[k]) C[k][n] *= c[k][n]; else if (k === 'wall' && (n === 'wood_painted' || n === 'wood_grey')) C.wall.wood *= c[k][n]; } };
+const norm = o => { let t = 0; for (const k in o) t += o[k]; for (const k in o) o[k] /= t; return o; };
+/** shares of wall and roof materials at a place, keyed by names of building_materials.yaml. D: that file, parsed */
+export function materialsAt(place, D = {}) {
+  const C = weights(place), { P, old } = C; fit(C, D.custom, P.iso); norm(C.wall); norm(C.roof);
+  const poor = down(P.gdp, 2500, 12000), buff = P.rock === 'limestone' || P.rock === 'loess' ? .7 : .05, cold = down(P.temp, 3, 11), wet = up(P.rain, 900, 2000), W = {}, R2 = {}, add = (o, k, v) => { if (v > 0) o[k] = (o[k] || 0) + v; }, w = C.wall, r = C.roof;
+  add(W, P.rain < 400 ? 'adobe' : 'mud_plaster', w.earth); add(W, STONE[P.rock] || 'stone_sandstone', w.stone);
+  add(W, 'brick_clamp', w.brick * poor * (1 - buff)); add(W, 'brick_red', w.brick * (1 - poor) * (1 - buff)); add(W, 'brick_buff', w.brick * buff);
+  add(W, 'concrete_block', w.block); add(W, 'brick_hollow', w.hollow); add(W, P.temp > 18 ? 'render_white' : 'render_beige', w.render); add(W, 'concrete_cast', w.concrete); add(W, 'concrete_panel', w.panel); add(W, 'ceramic_tile', w.ceramic);
+  add(W, P.gdp > 9000 || cold > .5 && P.gdp > 5000 ? 'wood_painted' : 'wood_grey', w.wood);
+  add(R2, 'thatch_straw', r.thatch); add(R2, P.gdp > 20000 ? 'metal_painted' : 'metal_galv', r.metal); add(R2, P.year < 1970 || wet < .5 && P.gdp < 20000 ? 'tile_clay_barrel' : P.temp < 11 ? 'tile_clay_flat' : 'tile_clay_barrel', r.tile * (1 - .5 * up(P.gdp, 20000, 40000) * up(P.year, 1970, 2000))); add(R2, 'tile_concrete', r.tile * .5 * up(P.gdp, 20000, 40000) * up(P.year, 1970, 2000));
+  add(R2, 'slate', r.slate); add(R2, 'concrete_cast', r.concrete); add(R2, 'bitumen_felt', r.bitumen); add(R2, 'wood_shingle', r.wood); add(R2, 'mud_plaster', r.mud);
+  const road = P.gdp < 4000 && P.urban < .3 ? (P.temp > 18 && P.rain > 800 ? { laterite_road: .7, asphalt_old: .3 } : { gravel: .6, asphalt_old: .4 }) : old > .5 && P.urban > .5 ? { sett_stone: .6, asphalt_old: .4 } : { asphalt_old: .85 - .3 * up(P.gdp, 20000, 50000), asphalt_new: .15 + .3 * up(P.gdp, 20000, 50000) };
+  return { wall: norm(W), roof: norm(R2), road };
+}
+
+// ---------------------------------------------------------------- one street: neighbours share
+const pick = (o, r) => { let last; for (const k in o) { last = k; if ((r -= o[k]) < 0) return k; } return last; };
+/** a house of a street. mix: from materialsAt; street, house: whole numbers. Seven houses in ten take the material of their street; painted walls take their colour from a few
+ *  choices of the street. Returns { wall, roof, paint: name or null, colour: linear rgb of the wall face or null } */
+export function house(mix, D, iso, street, n) {
+  const u = (s, k) => cell(s, k, 97) + .5, share = (m, key) => u(n, key) < .7 ? pick(m, u(street, key)) : pick(m, u(n, key + 1)), wall = share(mix.wall, 1), roof = share(mix.roof, 3);
+  let paint = null; const fam = /^render/.test(wall) ? 'render' : /^concrete_(cast|block|panel)/.test(wall) ? 'concrete' : wall;
+  if (D.paints && /^(render|concrete|wood_painted)/.test(fam)) {
+    const custom = D.paints.customs.find(c => c.countries.includes(iso) && c.on.includes(fam)), own = custom && u(street, 9) * .5 + u(n, 9) * .5 < custom.share;
+    const table = own ? custom.colours : fam === 'concrete' && u(n, 11) < .5 ? null : D.paints.plain.share; if (table) paint = u(n, 5) < .5 ? pick(table, u(street, 6 + Math.floor((u(n, 7)) * 3))) : pick(table, u(n, 8));
+  }
+  return { wall, roof, paint, colour: paint ? D.paints.colours[paint] : null };
+}
+
+// ---------------------------------------------------------------- ageing: how much of each kind, from the place and the face
+/** env: { years since built or cleaned, rain mm, rh 0..1, temp C, pm10 ug/m3, coast_km, dust 0..1 (bare dry land around), shade 0..1 (1: the side away from the noon sun), gdp }
+ *  Returns shares 0..1 for a material's readiness m.age: { soot, moss, streak, fade, rust, dust, splash_m } */
+export function ageing(m, env) {
+  const E = { years: 15, rain: 700, rh: .65, temp: 14, pm10: 30, coast_km: 200, dust: 0, shade: .5, gdp: 12000, ...env }, A = m.age || {};
+  const repaint = mix(25, 9, up(E.gdp, 3000, 40000)), painted = /render|paint/.test(env.name || ''), years = painted ? min(E.years, repaint) : E.years;
+  const soot = (1 - exp(-3.96e-6 * E.pm10 * years * 365)) * (A.soot || 0) * (1 - .4 * up(E.rain, 600, 1800)); // dose-response of painted steel, ICP Materials
+  const damp = up(E.rh, .6, .9) * up(E.rain, 400, 1600) * up(E.temp, -2, 10), moss = damp * (.25 + .75 * E.shade) * (1 - exp(-years / 8)) * (A.moss || 0) * .6;
+  const streak = up(E.rain, 150, 1400) * (1 - exp(-years / 10)) * (A.streak || 0) * .45, fade = (1 - exp(-years / 12)) * (1 - .6 * E.shade) * (A.fade || 0);
+  // zinc: the coating of cheap sheet (about 15 um a side) goes at a rate set by damp and salt air; red rust follows
+  const rate = mix(.4, 1.5, up(E.rh, .45, .85)) + 4 * down(E.coast_km, .5, 8), rust = step3(.7, 2, years / (15 / rate)) * (A.rust || 0);
+  const dust = E.dust * down(E.rain, 150, 900) * .5, splash = .15 + .35 * up(E.rain, 200, 1500) + .5 * up(E.rh, .7, .9) * up(years, 20, 60);
+  return { soot, moss, streak, fade, rust, dust, splash_m: splash };
+}
