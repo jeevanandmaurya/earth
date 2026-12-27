@@ -1,3 +1,477 @@
-# Things of the street that are not vehicles, poles or signs (those are still in the country kits).
-street_thing: { group: true, what: Things that stand in streets, far: { as: none }, priority: 2 }
-stall: { extends: street_thing, what: Market stall with a cloth roof, size_m: [2.2, 1.6, 2.3], far: { as: box, until_m: 900 }, sure: estimated }
+# Small things of a street that are not vehicles, poles or signs. Facts: docs/features/life.yaml, roads.yaml; docs/OBJECTS.md. Format: size_m [along the street, deep, height];
+# amount.per_100m: how many on 100 m of a busy main street in town, both sides together (level: taken from the list by the level of stalls or litter of the country, 0..3);
+# parts.spot: kerb (outer edge of the pavement), front (against a house front), wall (hung on it), strip (anywhere beside the road), road (across it), junction, across (over the street);
+# parts.roads: factor for a lane, a street, a main road; edge: in a thin part of town; rural: outside towns. All numbers estimated unless a feature file has them.
+street_thing:
+  group: true
+  what: Things that stand in streets
+  far: { as: none }
+  priority: 2
+  parts: { variants: 3, roads: [.4, .8, 1], edge: .6, rural: 0 }
+# what the country has of them, from life.yaml (tables.country: stalls, litter)
+trade:
+  extends: street_thing
+  group: true
+  what: Trade in the street
+  parts: { spot: kerb, roads: [.2, .6, 1], edge: .4, rural: .03, level_stalls: { default: 1, 'IMN JEY FLK SGS FRA BEL LUX DEU AUT CHE LIE GBR IRL MCO NLD DNK SWE NOR FIN ISL FRO GRL AND SMR BLR USA CAN SAU ARE QAT KWT OMN BHR SGP JPN PRK AUS NZL ATA ATF': 0, 'NCL PLW KGZ UZB TJK MEX CRI PAN CHL ARG URY VEN COL ECU BRA PRY DOM GUY GTM HND SLV NIC PER BOL SYR LBN PSX JOR IRQ YEM MAR DZA TUN LBY NPL LKA MYS TLS CHN TWN GAB SWZ LSO VUT MUS CPV COM STP SYC': 2, 'HTI EGY AFG IND PAK BGD THA LAO KHM MMR VNM IDN PHL BFA MLI NER BEN TGO TCD NGA GHA GIN SLE LBR CIV GNB SEN GMB MRT CMR CAF COG COD AGO KEN TZA UGA BDI ETH SOM SOL DJI SDN SDS MDG ZWE ZMB MWI MOZ PNG SLB': 3 } }
+stall:
+  extends: trade
+  group: true
+  what: Market stalls
+  size_m: [2.4, 1.6, 2.3]
+  far: { as: box, until_m: 900 }
+  hours: [.04,.02,.02,.02,.03,.1,.35,.65,.9,1,1,1,1,1,1,1,1,1,1,.95,.8,.55,.3,.12]
+  vary: { paint: { '#2f5fa8': 5, '#d9791f': 3, '#c9372c': 3, '#2f8a4a': 2, '#e2b52b': 2, '#8f8a80': 3 }, long: [.85, 1.15] }
+  shape: stall
+canopy_stall:
+  extends: stall
+  what: Stall under a cloth roof on four poles
+  parts: { form: canopy }
+  amount: { level: stalls, per_100m: [.02, .25, 1.5, 3.6] }
+parasol_stall:
+  extends: stall
+  what: Table of goods under a parasol
+  size_m: [1.8, 1.5, 2.3]
+  parts: { form: parasol }
+  vary: { paint: { '#e6dcc4': 3, '#c9372c': 2, '#2f6a45': 2, '#f2f2ee': 2, '#24488a': 2 } }
+  amount: { level: stalls, per_100m: [.02, .25, 1.3, 3.2] }
+tarp_goods:
+  extends: stall
+  what: Goods spread on a cloth on the ground
+  size_m: [1.8, 1.3, .4]
+  parts: { form: tarp }
+  amount: { level: stalls, per_100m: [0, .05, .6, 2.6] }
+hand_cart:
+  extends: stall
+  what: Push cart with fruit or vegetables
+  size_m: [1.9, 1.1, 1.9]
+  shape: stcart
+  parts: { form: push }
+  vary: { paint: { '#2f5fa8': 5, '#d9791f': 3, '#c9372c': 3, '#2f8a4a': 2, '#e2b52b': 2, '#8f8a80': 3 } }
+  amount: { level: stalls, per_100m: [0, .1, .9, 3.4], mix: { default: 1, 'europe_west north_america oceania europe_north': 0.4, 'south_asia': 1.3, 'JPN KOR': 0.2 } }
+food_cart:
+  extends: stall
+  what: Cart that cooks, with a glass case and a small roof
+  size_m: [1.8, .9, 2.1]
+  shape: stcart
+  parts: { form: food }
+  vary: { paint: { '#b9bdc0': 4, '#c9372c': 2, '#2f5fa8': 2, '#e2b52b': 1 } }
+  amount: { level: stalls, per_100m: [.03, .2, .6, 1.2], mix: { default: 1, 'southeast_asia latin_america': 1.8, 'south_asia africa': 0.8, 'europe': 0.5 } }
+tea_stall:
+  extends: trade
+  what: Tea stall or roadside eating shed
+  size_m: [3.2, 2.3, 2.4]
+  shape: stshed
+  far: { as: box, until_m: 900 }
+  parts: { form: tea }
+  hours: [.04,.02,.02,.02,.03,.1,.35,.65,.9,1,1,1,1,1,1,1,1,1,1,.95,.8,.55,.3,.12]
+  vary: { paint: { '#3f8a9a': 2, '#2f7a4a': 2, '#7a5a3a': 3, '#2f5fa8': 2, '#8f9599': 3 } }
+  amount: { per_100m: { default: 0, 'IND': 0.8, 'BGD': 1.2, 'PAK': 0.6, 'NPL LKA': 0.6, 'MMR IDN': 0.6, 'VNM': 1, 'africa': 0.4, 'THA KHM LAO PHL': 0.4, 'EGY SDN TUR': 0.4, 'USA DEU JPN SWE ZAF': 0 } }
+kiosk:
+  extends: trade
+  what: Closed kiosk with a window
+  size_m: [2.0, 1.6, 2.5]
+  shape: stkiosk
+  far: { as: box, until_m: 900 }
+  parts: { form: kiosk, roads: [0, .4, 1] }
+  vary: { paint: { '#e6e2d6': 3, '#2f5fa8': 2, '#2f6a45': 2, '#c9372c': 1, '#d9791f': 1 } }
+  amount: { per_100m: { default: 0.15, 'europe_east balkans baltic central_asia': 0.6, 'west_africa central_africa east_africa': 0.5, 'europe_west latin_america': 0.2, 'north_america oceania': 0.02, 'british_isles europe_north': 0.05 } }
+vending_machine:
+  extends: trade
+  what: Drink machines on the pavement
+  size_m: [2.0, .8, 1.9]
+  shape: stkiosk
+  parts: { form: vend, spot: front, roads: [1, 1, 1], edge: .8, rural: .08 }
+  vary: { paint: { '#e6e6e2': 3, '#c9372c': 3, '#24488a': 3 } }
+  amount: { per_100m: { default: 0, 'JPN': 3.5, 'KOR TWN': 0.6, 'USA': 0.08 } }
+shop_goods:
+  extends: trade
+  group: true
+  what: Goods set out in front of a shop
+  parts: { spot: front, roads: [.4, .8, 1], edge: .5, rural: 0 }
+  hours: [0,0,0,0,0,0,0,.3,.7,1,1,1,1,1,1,1,1,1,1,.95,.7,.3,.05,0]
+  shape: stgoods
+  far: { as: none }
+  vary: { paint: { '#c9372c': 2, '#2f5fa8': 3, '#2f8a4a': 2, '#e2b52b': 2, '#8f7a5e': 3, '#c23a8a': 1 } }
+goods_crates:
+  extends: shop_goods
+  what: Sloping racks of fruit and vegetables
+  size_m: [1.8, .9, 1.0]
+  parts: { form: crates }
+  amount: { level: stalls, per_100m: [.25, .5, 1.8, 3] }
+goods_sacks:
+  extends: shop_goods
+  what: Open sacks and buckets
+  size_m: [1.6, .7, .7]
+  parts: { form: sacks }
+  amount: { level: stalls, per_100m: [.02, .2, 1.4, 2.8] }
+goods_rail:
+  extends: shop_goods
+  what: Clothes on a rail
+  size_m: [1.6, .6, 1.7]
+  parts: { form: rail }
+  amount: { level: stalls, per_100m: [.15, .4, 1.6, 2.6] }
+goods_tyres:
+  extends: shop_goods
+  what: Stacks of tyres
+  size_m: [1.5, .7, 1.2]
+  parts: { form: tyres }
+  amount: { level: stalls, per_100m: [0, .1, .6, 1] }
+goods_chairs:
+  extends: shop_goods
+  what: Stacked plastic chairs and tubs
+  size_m: [1.5, .6, 1.4]
+  parts: { form: chairs }
+  amount: { level: stalls, per_100m: [.02, .15, .8, 1.6] }
+cafe:
+  extends: trade
+  group: true
+  what: Tables and chairs outside
+  parts: { spot: front, roads: [.4, .8, 1], edge: .3, rural: 0 }
+  hours: [0,0,0,0,0,0,0,.2,.4,.55,.65,.85,1,.95,.7,.6,.65,.8,1,1,.95,.7,.35,.1]
+  shape: stcafe
+  far: { as: none }
+cafe_table:
+  extends: cafe
+  what: Table with two chairs
+  size_m: [1.5, .8, .9]
+  parts: { form: set }
+  vary: { paint: { '#e6dcc4': 3, '#c9372c': 2, '#2f6a45': 2, '#f2f2ee': 2, '#24488a': 2 } }
+  amount: { per_100m: { default: 0.81, 'FRA': 2.83, 'ITA': 2.63, 'ESP': 3.04, 'GRC': 3.24, 'PRT': 2.43, 'DEU': 2.02, 'TUR': 2.02, 'VNM': 3.24, 'THA': 1.62, 'MEX': 1.01, 'BRA': 1.62, 'USA': 0.81, 'JPN': 0.2, 'IND': 0.32, 'europe': 1.62, 'latin_america': 1.21, 'africa': 0.81, 'middle_east': 1.42, 'south_asia': 0.24 } }
+cafe_parasol:
+  extends: cafe
+  what: Table with chairs under a parasol
+  size_m: [2.0, 1.4, 2.4]
+  parts: { form: shade }
+  vary: { paint: { '#e6dcc4': 3, '#c9372c': 2, '#2f6a45': 2, '#f2f2ee': 2, '#24488a': 2 } }
+  amount: { per_100m: { default: 0.99, 'FRA': 3.47, 'ITA': 3.22, 'ESP': 3.71, 'GRC': 3.96, 'PRT': 2.97, 'DEU': 2.48, 'TUR': 2.48, 'VNM': 3.96, 'THA': 1.98, 'MEX': 1.24, 'BRA': 1.98, 'USA': 0.99, 'JPN': 0.25, 'IND': 0.4, 'europe': 1.98, 'latin_america': 1.48, 'africa': 0.99, 'middle_east': 1.73, 'south_asia': 0.3 } }
+public:
+  extends: street_thing
+  group: true
+  what: Things put there by the town
+  parts: { spot: kerb, roads: [.3, .8, 1], edge: .5, rural: 0 }
+signal:
+  extends: public
+  group: true
+  what: Traffic lights
+  size_m: [.4, .4, 3.4]
+  shape: stsig
+  far: { as: line, until_m: 900 }
+  parts: { spot: junction, at_junction: { default: 0.35, 'USA CAN JPN SGP HKG': 0.85, 'europe': 0.5, 'KOR TWN CHN': 0.7, 'IND': 0.1, 'africa south_asia': 0.05, 'NGA': 0.03, 'southeast_asia latin_america': 0.3 } }
+  vary: { paint: { '#1f2123': 1 } }
+  amount: { per_100m: 1 }
+  where: { not: [BTN, KIR] }
+signal_post:
+  extends: signal
+  what: Signal head on a post at the kerb
+  parts: { form: post }
+  share: { default: 8, USA: 1, CAN: 1, MEX: 3, JPN: 1 }
+  vary: { paint: { '#1f2123': 3, '#565a5c': 1 } }
+signal_arm:
+  extends: signal
+  what: Signal heads on an arm over the road
+  parts: { form: arm }
+  share: { default: 2, USA: 9, CAN: 8, MEX: 7, CHN: 8, THA: 6, IND: 3 }
+  vary: { paint: { default: { '#1f2123': 1 }, 'USA CAN MEX': { '#e8b81c': 3, '#1f2123': 1 } } }
+signal_flat:
+  extends: signal
+  what: Lamps side by side on an arm
+  parts: { form: flat }
+  share: { default: 0, JPN: 9, KOR: 8, TWN: 8 }
+  vary: { paint: { '#c9ccc6': 1 } }
+bus_shelter:
+  extends: public
+  what: Bus shelter with a bench
+  size_m: [4.0, 1.5, 2.6]
+  shape: stfur
+  far: { as: box, until_m: 900 }
+  parts: { form: shelter, roads: [0, .2, 1], rural: .12 }
+  vary: { paint: { '#565a5c': 3, '#2f5fa8': 2, '#2f6a45': 1, '#a8a49b': 2 } }
+  amount: { per_100m: { default: 0.15, 'europe_west british_isles europe_north north_america oceania JPN KOR SGP': 0.26, 'africa south_asia KHM LAO MMR': 0.03 } }
+bus_sign:
+  extends: public
+  what: Bus stop flag on a post
+  size_m: [.5, .3, 2.8]
+  shape: stfur
+  parts: { form: flagstop, roads: [0, .2, 1], rural: .12 }
+  vary: { paint: { default: { '#24488a': 3, '#e8e6de': 1 }, DEU: { '#1f7a45': 1 }, 'GBR IRL': { '#c9372c': 1 } } }
+  amount: { per_100m: { default: 0.25, 'europe_west british_isles europe_north north_america oceania JPN KOR SGP': 0.17, 'africa south_asia KHM LAO MMR': 0.15 } }
+street_bench:
+  extends: public
+  what: Bench
+  size_m: [1.8, .7, .9]
+  shape: stfur
+  parts: { form: bench, edge: .3 }
+  vary: { paint: { '#7a5a3c': 4, '#2c4a36': 2, '#a8a49b': 1, '#242527': 1 } }
+  amount: { per_100m: { default: 0.5, 'europe': 1, 'north_america oceania': 0.6, 'south_asia africa': 0.15, 'CHN': 0.8, 'JPN': 0.3 } }
+litter_bin:
+  extends: public
+  what: Street litter bin
+  size_m: [.5, .5, 1.0]
+  shape: stfur
+  parts: { form: bin }
+  where: { not: [JPN] }
+  vary: { paint: { '#3b3e40': 3, '#2f5a34': 2, '#24488a': 1 } }
+  amount: { per_100m: { default: 0.5, 'europe_west british_isles europe_north north_america oceania JPN KOR SGP': 2.2, 'europe_south europe_east balkans baltic': 1.6, 'africa south_asia': 0.15, 'IND': 0 } }
+twin_bins:
+  extends: public
+  what: Pair of swinging tubs on a frame, blue and green
+  size_m: [1.2, .5, 1.0]
+  shape: stfur
+  parts: { form: twin }
+  where: { in: [IND] }
+  amount: { per_100m: 0.3 }
+hydrant:
+  extends: public
+  what: Fire hydrant of the pillar kind
+  size_m: [.45, .45, .85]
+  shape: stfur
+  parts: { form: hydrant, roads: [.8, 1, 1] }
+  where: { in: [USA, CAN, MEX, FRA, ITA, PRT, CHN, TWN, KOR, SGP, HKG, IND, POL, CZE, AUT, DEU, BRA, CHL, COL, PER, ISR, SAU, ARE, TUR, SWE, PHL, MYS, THA] }
+  vary: { paint: { default: { '#c22a1e': 1 }, USA: { '#c22a1e': 5, '#e0b51c': 4, '#f0eee6': 1 }, CAN: { '#c22a1e': 3, '#e0b51c': 2 } } }
+  amount: { per_100m: { default: 0.33, 'USA': 0.8, 'FRA': 0.5, 'CHN': 0.8, 'IND': 0.02 } }
+bike_stand:
+  extends: public
+  what: Bicycle stands
+  size_m: [2.0, .7, .8]
+  shape: stfur
+  parts: { form: stands, roads: [.5, 1, 1] }
+  amount: { per_100m: { default: 0.15, 'NLD DNK': 1.6, 'DEU SWE CHE AUT BEL': 0.9, 'JPN CHN': 0.5, 'africa south_asia': 0 } }
+cabinet:
+  extends: public
+  what: Telephone or power cabinet
+  size_m: [1.0, .4, 1.25]
+  shape: stkiosk
+  parts: { form: cabinet, edge: .8 }
+  vary: { paint: { default: { '#9a9d98': 3, '#565a5c': 1 }, GBR: { '#2c4a36': 1 } } }
+  amount: { per_100m: { default: 0.4, 'africa south_asia': 0.15 } }
+phone_box:
+  extends: public
+  what: Phone box
+  size_m: [.95, .95, 2.45]
+  shape: stkiosk
+  parts: { form: phone }
+  vary: { paint: { default: { '#8d9092': 2, '#2a5fa0': 1 }, 'GBR IMN JEY GIB MLT': { '#b01c1c': 1 }, BRA: { '#e07a1c': 1, '#2a5fa0': 1 } } }
+  amount: { per_100m: { default: 0.02, 'GBR IMN JEY': 0.05, 'JPN': 0.05 } }
+speed_hump:
+  extends: public
+  what: Speed hump across the road
+  size_m: [.9, 6, .1]
+  shape: sthump
+  parts: { form: hump, spot: road, roads: [1, 1, .15], edge: 1, rural: .03 }
+  vary: { paint: { '#e0b51c': 2, '#d8d6ce': 1 } }
+  amount: { per_100m: { default: 0.08, 'MEX': 1, 'IND': 0.6, 'KEN TZA UGA': 0.7, 'BRA andes': 0.5, 'ETH PHL': 0.4, 'africa latin_america south_asia': 0.3, 'GBR': 0.08, 'DEU': 0.02, 'USA': 0.04, 'JPN': 0.01 } }
+household:
+  extends: street_thing
+  group: true
+  what: Things of the house in sight of the street
+  parts: { spot: front, roads: [1.3, 1, .5], edge: 1, rural: .3 }
+laundry:
+  extends: household
+  what: Washing on a line
+  size_m: [3.0, .5, 2.0]
+  shape: stwash
+  far: { as: none }
+  parts: { form: line, variants: 4 }
+  hours: [0,0,0,0,0,0,.2,.55,.85,1,1,1,1,1,1,1,1,.85,.55,.2,0,0,0,0]
+  amount: { per_100m: { default: 0.8, 'IND': 2.2, 'BGD': 2.5, 'PAK': 2, 'CHN': 1.2, 'VNM IDN': 2, 'HKG MAC': 1.5, 'ITA': 1.4, 'ESP HRV': 0.8, 'PRT': 1.5, 'MLT': 1, 'EGY': 2.2, 'MAR': 1.7, 'latin_america africa': 1.5, 'JPN': 0.9, 'KOR': 0.4, 'DEU AUT CHE': 0.1, 'europe_north europe_west': 0.1, 'USA CAN GBR': 0, 'AUS NZL': 0.1 } }
+water:
+  extends: household
+  group: true
+  what: Water vessels at the door
+  size_m: [1.0, .5, .5]
+  shape: strest
+  far: { as: none }
+  where: { in: [IND, PAK, BGD, NPL, LKA, MMR, KHM, LAO, THA, IDN, NGA, GHA, BFA, MLI, NER, SEN, KEN, UGA, TZA, ETH, SDN, SDS, TCD, CMR, MOZ, MWI, ZMB, ZWE, MDG, HTI, YEM, AFG] }
+water_pots:
+  extends: water
+  what: Round pots, steel and coloured plastic
+  parts: { form: pots }
+  where: { in: [IND, PAK, BGD, NPL, LKA, MMR] }
+  vary: { paint: { '#c23a3a': 2, '#2f8a4a': 2, '#2f5fa8': 2, '#e2b52b': 1, '#b9bdc0': 3, '#9a5a38': 2 } }
+  amount: { per_100m: 2.4 }
+jerrycans:
+  extends: water
+  what: Yellow twenty litre cans
+  parts: { form: cans }
+  where: { in: [NGA, GHA, BFA, MLI, NER, SEN, KEN, UGA, TZA, ETH, SDN, SDS, TCD, CMR, MOZ, MWI, ZMB, ZWE, MDG, HTI, YEM, AFG] }
+  vary: { paint: { '#e6b820': 8, '#2f5fa8': 1 } }
+  amount: { per_100m: 2 }
+big_jar:
+  extends: water
+  what: Big rain jar
+  size_m: [1.9, 1.0, 1.2]
+  parts: { form: jar }
+  where: { in: [THA, KHM, LAO] }
+  vary: { paint: { '#8f8a80': 2, '#7a4a2e': 3 } }
+  amount: { per_100m: 1.8 }
+water_drum:
+  extends: household
+  what: Two hundred litre drum
+  size_m: [.6, .6, .9]
+  shape: strest
+  parts: { form: drum }
+  vary: { paint: { '#2f5fa8': 5, '#3b3e40': 2, '#8a4a2a': 2 } }
+  amount: { per_100m: { default: 0.1, 'europe_west british_isles europe_north north_america oceania JPN KOR SGP': 0, 'europe': 0.05, 'africa south_asia southeast_asia': 0.8, 'latin_america middle_east': 0.4 } }
+gas_bottles:
+  extends: household
+  what: Cooking gas bottles
+  size_m: [.9, .4, .65]
+  shape: strest
+  parts: { form: gas }
+  vary: { paint: { '#c9372c': 4, '#2f5fa8': 2, '#8f9599': 2, '#d9791f': 1 } }
+  amount: { per_100m: { default: 0.1, 'europe_west british_isles europe_north north_america oceania JPN KOR SGP': 0.01, 'south_asia': 0.6, 'africa latin_america middle_east': 0.5, 'europe_south': 0.3 } }
+flower_pots:
+  extends: household
+  what: Pots with plants by the wall
+  size_m: [1.2, .4, .7]
+  shape: strest
+  parts: { form: flowers, edge: .9 }
+  vary: { paint: { '#a5563a': 5, '#3b3e40': 2, '#e6e2d6': 1 } }
+  amount: { per_100m: { default: 1, 'ESP ITA PRT GRC MAR': 3, 'JPN': 4, 'IND VNM': 1.6, 'europe': 1.5, 'africa': 0.4, 'north_america': 0.5 } }
+wheelie_bins:
+  extends: household
+  what: Wheeled bins put out on collection day
+  size_m: [1.4, .75, 1.1]
+  shape: stbin
+  parts: { form: wheelie, spot: kerb, roads: [1, 1, .4] }
+  vary: { paint: { default: { '#3b3e40': 2, '#2f5a34': 1 }, DEU: { '#3a3d40': 2, '#2f5fa8': 1, '#e2b52b': 1, '#6a4a2a': 1 }, 'GBR IRL': { '#2f3a34': 2, '#24488a': 1, '#6a4a2a': 1 }, 'USA CAN': { '#2a4a7a': 1, '#2f5a34': 1, '#3b3e40': 2 } } }
+  amount: { per_100m: { default: 0, 'DEU': 2.6, 'GBR IRL': 2.2, 'NLD SWE AUS NZL DNK': 1.8, 'USA': 1.5, 'CAN': 1.3, 'FRA BEL AUT CHE': 1 } }
+street_container:
+  extends: household
+  what: Large container at the kerb
+  size_m: [1.5, 1.1, 1.45]
+  shape: stbin
+  far: { as: box, until_m: 500 }
+  parts: { form: big, spot: kerb, roads: [.5, 1, 1], rural: .05 }
+  vary: { paint: { default: { '#3a5a44': 3, '#4a4d50': 2 }, ESP: { '#3f6a3a': 2, '#e2b52b': 1, '#2f5fa8': 1 }, 'RUS UKR BLR': { '#2f5a34': 1, '#2f5fa8': 1 } } }
+  amount: { per_100m: { default: 0, 'ESP': 1.4, 'ITA': 1, 'GRC': 1.2, 'TUR': 0.8, 'ARG': 0.6, 'PRT': 1, 'POL': 0.4, 'RUS': 0.5, 'europe_east balkans': 0.5, 'middle_east': 0.6, 'latin_america': 0.25, 'CHN': 0.6 } }
+waste:
+  extends: street_thing
+  group: true
+  what: Building stuff and rubbish
+  parts: { spot: strip, roads: [1.3, 1, .6], edge: 1.3, rural: .2, level_litter: { default: 1, 'FLK SGS LUX DEU AUT CHE LIE IRL MCO NLD DNK SWE NOR FIN ISL FRO GRL ESP PRT AND SMR POL CZE SVK HUN ROU EST LVA LTU BLR UZB TKM USA CAN CRI ARE QAT OMN BRN SGP CHN JPN KOR PRK TWN HKG MAC RWA ERI NAM AUS NZL ATA ATF': 0, 'NCL PLW GTM HND SLV NIC PER BOL SYR LBN PSX MAR SAH DZA TUN NPL LAO KHM MMR VNM IDN TLS PHL BFA MLI NER BEN TGO TCD SEN GMB MRT GAB KEN TZA UGA BDI ETH ZWE ZMB MWI MOZ PNG SLB VUT': 2, 'HTI IRQ YEM LBY EGY AFG IND PAK BGD NGA GHA GIN SLE LBR CIV GNB CMR CAF COG COD GNQ AGO SOM SOL DJI SDN SDS MDG': 3 } }
+sand_heap:
+  extends: waste
+  what: Heap of sand or gravel
+  size_m: [2.6, 1.6, .8]
+  shape: stheap
+  far: { as: none }
+  parts: { form: sand }
+  vary: { paint: { '#c2ab84': 3, '#a8957a': 2, '#8f8a80': 2 }, long: [.7, 1.2] }
+  amount: { per_100m: { default: 0.007, 'south_asia africa': 0.2, 'latin_america middle_east': 0.125, 'southeast_asia': 0.1, 'CHN': 0.05, 'europe_east balkans': 0.03 } }
+brick_stack:
+  extends: waste
+  what: Stack of bricks or blocks
+  size_m: [1.5, 1.0, 1.0]
+  shape: stheap
+  far: { as: none }
+  parts: { form: bricks }
+  vary: { paint: { '#a5492f': 3, '#b5603f': 2, '#a7a49c': 2 }, long: [.7, 1.2] }
+  amount: { per_100m: { default: 0.005, 'south_asia africa': 0.14, 'latin_america middle_east': 0.087, 'southeast_asia': 0.07, 'CHN': 0.035, 'europe_east balkans': 0.021 } }
+pipes:
+  extends: waste
+  what: Pipes or steel bars lying by
+  size_m: [3.5, .8, .5]
+  shape: stheap
+  far: { as: none }
+  parts: { form: pipes }
+  vary: { paint: { '#8a4a2a': 2, '#6f7377': 2, '#c9c4ba': 1 }, long: [.7, 1.2] }
+  amount: { per_100m: { default: 0.002, 'south_asia africa': 0.06, 'latin_america middle_east': 0.037, 'southeast_asia': 0.03, 'CHN': 0.015, 'europe_east balkans': 0.009 } }
+rubbish_heap:
+  extends: waste
+  what: Heap of rubbish
+  size_m: [2.6, 1.6, .6]
+  shape: stheap
+  far: { as: none }
+  parts: { form: rubbish, roads: [1.6, 1, .5] }
+  vary: { paint: { '#8f8a80': 2, '#a89a84': 2, '#5a5248': 1 }, long: [.8, 1.4] }
+  amount: { level: litter, per_100m: [0, 0, .05, .18] }
+rubbish_bags:
+  extends: waste
+  what: Tied bags waiting at the kerb
+  size_m: [1.2, .6, .5]
+  shape: stbin
+  far: { as: none }
+  parts: { form: bags, spot: kerb }
+  vary: { paint: { '#17181a': 4, '#e8e8e6': 2, '#2f5fa8': 1 } }
+  amount: { per_100m: { default: 0.05, 'FRA': 0.6, 'USA': 0.3, 'ITA BRA': 0.45, 'JPN': 0.25, 'ARG': 0.3, 'europe_north DEU': 0 } }
+litter:
+  extends: waste
+  what: A patch of litter
+  size_m: [1.4, .7, .1]
+  shape: stlitter
+  far: { as: none }
+  parts: { form: litter, variants: 6, edge: 1, rural: .25 }
+  vary: { long: [.7, 1.4] }
+  amount: { level: litter, per_100m: [.3, 2, 8, 22] }
+feast:
+  extends: street_thing
+  group: true
+  what: Flags and strings of colour (what hangs all year; feast days need the date, which pieces of ground do not know)
+  parts: { spot: wall, roads: [.7, 1, 1], edge: .8, rural: .15 }
+house_flag:
+  extends: feast
+  what: Flag on a short pole from a house front
+  size_m: [1.4, 1.4, 1.0]
+  shape: stflag
+  far: { as: none }
+  parts: { form: porch }
+  vary: { paint: { default: { '#c9372c': 3, '#2f5fa8': 2, '#2f8a4a': 1 }, 'USA': { '#8a2a3a': 1 }, 'CHE DNK CAN TUR': { '#c4161c': 1 }, SWE: { '#2a5fa0': 1 }, 'NOR ISL': { '#b01c2a': 1 }, FIN: { '#e8e8ee': 1 }, 'THA MYS': { '#24488a': 2, '#c4161c': 1 }, NPL: { '#b01c3a': 1 }, IDN: { '#c4161c': 1 } } }
+  amount: { per_100m: { default: 0.03, 'USA': 1, 'NOR': 1, 'DNK': 1.6, 'SWE': 1.3, 'FIN CHE TUR': 0.8, 'CAN': 0.25, 'ISL': 0.6, 'THA': 0.8, 'MYS': 0.6, 'CHL': 0.8, 'IDN': 0.5, 'GBR': 0.1, 'DEU': 0.05, 'FRA JPN': 0.02 } }
+flag_pole:
+  extends: feast
+  what: Tall flag pole before a house
+  size_m: [1.5, .4, 8]
+  shape: stflag
+  far: { as: line, until_m: 700 }
+  parts: { form: pole, spot: front, edge: 1.2 }
+  vary: { paint: { default: { '#c9372c': 2, '#2f5fa8': 2 }, DNK: { '#c4161c': 1 }, NOR: { '#b01c2a': 1 }, 'SWE FIN ISL': { '#2a5fa0': 1 }, CHE: { '#c4161c': 1 }, TUR: { '#c4161c': 1 } } }
+  amount: { per_100m: { default: 0.02, 'NOR SWE FIN ISL': 0.4, 'DNK': 0.5, 'TUR CHE': 0.15, 'USA': 0.15, 'AZE ARE JOR': 0.1 } }
+bunting:
+  extends: feast
+  what: Strings of small flags across the street
+  size_m: [.3, 10, 5]
+  shape: stbunt
+  far: { as: none }
+  parts: { form: bunting, spot: across }
+  amount: { per_100m: { default: 0, 'IND NPL': 0.6, 'PHL': 1, 'MEX': 0.7, 'BRA': 0.3, 'THA IDN LKA': 0.3, 'BOL PER GTM': 0.4, 'ESP PRT MLT': 0.25 } }
+lanterns:
+  extends: feast
+  what: Red or paper lanterns along a shop front
+  size_m: [3.0, .5, 3.2]
+  shape: stbunt
+  far: { as: none }
+  parts: { form: lantern }
+  vary: { paint: { default: { '#c4161c': 1 }, JPN: { '#c4161c': 2, '#e8e4d8': 2 } } }
+  amount: { per_100m: { default: 0, 'CHN': 0.9, 'TWN HKG MAC': 1, 'JPN': 0.4, 'VNM': 0.5, 'SGP MYS': 0.2 } }
+big:
+  extends: street_thing
+  group: true
+  what: What takes a plot of its own
+  parts: { spot: plot }
+  amount: { per_100m: 0 }
+  priority: 3
+  far: { as: box, until_m: 5600 }
+petrol_station:
+  extends: big
+  what: Petrol station with a roof over its pumps
+  size_m: [18, 16, 5.6]
+  shape: stfuel
+  parts: { form: station, spacing_km: { default: 2.5, USA: 1.2, DEU: 3, IND: 4, NGA: 2 }, rural_km: { default: 22, IND: 14, USA: 16, africa: 35 } }
+  vary: { paint: { '#c9372c': 3, '#2f6a45': 2, '#24488a': 3, '#e2b52b': 2, '#d9791f': 2 } }
+toll_gate:
+  extends: big
+  what: Toll plaza with a roof across the road and booths
+  size_m: [6, 12, 6]
+  shape: sttoll
+  parts: { form: booths, spacing_km: { default: 60, FRA: 45, ITA: 45, CHN: 35, JPN: 35, IND: 60 } }
+  where: { in: [IND, CHN, FRA, ITA, ESP, PRT, JPN, KOR, TWN, MEX, USA, BRA, ARG, CHL, COL, PER, ZAF, MAR, HRV, SRB, GRC, TUR, POL, MYS, IDN, THA, PHL, VNM, PAK, BGD, IRL, SEN, CIV, GHA, KEN, TZA, NOR, RUS, URY, ECU, CRI, PAN, DOM, GTM, HND, SLV, LKA, TUN, BIH, MKD] }
+  vary: { paint: { '#24488a': 2, '#c9372c': 1, '#2f6a45': 1 } }
+market_place:
+  extends: big
+  what: Market of stalls in rows on an open square
+  size_m: [36, 24, 2.4]
+  shape: stall
+  parts: { form: canopy, spacing_km: 1 }
+  vary: { paint: { default: { '#2f5fa8': 5, '#d9791f': 3, '#c9372c': 3, '#2f8a4a': 2, '#e2b52b': 2, '#8f8a80': 3 }, europe: { '#c9372c': 3, '#f2f2ee': 3, '#2f6a45': 2, '#24488a': 2, '#e2b52b': 1 } } }
