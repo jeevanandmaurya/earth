@@ -1,7 +1,7 @@
 // The streets and houses of every town: patterns.bin says for each square of 1.2 km which kind of streets and houses it has, townplan.js grows them, joined to
 // the real main roads, and this hands them to a piece of ground: colours for the ground, lines for street.js, outlines for house.js. No street and no house is stored.
 // A town is grown in squares and remembered, so pieces beside and below each other get the same streets without growing them again; workers share them (plans.js). Workers, tests and tools.
-import { Town, plots, known, hash, BLOCK, M } from './townplan.js'; import { Plans, packStreets, openStreets, packHouses, openHouses } from './plans.js'; import { Patterns } from './patterns.js'; import { SIZE } from './roads.js'; import { RAD, DEG, clamp, lerp, smooth, faceDir } from './math.js';
+import { Town, plots, known, hash, BLOCK, M } from './townplan.js'; import { Plans, packStreets, openStreets, packHouses, openHouses } from './plans.js'; import { Patterns } from './patterns.js'; import { SIZE } from './roads.js'; import { lit, row } from './lamps.js'; import { RAD, DEG, clamp, lerp, smooth, faceDir } from './math.js';
 const SQ = 1200, HQ = 600, KM = M / 1000, U = (h, k) => hash(h, k, 21) / 4294967296;   // metres: squares of streets, squares of houses
 /** a piece of street can reach this far out of the square that owns it, and a colour of the ground this far from its street */
 /** share of the planned houses that find room, measured in twelve cities */
@@ -135,7 +135,7 @@ export class View {
     room(n); R.fill(1e9, 0, n); N.fill(-1, 0, n); this.c.now = this; const c = this.c, L = this.L = [], by = new Map(), o = { d: 0, s: 0, cl: 0, id: 0 };
     c.blocks(b, (B, x0, y0, x1, y1, t) => { if (x1 <= x0 || y1 <= y0) return; const at = c.town.sketch(B.bx, B.by, [x0, y0, x1, y1]), k = M * B.cl; for (let i = 0; i < n; i++) {
       let e = LO[i] - t - B.lon0; if (e > 180) e -= 360; if (e < -180) e += 360; const x = e * k, y = (B.lat0 - LA[i]) * M; if (x < 0 || y < 0 || x >= B.W || y >= B.H || !at(x, y, o)) continue; const cx = Math.floor(x / B.W * 128), cy = Math.floor(y / B.H * 128), id = Math.imul(o.id ^ cy * 128 + cx, 0x01000193) ^ o.cl; let q = by.get(id);
-      if (q === undefined) { const T = c.at.house(B.bx * 128 + cx, B.by * 128 + cy); by.set(id, q = L.length); L.push({ id, type: T, hw: half(T, c.style(LA[i], LO[i]), o.cl) }); } D[i] = o.d; R[i] = Math.abs(o.d) - L[q].hw; S[i] = OFF + o.s; N[i] = q; }
+      if (q === undefined) { const T = c.at.house(B.bx * 128 + cx, B.by * 128 + cy); by.set(id, q = L.length); L.push({ id, cl: o.cl, type: T, hw: half(T, c.style(LA[i], LO[i]), o.cl) }); } D[i] = o.d; R[i] = Math.abs(o.d) - L[q].hw; S[i] = OFF + o.s; N[i] = q; }
       c.near(B, x0, y0, x1, y1, l => { const T = l.t, [la, lo] = c.town.geo(B, l.p[0], l.p[1]); L.push({ id: text(l.r), type: T, hw: half(T, c.style(la, lo), 6), ...c.world(B, l) }); }, true); }); draw(L); return true;
   }
   /** at point i of the grid: r metres from the kerb (negative on the street), h a random number of the plot, roof the share of the ground under roofs, back: behind the houses, pm how much of a town it is. Ground without a street is a park or a common. The same object every time */
@@ -144,6 +144,8 @@ export class View {
     const lot = o.lot = Math.max(6, t.w + t.g * (1 - t.t)), step = t.d + Math.max(1.5, t.g), rows = 1 + t.r, deep = t.s + rows * step, row = Math.max(0, Math.floor((d - t.s) / step)); o.h = hash(l.id, Math.floor(S[i] / lot), D[i] < 0 ? 1 : 0, row); o.pm = 1 - smooth(deep + 6, deep + 26, d) * (1 - smooth(14, 0, R[i]));
     o.roof = clamp((d - t.s + 1) / 3, 0, 1) * clamp((deep - d) / 4, 0, 1) * t.u * Math.min(1, t.w / lot) * Math.min(1, t.d / step * 1.15) * STANDS; o.back = d > t.s + t.d && d < deep + 8 ? 1 : 0; return o;
   }
+  /** light of the lamps of the nearest street at point i (lamps.js). step, h: metres between lamps and up to them; one: every second lamp only in small streets; used: light people use here */
+  glow(i, cell, step, h, one, used) { if (!this.painted) return 0; const q = N[i]; if (q < 0 || R[i] > WIDE) return 0; const l = this.L[q], rank = l.cl === 5 ? 2 : l.cl === 6 || l.cl === undefined ? 1 : 0; return lit(l.id, rank, used) ? row(S[i], Math.abs(D[i]) - l.hw, rank === 1 && one ? step * 2 : step, h, cell) * (1 - (Math.max(0, R[i]) / WIDE) ** 2) : 0; }
   /** which line of L is the street beside point i of the grid, and how it runs there: radians from east to north */
   line(i) { return N[i]; }
   along(i) { const { w, ux, uy, vx, vy, det } = this.g, a = N[i], f = q => N[q] === a ? D[q] : NaN, dx = f(i + 1) - f(i - 1), dy = f(i + w) - f(i - w); if (!(Math.abs(dx) + Math.abs(dy) > 1e-3)) return 0; /* the way D does not change */ const gx = (dx * vy - dy * uy) / det, gy = (dy * ux - dx * vx) / det; return Math.atan2(gx, -gy); }

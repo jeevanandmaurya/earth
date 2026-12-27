@@ -2,7 +2,7 @@
 # size_m: width along the street, depth, height of a usual one; the height itself comes from the plan. parts: form (ground plan and how it changes upwards, see FORMS in web/src/things/towers.js),
 # floor_m, podium (floors of the wide foot, 0: none), slim (at least this part of the height is width), balcony (0 none, 1 in front of every flat, 2 all the way round).
 # vary.wide: this times the size; walls: colours of wall or of the bands between the glass; facade: names of data/anthroposphere/facades.yaml; crown: what is on top.
-# rules.high: [least, most] metres this kind is built. hours: part of the windows that is lit at each hour of the sun, from docs/features/buildings.yaml (cbd_towers: 20 h .45, 23 h .2, 3 h .06).
+# rules.high: [least, most] metres this kind is built. hours (of the groups office and flats; estates are lit like flats): part of the windows that is lit at each hour of the sun, after docs/features/buildings.yaml (cbd_towers: 20 h .45, 23 h .2, 3 h .06).
 # amount, for cities without facts of their own: over_100 and mid (12 floors to 100 m) for a million people, estates (groups of equal blocks) for a million people, flats: their share among single towers, reach: metres a height falls by from one to 2.7 times as many towers.
 tower:
   group: true
@@ -10,7 +10,6 @@ tower:
   far: { as: box, until_m: 90000 }
   priority: 9
   parts: { form: prism, floor_m: 3.4, podium: 0, slim: 0.11, balcony: 0 }
-  hours: [0.14, 0.1, 0.07, 0.06, 0.07, 0.12, 0.25, 0.3, 0.2, 0.1, 0.06, 0.05, 0.05, 0.05, 0.06, 0.1, 0.2, 0.34, 0.45, 0.46, 0.45, 0.38, 0.28, 0.2]
   amount:
     over_100: { default: 0.6, north_america: 3.5, CAN: 12, MEX: 3, central_america: 2, CRI: 6, andes: 2.5, BRA: 10, southern_cone: 3, caribbean: 1.5, europe_west: 1.2, FRA: 0.6, british_isles: 1.5, europe_north: 1, europe_south: 0.8, balkans: 1.5, europe_east: 1.5, POL: 3, RUS: 9, UKR: 5, TUR: 9, middle_east: 1.5, IRN: 2, ISR: 25, gulf: 14, maghreb: 0.4, central_asia: 3, south_asia: 0.8, IND: 1.5, LKA: 6, southeast_asia: 6, MYS: 22, MMR: 0.5, IDN: 2.5, PHL: 5, VNM: 12, CHN: 42, KOR: 45, PRK: 6, JPN: 5, TWN: 14, africa: 0.4, oceania: 12 }
     mid: { default: 10, north_america: 35, CAN: 110, MEX: 14, central_america: 14, andes: 70, BRA: 260, southern_cone: 130, caribbean: 20, europe_west: 18, europe_north: 22, british_isles: 14, europe_south: 26, ESP: 45, balkans: 40, europe_east: 60, RUS: 110, UKR: 110, BLR: 90, TUR: 110, middle_east: 25, IRN: 60, ISR: 200, gulf: 80, maghreb: 9, DZA: 25, central_asia: 45, south_asia: 6, IND: 34, southeast_asia: 22, MYS: 120, SGP: 300, VNM: 45, CHN: 170, KOR: 220, PRK: 90, JPN: 65, TWN: 130, africa: 6, oceania: 45 }
@@ -19,7 +18,7 @@ tower:
     reach: { default: 27, CHN: 38, USA: 45, gulf: 48, KOR: 32, BRA: 18, JPN: 30, RUS: 22 }
 
 # ---------------------------------------------------------------- offices and hotels
-office: { extends: tower, group: true, what: Offices and hotels, parts: { form: prism, floor_m: 3.9, podium: 0, slim: 0.14, balcony: 0 }, vary: { wide: [0.8, 1.25], deep: [0.85, 1.15], facade: { glass_tower: 1 }, crown: { plant: 5, screen: 3 }, mast: { 'no': 9, 'yes': 1 } } }
+office: { extends: tower, group: true, what: Offices and hotels, hours: [0.12, 0.08, 0.06, 0.05, 0.05, 0.07, 0.15, 0.3, 0.42, 0.45, 0.45, 0.45, 0.42, 0.42, 0.45, 0.48, 0.55, 0.58, 0.5, 0.4, 0.33, 0.28, 0.24, 0.2], parts: { form: prism, floor_m: 3.9, podium: 0, slim: 0.14, balcony: 0 }, vary: { wide: [0.8, 1.25], deep: [0.85, 1.15], facade: { glass_tower: 1 }, crown: { plant: 5, screen: 3 }, mast: { 'no': 9, 'yes': 1 } } }
 glass_prism:
   extends: office
   what: Smooth glass box of an office tower
@@ -112,7 +111,7 @@ gulf_tower:
   sure: observed
 
 # ---------------------------------------------------------------- flats
-flats: { extends: tower, group: true, what: Single towers of flats, parts: { form: prism, floor_m: 3.0, podium: 0, slim: 0.11, balcony: 1 }, vary: { wide: [0.85, 1.25], deep: [0.85, 1.15], crown: { plant: 1 }, mast: { 'no': 1 } } }
+flats: { extends: tower, group: true, what: Single towers of flats, hours: [0.13, 0.07, 0.04, 0.03, 0.03, 0.07, 0.16, 0.2, 0.12, 0.07, 0.05, 0.05, 0.05, 0.05, 0.05, 0.08, 0.17, 0.27, 0.36, 0.42, 0.43, 0.4, 0.33, 0.23], parts: { form: prism, floor_m: 3.0, podium: 0, slim: 0.11, balcony: 1 }, vary: { wide: [0.85, 1.25], deep: [0.85, 1.15], crown: { plant: 1 }, mast: { 'no': 1 } } }
 slim_flats:
   extends: flats
   what: Slim plastered tower of flats with balconies

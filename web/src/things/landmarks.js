@@ -108,7 +108,7 @@ export function far(c) {
   if (c.l === 14 || !(c.people >= 1)) return; const tall = c.l === 13 ? 8 : c.l === 12 ? 14 : c.l === 11 ? 22 : 1e9, parts = c.l === 13 ? 9 : c.l === 12 ? 4 : 2, near = famedNear(c);
   for (const f of near) if (c.F.own(f.e, f.n) && (c.l > 10 || f.h >= 40 || f.a >= 120)) stand(c, thinOf(famousId(f), () => famousParts(f)), c.l === 13 ? 40 : c.l === 12 ? 24 : 10, f.e, f.n, f.yaw, 1, 1, null, .02);
   if (c.l < 11) return;
-  around(c, c.size, c.l === 13 ? 80 : 0, (b, e, n, R) => { if (covers(near, e, n)) return; if (c.l === 13) c.hold(R); if (c.F.own(e, n)) stand(c, thinOf(`${b.id}|${b.roof}`, () => KINDS[b.id](b.W, b.L, b.H, b.roof)), parts, e, n, b.yaw, b.sx, b.sz, b.wall, .15); }, b => b.tall >= tall);
+  around(c, c.size, c.l === 13 ? 80 : 0, (b, e, n, R) => { if (covers(near, e, n)) return; if (c.l > 11) c.hold(R); if (c.F.own(e, n)) stand(c, thinOf(`${b.id}|${b.roof}`, () => KINDS[b.id](b.W, b.L, b.H, b.roof)), parts, e, n, b.yaw, b.sx, b.sz, b.wall, .15); }, b => b.tall >= tall);
 }
 // ---------------------------------------------------------------- near
 const built = (MADE, parts) => mesh(new MADE.Mesh(), parts).done();
