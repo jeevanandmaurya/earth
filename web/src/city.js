@@ -1,7 +1,7 @@
 // The streets and houses of every town: patterns.bin says for each square of 1.2 km which kind of streets and houses it has, townplan.js grows them, joined to
 // the real main roads, and this hands them to a piece of ground: colours for the ground, lines for street.js, outlines for house.js. No street and no house is stored.
-// A town is grown in squares and remembered, so pieces beside and below each other get the same streets without growing them again. Workers, tests and tools.
-import { Town, plots, hash, BLOCK, M } from './townplan.js'; import { Patterns } from './patterns.js'; import { SIZE } from './roads.js'; import { RAD, clamp, lerp, smooth } from './math.js';
+// A town is grown in squares and remembered, so pieces beside and below each other get the same streets without growing them again; workers share them (plans.js). Workers, tests and tools.
+import { Town, plots, known, hash, BLOCK, M } from './townplan.js'; import { Plans, packStreets, openStreets, packHouses, openHouses } from './plans.js'; import { Patterns } from './patterns.js'; import { SIZE } from './roads.js'; import { RAD, DEG, clamp, lerp, smooth, faceDir } from './math.js';
 const SQ = 1200, HQ = 600, KM = M / 1000, U = (h, k) => hash(h, k, 21) / 4294967296;   // metres: squares of streets, squares of houses
 /** a piece of street can reach this far out of the square that owns it, and a colour of the ground this far from its street */
 /** share of the planned houses that find room, measured in twelve cities */
@@ -12,7 +12,7 @@ const keep = (map, k, v, max) => { map.set(k, v); if (map.size > max) map.delete
 export class City {
   /** get(again) -> bytes of patterns.bin (again: they could not be read last time); roads: Roads of roads.js; style(lat, lon) -> town numbers of the country (Settlement.style) */
   constructor(get, roads, style) {
-    this.get = get; this.real = roads; this.style = style; this.tiles = new Map(); this.streets = new Map(); this.houses = new Map(); this.now = null; this.fits = new Map(); this.small = new Map(); this.grown = new Map(); const at = Patterns.at({ get streets() { return at.P.streets; }, get houses() { return at.P.houses; } }, i => this.now.tiles.get(i)), raw = this.raw = at.house; at.house = (cx, cy) => { const t = raw(cx, cy); return t && this.fit(t, cx, cy); }; const plan = at.street; at.street = (cx, cy) => { const c = plan(cx, cy); return c && c.t.o > 0 && this.now.lived.roofs(90 - (cy + .5) * BLOCK / 128, (cx + .5) * BLOCK / 128 - 180) > .25 ? { ...c, id: c.id + 8192, t: this.full(c.t) } : c; }; this.at = at;
+    this.get = get; this.real = roads; this.style = style; this.tiles = new Map(); this.streets = new Map(); this.houses = new Map(); this.now = null; this.fits = new Map(); this.small = new Map(); this.grown = new Map(); this.plans = new Plans(); const at = Patterns.at({ get streets() { return at.P.streets; }, get houses() { return at.P.houses; } }, i => this.now.tiles.get(i)), raw = this.raw = at.house; at.house = (cx, cy) => { const t = raw(cx, cy); return t && this.fit(t, cx, cy); }; const plan = at.street; at.street = (cx, cy) => { const c = plan(cx, cy); return c && c.t.o > 0 && this.now.lived.roofs(90 - (cy + .5) * BLOCK / 128, (cx + .5) * BLOCK / 128 - 180) > .25 ? { ...c, id: c.id + 8192, t: this.full(c.t) } : c; }; this.at = at;
     this.town = new Town(at.street, (la, lo) => this.now.lived.town(la, lo) ? 1 : 0); this.town.main = (B, x0, y0, x1, y1) => this.main(B, x0, y0, x1, y1);
   }
   open() { return this.opened ||= this.get(this.broken).then(b => Patterns.open(b)).then(P => this.at.P = this.P = P).catch(e => { this.opened = null; this.broken = true; throw e; }); }
@@ -36,47 +36,74 @@ export class City {
     const o = [], lo0 = B.lon0 + X0 / (M * B.cl), lo1 = B.lon0 + X1 / (M * B.cl), la1 = B.lat0 - Y0 / M, la0 = B.lat0 - Y1 / M, e = 60 / M, f = e / B.cl;
     for (let cy = Math.max(0, Math.floor((90 - la1 - e) / SIZE)); cy <= Math.min(95, Math.floor((90 - la0 + e) / SIZE)); cy++) for (let q = Math.floor((lo0 - f + 180) / SIZE); q <= Math.floor((lo1 + f + 180) / SIZE); q++) {
       const cx = (q + 192) % 192, k = cy * 192 + cx, L = this.now.cells.get(k); if (!L) continue; const X = ((cx >> 2) * 7.5 - 180 + (q - cx) * SIZE - B.lon0) * M * B.cl, Y = (B.lat0 - 90 + (cy >> 2) * 7.5) * M, sx = 7.5 * M * B.cl, sy = 7.5 * M;
-      for (let i = 0; i < L.length; i++) { const l = L[i]; if (l.tunnel || !l.real) continue; const b = l.lim ||= limits(l.p); if (X + b[2] * sx < X0 || X + b[0] * sx > X1 || Y + b[3] * sy < Y0 || Y + b[1] * sy > Y1) continue; const p = new Float64Array(l.p.length); for (let j = 0; j < p.length; j += 2) { p[j] = X + l.p[j] * sx; p[j + 1] = Y + l.p[j + 1] * sy; } o.push({ cl: l.cl, p, id: k * 8192 + i }); }
+      const b = L.lims ||= boxes(L); /* a city has thirty thousand of them: their boxes lie side by side */ for (let i = 0; i < L.length; i++) { const e = i * 4; if (!(X + b[e + 2] * sx >= X0 && X + b[e] * sx <= X1 && Y + b[e + 3] * sy >= Y0 && Y + b[e + 1] * sy <= Y1)) continue; const l = L[i], p = new Float64Array(l.p.length); for (let j = 0; j < p.length; j += 2) { p[j] = X + l.p[j] * sx; p[j + 1] = Y + l.p[j + 1] * sy; } o.push({ cl: l.cl, p, id: k * 8192 + i }); }
     }
     return o;
   }
   /** the lanes of a settlement too small for the streets of its pattern, as the lines of townplan.js: one through its middle, from 70 m on others to its sides. [] for places that the pattern fills; quick: judged without growing it */
   hamlet(p, quick) {
-    const k = p.lat * 1e7 + p.lon, r = Math.min(p.r, 400), had = again(this.small, k); if (had) return had; const [bx, by] = Town.at(p.lat, p.lon), B = this.town.block(bx, by), [x, y] = this.town.flat(B, p.lat, p.lon), L = [], put = v => keep(this.small, k, v, 3000); let n = 0; if (this.town.junctions(bx, by, x, y, r) > 1) { if (quick) return L; for (let j = Math.max(0, Math.floor((y - r) / SQ)); j <= Math.floor(Math.min(B.H - 1, y + r) / SQ); j++) for (let i = Math.max(0, Math.floor((x - r) / SQ)); i <= Math.floor(Math.min(B.W - 1, x + r) / SQ); i++) for (const l of this.plain(B, i, j)) { const m = (l.p.length >> 2) << 1; if (l.cl > 4 && (l.p[m] - x) ** 2 + (l.p[m + 1] - y) ** 2 < r * r) n++; } if (n > 1) return put(L); }
+    const k = p.lat * 1e7 + p.lon, r = Math.min(p.r, 400), had = again(this.small, k); if (had) return had; const [bx, by] = Town.at(p.lat, p.lon), B = this.town.block(bx, by), [x, y] = this.town.flat(B, p.lat, p.lon), L = [], put = v => keep(this.small, k, v, 3000); let n = 0; if (this.town.junctions(bx, by, x, y, r, 2) > 1) { if (quick) return L; const Q = []; for (let j = Math.max(0, Math.floor((y - r) / SQ)); j <= Math.floor(Math.min(B.H - 1, y + r) / SQ); j++) for (let i = Math.max(0, Math.floor((x - r) / SQ)); i <= Math.floor(Math.min(B.W - 1, x + r) / SQ); i++) { const k = this.key(B, i, j); Q.push([this.grown.has(k) || this.streets.has(k) || this.plans.has(k) ? 0 : 1, i, j]); }; Q.sort((a, b) => a[0] - b[0]); /* two streets are enough: first the squares that are grown already */ for (const [, i, j] of Q) { for (const l of this.plain(B, i, j)) { const m = (l.p.length >> 2) << 1; if (l.cl > 4 && (l.p[m] - x) ** 2 + (l.p[m + 1] - y) ** 2 < r * r && ++n > 1) return put(L); } } }
     const h = hash(Math.round(x), Math.round(y), B.k), cx = clamp(Math.floor(x / B.W * 128), 0, 127), cy = clamp(Math.floor(y / B.H * 128), 0, 127), have = this.raw(bx * 128 + cx, by * 128 + cy), T = have ? this.fit(have, bx * 128 + cx, by * 128 + cy) : FARM, t = { ...T, u: Math.max(T.u, .7), g: Math.min(T.g, 14), w: Math.min(T.w, 16), r: Math.min(T.r, .5) }, a = U(h, 1) * Math.PI, c = Math.cos(a), s = Math.sin(a), bow = (U(h, 2) - .5) * .5, out = Math.max(34, r * .85);
     const lane = (n, x0, y0, X, Y, o) => { const l = Math.hypot(X - x0, Y - y0), m = Math.ceil(l / 110); for (let i = 0; i < m; i++) { const q = [i / m, (i + .5) / m, (i + 1) / m].flatMap(u => { const b = bow * l * u * (1 - u); return [x0 + (X - x0) * u - (Y - y0) / l * b, y0 + (Y - y0) * u + (X - x0) / l * b]; }); L.push({ p: q, cl: 6, a: 'h' + k + n + i, b: 'h' + k + n + (i + 1), r: 'h' + k + n, u: o + l * i / m, w: o + l * (i + 1) / m, t }); } };
     lane('m', x - c * out, y - s * out, x + c * out, y + s * out, 0); if (r > 70) { const step = clamp(2 * (T.s + T.d) + 24, 55, 95), n = Math.max(1, Math.round(out * 1.3 / step)); for (let i = 0; i < n; i++) for (const e of [-1, 1]) { const g = hash(h, i, e + 1), at = (i - (n - 1) / 2 + (U(g, 3) - .5) * .4) * step, room = Math.sqrt(Math.max(0, out * out - at * at)) * (.6 + .4 * U(g, 4)), f = at / out / 2 + .5, b = bow * 2 * out * f * (1 - f); if (n > 1 && U(g, 5) < .25 || room < 30) continue; const X = x + c * at - s * b, Y = y + s * at + c * b; lane('s' + i + e, X, Y, X - s * room * e, Y + c * room * e, 0); } }
     return put(L);
   }
   /** the streets of the pattern alone, in one square */
-  plain(B, i, j) { const k = B.k * 65536 + j * 256 + i; return again(this.grown, k) || keep(this.grown, k, this.town.streets(B.bx, B.by, [i * SQ, j * SQ, Math.min(B.W, i * SQ + SQ), Math.min(B.H, j * SQ + SQ)]).lines, 48); }
+  /** the number of a square of streets; the one of a field of houses is 2 ** 40 higher */
+  key(B, i, j) { return B.k * 262144 + j * 512 + i; }
+  plain(B, i, j) { const k = this.key(B, i, j), had = again(this.grown, k); if (had) return had; if (this.streets.has(k) || this.plans.has(k)) { const s = this.square(B, i, j); return keep(this.grown, k, s.raw.slice(0, s.own), 48); } return keep(this.grown, k, this.town.streets(B.bx, B.by, [i * SQ, j * SQ, Math.min(B.W, i * SQ + SQ), Math.min(B.H, j * SQ + SQ)]).lines, 48); }
   /** a line in degrees, in the direction of its street, with the metres along that street */
   world(B, l) {
     const n = l.p.length, up = l.w >= l.u, p = new Float64Array(n), s = new Float64Array(n / 2);
     for (let q = 0; q < n; q += 2) { const e = up ? q : n - 2 - q; p[q] = B.lat0 - l.p[e + 1] / M; p[q + 1] = B.lon0 + l.p[e] / (M * B.cl); if (q) { const f = up ? q - 2 : n - q; s[q >> 1] = s[(q >> 1) - 1] + Math.hypot(l.p[e] - l.p[f], l.p[e + 1] - l.p[f + 1]); } }
     const a = Math.min(l.u, l.w), all = s[s.length - 1] || 1; for (let q = 0; q < s.length; q++) s[q] = OFF + a + Math.abs(l.w - l.u) * s[q] / all; return { p, s };
   }
-  /** a square of streets: { raw: as grown, L: [{ r, id, cl, hw, type, u, w, p: [lat, lon, ...], s: metres along the street, box: [lon, lat, lon, lat] }] } */
+  /** a square of streets: { raw: as grown, own: how many of them are of the pattern, L: [{ id, cl, hw, type, u, w, p: [lat, lon, ...], s: metres along the street, box: [lon, lat, lon, lat] }] } */
   square(B, i, j) {
-    const k = B.k * 65536 + j * 256 + i, had = again(this.streets, k); if (had) return had; const T = this.town, W = B.W, raw = this.plain(B, i, j).slice(), L = []; this.near(B, i * SQ, j * SQ, Math.min(W, i * SQ + SQ), Math.min(B.H, j * SQ + SQ), l => raw.push(l));
-    for (const l of raw) { if (l.cl < 5) continue; const n = l.p.length, { p, s } = this.world(B, l), m = (n >> 2) << 1, cx = l.p[m], cy = l.p[m + 1], [la, lo] = T.geo(B, cx, cy), t = l.t || this.at.house(B.bx * 128 + clamp(Math.floor(cx / W * 128), 0, 127), B.by * 128 + clamp(Math.floor(cy / B.H * 128), 0, 127)), st = this.style(la, lo), id = text(B.k + l.r), hw = l.hw = half(t, st, l.cl);
+    const k = this.key(B, i, j), had = this.now.hold?.get(k) || again(this.streets, k); if (had) return had; const T = this.town, W = B.W, L = [], got = this.plans.take(k); let raw, own;
+    if (got) ({ raw, own } = openStreets(got)); else { this.plans.begin(k); raw = this.plain(B, i, j).slice(); own = raw.length; this.near(B, i * SQ, j * SQ, Math.min(W, i * SQ + SQ), Math.min(B.H, j * SQ + SQ), l => raw.push(l)); for (const l of raw) { if (!l.bb) known(l); l.id = l.cl < 5 ? 0 : text(B.k + l.r) >>> 0; } this.plans.give(k, () => packStreets(raw, own)); }
+    for (const l of raw) { if (l.cl < 5) continue; const n = l.p.length, { p, s } = this.world(B, l), m = (n >> 2) << 1, cx = l.p[m], cy = l.p[m + 1], [la, lo] = T.geo(B, cx, cy), t = l.t || this.at.house(B.bx * 128 + clamp(Math.floor(cx / W * 128), 0, 127), B.by * 128 + clamp(Math.floor(cy / B.H * 128), 0, 127)), st = this.style(la, lo), id = l.id | 0, hw = l.hw = half(t, st, l.cl);
       if (s[s.length - 1] - s[0] < .5) continue;
-      L.push({ r: l.r, id, cl: l.cl, hw, type: t, p, s, box: limits(p), dirt: l.cl !== 5 && (id >>> 3 & 1023) / 1023 < (st.kit.road.unpaved || 0) }); }
-    return keep(this.streets, k, { raw, L }, 48);
+      L.push({ id, cl: l.cl, hw, type: t, p, s, box: limits(p), dirt: l.cl !== 5 && (id >>> 3 & 1023) / 1023 < (st.kit.road.unpaved || 0) }); }
+    return keep(this.streets, k, { raw, own, L }, 48);
   }
-  /** a square of houses: [{ lat, lon, a, w, d, h, row, side, sb, t, hw }] */
+  /** a field of houses: [{ lat, lon, a, w, d, h, row, side, sb, t, hw }] */
   lots(B, i, j) {
-    const k = B.k * 65536 + j * 256 + i, had = again(this.houses, k); if (had) return had; const box = [i * HQ, j * HQ, Math.min(B.W, i * HQ + HQ), Math.min(B.H, j * HQ + HQ)], far = 250 + LONG, raw = []; this.squares(B, box[0] - far, box[1] - far, box[2] + far, box[3] + far, s => { for (const l of s.raw) raw.push(l); });
-    const o = plots(this.town, this.at.house, B.bx, B.by, box, raw).map(h => { const [lat, lon] = this.town.geo(B, h.x, h.y); return { ...h, lat, lon }; }); return keep(this.houses, k, o, 64);
+    const k = this.key(B, i, j) + FIELD, had = this.now.hold?.get(k) || again(this.houses, k); if (had) return had; const got = this.plans.take(k); let H; if (got) H = openHouses(got); else {
+      this.plans.begin(k); const box = [i * HQ, j * HQ, Math.min(B.W, i * HQ + HQ), Math.min(B.H, j * HQ + HQ)], raw = []; this.squares(B, box[0] - ROUND, box[1] - ROUND, box[2] + ROUND, box[3] + ROUND, s => { for (const l of s.raw) raw.push(l); }); H = plots(this.town, this.at.house, B.bx, B.by, box, raw); this.plans.give(k, () => packHouses(H)); }
+    for (const h of H) { h.lat = B.lat0 - h.y / M; h.lon = B.lon0 + h.x / (M * B.cl); } return keep(this.houses, k, H, 64);
+  }
+  /** gets the squares and fields that a piece will ask for, one at a time and each only if no other worker is at it; streets, homes: boxes [lon, lat, lon, lat]; turn: lets messages in. What it finds is held for this view */
+  async ready(v, { streets, homes }, turn) {
+    const P = this.plans, S = new Map(), H = new Map(), hold = v.hold = new Map(), e = LONG / M, f = e / Math.max(.02, Math.cos(v.lat * RAD)); this.now = v;
+    const here = k => hold.has(k) || (k < FIELD ? this.streets : this.houses).has(k) || P.has(k), add = (B, i, j) => { const k = this.key(B, i, j); if (!S.has(k)) S.set(k, [B, i, j]); };
+    this.blocks([streets[0] - f, streets[1] - e, streets[2] + f, streets[3] + e], (B, x0, y0, x1, y1) => over(B, x0, y0, x1, y1, SQ, (i, j) => add(B, i, j))); if (homes) this.blocks(homes, (B, x0, y0, x1, y1) => over(B, x0, y0, x1, y1, HQ, (i, j) => { const need = []; over(B, i * HQ - ROUND, j * HQ - ROUND, i * HQ + HQ + ROUND, j * HQ + HQ + ROUND, SQ, (a, b) => need.push([B, a, b])); H.set(this.key(B, i, j) + FIELD, [B, i, j, need]); }));
+    const get = (k, a) => { this.now = v; hold.set(k, k < FIELD ? this.square(a[0], a[1], a[2]) : this.lots(a[0], a[1], a[2])); };
+    for (;;) {
+      let wait = false; const todo = [], want = new Map(S); for (const [k, a] of H) { if (hold.has(k)) continue; if (here(k)) { get(k, a); continue; } if (P.coming(k)) { wait = true; continue; } let all = true; for (const [B, i, j] of a[3]) { const q = this.key(B, i, j); if (!here(q)) { all = false; want.set(q, [B, i, j]); } } if (all) todo.push([k, a]); else wait = true; }
+      if (!todo.length) for (const [k, a] of want) { if (hold.has(k)) continue; if (here(k)) get(k, a); else if (P.coming(k)) wait = true; else todo.push([k, a]); } else wait = true;
+      if (todo.length) { const [k, a] = todo[P.me * 7 % todo.length]; P.claim(k); try { await turn(); if (!P.begun.has(k) || P.has(k)) get(k, a); } finally { P.done(k); } await turn(); } else if (wait) await P.news(40); else return;
+    }
   }
   /** calls f(line) for the lanes of hamlets whose middle lies in a box of a block */
   near(B, x0, y0, x1, y1, f, quick) { for (const p of this.now.lived.list) { if (p.r > WHOLE) continue; const x = (p.lon - B.lon0) * M * B.cl, y = (B.lat0 - p.lat) * M, e = Math.min(p.r, 400) + 60; if (x < 0 || y < 0 || x >= B.W || y >= B.H || x < x0 - e || y < y0 - e || x > x1 + e || y > y1 + e) continue; for (const l of this.hamlet(p, quick)) { const m = (l.p.length >> 2) << 1, X = l.p[m], Y = l.p[m + 1]; if (X >= x0 && Y >= y0 && X < x1 && Y < y1) f(l); } } }
-  squares(B, x0, y0, x1, y1, f) { for (let j = Math.max(0, Math.floor(y0 / SQ)); j <= Math.floor(Math.min(y1, B.H - 1e-6) / SQ); j++) for (let i = Math.max(0, Math.floor(x0 / SQ)); i <= Math.floor(Math.min(x1, B.W - 1e-6) / SQ); i++) f(this.square(B, i, j)); }
+  squares(B, x0, y0, x1, y1, f) { over(B, x0, y0, x1, y1, SQ, (i, j) => f(this.square(B, i, j))); }
   /** the blocks a box [lon, lat, lon, lat] touches, with that box in their metres */
   blocks(b, f) { for (let y = Math.max(0, Math.floor((90 - b[3]) / BLOCK)); y <= Math.min(127, Math.floor((90 - b[1]) / BLOCK)); y++) for (let x = Math.floor((b[0] + 180) / BLOCK); x <= Math.floor((b[2] + 180) / BLOCK); x++) { const B = this.town.block(x & 255, y), t = (x - (x & 255)) * BLOCK, X = v => clamp((v - t - B.lon0) * M * B.cl, 0, B.W), Y = v => clamp((B.lat0 - v) * M, 0, B.H); f(B, X(b[0]), Y(b[3]), X(b[2]), Y(b[1]), t); } }
 }
+const FIELD = 2 ** 40, ROUND = 250 + LONG;   // ROUND: metres around a field whose streets its houses may feel
+/** what terrain.js will ask of the town for a piece of ground from level 13 on: boxes of its streets and of its houses, a few metres wider than needed. Too small a box costs time, never truth: what is missing is grown on the spot */
+export function needs(f, l, x, y, lat, lon) {
+  const S = 2 / (1 << l), c = Math.max(.02, Math.cos(lat * RAD)), k = [], box = m => { const e = m / M, b = [1e9, 1e9, -1e9, -1e9]; for (const [lo, la] of k) { b[0] = Math.min(b[0], lo); b[1] = Math.min(b[1], la); b[2] = Math.max(b[2], lo); b[3] = Math.max(b[3], la); } return [b[0] - e / c, b[1] - e, b[2] + e / c, b[3] + e]; };
+  for (const [i, j] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const n = faceDir(f, -1 + (x + i) * S, -1 + (y + j) * S); let lo = Math.atan2(n[1], n[0]) * DEG; if (lo - lon > 180) lo -= 360; if (lo - lon < -180) lo += 360; k.push([lo, Math.asin(n[2]) * DEG]); }
+  const size = Math.max(...k.map((p, i) => Math.hypot((p[0] - k[i + 1 & 3][0]) * c, p[1] - k[i + 1 & 3][1]))) * M, square = r => { const e = r / M; return [lon - e / c, lat - e, lon + e / c, lat + e]; }, a = box(WIDE + size / 60), b = square(l > 14 ? size * .72 + 50 : size / 2 + 76); return { streets: [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])], homes: square(size * (l === 13 ? .5 : .72) + (l > 14 ? 45 : 6)) };
+}
+/** the squares of q metres that a box of a block touches */
+const over = (B, x0, y0, x1, y1, q, f) => { for (let j = Math.max(0, Math.floor(y0 / q)); j <= Math.floor(Math.min(y1, B.H - 1e-6) / q); j++) for (let i = Math.max(0, Math.floor(x0 / q)); i <= Math.floor(Math.min(x1, B.W - 1e-6) / q); i++) f(i, j); };
 /** half the width of a street: what the country builds, if it fits between the houses */
 const half = (t, st, cl) => { const want = st.street_m / 2 * (cl === 5 ? 1.35 : cl === 8 ? .55 : 1), room = t ? t.s - .8 - Math.min(1.2, st.kit.pavement.width_m) : want; return Math.round(clamp(Math.min(want, room), cl === 8 ? 1.4 : 1.8, 9) * 4) / 4; };
+/** the boxes of all main roads of a square, one after another; NaN for tunnels and what is no real road */
+const boxes = L => { const o = new Float64Array(L.length * 4).fill(NaN); L.forEach((l, i) => { if (!l.tunnel && l.real) o.set(limits(l.p), i * 4); }); return o; };
 const limits = p => { const b = [1e9, 1e9, -1e9, -1e9]; for (let i = 0; i < p.length; i += 2) { if (p[i] < b[0]) b[0] = p[i]; if (p[i] > b[2]) b[2] = p[i]; if (p[i + 1] < b[1]) b[1] = p[i + 1]; if (p[i + 1] > b[3]) b[3] = p[i + 1]; } return b; };
 // the ground of the piece being painted: metres to the kerb, metres to the middle of the street, a number for the plot, and which line it is
 /** houses where the map of patterns is empty: a loose row of farms */
