@@ -1,0 +1,72 @@
+# What walls, roofs and roads look like. One entry is one look; web/src/rules/material.js decides which one a place gets.
+#   albedo linear reflectance of the dry, clean face; low/high: the ends of its real spread
+#   unit_m [length, height] of one brick, block, board, sheet ...; joint_m and joint: width and colour of the gap; bond: shift of each course (-1 irregular)
+#   profile flat | lapped | ribbed | round (wave across the unit) | pillow (rounded stone)      relief_m depth of joint, lap or wave
+#   vary spread of lightness from unit to unit   grain [mm, contrast]   rough 0 mirror .. 1 matt   f0 reflectance straight on   wet: share of the dry colour when soaked
+#   age 0..1 how readily each shows: soot moss fade rust streak
+#   sure: colour and size are judged apart. measured = a number in an opened source; estimated = our judgement (sources then only bound it)
+#   "solar" figures (t13) cover near infrared too, so red and dark things look darker to the eye than they say
+sources:
+  b1: { url: "https://www.ugr.es/~grupo179/pdf/Coletti%202016.pdf", title: "Coletti et al. 2016, colour of fired brick dry and wet (table 4)", year: 2016 }
+  b7: { url: "https://law.resource.org/pub/in/bis/S03/is.1077.1992.pdf", title: "IS 1077 burnt clay building bricks, sizes", year: 1992 }
+  b17: { url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7481719/", title: "Chinese blue brick: kiln air, firing heat, damp", year: 2020 }
+  b22: { url: "https://en.wikipedia.org/wiki/Rammed_earth", title: "Rammed earth, lift thickness", year: 2026 }
+  s3: { url: "https://www.ugr.es/~grupo179/pdf/Molina%202013.pdf", title: "Molina et al. 2013, colour of limestones, travertine, sandstones (table 6)", year: 2013 }
+  s4: { url: "https://www.ugr.es/~grupo179/pdf/Urosevic%202012b.pdf", title: "Black soiling of limestone over two years of city air", year: 2012 }
+  c4: { url: "https://re.public.polimi.it/bitstream/11311/1045075/4/11311-1045075%20Paolini.pdf", title: "Paolini et al., four years of weathering of white and beige facade coats", year: 2017 }
+  g4: { url: "https://eta-publications.lbl.gov/sites/default/files/lbnl-49283.pdf", title: "LBNL 49283, albedo of pavements", year: 2003 }
+  g5: { url: "https://arxiv.org/pdf/2409.12242", title: "Cool pavements review", year: 2024 }
+  t2: { url: "https://galvanizeit.org/knowledgebase/article/hdg-corrosion-rates-for-iso-categories-c1-c5-x", title: "Zinc loss per year by corrosion class", year: 2026 }
+  t3: { url: "https://en.wikipedia.org/wiki/Corrugated_galvanised_iron", title: "Corrugated iron, pitch", year: 2026 }
+  t7: { url: "https://en.wikipedia.org/wiki/Thatching", title: "Thatch, lifetimes", year: 2026 }
+  t10: { url: "https://en.wikipedia.org/wiki/Wood_shingle", title: "Wood shingles, sizes", year: 2026 }
+  t13: { url: "https://www.engineeringtoolbox.com/solar-radiation-absorbed-materials-d_1568.html", title: "Solar absorptance of building materials", year: 2026 }
+materials:
+  brick_red:     { use: [wall], albedo: [0.45, 0.19, 0.11], low: [0.30, 0.11, 0.07], high: [0.50, 0.24, 0.13], joint: [0.36, 0.34, 0.30], unit_m: [0.225, 0.075], joint_m: 0.01, bond: 0.5, profile: flat, relief_m: 0.004, vary: 0.08, grain: [1.5, 0.1], rough: 0.9, wet: 0.55, age: {soot: 0.6, moss: 0.5, streak: 0.4}, sure: {colour: measured, size: estimated}, sources: [b1, t13] }
+  brick_buff:    { extends: brick_red, albedo: [0.55, 0.37, 0.21], low: [0.42, 0.28, 0.16], high: [0.62, 0.45, 0.27], wet: 0.65, sure: {colour: measured, size: estimated}, sources: [b1] }
+  brick_clamp:   { extends: brick_red, albedo: [0.40, 0.18, 0.10], low: [0.18, 0.09, 0.06], high: [0.52, 0.28, 0.16], unit_m: [0.244, 0.084], joint_m: 0.014, relief_m: 0.007, vary: 0.2, grain: [3, 0.18], sure: {colour: estimated, size: measured}, sources: [b7] }
+  brick_blue:    { extends: brick_red, albedo: [0.12, 0.12, 0.125], low: [0.08, 0.08, 0.085], high: [0.20, 0.20, 0.19], joint: [0.35, 0.34, 0.31], rough: 0.8, wet: 0.55, sure: {colour: estimated, size: estimated}, sources: [b17, t13] }
+  brick_hollow:  { extends: brick_red, unit_m: [0.20, 0.20], joint_m: 0.015, relief_m: 0.006, vary: 0.1, age: {soot: 0.6, moss: 0.6, streak: 0.8}, sure: {colour: estimated, size: estimated}, sources: [] }
+  adobe:         { use: [wall], albedo: [0.34, 0.25, 0.16], low: [0.20, 0.12, 0.07], high: [0.50, 0.41, 0.30], joint: [0.33, 0.24, 0.16], unit_m: [0.40, 0.12], joint_m: 0.02, bond: 0.5, profile: flat, relief_m: 0.006, vary: 0.07, grain: [6, 0.14], rough: 1.0, wet: 0.5, age: {streak: 0.8, soot: 0.2}, sure: {colour: estimated, size: estimated}, sources: [] }
+  rammed_earth:  { extends: adobe, unit_m: [3.0, 0.12], joint: [0.28, 0.20, 0.13], joint_m: 0.005, bond: 0.5, sure: {colour: estimated, size: measured}, sources: [b22] }
+  mud_plaster:   { extends: adobe, unit_m: [0, 0], joint_m: 0, relief_m: 0, grain: [15, 0.12], sure: {colour: estimated, size: estimated}, sources: [] }
+  stone_limestone: { use: [wall], albedo: [0.56, 0.47, 0.37], low: [0.38, 0.29, 0.19], high: [0.79, 0.65, 0.49], joint: [0.52, 0.47, 0.38], unit_m: [0.40, 0.20], joint_m: 0.012, bond: -1, profile: pillow, relief_m: 0.012, vary: 0.09, grain: [1, 0.08], rough: 0.9, wet: 0.62, age: {soot: 0.9, moss: 0.5, streak: 0.8}, sure: {colour: measured, size: estimated}, sources: [s3, s4] }
+  stone_sandstone: { extends: stone_limestone, albedo: [0.40, 0.31, 0.22], low: [0.30, 0.20, 0.13], high: [0.48, 0.38, 0.28], age: {soot: 0.7, moss: 0.6, streak: 0.5}, sure: {colour: measured, size: estimated}, sources: [s3, t13] }
+  stone_granite:   { extends: stone_limestone, albedo: [0.33, 0.31, 0.29], low: [0.17, 0.17, 0.165], high: [0.50, 0.45, 0.40], unit_m: [0.45, 0.24], relief_m: 0.015, vary: 0.14, grain: [5, 0.3], rough: 0.85, wet: 0.7, age: {soot: 0.45, moss: 0.35, streak: 0.3}, sure: {colour: estimated, size: estimated}, sources: [t13] }
+  stone_basalt:    { extends: stone_granite, albedo: [0.09, 0.09, 0.09], low: [0.05, 0.05, 0.05], high: [0.17, 0.16, 0.15], joint: [0.33, 0.30, 0.26], vary: 0.1, grain: [1, 0.08], sure: {colour: estimated, size: estimated}, sources: [] }
+  stone_dark_schist: { extends: stone_granite, albedo: [0.17, 0.155, 0.14], low: [0.09, 0.085, 0.08], high: [0.30, 0.26, 0.21], joint: [0.26, 0.22, 0.18], unit_m: [0.45, 0.10], relief_m: 0.02, sure: {colour: estimated, size: estimated}, sources: [] }
+  slate:         { use: [roof], albedo: [0.11, 0.115, 0.125], low: [0.065, 0.068, 0.072], high: [0.21, 0.21, 0.20], joint: [0.035, 0.035, 0.037], unit_m: [0.25, 0.20], joint_m: 0.003, bond: 0.5, profile: lapped, relief_m: 0.006, vary: 0.09, grain: [1, 0.08], rough: 0.55, wet: 0.75, age: {moss: 0.45, soot: 0.2}, sure: {colour: estimated, size: estimated}, sources: [t13] }
+  tile_clay_barrel: { use: [roof], albedo: [0.36, 0.16, 0.085], low: [0.20, 0.09, 0.055], high: [0.50, 0.28, 0.16], joint: [0.08, 0.045, 0.03], unit_m: [0.21, 0.35], joint_m: 0.008, bond: 0, profile: round, relief_m: 0.05, vary: 0.16, grain: [3, 0.14], rough: 0.85, wet: 0.6, age: {moss: 0.8, soot: 0.6, fade: 0.2, streak: 0.3}, sure: {colour: estimated, size: estimated}, sources: [t13] }
+  tile_clay_flat:   { extends: tile_clay_barrel, unit_m: [0.18, 0.15], joint_m: 0.004, bond: 0.5, profile: lapped, relief_m: 0.012, vary: 0.12, sure: {colour: estimated, size: estimated}, sources: [t13] }
+  tile_concrete:    { extends: tile_clay_barrel, albedo: [0.22, 0.18, 0.15], low: [0.08, 0.08, 0.08], high: [0.38, 0.33, 0.28], unit_m: [0.30, 0.34], relief_m: 0.03, vary: 0.05, sure: {colour: estimated, size: estimated}, sources: [t13] }
+  concrete_cast:   { use: [wall], albedo: [0.34, 0.32, 0.29], low: [0.20, 0.19, 0.17], high: [0.47, 0.45, 0.41], joint: [0.24, 0.23, 0.21], unit_m: [2.4, 1.2], joint_m: 0.004, bond: 0, profile: flat, relief_m: 0.003, vary: 0.05, grain: [3, 0.1], rough: 0.88, wet: 0.65, age: {soot: 0.8, moss: 0.5, streak: 0.9, rust: 0.3}, sure: {colour: estimated, size: estimated}, sources: [t13, g4] }
+  concrete_block:  { extends: concrete_cast, unit_m: [0.40, 0.20], joint_m: 0.012, joint: [0.38, 0.36, 0.32], bond: 0.5, grain: [6, 0.16], sure: {colour: estimated, size: estimated}, sources: [t13] }
+  concrete_panel:  { extends: concrete_cast, unit_m: [3.2, 2.8], joint_m: 0.02, joint: [0.12, 0.11, 0.10], vary: 0.07, sure: {colour: estimated, size: estimated}, sources: [] }
+  render_white:    { use: [wall], albedo: [0.76, 0.75, 0.71], low: [0.55, 0.54, 0.50], high: [0.80, 0.79, 0.76], unit_m: [0, 0], profile: flat, relief_m: 0, vary: 0.03, grain: [3, 0.06], rough: 0.95, wet: 0.75, age: {soot: 0.9, moss: 0.6, streak: 1.0, fade: 0.1}, sure: {colour: measured, size: estimated}, sources: [c4] }
+  render_beige:    { extends: render_white, albedo: [0.55, 0.45, 0.31], low: [0.45, 0.37, 0.26], high: [0.62, 0.52, 0.37], sure: {colour: measured, size: estimated}, sources: [c4] }
+  render_cement:   { extends: render_white, albedo: [0.34, 0.32, 0.29], low: [0.24, 0.23, 0.21], high: [0.44, 0.42, 0.38], wet: 0.65, sure: {colour: estimated, size: estimated}, sources: [t13] }
+  wood_fresh:      { use: [wall], albedo: [0.45, 0.28, 0.14], low: [0.28, 0.16, 0.08], high: [0.62, 0.45, 0.27], joint: [0.12, 0.08, 0.05], unit_m: [3.0, 0.145], joint_m: 0.004, bond: -1, profile: lapped, relief_m: 0.012, vary: 0.12, grain: [3, 0.18], rough: 0.7, wet: 0.65, age: {fade: 1.0, moss: 0.3, streak: 0.4}, sure: {colour: estimated, size: estimated}, sources: [] }
+  wood_grey:       { extends: wood_fresh, albedo: [0.25, 0.23, 0.20], low: [0.13, 0.11, 0.09], high: [0.38, 0.35, 0.31], joint: [0.06, 0.05, 0.04], vary: 0.16, rough: 0.92, wet: 0.5, age: {fade: 0.1, moss: 0.6, streak: 0.5}, sure: {colour: estimated, size: estimated}, sources: [] }
+  wood_painted:    { extends: wood_fresh, albedo: [0.55, 0.53, 0.49], low: [0.45, 0.43, 0.40], high: [0.62, 0.60, 0.56], vary: 0.03, grain: [3, 0.05], rough: 0.6, age: {fade: 0.6, moss: 0.3, streak: 0.5}, sure: {colour: estimated, size: estimated}, sources: [] }
+  wood_shingle:    { extends: wood_grey, use: [roof, wall], unit_m: [0.12, 0.15], joint_m: 0.004, relief_m: 0.01, sure: {colour: estimated, size: measured}, sources: [t10] }
+  thatch_straw:    { use: [roof], albedo: [0.24, 0.19, 0.10], low: [0.11, 0.095, 0.07], high: [0.45, 0.34, 0.15], unit_m: [0.5, 0.35], joint: [0.10, 0.08, 0.05], joint_m: 0.03, bond: -1, profile: lapped, relief_m: 0.04, vary: 0.14, grain: [8, 0.35], rough: 1.0, wet: 0.55, age: {moss: 0.9, fade: 0.9}, sure: {colour: estimated, size: estimated}, sources: [t7] }
+  metal_galv:      { use: [roof, wall], albedo: [0.40, 0.42, 0.43], low: [0.25, 0.26, 0.27], high: [0.60, 0.62, 0.63], unit_m: [0.0762, 2.4], joint: [0.28, 0.29, 0.30], joint_m: 0.008, bond: 0, profile: round, relief_m: 0.018, vary: 0.04, grain: [15, 0.08], rough: 0.4, f0: 0.55, metal: 1, wet: 0.95, age: {rust: 0.8, fade: 0.8, soot: 0.3}, sure: {colour: estimated, size: measured}, sources: [t3, t13] }
+  metal_rust:      { extends: metal_galv, albedo: [0.16, 0.06, 0.03], low: [0.08, 0.035, 0.02], high: [0.27, 0.12, 0.05], rough: 0.95, f0: 0.04, metal: 0, wet: 0.6, vary: 0.25, grain: [20, 0.3], sure: {colour: estimated, size: measured}, sources: [t3] }
+  metal_painted:   { extends: metal_galv, albedo: [0.30, 0.32, 0.33], low: [0.15, 0.16, 0.17], high: [0.60, 0.60, 0.58], profile: ribbed, unit_m: [0.20, 2.4], relief_m: 0.03, f0: 0.04, metal: 0, rough: 0.45, age: {rust: 0.3, fade: 0.6, soot: 0.3}, sure: {colour: estimated, size: estimated}, sources: [] }
+  bitumen_felt:    { use: [roof], albedo: [0.09, 0.09, 0.09], low: [0.05, 0.05, 0.05], high: [0.18, 0.18, 0.17], unit_m: [5, 1], joint: [0.05, 0.05, 0.05], joint_m: 0.02, bond: 0.5, profile: lapped, relief_m: 0.004, vary: 0.06, grain: [2, 0.25], rough: 0.9, wet: 0.7, age: {moss: 0.6, fade: 0.5}, sure: {colour: measured, size: estimated}, sources: [t13] }
+  ceramic_tile:    { use: [wall], albedo: [0.55, 0.54, 0.50], low: [0.35, 0.33, 0.28], high: [0.75, 0.74, 0.70], joint: [0.40, 0.39, 0.36], unit_m: [0.10, 0.05], joint_m: 0.005, bond: 0, profile: flat, relief_m: 0.002, vary: 0.07, grain: [0, 0], rough: 0.25, wet: 0.95, age: {soot: 0.4, streak: 0.5}, sure: {colour: estimated, size: estimated}, sources: [] }
+  asphalt_new:     { use: [road], albedo: [0.05, 0.048, 0.046], low: [0.035, 0.034, 0.033], high: [0.07, 0.067, 0.063], unit_m: [0, 0], profile: flat, vary: 0.08, grain: [10, 0.25], rough: 0.75, wet: 0.6, age: {fade: 1.0}, sure: {colour: measured, size: estimated}, sources: [g4, g5] }
+  asphalt_old:     { extends: asphalt_new, albedo: [0.13, 0.12, 0.11], low: [0.09, 0.085, 0.077], high: [0.16, 0.15, 0.14], vary: 0.12, rough: 0.9, sure: {colour: measured, size: estimated}, sources: [g4, g5] }
+  concrete_road:   { use: [road], albedo: [0.27, 0.26, 0.23], low: [0.18, 0.17, 0.15], high: [0.36, 0.34, 0.31], joint: [0.07, 0.065, 0.06], unit_m: [4.5, 3.5], joint_m: 0.012, bond: 0, profile: flat, relief_m: 0.004, vary: 0.05, grain: [8, 0.18], rough: 0.85, wet: 0.65, age: {soot: 0.5}, sure: {colour: measured, size: estimated}, sources: [g4, g5] }
+  sett_stone:      { extends: stone_granite, use: [road], unit_m: [0.11, 0.11], joint: [0.13, 0.11, 0.09], bond: 0.5, relief_m: 0.008, rough: 0.65, sure: {colour: estimated, size: estimated}, sources: [] }
+rules_of_thumb:
+  wet_brick: { share_of_dry_luminance: [0.47, 0.58], sure: measured, sources: [b1] }
+  pavement_age: { new_albedo: 0.05, aged_albedo: [0.10, 0.15], sure: measured, sources: [g4, g5] }
+  render_ageing: { white_reflectance_new_to_4_years: [0.75, 0.55], beige: [0.46, 0.38], sure: measured, sources: [c4] }
+  limestone_soiling: { lightness_loss_L_in_2_years_city: [6, 12], sure: measured, sources: [s4] }
+  zinc_loss_um_per_year: { C1: [0, 0.1], C2: [0.1, 0.7], C3: [0.7, 2.1], C4: [2.1, 4.2], C5: [4.2, 8.4], sure: measured, sources: [t2] }
+ground_layers: "sand, snow, grass, water, gravel and soil are the layers of data/geosphere/materials.yaml; this file does not repeat them"
+gaps:
+  - "plastic sheet and cloth: not researched"
+  - "granite, slate, clay tile, wood, thatch, rust colours: no opened colour measurement (several pages refused the fetch); estimated"
+  - "brick, block and tile sizes other than the Indian standard: estimated"

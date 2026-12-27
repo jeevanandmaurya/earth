@@ -23,7 +23,7 @@ Surf mPattern(Mat m,float u,float v,float a,float b,float seed){
   float x0=(x-i-d0)*L,ww=(d1-d0)*L,wu=kind==1.?0.:w,ju=mix(min(1.,wu/L),mBetween(x0,ww,wu,a),ku),jv=mix(min(1.,w/H),mBetween(y0,hh,w,b),kv);j=1.-(1.-ju)*(1.-jv);
   float t1=3.4641*vary*mCell(i,r,seed+3.)*ku,t2=2.*vary*mCell(i,r,seed+4.)*ku;c=max(vec3(0),c*(1.+t1)+m.b.rgb*t2);
   if(kind==1.){float q=PI*min(a/L,1.),S=q>.001?sin(q)/q:1.,f=2.*PI*(x0/ww),g=relief*PI/L;su-=g*sin(f)*S;c*=1.+min(.35,1.2*relief/L)*cos(f)*S;rough=sqrt(sqrt(rough*rough*rough*rough+g*g*(1.-S*S)));}
-  else if(kind==2.){float p=2.*x0/ww-1.,q=2.*y0/hh-1.,A=min(.3,2.*relief/H)*ku;su-=8.*relief/L*p*p*p*ku;sv-=8.*relief/H*q*q*q*ku;c*=(1.+A*(.2-p*p*p*p))*(1.+A*(.2-q*q*q*q));}
+  else if(kind==2.){float p=2.*x0/ww-1.,q=2.*y0/hh-1.,A=min(.3,2.*relief/H)*ku;su-=8.*relief/L*p*p*p*ku;sv-=8.*relief/H*q*q*q*ku;float iu=1.-wu/ww,iv=1.-w/hh;iu*=iu;iv*=iv;c*=(1.+A*(.2*iu*iu-p*p*p*p))*(1.+A*(.2*iv*iv-q*q*q*q));}
   if(relief!=0.){su-=relief*(mBetween(x0+a*.5,ww,wu,a)-mBetween(x0-a*.5,ww,wu,a))/a*ku;sv-=relief*(mBetween(y0+b*.5,hh,w,b)-mBetween(y0-b*.5,hh,w,b))/b*kv;}
  }
  float big=mNear(max(a,b)/1.7);if(big>0.)c*=1.+1.2*vary*mNoise(u/1.7,v/1.7,seed+8.).x*big;

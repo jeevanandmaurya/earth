@@ -47,10 +47,13 @@ export function pattern(M, u, v, a, b, seed) {
     const x0 = (x - i - d0) * L, ww = (d1 - d0) * L, wu = kind === 1 ? 0 : w, ju = mix(min(1, wu / L), between(x0, ww, wu, a), ku), jv = mix(min(1, w / H), between(y0, hh, w, b), kv); j = 1 - (1 - ju) * (1 - jv);
     const t1 = 3.4641 * vary * cell(i, r, seed + 3) * ku, t2 = 2 * vary * cell(i, r, seed + 4) * ku; for (let k = 0; k < 3; k++) c[k] = max(0, c[k] * (1 + t1) + M[4 + k] * t2);
     if (kind === 1) { const q = PI * min(a / L, 1), S = q > .001 ? sin(q) / q : 1, f = 2 * PI * (x0 / ww), g = relief * PI / L; su -= g * sin(f) * S; c = scale(c, 1 + min(.35, 1.2 * relief / L) * cos(f) * S); rough = sqrt(sqrt(rough ** 4 + g * g * (1 - S * S))); }
-    else if (kind === 2) { const p = 2 * x0 / ww - 1, q = 2 * y0 / hh - 1, A = min(.3, 2 * relief / H) * ku; su -= 8 * relief / L * p * p * p * ku; sv -= 8 * relief / H * q * q * q * ku; c = scale(c, (1 + A * (.2 - p * p * p * p)) * (1 + A * (.2 - q * q * q * q))); }
+    else if (kind === 2) { const p = 2 * x0 / ww - 1, q = 2 * y0 / hh - 1, A = min(.3, 2 * relief / H) * ku; su -= 8 * relief / L * p * p * p * ku; sv -= 8 * relief / H * q * q * q * ku; const iu = (1 - wu / ww) ** 2, iv = (1 - w / hh) ** 2; c = scale(c, (1 + A * (.2 * iu * iu - p * p * p * p)) * (1 + A * (.2 * iv * iv - q * q * q * q))); } // the shading has the mean 0 over the stone itself, not over its joints
     if (relief !== 0) { su -= relief * (between(x0 + a * .5, ww, wu, a) - between(x0 - a * .5, ww, wu, a)) / a * ku; sv -= relief * (between(y0 + b * .5, hh, w, b) - between(y0 - b * .5, hh, w, b)) / b * kv; }
   }
   const big = near(max(a, b) / 1.7); if (big > 0) c = scale(c, 1 + 1.2 * vary * noise(u / 1.7, v / 1.7, seed + 8)[0] * big); // slow change over the wall: what is left of the single bricks from afar
   const gs = M[18]; if (gs > 0) { const k = near(max(a, b) / gs) * M[19]; if (k > 0) { const g = noise(u / gs, v / gs, seed + 9); c = scale(c, 1 + 2 * k * g[0]); su += .3 * k * g[1]; sv += .3 * k * g[2]; } }
   return { c: mix3(c, [M[8], M[9], M[10]], j), rough, su, sv, j };
 }
+
+/** the `materials` table of building_materials.yaml with `extends` resolved (one level or more) */
+export function library(raw) { const out = {}, get = id => { if (out[id]) return out[id]; const { extends: e, ...own } = raw[id]; return out[id] = e ? { ...get(e), ...own } : own; }; for (const id in raw) get(id); return out; }
