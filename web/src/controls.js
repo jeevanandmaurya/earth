@@ -39,6 +39,12 @@ export class Controls {
   grab(x, y) { const g = this.earth.pick(x, y); return g && g.dist < this.reach * 8 ? { lat: g.lat, lon: g.lon, h: g.h, x, y } : null; }
   /** move by metres to the right and forward of the view */
   go(right, ahead) { const V = this.V, h = V.heading * RAD, c = Math.cos(h), s = Math.sin(h); V.lat = clamp(V.lat + (ahead * c - right * s) / M_DEG, -89.5, 89.5); V.lon += (ahead * s + right * c) / (M_DEG * Math.max(.05, Math.cos(V.lat * RAD))); }
+  /** on foot: as go(), but the solid world says how far one gets and at what height one then stands */
+  walk(right, ahead) {
+    const e = this.earth, V = this.V, h = V.heading * RAD, c = Math.cos(h), s = Math.sin(h), land = (lat, lon) => e.landHeight(lat, lon) ?? e.feet ?? 0;
+    const o = e.solid.walk(V.lat, V.lon, e.feet ?? land(V.lat, V.lon), ahead * s + right * c, ahead * c - right * s, land); e.feet = o.h;
+    V.lat = clamp(V.lat + o.dn / M_DEG, -89.5, 89.5); V.lon += o.de / (M_DEG * Math.max(.05, Math.cos(V.lat * RAD)));
+  }
   look(dx, dy) { const V = this.V, k = .14 * this.earth.fov / this.fov; V.heading -= dx * k; V.pitch = clamp(V.pitch + dy * k, -85, 85); }
   orbit(dx, dy) { if (this.V.walk) return this.look(dx, dy); this.V.heading += dx * .25; this.V.tilt = clamp(this.V.tilt - dy * .25, 0, 89); }
 
@@ -67,7 +73,7 @@ export class Controls {
     const e = this.earth, V = this.V, K = c => this.keys.has(c) ? 1 : 0; if (!e.cam || dt <= 0 || this.off) return; dt = Math.min(dt, .1); const ease = 1 - Math.exp(-dt * 11), fast = K('ShiftLeft') || K('ShiftRight');
     let x = K('KeyD') - K('KeyA') + this.stick[0], y = K('KeyW') + K('ArrowUp') - K('KeyS') - K('ArrowDown') + this.stick[1], turn = K('KeyE') - K('KeyQ'); const side = K('ArrowRight') - K('ArrowLeft'); if (V.walk) turn += side; else x += side; const l = Math.max(1, Math.hypot(x, y)), top = V.walk ? (fast ? RUN : WALK) : this.reach * (fast ? 2.4 : .8);
     if (x || y) { this.glide = null; this.aim = null; } // speed is kept in units of the top speed, so it stays even while zooming
-    this.speed[0] += (x / l * top - this.speed[0]) * ease; this.speed[1] += (y / l * top - this.speed[1]) * ease; if (!x && !y && Math.hypot(...this.speed) < top * .002) this.speed = [0, 0]; if (this.speed[0] || this.speed[1]) this.go(this.speed[0] * dt, this.speed[1] * dt);
+    this.speed[0] += (x / l * top - this.speed[0]) * ease; this.speed[1] += (y / l * top - this.speed[1]) * ease; if (!x && !y && Math.hypot(...this.speed) < top * .002) this.speed = [0, 0]; if (this.speed[0] || this.speed[1]) (V.walk && e.solid ? this.walk : this.go).call(this, this.speed[0] * dt, this.speed[1] * dt);
     this.turn += (turn * 75 - this.turn) * ease; if (Math.abs(this.turn) > .05) V.heading += this.turn * dt; const tip = K('KeyR') - K('KeyF'); this.tip += (tip * 45 - this.tip) * ease; if (Math.abs(this.tip) > .05) { if (V.walk) V.pitch = clamp(V.pitch + this.tip * dt, -85, 85); else V.tilt = clamp(V.tilt + this.tip * dt, 0, 89); }
     const zoom = K('Minus') + K('NumpadSubtract') + K('PageDown') - K('Equal') - K('NumpadAdd') - K('PageUp'); if (zoom) { if (V.walk) e.fov = clamp(e.fov * Math.exp(zoom * dt), this.fov * .3, this.fov * 1.35); else { this.goal = 0; this.aim = null; V.range = clamp(V.range * Math.exp(zoom * dt * 1.7), 4, 4e7); } }
     if (this.goal && !V.walk) { const r = Math.log(this.goal / V.range); if (Math.abs(r) < .002) { V.range = this.goal; this.goal = 0; } else V.range *= Math.exp(r * (1 - Math.exp(-dt * 13))); if (this.aim && !this.aim.none) { e.camera(); this.follow({ ...this.aim, x: this.aim.sx, y: this.aim.sy }); } if (!this.goal) this.aim = null; }

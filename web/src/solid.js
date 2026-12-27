@@ -1,0 +1,109 @@
+// The solid world: what can be stood on and what blocks, and on which level. Every piece of ground brings its own floors (bridge decks, ramps)
+// and walls (parapets, piers, houses, fences) in its own axes; the walker is moved against all pieces around him. Pure: no page, no card.
+//   floor: 13 numbers: four corners x y z, in order round, and how thick it is below its surface
+//   wall:   8 numbers: x0 y0 x1 y1, the lower and upper end of the face at the first point, and at the second
+import { normal, place, dot, sub, RAD } from './math.js';
+export const STEP = .4, TALL = 1.75, RADIUS = .3;                      // a step one climbs without thinking; height and half width of a person
+const CELL = 4, M = 111320, HOP = .25, FLOOR = 13, WALL = 8, NONE = -1e9;
+
+/** collects the floors and walls of one piece in its own axes. basis: east, north, up of the piece; points are offsets from its middle */
+export class Build {
+  constructor(basis) { this.B = basis; this.f = []; this.w = []; }
+  local(p) { const [e, n, u] = this.B; return [dot(p, e), dot(p, n), dot(p, u)]; }
+  floor(a, b, c, d, thick) { for (const p of [a, b, c, d]) this.f.push(...this.local(p)); this.f.push(thick); }
+  /** a face under and over the line a - b: down and up are metres below and above each end */
+  wall(a, b, down0, up0, down1 = down0, up1 = up0) { const p = this.local(a), q = this.local(b); this.w.push(p[0], p[1], q[0], q[1], p[2] - down0, p[2] + up0, q[2] - down1, q[2] + up1); }
+  done() { return this.f.length || this.w.length ? { basis: Float32Array.from(this.B.flat()), floors: Float32Array.from(this.f), walls: Float32Array.from(this.w) } : null; }
+}
+
+/** items sorted into squares: at[k] .. at[k + 1] of list are those of square k */
+function grid(n, box, x0, y0, w, h) {
+  const at = new Int32Array(w * h + 1), span = i => { const [a, b, c, d] = box(i); return [Math.max(0, (a - x0) / CELL | 0), Math.max(0, (b - y0) / CELL | 0), Math.min(w - 1, (c - x0) / CELL | 0), Math.min(h - 1, (d - y0) / CELL | 0)]; };
+  const S = []; for (let i = 0; i < n; i++) { const s = span(i); S.push(s); for (let y = s[1]; y <= s[3]; y++) for (let x = s[0]; x <= s[2]; x++) at[y * w + x + 1]++; }
+  for (let k = 0; k < w * h; k++) at[k + 1] += at[k]; const list = new Int32Array(at[w * h]), to = at.slice(0, w * h);
+  for (let i = 0; i < n; i++) { const s = S[i]; for (let y = s[1]; y <= s[3]; y++) for (let x = s[0]; x <= s[2]; x++) list[to[y * w + x]++] = i; }
+  return { at, list };
+}
+
+/** the floors and walls of one piece, sorted into squares once */
+export class Piece {
+  constructor({ floors = new Float32Array(0), walls = new Float32Array(0) }) {
+    this.f = floors; this.w = walls; const nf = floors.length / FLOOR, nw = walls.length / WALL;
+    const fb = i => { const o = i * FLOOR; return [Math.min(floors[o], floors[o + 3], floors[o + 6], floors[o + 9]), Math.min(floors[o + 1], floors[o + 4], floors[o + 7], floors[o + 10]), Math.max(floors[o], floors[o + 3], floors[o + 6], floors[o + 9]), Math.max(floors[o + 1], floors[o + 4], floors[o + 7], floors[o + 10])]; };
+    const wb = i => { const o = i * WALL; return [Math.min(walls[o], walls[o + 2]), Math.min(walls[o + 1], walls[o + 3]), Math.max(walls[o], walls[o + 2]), Math.max(walls[o + 1], walls[o + 3])]; };
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const take = b => { x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); }; for (let i = 0; i < nf; i++) take(fb(i)); for (let i = 0; i < nw; i++) take(wb(i));
+    this.box = [x0, y0, x1, y1]; this.x0 = x0; this.y0 = y0; this.nx = nf || nw ? Math.floor((x1 - x0) / CELL) + 1 : 0; this.ny = nf || nw ? Math.floor((y1 - y0) / CELL) + 1 : 0;
+    this.F = grid(nf, fb, x0, y0, this.nx, this.ny); this.W = grid(nw, wb, x0, y0, this.nx, this.ny);
+  }
+}
+
+/** all pieces that are loaded */
+export class Solid {
+  constructor() { this.pieces = new Map(); this.near = []; this.out = { de: 0, dn: 0, h: 0, on: 'ground', touched: false }; }
+  /** key: any name; data: { basis, floors, walls }; c: middle of the piece (metres from the centre of the Earth). The same key replaces */
+  add(key, data, c) { const B = data.basis, piece = new Piece(data); if (!piece.nx) return this.drop(key); this.pieces.set(key, { piece, c, e: [B[0], B[1], B[2]], n: [B[3], B[4], B[5]], u: [B[6], B[7], B[8]] }); }
+  drop(key) { this.pieces.delete(key); }
+
+  /** the pieces that can matter within `reach` metres, each with where the walker stands in its axes */
+  look(lat, lon, h, reach) {
+    this.near.length = 0; if (!this.pieces.size) return; const p = place(normal(lat, lon), h);
+    for (const q of this.pieces.values()) { const d = sub(p, q.c), x = dot(d, q.e), y = dot(d, q.n), b = q.piece.box; if (x > b[0] - reach && x < b[2] + reach && y > b[1] - reach && y < b[3] + reach) this.near.push({ piece: q.piece, x, y, z: dot(d, q.u) }); }
+  }
+  /** call f(floorOrWallNumber, piece, localX, localY, localZ) for what lies within r of the walker moved by u east, v north and risen by z */
+  each(kind, u, v, z, r, f) {
+    for (const s of this.near) {
+      const p = s.piece, x = s.x + u, y = s.y + v, G = kind ? p.W : p.F; const a = Math.max(0, Math.floor((x - r - p.x0) / CELL)), b = Math.max(0, Math.floor((y - r - p.y0) / CELL)), c = Math.min(p.nx - 1, Math.floor((x + r - p.x0) / CELL)), d = Math.min(p.ny - 1, Math.floor((y + r - p.y0) / CELL));
+      for (let j = b; j <= d; j++) for (let i = a; i <= c; i++) for (let k = G.at[j * p.nx + i], e = G.at[j * p.nx + i + 1]; k < e; k++) f(G.list[k], p, x, y, s.z + z);
+    }
+  }
+  /** height above the walker's feet of every floor at (u, v): f(dz, thickness) */
+  floors(u, v, z, f) {
+    this.each(0, u, v, z, 0, (i, p, x, y, pz) => {
+      const F = p.f, o = i * FLOOR;
+      for (let t = 0; t < 2; t++) { const a = o, b = o + 3 + t * 3, c = o + 6 + t * 3, d = (F[b + 1] - F[c + 1]) * (F[a] - F[c]) + (F[c] - F[b]) * (F[a + 1] - F[c + 1]); if (Math.abs(d) < 1e-9) continue; const s = ((F[b + 1] - F[c + 1]) * (x - F[c]) + (F[c] - F[b]) * (y - F[c + 1])) / d, r = ((F[c + 1] - F[a + 1]) * (x - F[c]) + (F[a] - F[c]) * (y - F[c + 1])) / d; if (s < -1e-4 || r < -1e-4 || s + r > 1.0001) continue; return f(s * F[a + 2] + r * F[b + 2] + (1 - s - r) * F[c + 2] - pz, F[o + 12]); }
+    });
+  }
+  /** what one stands on at (u, v), coming from height z above the start: the highest thing not more than a step up. ground: of the land there, also from the start. Left in this.found */
+  support(u, v, z, ground) {
+    let best = ground <= z + STEP ? ground : NONE, on = 'ground'; this.floors(u, v, z, dz => { const h = z + dz; if (dz <= STEP && h > best) { best = h; on = 'floor'; } });
+    this.found = on; return best > NONE ? best : ground;
+  }
+  /** is something in the way of a body with its feet at height z: the underside of a floor lower than the head */
+  low(u, v, z) { let hit = false; this.floors(u, v, z, (dz, thick) => { if (dz > STEP && dz - thick < TALL) hit = true; }); return hit; }
+  /** push (u, v) out of every wall that is in the body's way; came: where it was before. Returns false when a wall still lies between the two */
+  clear(came, to, z, r) {
+    for (let pass = 0; pass < 3; pass++) {
+      let moved = false;
+      this.each(1, to[0], to[1], z, r, (i, p, x, y, pz) => {
+        const W = p.w, o = i * WALL, ax = W[o], ay = W[o + 1], ex = W[o + 2] - ax, ey = W[o + 3] - ay, L = ex * ex + ey * ey || 1e-9; const t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / L));
+        if (W[o + 5] + (W[o + 7] - W[o + 5]) * t <= pz + STEP || W[o + 4] + (W[o + 6] - W[o + 4]) * t >= pz + TALL) return;
+        let nx = x - ax - ex * t, ny = y - ay - ey * t, d = Math.hypot(nx, ny); if (d >= r) return;
+        const ox = x + came[0] - to[0] - ax, oy = y + came[1] - to[1] - ay, side = ox * ey - oy * ex; // which side of the wall he came from
+        if (d < 1e-5 || (nx * ey - ny * ex) * side < 0) { const l = Math.sqrt(L), s = side < 0 ? -1 : 1; nx = ey / l * s; ny = -ex / l * s; d = -((x - ax) * nx + (y - ay) * ny) + r; to[0] += nx * d; to[1] += ny * d; } else { to[0] += nx / d * (r - d); to[1] += ny / d * (r - d); } moved = true; this.out.touched = true;
+      });
+      if (!moved) break;
+    }
+    let crossed = false; this.each(1, came[0], came[1], z, Math.hypot(to[0] - came[0], to[1] - came[1]), (i, p, x, y, pz) => { // never through a wall
+      const W = p.w, o = i * WALL, dx = to[0] - came[0], dy = to[1] - came[1], ex = W[o + 2] - W[o], ey = W[o + 3] - W[o + 1], D = dx * ey - dy * ex; if (Math.abs(D) < 1e-9) return; const t = ((W[o] - x) * ey - (W[o + 1] - y) * ex) / D, s = ((W[o] - x) * dy - (W[o + 1] - y) * dx) / D; if (t < 0 || t > 1 || s < 0 || s > 1) return;
+      if (W[o + 5] + (W[o + 7] - W[o + 5]) * s > pz + STEP && W[o + 4] + (W[o + 6] - W[o + 4]) * s < pz + TALL) crossed = true;
+    });
+    return !crossed;
+  }
+  /** height of the feet at a place, coming from height h; ground: of the land there */
+  stand(lat, lon, h, ground) {
+    this.look(lat, lon, h, 2); const o = this.out; o.h = h + this.support(0, 0, 0, ground - h); o.on = this.found; return o;
+  }
+  /** walk de metres east and dn north from (lat, lon) with the feet at height h; ground(lat, lon): height of the land. Returns the metres that can be walked and the new height */
+  walk(lat, lon, h, de, dn, ground, r = RADIUS) {
+    const o = this.out, len = Math.hypot(de, dn), steps = Math.max(1, Math.ceil(len / HOP)), east = M * Math.max(.05, Math.cos(lat * RAD)); this.look(lat, lon, h, len + 2); o.touched = false;
+    const land = (u, v) => ground(lat + v / M, lon + u / east) - h, at = [0, 0]; let z = 0;
+    const go = (du, dv) => {
+      const to = [at[0] + du, at[1] + dv]; if (this.near.length && !this.clear(at, to, z, r)) return false; const g = land(to[0], to[1]);
+      if (this.near.length && this.low(to[0], to[1], z)) return false;
+      const s = this.support(to[0], to[1], z, g); if (s > z + STEP + .01 && land(at[0], at[1]) <= z + STEP) return false; // a bank too steep to climb
+      at[0] = to[0]; at[1] = to[1]; z = s; o.on = this.found; return true;
+    };
+    for (let i = 0; i < steps; i++) { const du = de / steps, dv = dn / steps; if (!go(du, dv)) { o.touched = true; if (!(du && go(du, 0)) && dv) go(0, dv); } }
+    o.de = at[0]; o.dn = at[1]; o.h = h + z; return o;
+  }
+}

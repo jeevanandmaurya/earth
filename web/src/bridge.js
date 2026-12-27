@@ -13,8 +13,22 @@ export function deck(ends, r, tile) {
   };
 }
 /** the sides of a deck and a pier every 40 m, as plain surfaces: push(point, u, s) -> number of the vertex */
-export function under(F, r, e, m, x, y, half, s, len, push, I) {
+export function under(F, r, e, m, x, y, half, s, len, push, I, solid = null) {
   const drop = (p, h) => [p[0] - F.up[0] * h, p[1] - F.up[1] * h, p[2] - F.up[2] * h, p[3] - h], quad = (a, b, c, d) => { const i = push(a, half, s), j = push(b, half, s), k = push(c, half, s), l = push(d, half, s); I.push(i, j, k, i, k, l, i, k, j, i, l, k); };
   const at = (f, u) => r.deck(F, e + x * f + y * u, m + y * f - x * u), h = 14; for (const u of [-half, half]) { const a = at(-h / 2, u), b = at(h / 2, u); quad(a, b, drop(b, Math.min(1.6, b[4])), drop(a, Math.min(1.6, a[4]))); }
-  if (Math.floor(s / 40) === Math.floor((s - 8) / 40)) return; const c = at(0, 0); if (c[4] < 3) return; const w = Math.min(1.2, half / 3), foot = c[4] + 3, box = [[-w, -half * .6], [w, -half * .6], [w, half * .6], [-w, half * .6]].map(([f, u]) => drop(at(f, u), .5)); for (let i = 0; i < 4; i++) quad(box[i], box[(i + 1) % 4], drop(box[(i + 1) % 4], foot), drop(box[i], foot));
+  if (Math.floor(s / 40) === Math.floor((s - 8) / 40)) return; const c = at(0, 0); if (c[4] < 3) return; const w = Math.min(1.2, half / 3), foot = c[4] + 3, box = [[-w, -half * .6], [w, -half * .6], [w, half * .6], [-w, half * .6]].map(([f, u]) => drop(at(f, u), .5)); for (let i = 0; i < 4; i++) { quad(box[i], box[(i + 1) % 4], drop(box[(i + 1) % 4], foot), drop(box[i], foot)); solid?.wall(box[i], box[(i + 1) % 4], foot, 0); }
+}
+/** what of bridge r can be walked on and what stops one there: floors along it and a parapet with the side of the deck on both edges. half: half its width; F: frame of the piece; to: a Build of solid.js.
+ *  box: only what lies within it (metres east and north, x0 y0 x1 y1) */
+export function walkway(F, r, half, to, box) {
+  const P = r.P, DECK = 1.6 /* how deep its side is drawn, see under() */, RAIL = 1;
+  for (let i = 1; i < P.length; i++) {
+    const a = P[i - 1], b = P[i], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l < .01 || Math.max(a[0], b[0]) < box[0] - 50 || Math.min(a[0], b[0]) > box[2] + 50 || Math.max(a[1], b[1]) < box[1] - 50 || Math.min(a[1], b[1]) > box[3] + 50) continue;
+    const x = dy / l * half, y = -dx / l * half, n = Math.ceil(l / 3); let L = null, R = null;
+    for (let j = 0; j <= n; j++) {
+      const t = j / n, e = a[0] + dx * t, m = a[1] + dy * t, p = r.deck(F, e - x, m - y), q = r.deck(F, e + x, m + y);
+      if (L) { const deep = Math.min(DECK, Math.max(L[4], p[4])); to.floor(L, R, q, p, deep); for (const [c, d] of [[L, p], [R, q]]) to.wall(c, d, Math.min(DECK, c[4]), c[4] > .6 ? RAIL : 0, Math.min(DECK, d[4]), d[4] > .6 ? RAIL : 0); }
+      L = p; R = q;
+    }
+  }
 }
