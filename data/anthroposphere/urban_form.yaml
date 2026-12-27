@@ -1,0 +1,332 @@
+# The form of built-up land: the sourced numbers that web/src/rules/cityform.js rests on, and real quarters that its results are checked against.
+# The app does not read this file (it is not named in data/earth.yaml, so it adds nothing to earth.bin); the rule keeps its own constants, with the same comments.
+# anchors: each with value or range, unit, source and how sure. `seen: false` at a source means that the page was NOT opened while writing this; treat the number as remembered.
+anchors:
+  floor_space_per_person:
+    unit: m2 of dwelling per person
+    points: [[1000, 4.5], [2000, 6], [5000, 12], [15000, 20], [40000, 31], [60000, 41], [100000, 50]]   # [GDP per head PPP $, m2]
+    src: [unhabitat-indicators, eurostat-housing]
+    sure: estimated
+  street_share_of_land:
+    unit: share of the ground
+    planned: [0.25, 0.36]
+    old_or_self_built: [0.10, 0.20]
+    src: [unhabitat-streets]
+    sure: estimated
+  height_falls_from_centre:
+    formula: "floors proportional to (distance / radius of the city) ^ -0.3"
+    exponent: [-0.35, -0.2]
+    src: [schlapfer2015, buildings-yaml]
+    sure: estimated
+  block_long_side:
+    unit: m between side streets
+    walking_town: [50, 90]
+    tram_age: [90, 140]
+    us_grid: [180, 200]
+    car_suburb: [200, 320]
+    superblock: [300, 500]
+    src: [siksna1997, southworth1993]
+    sure: estimated
+  depth_of_a_house_with_daylight:
+    unit: m
+    before_electric_light: [7, 10]
+    flats: [10, 13]
+    estate_slabs: [12, 15]
+    src: [steadman2014]
+    sure: estimated
+  gap_to_the_boundary:
+    unit: m
+    japan_least: 0.5
+    car_suburb: [1.5, 3]
+    src: [japan-civil-code-234]
+    sure: estimated
+  room_between_rows_of_slabs:
+    formula: "gap = height / tan(height of the sun at noon of the spring day) = height x tan(latitude)"
+    cover_of_slabs: [0.10, 0.30]
+    src: [snip-1975, gb50180]
+    sure: estimated
+  height_without_a_lift:
+    unit: floors
+    value: [5, 7]
+    src: [steadman2014]
+    sure: estimated
+
+# Real built-up quarters of the Earth, used ONLY to check the rules (never read by them).
+# facts.use: the land use of the quarter where it is what the quarter is (estate: blocks on common ground; houses: none). The rule otherwise draws it by shares.
+# facts: density = people per km2, local (about 1 km2, streets included, big parks left out); income = GDP per head, PPP $, country, about 2023;
+#   pop = people of the built-up area; dist = m to the main centre; radius = m, circle with the area of the built-up land; year = first built up in today's form.
+# real: cover, far = on the block without streets (net); floors = mean over buildings; plot_* = one title or one house unit; null = no plots there (houses on common ground), do not compare;
+#   touch = share of side walls on or against a neighbour (gaps under 0.3 m count as touching); block_m = [[long side], [short side]] between street lines;
+#   street_w_m = usual local street between the lines where private ground begins; street_share = streets and lanes of all ground.
+# sure: measured = the main numbers come from a source that was read; estimated = own knowledge of the place. guess = fields that are estimates even in a measured entry. All facts are rounded.
+quarters:
+  # ---------------- Europe
+  - { id: paris-11e, place: "Paris, 11e arrondissement", kind: closed-centre-haussmann,
+      facts: { iso: FR, density: 41000, income: 58000, pop: 10900000, dist: 2500, radius: 24500, year: 1870, slope: 1, temp: 12.3, rain: 640, lat: 48.86 },
+      real: { cover: [0.55, 0.72], far: [3.0, 4.3], floors: [5, 7], plot_m2: [200, 650], plot_w_m: [10, 20], touch: [0.9, 1.0], block_m: [[80, 180], [50, 110]], street_w_m: [10, 20], street_share: [0.22, 0.31] },
+      src: [apur11, climat11, ordre-paris, iau-ref], sure: measured, guess: [plot_m2, plot_w_m, touch, block_m, street_share] }
+  - { id: barcelona-eixample, place: "Barcelona, Eixample", kind: closed-grid-blocks,
+      facts: { iso: ES, density: 36000, income: 50000, pop: 4800000, dist: 1200, radius: 13500, year: 1890, slope: 1.5, temp: 16.5, rain: 610, lat: 41.39 },
+      real: { cover: [0.60, 0.74], far: [3.8, 5.5], floors: [6, 8], plot_m2: [300, 900], plot_w_m: [12, 25], touch: [0.92, 1.0], block_m: [[110, 114], [110, 114]], street_w_m: [20, 20], street_share: [0.29, 0.36] },
+      src: [ordre-eixample, wp-eixample, cat-eixample], sure: measured, guess: [far, plot_m2, plot_w_m, touch] }
+  - { id: vienna-josefstadt, place: "Vienna, Josefstadt and Neubau", kind: closed-centre-courts,
+      facts: { iso: AT, density: 23000, income: 70000, pop: 2000000, dist: 1500, radius: 9500, year: 1885, slope: 1.5, temp: 11.4, rain: 650, lat: 48.21 },
+      real: { cover: [0.52, 0.70], far: [2.6, 3.8], floors: [4.5, 6], plot_m2: [350, 1000], plot_w_m: [14, 25], touch: [0.9, 1.0], block_m: [[80, 170], [50, 100]], street_w_m: [10, 16], street_share: [0.20, 0.30] },
+      src: [spacematrix], sure: estimated }
+  - { id: berlin-prenzlauer-berg, place: "Berlin, Helmholtzplatz", kind: closed-deep-tenements,
+      facts: { iso: DE, density: 24000, income: 67000, pop: 4000000, dist: 3500, radius: 17500, year: 1895, slope: 0.5, temp: 10.2, rain: 580, lat: 52.54 },
+      real: { cover: [0.45, 0.65], far: [2.2, 3.6], floors: [4.8, 5.8], plot_m2: [600, 1600], plot_w_m: [18, 25], touch: [0.88, 1.0], block_m: [[120, 260], [60, 140]], street_w_m: [18, 26], street_share: [0.22, 0.32] },
+      src: [umweltatlas, spacematrix], sure: estimated }
+  - { id: rome-trastevere, place: "Rome, Trastevere and Campo de' Fiori", kind: old-irregular-core,
+      facts: { iso: IT, density: 15000, income: 56000, pop: 3000000, dist: 900, radius: 13500, year: 1600, slope: 1, temp: 16, rain: 800, lat: 41.89 },
+      real: { cover: [0.68, 0.88], far: [2.7, 4.2], floors: [3.5, 5.2], plot_m2: [80, 450], plot_w_m: [5, 16], touch: [0.92, 1.0], block_m: [[45, 120], [25, 65]], street_w_m: [4, 8], street_share: [0.16, 0.28] },
+      src: [spacematrix], sure: estimated }
+  - { id: athens-kypseli, place: "Athens, Kypseli", kind: flats-wall-to-wall,
+      facts: { iso: GR, density: 33000, income: 41000, pop: 3100000, dist: 2200, radius: 11500, year: 1965, slope: 4, temp: 18.5, rain: 400, lat: 38.0 },
+      real: { cover: [0.60, 0.75], far: [3.2, 4.8], floors: [4.8, 7], plot_m2: [150, 400], plot_w_m: [9, 15], touch: [0.88, 1.0], block_m: [[60, 110], [35, 60]], street_w_m: [7, 12], street_share: [0.20, 0.30] },
+      src: [athens-dragonas], sure: estimated }
+  - { id: copenhagen-norrebro, place: "Copenhagen, Nørrebro", kind: closed-blocks-open-court,
+      facts: { iso: DK, density: 21000, income: 75000, pop: 1380000, dist: 2300, radius: 9700, year: 1890, slope: 0.3, temp: 9.1, rain: 610, lat: 55.69 },
+      real: { cover: [0.33, 0.50], far: [1.7, 2.6], floors: [4.6, 5.5], plot_m2: [350, 1000], plot_w_m: [14, 25], touch: [0.88, 1.0], block_m: [[100, 220], [50, 95]], street_w_m: [12, 18], street_share: [0.20, 0.30] },
+      src: [spacematrix], sure: estimated }
+  - { id: budapest-erzsebetvaros, place: "Budapest, 7th district", kind: closed-centre-courts,
+      facts: { iso: HU, density: 25000, income: 46000, pop: 1700000, dist: 1300, radius: 11000, year: 1885, slope: 0.3, temp: 11.8, rain: 550, lat: 47.5 },
+      real: { cover: [0.60, 0.80], far: [2.6, 4.0], floors: [4, 5.3], plot_m2: [450, 1300], plot_w_m: [15, 28], touch: [0.92, 1.0], block_m: [[90, 220], [60, 120]], street_w_m: [10, 16], street_share: [0.18, 0.27] },
+      src: [spacematrix], sure: estimated }
+  - { id: st-petersburg-centre, place: "Saint Petersburg, Vladimirskaya", kind: closed-deep-tenements,
+      facts: { iso: RU, density: 18000, income: 44000, pop: 5600000, dist: 1800, radius: 16500, year: 1870, slope: 0.2, temp: 6.0, rain: 660, lat: 59.93 },
+      real: { cover: [0.48, 0.68], far: [2.2, 3.4], floors: [4, 5.4], plot_m2: [800, 3000], plot_w_m: [20, 40], touch: [0.88, 1.0], block_m: [[150, 380], [90, 220]], street_w_m: [15, 26], street_share: [0.16, 0.26] },
+      src: [spacematrix], sure: estimated }
+  - { id: london-walthamstow, place: "London, Walthamstow", kind: byelaw-terrace,
+      facts: { iso: GB, density: 11500, income: 57000, pop: 9800000, dist: 10800, radius: 23500, year: 1900, slope: 1, temp: 11.2, rain: 610, lat: 51.58 },
+      real: { cover: [0.38, 0.55], far: [0.75, 1.15], floors: [2, 2.4], plot_m2: [90, 170], plot_w_m: [4.3, 6], touch: [0.88, 1.0], block_m: [[90, 230], [42, 70]], street_w_m: [11, 14], street_share: [0.18, 0.28] },
+      src: [byelaw], sure: estimated }
+  - { id: amsterdam-canal-ring, place: "Amsterdam, Grachtengordel and Jordaan", kind: narrow-canal-houses,
+      facts: { iso: NL, density: 17000, income: 77000, pop: 1200000, dist: 800, radius: 8500, year: 1650, slope: 0, temp: 10.8, rain: 850, lat: 52.37 },
+      real: { cover: [0.50, 0.70], far: [1.9, 3.0], floors: [3.5, 4.6], plot_m2: [90, 300], plot_w_m: [5, 8], touch: [0.92, 1.0], block_m: [[110, 300], [40, 90]], street_w_m: [7, 14], street_share: [0.18, 0.30] },
+      src: [spacematrix, canalring], sure: estimated }
+  - { id: utrecht-row-houses, place: "Houten near Utrecht", kind: planned-row-houses,
+      facts: { iso: NL, density: 6000, income: 77000, pop: 45000, dist: 1200, radius: 1700, year: 1985, slope: 0, temp: 10.7, rain: 850, lat: 52.03 },
+      real: { cover: [0.32, 0.45], far: [0.65, 1.05], floors: [2, 2.7], plot_m2: [115, 210], plot_w_m: [5.1, 6.6], touch: [0.65, 0.9], block_m: [[60, 160], [40, 65]], street_w_m: [9, 14], street_share: [0.20, 0.30] },
+      src: [spacematrix], sure: estimated }
+  - { id: london-garden-suburb, place: "London, Hampstead Garden Suburb", kind: garden-suburb,
+      facts: { iso: GB, density: 3500, income: 57000, pop: 9800000, dist: 9500, radius: 23500, year: 1910, slope: 2.5, temp: 11.2, rain: 640, lat: 51.58 },
+      real: { cover: [0.15, 0.27], far: [0.28, 0.5], floors: [2, 2.3], plot_m2: [300, 900], plot_w_m: [8, 18], touch: [0.25, 0.6], block_m: [[120, 320], [70, 150]], street_w_m: [12, 16], street_share: [0.15, 0.24] },
+      src: [unwin], sure: estimated }
+  - { id: sarcelles-grand-ensemble, place: "Sarcelles, Lochères near Paris", kind: slab-estate,
+      facts: { use: estate, iso: FR, density: 20000, income: 58000, pop: 10900000, dist: 15500, radius: 24500, year: 1962, slope: 0.8, temp: 12, rain: 640, lat: 48.98 },
+      real: { cover: [0.13, 0.24], far: [0.75, 1.3], floors: [4.8, 7], plot_m2: null, plot_w_m: null, touch: [0.0, 0.3], block_m: [[180, 420], [120, 260]], street_w_m: [16, 30], street_share: [0.15, 0.28] },
+      src: [iau-ref], sure: estimated }
+  - { id: moscow-khrushchyovka, place: "Moscow, Novye Cheryomushki", kind: slab-estate-5-floors,
+      facts: { use: estate, iso: RU, density: 14000, income: 44000, pop: 17500000, dist: 9500, radius: 31000, year: 1962, slope: 0.7, temp: 5.8, rain: 700, lat: 55.68 },
+      real: { cover: [0.13, 0.22], far: [0.6, 1.05], floors: [4.8, 5.5], plot_m2: null, plot_w_m: null, touch: [0.0, 0.25], block_m: [[250, 600], [180, 420]], street_w_m: [20, 45], street_share: [0.13, 0.24] },
+      src: [snip, wp-khrush], sure: estimated }
+  - { id: tolyatti-9-floors, place: "Tolyatti, Avtozavodsky", kind: slab-estate-9-floors,
+      facts: { use: estate, iso: RU, density: 17000, income: 44000, pop: 680000, dist: 3000, radius: 7500, year: 1975, slope: 0.4, temp: 5.4, rain: 480, lat: 53.53 },
+      real: { cover: [0.10, 0.19], far: [0.8, 1.5], floors: [7.5, 10.5], plot_m2: null, plot_w_m: null, touch: [0.0, 0.35], block_m: [[400, 1000], [300, 700]], street_w_m: [40, 80], street_share: [0.12, 0.24] },
+      src: [snip], sure: estimated }
+  # ---------------- Middle East and North Africa
+  - { id: istanbul-bagcilar, place: "Istanbul, Bağcılar", kind: self-built-flats,
+      facts: { iso: TR, density: 34000, income: 40000, pop: 15600000, dist: 14000, radius: 21000, year: 1985, slope: 3, temp: 14.8, rain: 700, lat: 41.04 },
+      real: { cover: [0.55, 0.78], far: [2.7, 4.3], floors: [4.5, 6.2], plot_m2: [110, 320], plot_w_m: [9, 15], touch: [0.6, 0.95], block_m: [[60, 140], [28, 55]], street_w_m: [6.5, 11], street_share: [0.18, 0.28] },
+      src: [istanbul-mc], sure: estimated }
+  - { id: riyadh-villas, place: "Riyadh, villa quarters of the north and east", kind: walled-villas-grid,
+      facts: { iso: SA, density: 4800, income: 57000, pop: 7300000, dist: 12000, radius: 20500, year: 1995, slope: 0.5, temp: 26.8, rain: 95, lat: 24.75 },
+      real: { cover: [0.45, 0.65], far: [0.95, 1.5], floors: [2, 2.6], plot_m2: [350, 800], plot_w_m: [12.5, 25], touch: [0.0, 0.2], block_m: [[100, 260], [50, 70]], street_w_m: [12, 20], street_share: [0.27, 0.38] },
+      src: [riyadh-hakky, riyadh-ads], sure: measured, guess: [far, floors, touch, block_m, street_share] }
+  - { id: cairo-ard-el-lewa, place: "Giza, Ard el-Lewa and Imbaba", kind: informal-flats-on-fields,
+      facts: { iso: EG, density: 62000, income: 17500, pop: 21000000, dist: 5500, radius: 21500, year: 1990, slope: 0, temp: 22.3, rain: 25, lat: 30.05 },
+      real: { cover: [0.85, 1.0], far: [3.8, 6.5], floors: [4.3, 7], plot_m2: [70, 180], plot_w_m: [7, 12], touch: [0.75, 1.0], block_m: [[80, 300], [18, 40]], street_w_m: [2.5, 5], street_share: [0.08, 0.17] },
+      src: [sims, sejourne], sure: estimated }
+  - { id: fez-medina, place: "Fez, Fes el-Bali", kind: medina-court-houses,
+      facts: { iso: MA, density: 45000, income: 9900, pop: 1250000, dist: 600, radius: 6500, year: 1400, slope: 5, temp: 17.5, rain: 480, lat: 34.06 },
+      real: { cover: [0.70, 0.90], far: [1.7, 2.8], floors: [2, 3.2], plot_m2: [50, 260], plot_w_m: [6, 16], touch: [0.92, 1.0], block_m: [[60, 200], [40, 120]], street_w_m: [1.5, 4], street_share: [0.07, 0.16] },
+      src: [bianca], sure: estimated }
+  - { id: tunis-medina, place: "Tunis, Medina central", kind: medina-court-houses,
+      facts: { iso: TN, density: 24000, income: 13500, pop: 2400000, dist: 300, radius: 10000, year: 1500, slope: 1.5, temp: 19.2, rain: 460, lat: 36.8 },
+      real: { cover: [0.70, 0.88], far: [1.3, 2.2], floors: [1.6, 2.6], plot_m2: [80, 400], plot_w_m: [8, 20], touch: [0.92, 1.0], block_m: [[60, 220], [40, 130]], street_w_m: [2, 5], street_share: [0.08, 0.17] },
+      src: [bianca, uhab-saudi], sure: estimated }
+  # ---------------- Africa south of the Sahara
+  - { id: lagos-mushin, place: "Lagos, Mushin", kind: rooming-houses-on-plots,
+      facts: { iso: NG, density: 42000, income: 6200, pop: 14500000, dist: 9500, radius: 20500, year: 1965, slope: 0.4, temp: 27.2, rain: 1600, lat: 6.53 },
+      real: { cover: [0.55, 0.78], far: [0.95, 1.9], floors: [1.5, 2.6], plot_m2: [330, 680], plot_w_m: [12, 18.5], touch: [0.0, 0.25], block_m: [[90, 260], [55, 78]], street_w_m: [8, 13], street_share: [0.15, 0.25] },
+      src: [lagos-ahr], sure: measured, guess: [far, floors, touch, block_m, street_w_m, street_share] }
+  - { id: kano-old-city, place: "Kano, old walled city", kind: mud-compounds,
+      facts: { iso: NG, density: 26000, income: 6200, pop: 4100000, dist: 1000, radius: 9500, year: 1700, slope: 0.4, temp: 26.2, rain: 850, lat: 11.99 },
+      real: { cover: [0.45, 0.70], far: [0.5, 0.95], floors: [1, 1.5], plot_m2: [150, 700], plot_w_m: [10, 26], touch: [0.55, 0.95], block_m: [[60, 220], [40, 120]], street_w_m: [2, 6], street_share: [0.10, 0.20] },
+      src: [moughtin], sure: estimated }
+  - { id: nairobi-kibera, place: "Nairobi, Kibera", kind: shacks-in-rows,
+      facts: { iso: KE, density: 87500, income: 6300, pop: 5500000, dist: 5500, radius: 14500, year: 1985, slope: 3, temp: 18.5, rain: 950, lat: -1.31 },
+      real: { cover: [0.70, 0.95], far: [0.75, 1.15], floors: [1, 1.2], plot_m2: [12, 90], plot_w_m: [3, 9], touch: [0.7, 1.0], block_m: [[20, 60], [8, 22]], street_w_m: [1, 3], street_share: [0.10, 0.25] },
+      src: [slums-ea, ifra-kibera, kibera-room], sure: measured, guess: [plot_m2, plot_w_m, touch, block_m, street_w_m] }
+  - { id: dar-es-salaam-hananasif, place: "Dar es Salaam, Hananasif", kind: informal-swahili-houses,
+      facts: { iso: TZ, density: 20000, income: 3700, pop: 6500000, dist: 4500, radius: 18500, year: 1980, slope: 1, temp: 26.2, rain: 1080, lat: -6.79 },
+      real: { cover: [0.50, 0.75], far: [0.55, 0.85], floors: [1, 1.2], plot_m2: [120, 400], plot_w_m: [10, 18], touch: [0.0, 0.3], block_m: [[28, 60], [18, 40]], street_w_m: [2, 6], street_share: [0.18, 0.32] },
+      src: [slums-ea], sure: measured, guess: [plot_m2, plot_w_m, touch, street_w_m, floors] }
+  - { id: maputo-maxaquene, place: "Maputo, Maxaquene A", kind: informal-reed-and-block-yards,
+      facts: { iso: MZ, density: 18000, income: 1600, pop: 2200000, dist: 3500, radius: 11500, year: 1975, slope: 0.4, temp: 23, rain: 800, lat: -25.94 },
+      real: { cover: [0.38, 0.6], far: [0.4, 0.65], floors: [1, 1.1], plot_m2: [120, 320], plot_w_m: [9, 16], touch: [0.0, 0.3], block_m: [[50, 90], [35, 60]], street_w_m: [2, 6], street_share: [0.10, 0.22] },
+      src: [slums-ea], sure: measured, guess: [plot_m2, plot_w_m, touch, street_w_m, floors] }
+  - { id: soweto-matchbox, place: "Johannesburg, Soweto", kind: state-small-houses,
+      facts: { iso: ZA, density: 9000, income: 15900, pop: 10000000, dist: 17000, radius: 29000, year: 1958, slope: 2, temp: 16, rain: 710, lat: -26.25 },
+      real: { cover: [0.22, 0.45], far: [0.22, 0.46], floors: [1, 1.05], plot_m2: [230, 330], plot_w_m: [10, 15], touch: [0.0, 0.15], block_m: [[90, 230], [42, 60]], street_w_m: [9, 16], street_share: [0.20, 0.30] },
+      src: [soweto], sure: estimated }
+  - { id: johannesburg-suburb, place: "Johannesburg, Randburg and Parkview", kind: large-lot-walled-suburb,
+      facts: { iso: ZA, density: 2000, income: 15900, pop: 10000000, dist: 11000, radius: 29000, year: 1960, slope: 3, temp: 16, rain: 710, lat: -26.12 },
+      real: { cover: [0.17, 0.32], far: [0.18, 0.4], floors: [1, 1.4], plot_m2: [900, 2000], plot_w_m: [22, 38], touch: [0.0, 0.05], block_m: [[150, 320], [70, 110]], street_w_m: [14, 20], street_share: [0.17, 0.26] },
+      src: [joburg-scheme], sure: estimated }
+  # ---------------- South Asia
+  - { id: mumbai-dharavi, place: "Mumbai, Dharavi", kind: informal-dense-lanes,
+      facts: { iso: IN, density: 290000, income: 10000, pop: 22000000, dist: 9500, radius: 17000, year: 1970, slope: 0.2, temp: 27.4, rain: 2300, lat: 19.04 },
+      real: { cover: [0.72, 0.95], far: [1.1, 2.1], floors: [1.4, 2.3], plot_m2: [9, 35], plot_w_m: [2.4, 5], touch: [0.8, 1.0], block_m: [[20, 70], [9, 30]], street_w_m: [1, 3], street_share: [0.08, 0.20] },
+      src: [wp-dharavi, acsa-dharavi, deck-dharavi], sure: measured, guess: [floors, plot_w_m, touch, block_m, street_w_m, street_share] }
+  - { id: delhi-shahjahanabad, place: "Delhi, Shahjahanabad", kind: old-court-houses-katra,
+      facts: { iso: IN, density: 55000, income: 10000, pop: 30000000, dist: 3500, radius: 25500, year: 1700, slope: 0.4, temp: 25, rain: 790, lat: 28.65 },
+      real: { cover: [0.72, 0.92], far: [1.9, 3.3], floors: [2.4, 3.8], plot_m2: [40, 260], plot_w_m: [4, 12], touch: [0.9, 1.0], block_m: [[60, 220], [40, 120]], street_w_m: [1.5, 5], street_share: [0.09, 0.18] },
+      src: [mpd-delhi], sure: estimated }
+  - { id: delhi-karol-bagh, place: "Delhi, Karol Bagh", kind: plotted-rows,
+      facts: { iso: IN, density: 38000, income: 10000, pop: 30000000, dist: 4500, radius: 25500, year: 1940, slope: 0.5, temp: 25, rain: 790, lat: 28.65 },
+      real: { cover: [0.68, 0.90], far: [2.1, 3.5], floors: [3, 4.4], plot_m2: [70, 240], plot_w_m: [5.5, 10], touch: [0.85, 1.0], block_m: [[60, 190], [28, 50]], street_w_m: [5, 11], street_share: [0.18, 0.30] },
+      src: [mpd-delhi], sure: estimated }
+  - { id: dhaka-old, place: "Dhaka, Lalbagh and Kotwali", kind: old-dense-lanes,
+      facts: { iso: BD, density: 90000, income: 8700, pop: 19000000, dist: 1800, radius: 11500, year: 1900, slope: 0, temp: 26, rain: 2100, lat: 23.72 },
+      real: { cover: [0.75, 0.95], far: [2.4, 4.4], floors: [3, 5], plot_m2: [50, 260], plot_w_m: [5, 12], touch: [0.7, 1.0], block_m: [[60, 200], [35, 100]], street_w_m: [2, 5], street_share: [0.07, 0.15] },
+      src: [tbs-dhaka], sure: estimated }
+  - { id: karachi-orangi, place: "Karachi, Orangi", kind: informal-planned-plots,
+      facts: { iso: PK, density: 42000, income: 5700, pop: 16500000, dist: 12500, radius: 18000, year: 1975, slope: 1.5, temp: 26.3, rain: 190, lat: 24.95 },
+      real: { cover: [0.70, 0.90], far: [0.95, 1.8], floors: [1.3, 2.2], plot_m2: [66, 130], plot_w_m: [6, 9], touch: [0.85, 1.0], block_m: [[70, 180], [24, 32]], street_w_m: [5, 9], street_share: [0.20, 0.32] },
+      src: [orangi], sure: estimated }
+  # ---------------- South-east Asia
+  - { id: hanoi-old-quarter, place: "Hanoi, 36 streets", kind: tube-houses,
+      facts: { iso: VN, density: 78000, income: 14500, pop: 5500000, dist: 700, radius: 11000, year: 1900, slope: 0, temp: 24, rain: 1680, lat: 21.04 },
+      real: { cover: [0.78, 0.95], far: [2.0, 3.8], floors: [2.5, 4.3], plot_m2: [45, 180], plot_w_m: [2, 4.6], touch: [0.95, 1.0], block_m: [[70, 190], [45, 110]], street_w_m: [7, 13], street_share: [0.14, 0.25] },
+      src: [iphs-hanoi, wp-tube], sure: measured, guess: [cover, far, floors, touch, block_m, street_w_m, street_share] }
+  - { id: jakarta-kampung, place: "Jakarta, Tambora", kind: kampung-dense-lanes,
+      facts: { iso: ID, density: 48000, income: 15500, pop: 33000000, dist: 4000, radius: 34000, year: 1960, slope: 0, temp: 27.8, rain: 1800, lat: -6.15 },
+      real: { cover: [0.72, 0.92], far: [1.1, 2.0], floors: [1.4, 2.3], plot_m2: [25, 110], plot_w_m: [3.5, 8], touch: [0.75, 1.0], block_m: [[40, 140], [20, 50]], street_w_m: [1.2, 4.5], street_share: [0.08, 0.18] },
+      src: [ford-kampung], sure: estimated }
+  - { id: singapore-hdb, place: "Singapore, Toa Payoh", kind: state-slab-and-tower-estate,
+      facts: { use: estate, iso: SG, density: 26000, income: 128000, pop: 5900000, dist: 6000, radius: 12500, year: 1970, slope: 1, temp: 27.8, rain: 2110, lat: 1.33 },
+      real: { cover: [0.18, 0.33], far: [2.2, 3.6], floors: [10, 17], plot_m2: null, plot_w_m: null, touch: [0.0, 0.2], block_m: [[180, 400], [130, 280]], street_w_m: [16, 32], street_share: [0.15, 0.25] },
+      src: [ura-sg], sure: estimated }
+  # ---------------- East Asia
+  - { id: shanghai-lilong, place: "Shanghai, lilong quarters of Huangpu and Jing'an", kind: lane-row-houses,
+      facts: { iso: CN, density: 48000, income: 24000, pop: 24000000, dist: 1800, radius: 26000, year: 1925, slope: 0, temp: 17, rain: 1200, lat: 31.23 },
+      real: { cover: [0.55, 0.80], far: [1.3, 2.3], floors: [2, 3.2], plot_m2: [40, 130], plot_w_m: [3.5, 6], touch: [0.88, 1.0], block_m: [[90, 260], [60, 170]], street_w_m: [2.5, 5], street_share: [0.14, 0.28] },
+      src: [lilong], sure: estimated }
+  - { id: beijing-hutong, place: "Beijing, Dongsi and Nanluoguxiang", kind: court-houses-in-lanes,
+      facts: { iso: CN, density: 23000, income: 24000, pop: 19000000, dist: 2500, radius: 24500, year: 1750, slope: 0, temp: 12.9, rain: 570, lat: 39.93 },
+      real: { cover: [0.50, 0.75], far: [0.52, 0.95], floors: [1, 1.35], plot_m2: [200, 800], plot_w_m: [10, 24], touch: [0.75, 1.0], block_m: [[180, 700], [60, 80]], street_w_m: [4, 9], street_share: [0.12, 0.22] },
+      src: [hutong], sure: estimated }
+  - { id: chengdu-xiaoqu, place: "Chengdu, estates outside the second ring", kind: gated-tower-estate,
+      facts: { use: estate, iso: CN, density: 24000, income: 24000, pop: 14000000, dist: 8000, radius: 18500, year: 2008, slope: 0.2, temp: 16.8, rain: 890, lat: 30.63 },
+      real: { cover: [0.15, 0.30], far: [2.0, 4.2], floors: [11, 28], plot_m2: null, plot_w_m: null, touch: [0.0, 0.3], block_m: [[180, 480], [140, 360]], street_w_m: [20, 45], street_share: [0.15, 0.28] },
+      src: [gb50180, warwick-jinan], sure: estimated }
+  - { id: hong-kong-mong-kok, place: "Hong Kong, Mong Kok", kind: high-closed-small-plots,
+      facts: { iso: HK, density: 120000, income: 72000, pop: 7400000, dist: 3500, radius: 9500, year: 1965, slope: 0.4, temp: 23.5, rain: 2430, lat: 22.32 },
+      real: { cover: [0.72, 1.0], far: [6.0, 10.5], floors: [7.5, 18], plot_m2: [70, 400], plot_w_m: [4.5, 16], touch: [0.8, 1.0], block_m: [[50, 180], [25, 60]], street_w_m: [11, 20], street_share: [0.28, 0.42] },
+      src: [tpb-mongkok], sure: measured, guess: [cover, floors, plot_m2, plot_w_m, touch, block_m, street_w_m, street_share] }
+  - { id: tokyo-suginami, place: "Tokyo, Suginami and Setagaya", kind: small-detached-dense,
+      facts: { iso: JP, density: 17300, income: 50000, pop: 37000000, dist: 11500, radius: 51000, year: 1955, slope: 1, temp: 15.8, rain: 1600, lat: 35.69 },
+      real: { cover: [0.45, 0.62], far: [0.9, 1.5], floors: [2, 2.6], plot_m2: [60, 170], plot_w_m: [6, 12], touch: [0.0, 0.12], block_m: [[50, 130], [25, 48]], street_w_m: [3, 6], street_share: [0.12, 0.21] },
+      src: [mokumitsu, jpc-road], sure: estimated }
+  - { id: tokyo-ginza, place: "Tokyo, Ginza and Kanda", kind: high-closed-small-plots,
+      facts: { iso: JP, density: 8000, income: 50000, pop: 37000000, dist: 800, radius: 51000, year: 1965, slope: 0.2, temp: 15.8, rain: 1600, lat: 35.67, use: centre },
+      real: { cover: [0.78, 0.96], far: [5.0, 9.5], floors: [6, 11], plot_m2: [60, 420], plot_w_m: [5, 16], touch: [0.4, 0.95], block_m: [[60, 130], [30, 60]], street_w_m: [6, 15], street_share: [0.28, 0.42] },
+      src: [ginza], sure: estimated }
+  - { id: seoul-gangnam-estate, place: "Seoul, Apgujeong and Daechi", kind: flats-estate-12-floors,
+      facts: { use: estate, iso: KR, density: 26000, income: 52000, pop: 24000000, dist: 9000, radius: 27000, year: 1980, slope: 0.6, temp: 12.8, rain: 1420, lat: 37.51 },
+      real: { cover: [0.13, 0.24], far: [1.7, 2.8], floors: [11, 16], plot_m2: null, plot_w_m: null, touch: [0.0, 0.2], block_m: [[300, 800], [200, 600]], street_w_m: [20, 40], street_share: [0.15, 0.27] },
+      src: [gelezeau], sure: estimated }
+  - { id: seoul-villas, place: "Seoul, Hwagok and Yeoksam", kind: small-flats-dense,
+      facts: { use: houses, iso: KR, density: 38000, income: 52000, pop: 24000000, dist: 12000, radius: 27000, year: 1990, slope: 2.5, temp: 12.8, rain: 1420, lat: 37.54 },
+      real: { cover: [0.48, 0.62], far: [1.4, 2.3], floors: [2.8, 4.8], plot_m2: [130, 330], plot_w_m: [9, 16], touch: [0.0, 0.15], block_m: [[60, 150], [24, 42]], street_w_m: [4, 8], street_share: [0.16, 0.26] },
+      src: [seoul-far], sure: measured, guess: [plot_m2, plot_w_m, touch, block_m, street_w_m, street_share] }
+  # ---------------- North America
+  - { id: phoenix-suburb, place: "Phoenix, tract suburbs", kind: car-suburb,
+      facts: { iso: US, density: 2300, income: 82000, pop: 4100000, dist: 18000, radius: 30000, year: 1985, slope: 0.4, temp: 24, rain: 180, lat: 33.55 },
+      real: { cover: [0.25, 0.40], far: [0.25, 0.42], floors: [1, 1.35], plot_m2: [560, 900], plot_w_m: [16, 25], touch: [0.0, 0.03], block_m: [[150, 380], [60, 80]], street_w_m: [14, 18], street_share: [0.20, 0.30] },
+      src: [phoenix-lots], sure: measured, guess: [floors, plot_w_m, block_m, street_w_m, street_share] }
+  - { id: levittown, place: "Levittown, New York", kind: mass-built-suburb,
+      facts: { iso: US, density: 2950, income: 82000, pop: 18900000, dist: 47000, radius: 52000, year: 1949, slope: 0.4, temp: 12, rain: 1150, lat: 40.72 },
+      real: { cover: [0.13, 0.27], far: [0.15, 0.36], floors: [1.2, 1.9], plot_m2: [540, 680], plot_w_m: [17, 21], touch: [0.0, 0.02], block_m: [[150, 420], [58, 75]], street_w_m: [14, 18], street_share: [0.18, 0.27] },
+      src: [levittown-kelly], sure: estimated }
+  - { id: chicago-bungalow, place: "Chicago, Portage Park", kind: grid-detached-narrow,
+      facts: { iso: US, density: 6200, income: 82000, pop: 8700000, dist: 14500, radius: 44000, year: 1924, slope: 0.1, temp: 10.5, rain: 960, lat: 41.95 },
+      real: { cover: [0.33, 0.48], far: [0.4, 0.7], floors: [1.2, 1.9], plot_m2: [290, 440], plot_w_m: [7.6, 11.5], touch: [0.0, 0.05], block_m: [[180, 190], [76, 86]], street_w_m: [20, 20.2], street_share: [0.27, 0.38] },
+      src: [chicago-lot], sure: estimated }
+  - { id: san-francisco-sunset, place: "San Francisco, Sunset", kind: row-houses-over-garage,
+      facts: { iso: US, density: 9500, income: 82000, pop: 3500000, dist: 8500, radius: 20500, year: 1938, slope: 3, temp: 13.5, rain: 510, lat: 37.75 },
+      real: { cover: [0.42, 0.60], far: [0.8, 1.3], floors: [2, 2.4], plot_m2: [225, 285], plot_w_m: [7.5, 7.8], touch: [0.92, 1.0], block_m: [[180, 186], [72, 75]], street_w_m: [18, 24], street_share: [0.28, 0.37] },
+      src: [sf-lot], sure: estimated }
+  - { id: manhattan-midtown, place: "New York, Midtown", kind: high-centre,
+      facts: { iso: US, density: 14000, income: 82000, pop: 18900000, dist: 800, radius: 52000, year: 1930, slope: 0.5, temp: 13, rain: 1200, lat: 40.755, use: centre },
+      real: { cover: [0.75, 0.97], far: [9, 18], floors: [12, 32], plot_m2: [180, 3500], plot_w_m: [7.6, 60], touch: [0.7, 1.0], block_m: [[122, 281], [60, 62]], street_w_m: [18, 19], street_share: [0.33, 0.42] },
+      src: [nyc-1811], sure: estimated }
+  - { id: brooklyn-brownstone, place: "New York, Park Slope", kind: stoop-row-houses,
+      facts: { iso: US, density: 26000, income: 82000, pop: 18900000, dist: 9500, radius: 52000, year: 1888, slope: 2, temp: 13, rain: 1200, lat: 40.67 },
+      real: { cover: [0.48, 0.66], far: [1.8, 3.0], floors: [3.4, 4.6], plot_m2: [150, 240], plot_w_m: [5, 7.6], touch: [0.92, 1.0], block_m: [[210, 275], [60, 62]], street_w_m: [18, 21.5], street_share: [0.28, 0.37] },
+      src: [nyc-1811], sure: estimated }
+  # ---------------- Latin America
+  - { id: mexico-neza, place: "Mexico City, Nezahualcóyotl", kind: self-built-grid,
+      facts: { iso: MX, density: 18000, income: 24900, pop: 21800000, dist: 11500, radius: 27000, year: 1968, slope: 0, temp: 16.5, rain: 620, lat: 19.4 },
+      real: { cover: [0.62, 0.85], far: [1.1, 1.9], floors: [1.6, 2.5], plot_m2: [130, 260], plot_w_m: [7.5, 11], touch: [0.85, 1.0], block_m: [[140, 260], [32, 45]], street_w_m: [9, 15], street_share: [0.24, 0.36] },
+      src: [neza-ads, neza-ward], sure: estimated }
+  - { id: lima-villa-el-salvador, place: "Lima, Villa El Salvador", kind: sites-and-services,
+      facts: { iso: PE, density: 14000, income: 16500, pop: 10200000, dist: 20000, radius: 17500, year: 1973, slope: 1, temp: 19, rain: 10, lat: -12.21 },
+      real: { cover: [0.60, 0.88], far: [0.9, 1.9], floors: [1.4, 2.4], plot_m2: [110, 170], plot_w_m: [6.5, 9], touch: [0.85, 1.0], block_m: [[80, 170], [38, 46]], street_w_m: [9, 18], street_share: [0.25, 0.40] },
+      src: [ves], sure: estimated }
+  - { id: bogota-self-built, place: "Bogotá, Kennedy and Bosa", kind: self-built-tiny-plots,
+      facts: { iso: CO, density: 38000, income: 21000, pop: 9200000, dist: 10500, radius: 12500, year: 1985, slope: 0.3, temp: 13.8, rain: 850, lat: 4.62 },
+      real: { cover: [0.78, 0.95], far: [2.0, 3.2], floors: [2.4, 3.6], plot_m2: [60, 120], plot_w_m: [5.5, 7.5], touch: [0.92, 1.0], block_m: [[60, 130], [22, 34]], street_w_m: [5, 11], street_share: [0.20, 0.32] },
+      src: [bogota], sure: estimated }
+  - { id: rio-rocinha, place: "Rio de Janeiro, Rocinha", kind: favela-on-a-slope,
+      facts: { iso: BR, density: 55000, income: 20800, pop: 11500000, dist: 12000, radius: 25500, year: 1975, slope: 20, temp: 23.8, rain: 1250, lat: -22.99 },
+      real: { cover: [0.60, 0.88], far: [1.7, 3.2], floors: [2.2, 3.8], plot_m2: [25, 100], plot_w_m: [4, 9], touch: [0.6, 0.95], block_m: [[30, 110], [15, 45]], street_w_m: [1, 3.5], street_share: [0.07, 0.17] },
+      src: [favelas4d], sure: estimated }
+  - { id: sao-paulo-paraisopolis, place: "São Paulo, Paraisópolis", kind: favela-in-an-old-grid,
+      facts: { iso: BR, density: 58000, income: 20800, pop: 21000000, dist: 11500, radius: 26500, year: 1980, slope: 8, temp: 19.3, rain: 1450, lat: -23.62 },
+      real: { cover: [0.65, 0.90], far: [1.6, 2.8], floors: [2, 3.2], plot_m2: [25, 100], plot_w_m: [4, 8], touch: [0.7, 1.0], block_m: [[80, 210], [60, 105]], street_w_m: [1.2, 10], street_share: [0.10, 0.20] },
+      src: [favelas4d], sure: estimated }
+  - { id: sao-paulo-bela-vista, place: "São Paulo, Bela Vista and Higienópolis", kind: towers-on-plots,
+      facts: { iso: BR, density: 26000, income: 20800, pop: 21000000, dist: 2200, radius: 26500, year: 1972, slope: 3.5, temp: 19.3, rain: 1450, lat: -23.56 },
+      real: { cover: [0.42, 0.68], far: [3.2, 6.0], floors: [6, 14], plot_m2: [250, 1800], plot_w_m: [10, 35], touch: [0.15, 0.6], block_m: [[90, 190], [70, 115]], street_w_m: [12, 18], street_share: [0.20, 0.30] },
+      src: [rolnik], sure: estimated }
+  - { id: buenos-aires-palermo, place: "Buenos Aires, Palermo", kind: narrow-lots-mixed-heights,
+      facts: { iso: AR, density: 25000, income: 29500, pop: 15400000, dist: 5500, radius: 27000, year: 1910, slope: 0.2, temp: 18, rain: 1230, lat: -34.59 },
+      real: { cover: [0.58, 0.78], far: [2.2, 4.3], floors: [3, 7], plot_m2: [180, 520], plot_w_m: [8.4, 12], touch: [0.8, 1.0], block_m: [[95, 130], [80, 120]], street_w_m: [15, 18], street_share: [0.23, 0.32] },
+      src: [ba-lote], sure: estimated }
+  # ---------------- Australia and New Zealand
+  - { id: sydney-paddington, place: "Sydney, Paddington and Surry Hills", kind: victorian-terrace,
+      facts: { iso: AU, density: 9500, income: 69000, pop: 4900000, dist: 2500, radius: 24500, year: 1880, slope: 4, temp: 18.2, rain: 1210, lat: -33.88 },
+      real: { cover: [0.48, 0.68], far: [0.95, 1.6], floors: [2, 2.7], plot_m2: [90, 220], plot_w_m: [4, 6.5], touch: [0.88, 1.0], block_m: [[70, 190], [35, 75]], street_w_m: [8, 20], street_share: [0.22, 0.34] },
+      src: [howells], sure: estimated }
+  - { id: sydney-suburb, place: "Sydney, middle ring suburbs", kind: detached-suburb,
+      facts: { iso: AU, density: 2500, income: 69000, pop: 4900000, dist: 20000, radius: 24500, year: 1958, slope: 2, temp: 17.8, rain: 950, lat: -33.83 },
+      real: { cover: [0.24, 0.42], far: [0.25, 0.52], floors: [1.1, 1.7], plot_m2: [520, 800], plot_w_m: [14, 20], touch: [0.0, 0.08], block_m: [[140, 330], [72, 95]], street_w_m: [15, 20.2], street_share: [0.18, 0.27] },
+      src: [nsw-lot], sure: estimated }
+  - { id: auckland-suburb, place: "Auckland, Mount Roskill", kind: detached-suburb,
+      facts: { iso: NZ, density: 2900, income: 55000, pop: 1500000, dist: 7500, radius: 13500, year: 1952, slope: 2.5, temp: 15.4, rain: 1150, lat: -36.91 },
+      real: { cover: [0.18, 0.35], far: [0.18, 0.42], floors: [1, 1.4], plot_m2: [400, 1010], plot_w_m: [14, 21], touch: [0.0, 0.08], block_m: [[150, 380], [80, 115]], street_w_m: [17, 20.2], street_share: [0.15, 0.24] },
+      src: [nz-lot], sure: estimated }
+sources:
+  apur11: { who: "APUR", title: "Diagnostic territorial du 11e arrondissement (PLU)", year: 2021, url: "https://cdn.paris.fr/paris/2021/06/02/34bfa790777a6d3ec4bcc08e768e7039.pdf", says: "The 11e is the densest district of Paris: 145 903 people in 2018 on 4 percent of the city's ground." }
+  climat11: { who: "Ville de Paris", title: "Bilan du Plan Climat, 11e arrondissement, 2018-2020", year: 2021, url: "https://cdn.paris.fr/paris/2022/10/17/91edca1b574058b666bbee4edb3864dd.pdf", says: "About 41 600 people per km2 on 3.6 km2." }
+  ordre-paris: { who: "Ordre spontané (blog)", title: "Paris n'est pas Manhattan et ça n'est pas grave", year: 2023, url: "https://ordrespontane.substack.com/p/paris-nest-pas-manhattan-et-ca-nest", says: "Four Haussmann blocks measured on an aerial picture: 57 percent of 35 000 m2 built, 7 floors, floor area ratio about 4." }
+  ordre-eixample: { who: "Ordre spontané (blog)", title: "L'exemple de l'Eixample", year: 2023, url: "https://ordrespontane.substack.com/p/lexemple-de-leixample", says: "Block side 113.33 m, streets 20 m, corners cut by 15 m, inner court now 26.5 percent of the block, so up to 73.5 percent built." }
+  wp-eixample: { who: "Wikipedia", title: "Eixample", year: 2026, url: "https://www.wikipedia.org/wiki/Eixample", says: "About 36 000 people per km2 in the district (2009)." }
+  cat-eixample: { who: "Paper in core.ac.uk 41792215", title: "Study of the streets and blocks of the Cerdà plan", year: null, url: "https://core.ac.uk/download/41792215.pdf", says: "Usual street 20 m wide, block side 113 m." }
+  iau-ref: { who: "IAURIF", title: "Référentiel de densités et de formes urbaines", year: 1995, seen: false, says: "Floor area ratio and cover of typical quarters of the Paris region, from detached houses to Haussmann blocks and large estates." }
+  spacematrix: { who: "M. Berghauser Pont, P. Haupt", title: "Spacematrix: Space, Density and Urban Form", year: 2010, seen: false, says: "Cover and floor area ratio measured for quarters in the Netherlands, Germany, Spain and others; closed blocks about 0.4-0.7 cover." }
+  umweltatlas: { who: "Senatsverwaltung Berlin", title: "Umweltatlas, Städtebauliche Dichte 2019", year: 2019, url: "https://www.berlin.de/umweltatlas/nutzung/staedtebauliche-dichte/2019/methode/", says: "Cover and floor area ratio of all 25 352 blocks, measured on the block without its streets." }
+  unhabitat-indicators: { who: "UN-Habitat", title: "Urban Indicators Database (floor area per person)", year: 1998, seen: false, says: "About 6 m2 per person in the poorest cities and 12 to 20 in middle income ones." }
+  eurostat-housing: { who: "Eurostat", title: "Housing statistics: size of dwelling", year: 2020, seen: false, says: "About 30 to 45 m2 per person in western Europe." }
+  unhabitat-streets: { who: "UN-Habitat", title: "Streets as public spaces and drivers of urban prosperity", year: 2013, seen: false, says: "Planned centres give about a quarter to a third of the land to streets, unplanned areas far less." }
+  schlapfer2015: { who: "M. Schläpfer, J. Lee, L. Bettencourt", title: "Urban skylines: building heights and shapes as measures of city size", year: 2015, url: "https://arxiv.org/abs/1512.00946", seen: false, says: "Building height falls with distance from the centre and grows with city size." }
+  buildings-yaml: { who: "this repository", title: "docs/features/buildings.yaml, town_centre_height", year: 2026, seen: true, says: "Height proportional to distance to the power -0.25 world wide, -0.29 in North America." }
+  siksna1997: { who: "A. Siksna", title: "The effects of block size and form in North American and Australian city centres, Urban Morphology 1", year: 1997, seen: false, says: "Blocks of city centres settle at about 80 to 110 m." }
+  southworth1993: { who: "M. Southworth, P. Owens", title: "The evolving metropolis: studies of community, neighborhood, and street form at the urban edge, JAPA 59", year: 1993, seen: false, says: "Suburban blocks grew longer and streets became loops and dead ends after 1950." }
+  steadman2014: { who: "P. Steadman", title: "Building Types and Built Forms", year: 2014, seen: false, says: "Daylight from the sides limits the depth of a house to about 12 to 15 m; stairs limit walk-ups to about six floors." }
+  japan-civil-code-234: { who: "Japan", title: "Civil Code, article 234", year: 1896, seen: false, says: "A building keeps 0.5 m from the boundary of the land." }
+  snip-1975: { who: "USSR", title: "SNiP II-60-75, planning and building of towns", year: 1975, seen: false, says: "Spacing of residential blocks follows from hours of sun." }
+  gb50180: { who: "China", title: "GB 50180, standard for urban residential area planning", year: 2018, seen: false, says: "Every home gets some hours of winter sun, so slabs in the north stand farther apart." }
