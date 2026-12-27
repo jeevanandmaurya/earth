@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync, readdirSync, existsSync } from 'node:fs'; import { fileURLToPath } from 'node:url'; import { join } from 'node:path';
-const W = fileURLToPath(new URL('../web/', import.meta.url)), code = ['src', 'src/shaders', 'src/things'].flatMap(d => readdirSync(join(W, d)).filter(f => /\.(js|css)$/.test(f)).map(f => join(W, d, f)));
+const W = fileURLToPath(new URL('../web/', import.meta.url)), code = ['src', 'src/shaders', 'src/things', 'src/rules'].flatMap(d => readdirSync(join(W, d)).filter(f => /\.(js|css)$/.test(f)).map(f => join(W, d, f)));
 test('the app never asks another site for anything', () => {
   for (const f of [...code, join(W, 'index.html'), join(W, '../build/earth.json')]) assert.doesNotMatch(readFileSync(f, 'utf8'), /(https?|wss?):\/\/(?!www\.w3\.org)/, f);
 });

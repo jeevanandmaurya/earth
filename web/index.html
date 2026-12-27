@@ -21,12 +21,14 @@
   <button id="minus" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
   <button id="tilt" aria-label="Tilt view" title="Tilt view"><svg viewBox="0 0 24 24"><path d="M3 18h18M5 15l7-9 7 9"/></svg></button>
   <button id="walk" aria-label="Stand on the ground" title="Stand on the ground" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="1.8"/><path d="M9 21l3-6-1-6 4 3 3 1M11 9L8 12M12 15l4 6"/></svg></button>
+  <button id="drive" aria-label="Drive a car" title="Drive a car (C)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 16v-4l2-5h14l2 5v4zM3 12h18"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg></button>
   <button id="movie" aria-label="Play the movie" title="Movie: a tour of the world (M)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg></button>
   <button id="more" aria-label="Layers and data tree" title="Layers and data tree" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 4l9 5-9 5-9-5zM3 14l9 5 9-5"/></svg></button>
   <button id="help" aria-label="Controls" title="Controls (?)" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.2 2.8c-.8.4-1.2 1-1.2 1.9v.6M12 18h.01"/></svg></button>
 </nav>
 <aside hidden id="panel"></aside>
 <section hidden id="here" aria-live="polite"></section>
+<div hidden id="dash" role="status"><b>0</b> km/h</div>
 <div hidden id="stick" aria-hidden="true"><i></i></div>
 <section hidden id="keys" aria-label="Controls">
   <button class="x" aria-label="Close">×</button><h2>Controls</h2>
@@ -34,6 +36,8 @@
   <dl><dt>Drag</dt><dd>Move the map</dd><dt>Right-drag</dt><dd>Turn and tilt (or Shift + drag)</dd><dt>Scroll</dt><dd>Zoom to the cursor</dd><dt>Double-click</dt><dd>Fly there</dd><dt>W A S D</dt><dd>Move, Shift to go faster</dd><dt>Q E</dt><dd>Turn</dd><dt>R F</dt><dd>Tilt</dd><dt>+ −</dt><dd>Zoom</dd></dl>
   <h3>On the ground</h3>
   <dl><dt>W A S D</dt><dd>Walk, Shift to run</dd><dt>Click</dt><dd>Look with the mouse, Esc to stop</dd><dt>Drag</dt><dd>Look around</dd><dt>Scroll</dt><dd>Look closer</dd><dt>Esc</dt><dd>Back into the air</dd></dl>
+  <h3>Driving</h3>
+  <dl><dt>C</dt><dd>Get into the nearest car, or out of it</dd><dt>W S</dt><dd>Drive, brake and go back</dd><dt>A D</dt><dd>Steer</dd><dt>Space</dt><dd>Handbrake</dd><dt>V</dt><dd>Change the view</dd></dl>
   <h3>Screen</h3>
   <dl><dt>M</dt><dd>Movie: Space pauses, arrows change place, Esc stops</dd><dt>T</dt><dd>Date and time</dd><dt>H</dt><dd>Hide all buttons</dd><dt>N</dt><dd>Face north</dd><dt>/</dt><dd>Search</dd><dt>?</dt><dd>This list</dd></dl>
 </section>

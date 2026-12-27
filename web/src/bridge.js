@@ -23,12 +23,13 @@ export function under(F, r, e, m, x, y, half, s, len, push, I, solid = null) {
  *  box: only what lies within it (metres east and north, x0 y0 x1 y1) */
 export function walkway(F, r, half, to, box) {
   const P = r.P, RAIL = 1, side = up => r.bridge ? Math.min(DECK, up) : up;
+  let L = null, R = null; // kept from one stretch to the next: at a bend the wedge between the two is floor as well
   for (let i = 1; i < P.length; i++) {
-    const a = P[i - 1], b = P[i], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l < .01 || Math.max(a[0], b[0]) < box[0] - 50 || Math.min(a[0], b[0]) > box[2] + 50 || Math.max(a[1], b[1]) < box[1] - 50 || Math.min(a[1], b[1]) > box[3] + 50) continue;
-    const x = dy / l * half, y = -dx / l * half, n = Math.ceil(l / 3); let L = null, R = null;
+    const a = P[i - 1], b = P[i], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l < .01) continue; if ( Math.max(a[0], b[0]) < box[0] - 50 || Math.min(a[0], b[0]) > box[2] + 50 || Math.max(a[1], b[1]) < box[1] - 50 || Math.min(a[1], b[1]) > box[3] + 50) { L = R = null; continue; }
+    const x = dy / l * half, y = -dx / l * half, n = Math.ceil(l / 3);
     for (let j = 0; j <= n; j++) {
       const t = j / n, e = a[0] + dx * t, m = a[1] + dy * t, s = a[2] + (b[2] - a[2]) * t, open = r.J?.some(o => Math.abs(s - o.s) < o.half + 2) /* no parapet across a junction */, p = r.deck(F, e - x, m - y), q = r.deck(F, e + x, m + y);
-      if (L) { const deep = side(Math.max(L[4], p[4])); to.floor(L, R, q, p, deep); for (const [c, d] of [[L, p], [R, q]]) to.wall(c, d, side(c[4]), c[4] > .6 && !open ? RAIL : 0, side(d[4]), d[4] > .6 && !open ? RAIL : 0); }
+      if (L) { const deep = side(Math.max(L[4], p[4])); to.floor(L, R, q, p, deep); for (const [c, d] of [[L, p], [R, q]]) to.edge(c, d, side(c[4]), c[4] > .6 && !open ? RAIL : 0, side(d[4]), d[4] > .6 && !open ? RAIL : 0); }
       L = p; R = q;
     }
   }

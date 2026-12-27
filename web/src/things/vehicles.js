@@ -291,7 +291,7 @@ export const shapes = { car: build(false), drive: build(true), truck: build(true
 /** metres (times the reach of the quality) to which a shape is drawn; cars, lorries and buses on main roads go on as boxes of thin.js from there */
 export const reach = { car: 430, drive: 430, truck: 700, bus: 700, slow: 260, ride: 230, moto: 130 };
 /** nearer than this to the eye nothing of it is drawn: nobody stands inside a car */
-export const near = { car: 3.4, drive: 3.4, truck: 4.5, bus: 4.5, slow: 2.2, ride: 2.2, moto: 1.6 };
+export const near = { car: 1.1, drive: 1.1, truck: 1.4, bus: 1.4, slow: .9, ride: .6, moto: .6 };
 export const hours = { drive: percent('18 10 7 7 12 32 66 95 100 80 72 72 75 74 76 85 95 100 90 68 52 42 32 22'), ride: percent('10 5 3 3 6 25 65 95 100 80 70 70 75 72 72 85 95 100 90 65 45 32 22 14'), truck: percent('35 30 28 30 40 55 75 85 90 100 100 95 85 90 95 90 80 70 60 55 50 45 42 38'), bus: percent('5 2 2 2 8 45 80 100 100 75 65 65 70 70 75 85 100 100 85 65 50 40 25 12'), slow: percent('5 3 2 3 10 35 70 90 100 90 80 70 60 70 80 90 100 90 70 40 25 15 10 6') };
 
 // ---------------------------------------------------------------- where they stand and go
