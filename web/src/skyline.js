@@ -27,9 +27,9 @@ class Lines {
 /** the map under one city, in metres east and north of its middle */
 class Ground {
   constructor(lat, lon, km, maps) {
-    this.lat = lat; this.lon = lon; this.k = M * Math.cos(lat * RAD); this.maps = maps; this.roads = new Lines(); this.rivers = new Lines(); const R = km * 1000 + 500, sx = 7.5 * this.k, sy = 7.5 * M, left = tx => { let l = tx * 7.5 - 180 - lon; if (l > 180) l -= 360; if (l < -190) l += 360; return l * this.k; }, m = normal(lat, lon);
-    for (const [q, L] of maps.cells) { const X = left(q % 192 >> 2), Y = (90 - (q / 192 >> 2) * 7.5 - lat) * M; for (const l of L) if (l.real && !l.tunnel) this.roads.add(l.p, X, Y, sx, sy, R, WIDTH[l.cl] / 2); }
-    for (const t of maps.tiles.values()) if (t) { const X = left(t.tx), Y = (90 - t.ty * 7.5 - lat) * M; for (const r of t.rivers) if (r.W && !(r.n && m[0] * r.n[0] + m[1] * r.n[1] + m[2] * r.n[2] < Math.cos(Math.min(3, r.r + R * 1.5 / 6371000)))) this.rivers.add(r.p, X, Y, sx, sy, R, 0, r.W); }
+    this.lat = lat; this.lon = lon; this.k = M * Math.cos(lat * RAD); this.maps = maps; this.roads = new Lines(); this.rivers = new Lines(); const R = km * 1000 + 500, sx = 7.5 * this.k, sy = 7.5 * M, left = tx => { let l = tx * 7.5 - 180 - lon; if (l > 180) l -= 360; if (l < -190) l += 360; return l * this.k; }, m = normal(lat, lon), far = r => r.n && m[0] * r.n[0] + m[1] * r.n[1] + m[2] * r.n[2] < Math.cos(Math.min(3, (r.r + R * 1.5) / 6371000 * 1.02)); /* lines know a circle round themselves */
+    for (const [q, L] of maps.cells) { const X = left(q % 192 >> 2), Y = (90 - (q / 192 >> 2) * 7.5 - lat) * M; for (const l of L) if (l.real && !l.tunnel && !far(l)) this.roads.add(l.p, X, Y, sx, sy, R, WIDTH[l.cl] / 2); }
+    for (const t of maps.tiles.values()) if (t) { const X = left(t.tx), Y = (90 - t.ty * 7.5 - lat) * M; for (const r of t.rivers) if (r.W && !far(r)) this.rivers.add(r.p, X, Y, sx, sy, R, 0, r.W); }
   }
   geo(x, y) { return [this.lat + y / M, this.lon + x / this.k]; }
   tile(lat, lon) { const a = (Math.floor((lon + 180) / 7.5) + 48) % 48, b = clamp((90 - lat) / 7.5 | 0, 0, 23); return this.maps.tiles.get(b * 48 + a) || null; }
@@ -41,8 +41,8 @@ class Ground {
     const la = this.lat + y / M, lo = this.lon + x / this.k, t = this.tile(la, lo); if (!t) return true; const v = t.level[this.at(t, la, lo)]; t.far = false; if (v !== DRY && t.height(la, lo) < v + 1.6) return true;
     const L = this.rivers.at.get(key(Math.floor(x / G), Math.floor(y / G))), A = this.rivers.a; if (L) for (const s of L) if (off2(A, s, x, y) < A[s + 4] * A[s + 4]) return true; return false;
   }
-  /** may there be water within a few hundred metres? */
-  shore(a, b) { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (this.rivers.at.has(key(a + i, b + j))) return true; const x = (a + .5) * G, y = (b + .5) * G; for (const [u, v] of [[0, 0], [300, 300], [-300, 300], [300, -300], [-300, -300]]) if (this.level(x + u, y + v) !== DRY) return true; return false; }
+  /** water on a square and round it, in steps of 50 m, or null where there is none */
+  shore(a, b) { let near = false; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (this.rivers.at.has(key(a + i, b + j))) near = true; const x = a * G, y = b * G; for (let v = -50; v < 320 && !near; v += 90) for (let u = -50; u < 320 && !near; u += 90) near = this.wet(x + u, y + v); if (!near) return null; const B = new Uint8Array(256); let any = false; for (let j = 0; j < 16; j += 2) for (let i = 0; i < 16; i += 2) if (this.wet(x + (i - 2) * 25, y + (j - 2) * 25)) { any = true; B[j * 16 + i] = B[j * 16 + i + 1] = B[j * 16 + 16 + i] = B[j * 16 + 17 + i] = 1; } return any ? B : null; }
 }
 export class Skyline {
   /** objects: Objects of objects.js; facts: skylines.yaml; places: [[name, lat, lon, people]] */
@@ -85,20 +85,20 @@ export function plan(city, O, maps) { const T = [...maps.tiles.values()].filter(
 function grow(city, O, maps) {
   const F = city.fact, g = new Ground(city.lat, city.lon, city.km, maps), Z = O.place(city.lat, city.lon), A = O.kind('tower').amount, S = city.seed, P = city.people, of = k => O.value(A[k], Z), list = [], cells = new Map(), R = wide(P), free = (F?.free || []).map(([la, lo, km, m]) => [(lo - city.lon) * g.k, (la - city.lat) * M, km * 1000, m]); let N = 0, over100 = 0;
   if (!F && Z.keys.includes('europe')) free.push([0, 0, Math.min(1500, R * 280), 42]); // old towns stay low
-  const high = new Map(), kindOf = (group, h, m) => { for (let i = 0; i < 7; i++) { const k = O.pick(group, Z, hash(h, i, 3)); if (!k) break; const r = k.rules?.high; if (!r || m >= r[0] && m <= r[1]) return k; } return O.kind(group === 'office' ? 'glass_prism' : 'slim_flats'); };
+  const high = new Map(), kindOf = (group, h, m) => { for (let i = 0; i < 7; i++) { const k = O.pick(group, Z, hash(h, i, 3)); if (!k) break; const r = k.rules?.high; if (!r || m >= r[0] && m <= r[1]) return k; } return O.kind(group === 'office' ? m > 300 ? 'tapered' : 'glass_prism' : m > 230 ? 'glass_flats' : 'slim_flats'); };
   const low = (t, h) => { for (const [x, y, r, m] of free) if (h > m && (t.x - x) ** 2 + (t.y - y) ** 2 < r * r) return true; return false; };
   const taken = (t, gap) => { const a = Math.floor(t.x / G), b = Math.floor(t.y / G); for (let j = b - 1; j <= b + 1; j++) for (let i = a - 1; i <= a + 1; i++) { const Q = cells.get(key(i, j)); if (Q) for (const o of Q.list) if (over(o, t, gap)) return true; } return false; };
   const dry = t => { if (g.wet(t.x, t.y)) return false; for (const [x, y] of rect(t.x, t.y, t.a, t.w, t.d, 12)) if (g.wet(x, y)) return false; return true; };
   const add = t => { const a = Math.floor(t.x / G), b = Math.floor(t.y / G), k = key(a, b); let Q = cells.get(k); if (!Q) cells.set(k, Q = { a, b, list: [], wet: null, done: false }); Q.list.push(t); list.push(t); if (t.h > OVER) over100++; [t.lat, t.lon] = g.geo(t.x, t.y); return true; };
-  const make = (kind, h, seed, look) => { const v = O.differ(kind, Z, look), [w, d] = kind.size_m, s = kind.parts.slim * h; return { x: 0, y: 0, a: 0, w: clamp(Math.max(w * v.wide, s), 12, 130), d: clamp(Math.max(d * v.deep, s * .85), 11, 120), h, kind, seed, look, vary: v }; };
+  const make = (kind, h, seed, look) => { const v = O.differ(kind, Z, look), [w, d] = kind.size_m, s = kind.parts.slim * Math.min(h, 210 + h * .3); /* very high ones are slimmer */ return { x: 0, y: 0, a: 0, w: clamp(Math.max(w * v.wide, s), 12, 130), d: clamp(Math.max(d * v.deep, s * .85), 11, 120), h, kind, seed, look, vary: v }; };
   /** try to set a tower down at x, y: beside the nearest main road or as the ground lies */
   const stand = (t, x, y, a, h, gap = 8) => { t.x = x; t.y = y; t.a = a; const r = g.roads.near(x, y, 170); if (r) { const s = r[1], A = g.roads.a; let z = g.roads.angle(s); if (z > Math.PI / 2) z -= Math.PI; if (z < -Math.PI / 2) z += Math.PI; t.a = z; if (U(h, 1) < .62) { const nx = -Math.sin(z), ny = Math.cos(z), o = (x - A[s]) * nx + (y - A[s + 1]) * ny, want = Math.sign(o || 1) * (A[s + 4] + 6 + 10 * U(h, 2) + t.d / 2); t.x += nx * (want - o); t.y += ny * (want - o); } } return !low(t, t.h) && !taken(t, gap) && g.roads.free(t, 5) && dry(t); };
   const falls = F ? F.above_150m && F.above_100m > F.above_150m ? 50 / Math.log(F.above_100m / F.above_150m) : of('reach') : of('reach');
   // 1. single ones that everybody knows
   for (const [la, lo, h] of F?.lone || []) { const s = hash(S, N++, 1), kind = kindOf('office', s, h), t = make(kind, h, s, s); t.lone = true; const x = (lo - city.lon) * g.k, y = (la - city.lat) * M; let done = false; for (let i = 0; i < 40 && !done; i++) { const z = i * 2.4, r = Math.sqrt(i) * 22; t.x = x + Math.cos(z) * r; t.y = y + Math.sin(z) * r; const q = g.roads.near(t.x, t.y, 200); t.a = q ? g.roads.angle(q[1]) : 0; done = !taken(t, 8) && g.roads.free(t, 4) && dry(t); } if (done) add(t); }
   // 2. groups: the highest in the middle, falling off outwards
-  const total = F ? F.above_100m : Math.floor(of('over_100') * P ** 1.15 + U(S, 9) * .8), top = F ? F.tallest : 100 + falls * Math.log(Math.max(1, total) * 2), flats = of('flats') * 100;
-  const groups = F ? F.groups : total > 1 ? [[city.lat, city.lon, .4 + .45 * Math.sqrt(P), .3 + .3 * Math.sqrt(P), U(S, 10) * 180, Math.ceil(total * .6), top, flats]] : [];
+  const total = F ? F.above_100m : Math.floor(of('over_100') * P ** 1.15 + U(S, 9) * .8), top = F ? F.tallest : 100 + falls * Math.log(Math.max(1, total) * 1.3), flats = of('flats') * 100;
+  const groups = F ? F.groups : total || of('mid') * P > 3 ? [[city.lat, city.lon, .22 + .36 * Math.sqrt(P), .16 + .24 * Math.sqrt(P), U(S, 10) * 180, Math.ceil(total * .6), top, flats]] : [];
   /** one tower somewhere in an ellipse, u: 0 its middle, 1 its edge */
   const inside = (c, h, i, u, t, gap) => { const z = U(h, i * 3 + 20) * 2 * Math.PI, r = u + i * .035, p = Math.cos(z) * r * c.L, q = Math.sin(z) * r * c.W; return stand(t, c.x + p * c.c - q * c.s, c.y + p * c.s + q * c.c, c.a, hash(h, i, 4), gap) && add(t); };
   const E = groups.map(([la, lo, L, W, dir, n, m, fl]) => { const a = (90 - dir) * RAD; return { x: (lo - city.lon) * g.k, y: (la - city.lat) * M, L: L * 1000, W: W * 1000, a, c: Math.cos(a), s: Math.sin(a), n, m, fl }; });
@@ -111,13 +111,13 @@ function grow(city, O, maps) {
   const ring = (from, to, h, i, e) => { const r = (from + (to - from) * U(h, i * 2 + 60) ** e) * 1000, z = U(h, i * 2 + 61) * 2 * Math.PI; return [Math.cos(z) * r, Math.sin(z) * r]; }, town = (x, y) => { const [la, lo] = g.geo(x, y), t = g.tile(la, lo); return t ? t.urban[g.at(t, la, lo)] / 255 : 0; };
   const estates = Math.min(130, Math.floor(of('estates') * P ** .85 * .8 + U(S, 11))), far = Math.min(city.km - .8, R); for (let i = 0; i < estates; i++) { const h = hash(S, i, 7); for (let k = 0; k < 5; k++) { const [x, y] = ring(far * .4, far * .97, h, k, .75); if (g.wet(x, y) || P > .3 && town(x, y) < .15) continue; build(x, y, h); break; } }
   // 4. all others, a few beside each other: what is left above 100 m, then those below
-  const [f0, f1] = F ? F.spread_km : [R * .1, R * .85], bunch = (n, most, tall, inGroups) => { let miss = 0; for (let i = 0; i < n && miss < n * .6 + 40;) { const h = hash(S, N++, 8), k = Math.min(n - i, 1 + Math.floor(U(h, 1) ** 2 * most)), c0 = inGroups && E.length && U(h, 2) < .5 ? E[pickBy(E, U(h, 3))] : null, c = c0 ? { ...c0, L: c0.L * 1.5 + 150, W: c0.W * 1.5 + 200 } : null, [x, y] = c ? [0, 0] : ring(f0, f1, h, 1, 1.15); if (!c && (g.wet(x, y) || (P > .3 || F) && town(x, y) < .1)) { miss++; continue; }
+  const [f0, f1] = F ? F.spread_km : [R * .1, R * .85], bunch = (n, most, tall, inGroups) => { let miss = 0; for (let i = 0; i < n && miss < n * .6 + 40;) { const h = hash(S, N++, 8), k = Math.min(n - i, 1 + Math.floor(U(h, 1) ** 2 * most)), c0 = inGroups && E.length && U(h, 2) < (F ? .5 : .65) ? E[pickBy(E, U(h, 3))] : null, c = c0 ? { ...c0, L: c0.L * 1.5 + 150, W: c0.W * 1.5 + 200 } : null, [x, y] = c ? [0, 0] : ring(f0, f1, h, 1, 1.15); if (!c && (g.wet(x, y) || (P > .3 || F) && town(x, y) < .1)) { miss++; continue; }
       const m = tall(U(h, 4)), kind = kindOf(U(h, 5) * 100 < (c ? c.fl : 88) ? 'flats' : 'office', h, m), e = c || { x, y, L: 60 + 40 * k, W: 60 + 40 * k, a: 0, c: 1, s: 0 }; let got = 0; for (let j = 0; j < k; j++) { const s = hash(h, j, 9), t = make(kind, m > OVER ? m : Math.min(99, m * (1 + (c ? .3 : .06) * (U(s, 1) - .5))), s, c ? s : h); for (let q = 0; q < 9; q++) if (inside(e, s, q, c ? .25 + .75 * U(s, 50 + q) : Math.sqrt(U(s, 50 + q)), t, 8)) { got++; break; } } if (got) i += got; else miss++; } };
   const rest = total - over100; if (rest > 0) bunch(rest, 7, u => clamp(100.5 + falls * .8 * -Math.log(Math.max(u, .004)), 100.5, Math.max(101, 100 + (top - 100) * .8)), false);
   const some = Math.round(F ? F.mid : Math.min(1500, of('mid') * P + U(S, 12) * .6)); bunch(some, 5, u => LEAST + 3 + 56 * u ** 1.5, true);
   list.sort((p, q) => q.h - p.h || p.seed - q.seed); for (const Q of cells.values()) Q.list.sort((p, q) => q.h - p.h || p.seed - q.seed);
-  // water beside the towers, in steps of 25 m, for step(): the maps themselves are not kept
-  for (const Q of cells.values()) { if (!g.shore(Q.a, Q.b)) continue; const B = new Uint8Array(256); for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) B[j * 16 + i] = g.wet(Q.a * G + (i - 3) * 25 + 12, Q.b * G + (j - 3) * 25 + 12) ? 1 : 0; Q.wet = B; }
+  // water beside the towers, for step(): the maps themselves are not kept
+  for (const Q of cells.values()) Q.wet = g.shore(Q.a, Q.b);
   return { lat: city.lat, lon: city.lon, k: g.k, list, cells, roads: g.roads, over: over100 };
 }
-const pickBy = (E, r) => { let t = 0; for (const c of E) t += c.n; r *= t; for (let i = 0; i < E.length; i++) if ((r -= E[i].n) < 0) return i; return 0; };
+const pickBy = (E, r) => { let t = 0; for (const c of E) t += c.n + .1; r *= t; for (let i = 0; i < E.length; i++) if ((r -= E[i].n + .1) < 0) return i; return 0; };
