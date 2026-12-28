@@ -1,13 +1,13 @@
 // Draws the living world: grows a kind of plant the first time it is needed, bakes its distant pictures, keeps the
 // lists of near trees, shrubs and grass around the camera, and runs the calendar. What grows where: flora.js.
 import { rng, lerp, clamp, smooth, sub, enu, faceDir, hash } from './math.js';
-import { deep, program, texture, buffer } from './gl.js';
+import { deep, program, texture, buffer, widen } from './gl.js';
 import { STRIDE, LADDER } from './grow.js'; import { fit, spare } from './budget.js';
 import { Flora, leafState, bloom } from './flora.js';
 import { noise } from './noise.js';
 import { Street } from './props.js'; import { Horizon, more } from './cells.js'; import { Homes } from './homes.js';
 import { PLANT_VS, PLANT_FS, GRASS_VS, GRASS_FS, IMP_VS, IMP_FS } from './shaders.js';
-const TAU = Math.PI * 2, AZ = 6, RINGS = [.14, .663, 1.257], LAYERS = 24; // views per picture sheet
+const TAU = Math.PI * 2, AZ = 6, RINGS = [.14, .663, 1.257], LAYERS = 24, ROOM = 8; // views per picture sheet; kinds of trees that have sheets at most, and room for so many more whenever they are needed
 const FULL = 640, LOW = 150 /* height in pixels at which a tree, or one under 5 m, has all its foliage */, SPRAY = 46 /* for those made of sprays: when one of them is this long */, BAND = 30 /* metres: nearer than this a leaf is shaded with all its detail */, RUNGS = LADDER.length, SLICES = 6, KEYS = 2 * RUNGS * SLICES;
 const STILL = ['rock', 'cactus', 'log', 'snag'];
 const pack = (r, g, b) => { const e = v => Math.round(Math.pow(clamp(v, 0, 1), 1 / 2.2) * 255); return e(r) * 65536 + e(g) * 256 + e(b); };
@@ -43,12 +43,12 @@ export class Plants {
   *addPatch(n) { const gl = this.gl; this.street.add(n); if (!n.scatter && !n.build) return; yield; n.patch = {}; if (n.build) { this.homes.add(n, n.build); n.built = n.build.count; n.build = null; yield; }
     for (const [id, data] of Object.entries(n.scatter?.list || {})) { const va = gl.createVertexArray(); this.kind(id); gl.bindVertexArray(va); gl.bindBuffer(gl.ARRAY_BUFFER, this.quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); const b = buffer(gl, data); this.attr(b); gl.bindVertexArray(null); n.patch[id] = { va, b, n: data.length / 8 }; } this.stamp++; }
   // ---- pictures of trees: colour and facing from 6 bearings and 3 heights of the eye, one layer per kind
-  sheets() { const gl = this.gl, c = this.px = this.opt.cell, w = AZ * c, h = 3 * c, mk = () => texture(gl, { w, h, layers: LAYERS, mip: true, levels: 5 }); this.atlas = mk(); this.facing = mk(); this.zb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, this.zb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h); this.fb = gl.createFramebuffer(); this.slots = Array(LAYERS).fill(null); this.one = gl.createBuffer(); }
+  sheets() { const gl = this.gl, c = this.px = this.opt.cell, w = AZ * c, h = 3 * c, mk = () => texture(gl, { w, h, layers: ROOM, mip: true, levels: 5 }); this.atlas = mk(); this.facing = mk(); this.zb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, this.zb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h); this.fb = gl.createFramebuffer(); this.slots = Array(ROOM).fill(null); this.one = gl.createBuffer(); }
   onto(layer) { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); [this.atlas, this.facing].forEach((t, i) => gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, t.tex, 0, layer)); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.zb); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); }
   /** make sure this kind has a picture in its present state (leaves down, in flower); at most a few per frame */
   sheet(s, bare, bl) {
     s.seen = this.tick; const st = s.state; if (st && Math.abs(st[0] - bare) < .12 && Math.abs(st[1] - bl) < .15) return true; if (this.baked >= 3 && (st || this.tick > 3)) return !!st;
-    if (s.layer < 0) { let k = this.slots.indexOf(null); if (k < 0) { k = 0; this.slots.forEach((o, i) => { if (o.seen < this.slots[k].seen) k = i; }); if (this.slots[k].seen >= this.tick - 1) return false; this.slots[k].layer = -1; this.slots[k].state = null; } this.slots[k] = s; s.layer = k; }
+    if (s.layer < 0) { let k = this.slots.indexOf(null); if (k < 0 && this.slots.length < LAYERS) { k = this.slots.length; for (const t of [this.atlas, this.facing]) widen(this.gl, t, k + ROOM, this.slots.keys(), { mip: true, levels: 5 }); this.slots.push(...Array(ROOM).fill(null)); } if (k < 0) { k = 0; this.slots.forEach((o, i) => { if (o.seen < this.slots[k].seen) k = i; }); if (this.slots[k].seen >= this.tick - 1) return false; this.slots[k].layer = -1; this.slots[k].state = null; } this.slots[k] = s; s.layer = k; }
     this.baked++; s.state = [bare, bl]; this.stale = true; this.stamp++; const gl = this.gl, c = this.px, back = gl.getParameter(gl.FRAMEBUFFER_BINDING), vp = gl.getParameter(gl.VIEWPORT), po = gl.isEnabled(gl.POLYGON_OFFSET_FILL); gl.disable(gl.POLYGON_OFFSET_FILL); this.onto(s.layer);
     gl.viewport(0, 0, AZ * c, 3 * c); gl.clearColor(0, 0, 0, 0); const wasDeep = deep(gl, false); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.bindVertexArray(s.va); gl.bindBuffer(gl.ARRAY_BUFFER, this.one); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 0, s.H, 0, .5, .5, 0]), gl.DYNAMIC_DRAW); this.attr(this.one);
     for (let r = 0; r < 3; r++) for (let k = 0; k < AZ; k++) { const a = (k + .5) / AZ * TAU, ce = Math.cos(RINGS[r]), se = Math.sin(RINGS[r]), to = [Math.cos(a) * ce, Math.sin(a) * ce, se], rt = [-Math.sin(a), Math.cos(a), 0], ut = [-se * Math.cos(a), -se * Math.sin(a), ce], E = 1 / (s.ext * s.H), H2 = s.H / 2, m = [], F = []; for (let i = 0; i < 3; i++) { m.push(rt[i] * E, ut[i] * E, -to[i] * E * .4, 0); F.push(rt[i], ut[i], to[i], 0); } m.push(0, -ut[2] * H2 * E, to[2] * H2 * E * .4, 1); F.push(0, 0, 0, 1);

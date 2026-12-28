@@ -39,7 +39,15 @@ export function texture(gl, { w, h, layers = 0, depth3 = 0, fmt = 'rgba8', data 
   gl.texParameteri(target, gl.TEXTURE_WRAP_S, W[wrap]); gl.texParameteri(target, gl.TEXTURE_WRAP_T, W[wrapT || wrap]); if (depth3) gl.texParameteri(target, gl.TEXTURE_WRAP_R, W[wrap]);
   if (compare) { gl.texParameteri(target, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(target, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL); }
   if (mip && data) { gl.generateMipmap(target); const a = gl.getExtension('EXT_texture_filter_anisotropic'); if (a) gl.texParameterf(target, a.TEXTURE_MAX_ANISOTROPY_EXT, 4); }
-  return { target, tex, w, h, fmt: f, type: t };
+  return { target, tex, w, h, layers, name: fmt, filter, fmt: f, type: t };
+}
+/** wipes the first layer of a new texture of many layers. Otherwise browsers write zeros into all of them before the first other use, which holds them up for up to a fifth of a second (measured: 160 -> 65 ms for 220 MB). Every layer has to be filled before it is read */
+export function wipe(gl, t) { const back = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING), fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fb); gl.framebufferTextureLayer(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t.tex, 0, 0); gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, back); gl.deleteFramebuffer(fb); return t; }
+/** a texture of layers gets room for more of them. list: the layers that hold something. The object stays the same, so whoever uses it need not know. Levels made from others (mip) have to be made again */
+export function widen(gl, t, layers, list, o = {}) {
+  const T = t.target, old = t.tex, was = t.layers, fb = gl.createFramebuffer(), n = texture(gl, { w: t.w, h: t.h, layers, fmt: t.name, filter: t.filter, ...o }); wipe(gl, n); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb); gl.bindTexture(T, n.tex);
+  for (const L of list) if (L < was) { gl.framebufferTextureLayer(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, old, 0, L); gl.copyTexSubImage3D(T, 0, 0, 0, L, 0, 0, t.w, t.h); }
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.deleteTexture(old); t.tex = n.tex; t.layers = layers;
 }
 /** measures how long the graphics card works on each picture; null where the browser does not tell */
 export function clock(gl) {
