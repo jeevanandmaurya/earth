@@ -11,7 +11,7 @@ export class Probe {
     return (this.land || LAND).map((v, k) => v + (SNOW[k] - v) * snow * .85);
   }
   /** how far the camera opens: by a little more than half of what the light has fallen below that of a high sun, so that dusk is still dusk */
-  expo() { if (!this.now) return 0; const w = this.now, E = w[28] * .3 + w[29] * .59 + w[30] * .11; return clamp(.84 * (.75 / Math.max(E, 1e-5)) ** .55, .78, 5.5); }
+  expo(k = .84, least = .78, most = 5.5) { if (!this.now) return 0; const w = this.now, E = w[28] * .3 + w[29] * .59 + w[30] * .11; return clamp(k * (.75 / Math.max(E, 1e-5)) ** .55, least, most); }
   /** a camera, like the eye, takes the light it is in for white, but only about half way: evenings stay warm. From space there is no such light */
   white(hk) { const w = [28, 29, 30].map(i => Math.max(this.now[i], 1e-5)), m = w[0] * .3 + w[1] * .59 + w[2] * .11, k = .55 * clamp(1.5 - hk / 40, 0, 1), v = w.map(q => clamp((m / q) ** k, .6, 1.7)), l = v[0] * .3 + v[1] * .59 + v[2] * .11; return v.map(q => q / l); }
   /** gives the numbers the shaders ask for (uSH, uSky0). U: what the sky itself is drawn with */
