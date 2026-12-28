@@ -1,6 +1,6 @@
 # What stands on fields and farmyards. web/src/things/farm.js builds and places them. Sizes and shares estimated from docs/features/farms.yaml (bales, loose_stacks,
 # greenhouse_and_tunnel, silo_and_grain_bin, tube_well_house, farm_look). amount.per_km2: how many on a square kilometre of fields; per_ha: bales on a cut field.
-farm_thing: { extends: outfit, group: true, what: Things of the field and the farmyard, far: { as: box, until_m: 4000 }, priority: 4 }
+farm_thing: { sure: estimated, extends: outfit, group: true, what: Things of the field and the farmyard, far: { as: box, until_m: 4000 }, priority: 4 }
 
 bale: { extends: farm_thing, group: true, what: Pressed straw and hay, shape: bale, far: { as: dot, until_m: 700 } }
 round_bale: { extends: bale, what: Round straw bale, size_m: [1.4, 1.2, 1.35], parts: { form: round, tone: '#d9bf7e' }, amount: { per_ha: 6 }, share: { default: 0, 'USA CAN AUS ZAF RUS UKR KAZ BLR POL CZE SVK HUN MDA LTU LVA EST CHE URY ARG MEX BRA': 10, 'DEU FRA DNK NLD BEL LUX': 8, 'GBR IRL': 4 } }

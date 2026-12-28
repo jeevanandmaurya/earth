@@ -12,6 +12,7 @@
 # joined: share touching no other building, one side (left or right), two sides or more (left and right, or a back). court: share with an inner court.
 # fills: as many of them as it takes to reach the share of workplaces the satellites see at a place (world.bin, work); the other places of work are counted from who needs them.
 # own: walls and roof are those written here, not the usual ones of the country (places of work always).
+# together: how many buildings of `per` stand on one plot. A school is three or so in one yard, but one plot along a street.
 # apart: other families build them (street, farm, landmarks, grounds), never on the plot of a house.
 # bay_m: from window to window. glass: share of the street wall that is window. door: { at, step_m, count }. parts: share of buildings that have it.
 # in: other numbers for a region (regions: relation.region_of in data/facts/dwelling_shares.json).
@@ -1079,6 +1080,7 @@ factory:
   when: { dens: [2, 80, 6000, 30000], income: [800, 6000, 200000, 400000], built: [1850, 1950, 2030, 2040], place: { urban: 1, rural: 0.8 } }
   measured: { fields: [short_m, long_m, roofs, roof_cover, court, joined, short_to_street, road_line_m, side_gap_m], size: "shape:hall_big", street: industrial }
 warehouse:
+  together: 1.5
   fills: true
   extends: making
   what: Storage hall with truck gates
@@ -1215,6 +1217,7 @@ public: { group: true, extends: building, what: "building for everybody" }
 
 teaching: { group: true, extends: public, what: "children and students" }
 kindergarten:
+  together: 1.5
   extends: teaching
   what: Low house for small children in a fenced garden
   per: { of: young, n: { default: 450, europe: 220, old_east: 250, africa: 1200, south_asia: 900 } }
@@ -1239,6 +1242,7 @@ kindergarten:
   when: { dens: [20, 600, 40000, 100000], income: [600, 5000, 200000, 400000], place: { urban: 1.1, rural: 0.7 } }
   measured: { fields: [short_m, long_m, storeys, roofs, court, joined], size: kindergarten }
 school:
+  together: 3
   extends: teaching
   what: "Classroom wings one room deep along a corridor or gallery, with a yard"
   per: { of: young, n: { default: 170, USA: 140, IND: 178 } }
@@ -1264,6 +1268,7 @@ school:
   measured: { fields: [short_m, long_m, storeys, roofs, court, joined, short_to_street, road_line_m, side_gap_m], size: school, street: school }
   sources: [2, 3]
 university:
+  together: 4
   extends: teaching
   what: Block of a university or college on a campus
   per: { of: people, n: { default: 15000, new_world: 5000, europe: 8000, africa: 60000, south_asia: 40000 } }
@@ -1315,6 +1320,7 @@ clinic:
   measured: { fields: [short_m, long_m, roofs, court, joined], size: "sub:medical" }
   sources: [2, 6, 7]
 hospital:
+  together: 3
   extends: health
   what: "Hospital: wings or a bed tower on a wide base"
   per: { of: people, n: { default: 60000, USA: 36000, europe: 45000, africa: 120000, IND: 90000 } }
@@ -1391,6 +1397,7 @@ fire_or_police_station:
   measured: { fields: [short_m, long_m, roofs, court, joined], size: fire_station }
   sources: [2]
 sports_hall:
+  together: 1.5
   extends: town
   what: "Sports or town meeting hall, one high room"
   per: { of: people, n: { default: 20000, europe: 5000, new_world: 6000, africa: 200000, south_asia: 200000 } }

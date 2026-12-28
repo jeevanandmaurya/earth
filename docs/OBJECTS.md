@@ -15,7 +15,8 @@ One root, `thing` (`data/objects/thing.yaml`), with five branches: `living`, `mo
 Below them one file a family. A kind `extends` a group, of its own file or another, and says only what sets it apart. Each thing is in the tree once: a school that `landmarks` builds is not listed again as a building type.
 
 **Buildings.** Their kinds are the building types of `building_types.yaml`; the build hangs them under `building`. `web/src/society.js` says how many of which stand at a place: homes from people,
-schools and clinics from who needs them, shops, offices and works (`fills`) from the share of workplaces that satellites see (`work` in world.bin). `house.js` dresses them: workplaces and types with `own` wear the materials of
+schools and clinics from who needs them, shops from who buys (on ground floors where houses are tall), offices and works (`fills`) from the share of workplaces that satellites see (`work` in world.bin). `mix().wide` and `.plot` make the plots of `city.js` larger where offices, halls or tall buildings stand.
+Checked against buildings counted in OpenStreetMap at 14 places (`data/facts/building_counts.json`). `house.js` dresses them: workplaces and types with `own` wear the materials of
 their type (`wall_stuff`, `roof_stuff` in fittings.yaml; `local` ones only where the country builds with them anyway), other homes those of the country. Small parts are `building_part` in fittings.yaml.
 
 **Nothing outside the tree.** Every shape is named by a kind (`shape`, `parts.face`) or by `kinds` of its family file; `tests/tree.test.mjs` builds eleven real places and fails on anything else.

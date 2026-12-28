@@ -3,6 +3,7 @@
 # parts.spot: kerb (outer edge of the pavement), front (against a house front), wall (hung on it), strip (anywhere beside the road), road (across it), junction, across (over the street);
 # parts.roads: factor for a lane, a street, a main road; edge: in a thin part of town; rural: outside towns. All numbers estimated unless a feature file has them.
 street_thing:
+  sure: estimated
   extends: outfit
   group: true
   what: Things that stand in streets
@@ -477,7 +478,7 @@ market_place:
   parts: { form: canopy, spacing_km: 1 }
   vary: { paint: { default: { '#2f5fa8': 5, '#d9791f': 3, '#c9372c': 3, '#2f8a4a': 2, '#e2b52b': 2, '#8f8a80': 3 }, europe: { '#c9372c': 3, '#f2f2ee': 3, '#2f6a45': 2, '#24488a': 2, '#e2b52b': 1 } } }
 # Ways for bicycles on main streets of towns. share: part of the main streets that have one; path: part of these that lie on the pavement, the others are lanes at the edge of the road; paint: colour of the surface
-street_paint: { extends: outfit, group: true, what: What is part of the surface of a street, far: { as: paint, until_m: 700 }, priority: 3, sure: estimated }
+street_paint: { sure: estimated, extends: outfit, group: true, what: What is part of the surface of a street, far: { as: paint, until_m: 700 }, priority: 3 }
 cycle_way:
   extends: street_paint
   what: Cycle lane or cycle path along a main street

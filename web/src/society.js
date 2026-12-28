@@ -36,11 +36,14 @@ export class Society {
     // the measured height says which of them really stand here: types far lower or higher than it are rare
     if (high) for (const o of list) { o.n *= Math.exp(-.5 * Math.min(14, off(o.t, high / o.t.storey) ** 2)); }
     let n = 0, f = 0, j = 0, st = 0, c = 0; for (const o of list) { n += o.n; o.floor = o.n * area(o.t); f += o.floor; j += o.floor * (o.t.joined[1] * .5 + o.t.joined[2]); c += o.floor * o.t.court; st += o.floor * o.t.storeys[1]; } for (const o of list) { o.n /= n; o.floor /= f; } list.sort((a, b) => b.n - a.n);
-    // chance: how many of each there are, for pick(). Homes: as many as the people need, the height chooses among them. Schools, clinics, town halls: as many as those who use them need. Shops and offices fill
-    // what is left of the share of workplaces that the satellites saw
-    const suit = o => high ? Math.exp(-.5 * Math.min(14, off(o.t, high / o.t.storey) ** 2)) : 1, per = people / S.home, F = [0, 0, 0]; let all = 0; for (const [t, s] of homes) all += s * suit({ t });
-    for (const o of list) { const t = o.t; o.chance = t.apart ? 0 : !o.work ? per * homes.find(h => h[0] === t)[1] * suit(o) / (all || 1) / many(t) : o.made * (t.fills ? suit(o) : 1); F[o.work ? t.fills ? 2 : 1 : 0] += o.chance * area(t); }
-    const know = work < 0 ? .2 : Math.min(work, .95), up = F[2] ? Math.max(0, know / (1 - know) * F[0] - F[1]) / F[2] : 0; for (const o of list) if (o.t.fills) o.chance *= up; m = { list, joined: j / f, court: c / f, storeys: st / f, iso, dens, high, usual: list.length };
+    // chance: how many plots of each there are, for pick(). Homes: as many as the people need, the height chooses among them. Schools, clinics, town halls, hotels: as many as those who use them need, fewer and larger ones
+    // where the houses are tall. Shops: as many as people who buy, but where houses are tall nearly all of them are on ground floors. Offices, workshops and stores fill what is left of the share of workplaces that satellites saw
+    const suit = o => high ? Math.exp(-.5 * Math.min(14, off(o.t, high / o.t.storey) ** 2)) : 1, per = people / S.home, F = [0, 0, 0, 0], floors = high ? high / 3.05 : 2; let all = 0; for (const [t, s] of homes) all += s * suit({ t });
+    for (const o of list) { const t = o.t, k = !o.work ? 0 : !t.fills ? 1 : t.id === 'shop' ? 2 : 3; o.chance = t.apart ? 0 : !k ? per * homes.find(h => h[0] === t)[1] * suit(o) / (all || 1) / many(t) : o.made / (t.together || 1) * (k === 1 ? 1 / Math.max(1, floors / t.storeys[1]) : k === 2 ? lerp(1, .1, smooth(2, 5, floors)) : suit(o)); F[k] += o.chance * area(t) * (k === 1 ? t.together || 1 : 1); }
+    const know = work < 0 ? .2 : Math.min(work, .95), want = Math.max(0, know / (1 - know) * F[0] - F[1]), shops = F[2] ? Math.min(1.5, want / F[2]) : 0, rest = F[3] ? Math.max(0, want - shops * F[2]) / F[3] : 0; for (const o of list) if (o.t.fills) o.chance *= o.t.id === 'shop' ? shops : rest;
+    // how much larger the plots are than if there were homes only: offices and halls need more ground than houses
+    const G = [0, 0, 0, 0]; for (const o of list) if (o.chance) { const a = o.t.short[1] * o.t.long[1]; G[0] += o.chance; G[1] += o.chance * a; if (!o.work) { G[2] += o.chance; G[3] += o.chance * a; } } const wide = G[0] && G[2] ? clamp(G[1] / G[0] / (G[3] / G[2]), 1, 6) : 1;
+    m = { list, joined: j / f, court: c / f, storeys: st / f, wide, plot: G[0] ? G[1] / G[0] : 0 /* m2 of a usual building here */, iso, dens, high, usual: list.length };
     this.kept.set(id, m); if (this.kept.size > 400) this.kept.delete(this.kept.keys().next().value); return m;
   }
   /** which of them stands on a plot: w along the street, d deep, floors: what the height asks for here; r 0..1 a random number of the plot */
@@ -48,7 +51,7 @@ export class Society {
     const l = m.list, a = LOG(Math.min(w, d)), b = LOG(Math.max(w, d)), W = this.w ||= [], N = [0, 0], L = [0, 0]; for (let i = 0; i < l.length; i++) { const { t, chance: n, work } = l[i], g = work ? 1 : 0; if (!n) { W[i] = 0; continue; } const x = (a - LOG(t.short[1])) / Math.max(.25, LOG(t.short[2] / t.short[0]) / 2.56), y = (b - LOG(t.long[1])) / Math.max(.25, LOG(t.long[2] / t.long[0]) / 2.56), z = off(t, floors), q = W[i] = Math.exp(-.5 * Math.min(18, x * x + y * y + z * z)) + 1e-6; N[g] += n; L[g] += n * q; }
     // home or workplace first: how common both are here, and how well the plot suits them, which may not turn that round. A large plot makes a school likelier, but not one in ten of them
     for (const g of [0, 1]) L[g] /= N[g] || 1; const odds = N[1] / (N[0] || 1e-9) * clamp(L[1] / (L[0] || 1e-9), .4, 2.5), p = odds / (1 + odds), work = r < p, g = work ? 1 : 0; r = work ? r / p : (r - p) / (1 - p);
-    let s = 0; for (let i = 0; i < l.length; i++) { W[i] = !!l[i].work === work ? l[i].chance * (g ? clamp(W[i] / L[g], .3, 2.5) : W[i]) : 0; s += W[i]; } r *= s; let last = null; for (let i = 0; i < l.length; i++) if (W[i]) { last = l[i].t; if ((r -= W[i]) <= 0) break; } return last || l[0]?.t || null;
+    let s = 0; for (let i = 0; i < l.length; i++) { W[i] = !!l[i].work === work ? l[i].chance * (g ? clamp(W[i] / L[g], .4, 1.8) : W[i]) : 0; s += W[i]; } r *= s; let last = null; for (let i = 0; i < l.length; i++) if (W[i]) { last = l[i].t; if ((r -= W[i]) <= 0) break; } return last || l[0]?.t || null;
   }
 }
 /** people per km2 in a village: world.bin knows the countryside only roughly, the share of ground under roofs (0..1) knows better. From the 234 measured places of data/facts/density.json: floor per person falls with density */
