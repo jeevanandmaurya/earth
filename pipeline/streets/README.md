@@ -15,9 +15,9 @@ export STREETS=/some/empty/folder
 | 3 | `./build.sh`, `$STREETS/bin/cut $STREETS` | cuts all lines at the cell borders into `cut/`; after this the `.pts` and `.at` files of `raw/` can go | 20 s |
 | 4 | `$STREETS/bin/stats $STREETS 128` | what there is to pack: `stats.tsv` and world sums | 1 min |
 | 5 | `python cells.py`, `$STREETS/bin/trial $STREETS 128 $STREETS/learn.txt 15 rounds=2 save=$STREETS/chances15.bin` | draws the cells to learn from and learns the starting chances | 10 min |
-| 6 | `$STREETS/bin/pack $STREETS 15 $STREETS/chances15.bin $STREETS/out`, then the same with `index` at the end | packs the world; can be stopped and started again | see the report |
+| 6 | `$STREETS/bin/pack $STREETS 15 $STREETS/chances15.bin $STREETS/out`, then the same with `index` at the end | packs the world; can be stopped and started again | 2 h 20 min |
 | 7 | `node unpack.mjs ...`, `$STREETS/bin/check $STREETS drawn cells.txt 15` | the reader's lines against the source, before any cleaning | 3 min |
-| 8 | `node all.mjs $STREETS/out $STREETS/out.log` | unpacks every file once | see the report |
+| 8 | `node all.mjs $STREETS/out $STREETS/out.log` | unpacks every file once | 2 min |
 | 9 | `python countries.py $STREETS/ne/c.geojson` | km by country; needs the [Natural Earth countries](https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_0_countries.geojson) as `$STREETS/ne/c.geojson` | |
 | 10 | `python sample.py $STREETS/out sample/streets`, `node browser.mjs sample/streets X_Y ...` | the sample for the test; the same cells in Node and in Chromium | 1 min |
 | 11 | `python bundle.py $STREETS/out branch-folder` | the tar files with their lists | |
