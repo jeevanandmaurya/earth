@@ -120,6 +120,6 @@ void main(){vec4 S=floor(vS+.5);GX=dFdx(vUV);GY=dFdy(vUV);
     float share=4.*h.x*h.y/(A.z*st);c=mix(c,mix(base*.93,mix(vec3(.045,.05,.055),B.rgb,.18),share),far*.9);w=mix(w,share*.8,far);gloss=w;float on2=step(.50,id2);glow=w*mix(on2*(.35+.8*id),.16,far)*lit*mix(vec3(1),vec3(1.,.8,.55),max(cur,bl));if(tower)glow=w*towerLight(vec2(floor((bx+.5)*A.z/3.),fy),px,mod(seed,128.))*.5;}}
   if(k!=11&&!shop)c*=1.-.10*lines(vUV.y+st*0.,st,.02,ay)*step(.5,fy);
  }
- vec3 L=sunLight(RE+.05,mu)*cloudShade(uUp,mu),R=reflect(-V,n);float sh=shadow(vP,n),au=dot(n,uUp),nt=smoothstep(.04,-.06,mu),F=.04+.9*pow(1.-slant,5.);vec3 sky=skyAmbient(mu)*mix(vec3(1.1,1.02,.95),vec3(2.4,2.6,2.9),smoothstep(-.05,.35,dot(R,uUp)));
- vec3 res=c*(L*sh*max(dot(n,uSun),0.)*3.1+skyAmbient(mu)*3.1*(.62+.38*au)+L*.17*max(mu,0.)*(1.-au));float g=min(gloss,1.);res=mix(res,res*(1.-F*g)+sky*F*g+sky*.045*g,1.);res+=L*sh*pow(max(dot(R,uSun),0.),300.)*g*3.;
+ vec3 L=sunLight(RE+.05,mu)*cloudShade(uUp,mu),R=reflect(-V,n);float sh=shadow(vP,n),au=dot(n,uUp),nt=smoothstep(.04,-.06,mu),F=.04+.9*pow(1.-slant,5.);vec3 sky=skyR(R,uUp,mu);
+ vec3 res=c*(L*sh*max(dot(n,uSun),0.)*3.1+skyE(n,uUp,mu)*3.1);float g=min(gloss,1.);res=mix(res,res*(1.-F*g)+sky*F*g+sky*.045*g,1.);res+=L*sh*pow(max(dot(R,uSun),0.),300.)*g*3.;
  res+=vC.a<.5?c*vec3(1.,.72,.42)*nt*.016*exp(-max(vUV.y,0.)/5.):vec3(0);o=vec4(res+glow*nt*.30,1.);}`;

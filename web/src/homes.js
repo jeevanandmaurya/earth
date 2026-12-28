@@ -33,7 +33,7 @@ export class Homes {
     const gl = this.gl; let on = false; for (const d of draws) { const s = this.shape[d.mesh]; if (leaf !== undefined && leaf !== !!s.ball) continue; const V = { uRec: this.banks[d.bank].rec, uKind: s.kind, uStep: s.step, uBall: s.ball }; if (on) more(gl, P, V); else { P.use({ ...U, ...V, uPiece: this.piece, uFac: this.street.fac, uDoor: this.doors }); gl.bindVertexArray(this.va); gl.bindBuffer(gl.ARRAY_BUFFER, b); on = true; } gl.vertexAttribIPointer(0, 2, gl.UNSIGNED_INT, 8, d.off * 4); gl.drawElementsInstanced(gl.TRIANGLES, s.n, gl.UNSIGNED_SHORT, s.at, d.n); }
     if (on) gl.bindVertexArray(null); }
   /** lay down the depth of what stands near, before the ground is painted: the costly ground and wall shaders then run only where they are seen */
-  first(U) { if (!this.pre?.draws.length) return; const gl = this.gl; gl.colorMask(false, false, false, false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 2); this.put(this.cast, U, this.main, this.pre.draws); gl.colorMask(true, true, true, true); gl.disable(gl.POLYGON_OFFSET_FILL); }
+  first(U) { if (!this.pre?.draws.length) return; const gl = this.gl; gl.colorMask(false, false, false, false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(gl.isDeep ? -1 : 1, gl.isDeep ? -2 : 2); this.put(this.cast, U, this.main, this.pre.draws); gl.colorMask(true, true, true, true); gl.disable(gl.POLYGON_OFFSET_FILL); }
   draw(U) { if (!this.all?.draws.length) return 0; this.put(this.solid, U, this.main, this.all.draws, false); this.put(this.leaf, U, this.main, this.all.draws, true); return this.all.tris; }
   /** into a shadow map. size: the smallest thing it can show */
   shade(U, planes, size) {

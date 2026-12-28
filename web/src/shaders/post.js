@@ -5,7 +5,7 @@ export const COMPOSE_FS = COMMON + AIR + `
 uniform sampler3D uN3;uniform float uDay;
 #define FOGN(p) (textureLod(uN3,((p)+vec3(uDay*90.,uDay*40.,0.))/vec3(3.1),0.).r*.6+textureLod(uN3,((p)+vec3(uDay*90.,uDay*40.,0.)).yzx/.71,0.).r*.4-.5)*2.
 ` + SKYFN + `
-in vec2 vUV;out vec4 o;uniform sampler2D uColor;uniform sampler2D uDepth;uniform sampler2D uCloud;uniform sampler2D uCloudT;uniform sampler2D uShade;uniform sampler2D uLocS;uniform mat4 uInv;uniform vec3 uCK;uniform vec3 uViewZ;uniform int uSkyN;uniform sampler2D uStars;uniform float uExpo;uniform float uCloudOn;uniform vec2 uRes;uniform mat4 uSid;uniform float uFrame;uniform float uClear;uniform float uAod0;uniform float uFarK;uniform float uDim;
+in vec2 vUV;out vec4 o;uniform sampler2D uColor;uniform sampler2D uDepth;uniform sampler2D uCloud;uniform sampler2D uCloudT;uniform sampler2D uShade;uniform sampler2D uLocS;uniform mat4 uInv;uniform vec3 uCK;uniform vec3 uViewZ;uniform int uSkyN;uniform sampler2D uStars;uniform float uExpo;uniform vec3 uWhite;uniform float uCloudOn;uniform vec2 uRes;uniform mat4 uSid;uniform float uFrame;uniform float uClear;uniform float uAod0;uniform float uFarK;uniform float uDim;
 uniform vec4 uGlowS;uniform vec3 uGlowC;uniform float uAur;uniform vec3 uPole;uniform vec4 uOval;uniform vec3 uAurL;uniform vec3 uAurH; // airglow shell, aurora
 vec3 aurora(vec3 d,float tg,float sky){vec3 S=vec3(0);float r0=length(uCK);vec2 hi=ray2(uCK,d,RE+uOval.w),lo=ray2(uCK,d,RE+uOval.z);if(hi.y<0.||hi.x>1e8)return S;
  float jn=ign(gl_FragCoord.xy+mod(uFrame,32.)*5.588);for(int s=0;s<2;s++){float t0,t1;if(lo.x>1e8){if(s==1)break;t0=max(hi.x,0.);t1=hi.y;}else if(s==0){t0=max(hi.x,0.);t1=lo.x;}else{t0=max(lo.y,0.);t1=hi.y;}if(t1<=t0||t0>tg)continue;float dt=(t1-t0)/10.;
@@ -29,7 +29,7 @@ void main(){ivec2 ip=ivec2(gl_FragCoord.xy);vec4 v=uInv*vec4(vUV*2.-1.,-1.,1.);v
   if(uAur>0.)c+=aurora(d,hitG?g.x:tg,1.)*(length(uCK)<RE+60.?cl.a:1.);}
  float cg=max(dot(d,uSun),0.);if(sky&&!hitG)c+=T*cl.a*(pow(cg,2600.)*2.+pow(cg,320.)*.10);
  float dk=cl.a<.55&&tc<tg?tc:tg;if(uDim<1.&&(!sky||hitG)){float day=smoothstep(-.08,.25,dot(normalize(uCK+d*max(g.x,0.)),uSun));c*=mix(1.,uDim,day);}
- o=vec4(max(c*uExpo,0.),min(dk,6e4));}`;
+ o=vec4(max(c*uExpo*uWhite,0.),min(dk,6e4));}`;
 // Temporal anti-aliasing. The camera moves in doubles; only its movement since the last frame reaches this shader.
 export const TAA_FS = COMMON + `
 in vec2 vUV;out vec4 o;uniform sampler2D uColor;uniform sampler2D uHist;uniform mat4 uInv;uniform mat4 uPrev;uniform vec3 uMove;uniform float uKeep;uniform vec2 uRes;uniform vec2 uJit; // this frame's sub-pixel shift: without taking it back out of the look-up the whole picture trembles

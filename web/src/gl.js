@@ -2,13 +2,18 @@
 /** after a crash of the graphics a browser says no for a moment: asked again a few times before giving up */
 export async function context(canvas) {
   if (!globalThis.WebGL2RenderingContext) throw Object.assign(Error('no WebGL2'), { why: 'old' }); let gl = null; for (let k = 0; k < 5 && !gl; k++) { if (k) await new Promise(r => setTimeout(r, 500 * k)); gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance', preserveDrawingBuffer: false }); }
-  if (!gl) throw Object.assign(Error('no graphics'), { why: 'busy' }); gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear'); return gl;
+  if (!gl) throw Object.assign(Error('no graphics'), { why: 'busy' }); gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear'); gl.clip = gl.getExtension('EXT_clip_control'); return gl;
+}
+/** How depth is kept. on: the picture itself: near / distance, 1 at the eye and 0 at infinity, which is exact in the middle of a triangle of any size. (A logarithm worked out at the corners is not:
+ *  a wall that begins behind the eye was cut off metres before one reached it.) Off, or where the browser cannot do it: the usual 0..1, nearest first */
+export function deep(gl, on) {
+  const X = gl.clip; on = on && !!X; gl.front = on ? gl.GEQUAL : gl.LEQUAL; gl.depthFunc(gl.front); gl.clearDepth(on ? 0 : 1); X?.clipControlEXT(X.LOWER_LEFT_EXT, on ? X.ZERO_TO_ONE_EXT : X.NEGATIVE_ONE_TO_ONE_EXT); const was = gl.isDeep; gl.isDeep = on; return !!was;
 }
 const HEAD = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;precision highp sampler3D;precision highp sampler2DArray;precision highp sampler2DShadow;\n';
 /** first: a simpler program that draws in place of this one until the driver has finished it (and as long as `hold` is set), so that nothing has to wait */
 export function program(gl, vs, fs, defs = '', first = null) {
   const p = gl.createProgram(), sh = [];
-  for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const o = gl.createShader(t); gl.shaderSource(o, HEAD + defs + s); gl.compileShader(o); gl.attachShader(p, o); sh.push(o); }
+  for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const o = gl.createShader(t); gl.shaderSource(o, HEAD + (gl.clip ? '#define EXACT\n' : '') + defs + s); gl.compileShader(o); gl.attachShader(p, o); sh.push(o); }
   gl.linkProgram(p); let u = null, o; const X = gl.getExtension('KHR_parallel_shader_compile'), ready = () => !o.hold && (!!u || !X || gl.isContextLost() || gl.getProgramParameter(p, X.COMPLETION_STATUS_KHR));
   const done = () => { if (u) return u; if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { const e = sh.map(o => gl.getShaderInfoLog(o)).join('\n') + gl.getProgramInfoLog(p); throw Error('shader: ' + e); }
     u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i), k = a.name.replace('[0]', ''); u[k] = { l: gl.getUniformLocation(p, a.name), t: a.type, n: a.size }; } return u; };

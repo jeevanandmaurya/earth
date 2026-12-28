@@ -31,12 +31,13 @@ export class Build {
 const tile = t => [((t & 15) - 7.5) * 75, ((t >> 4) - 7.5) * 75]; // middle of a tile of the house records (form.js)
 /** the walls of the houses of one piece, from the records the workers make (form.js, `small`): the four sides of every box, and the upright sheets of walls and yard walls */
 export function homeWalls(m) {
-  const [ux, uz, base] = m.unit, nt = m.tiles.length / 8, w = [], H = new Int16Array(m.boxes.buffer, m.boxes.byteOffset, m.boxes.length * 2), Z = new Uint16Array(H.buffer, H.byteOffset, H.length), W = m.boxes;
+  const [ux, uz, base] = m.unit, nt = m.tiles.length / 8, w = [], V = [], H = new Int16Array(m.boxes.buffer, m.boxes.byteOffset, m.boxes.length * 2), Z = new Uint16Array(H.buffer, H.byteOffset, H.length), W = m.boxes;
   const side = (ax, ay, bx, by, z0, z1, one) => w.push(ax, ay, bx, by, z0, z1, z0, z1, one);
   for (let i = 0; i < W.length / 12; i++) {
-    const p = i * 24, kind = W[i * 12 + 6] >>> 17 & 63, h = Z[p + 6] * uz; if (kind & 16 || h < .5) continue; // a roof alone has no walls
+    const p = i * 24, kind = W[i * 12 + 6] >>> 17 & 63, h = Z[p + 6] * uz; if (h < .5) continue;
     const [X, Y] = tile(W[i * 12 + 5] >>> 24), x = H[p] * ux + X, y = H[p + 1] * ux + Y, ex = H[p + 3] * ux + X - x, ey = H[p + 4] * ux + Y - y, l = Math.hypot(ex, ey); if (l < .1) continue;
     const flip = kind & 32, d = Z[p + 5] * ux, qx = (flip ? ey : -ey) / l * d, qy = (flip ? -ex : ex) / l * d, z0 = base + Z[p + 2] * uz, z1 = z0 + h;
+    V.push(x, y, ex / l, ey / l, l, qx / (d || 1), qy / (d || 1), d, z0, z1); if (kind & 16) continue; // a roof alone has no walls
     const C = [[x, y], [x + ex, y + ey], [x + ex + qx, y + ey + qy], [x + qx, y + qy]]; if (flip) C.reverse(); // anticlockwise, so that outside is on the right
     for (let k = 0; k < 4; k++) side(...C[k], ...C[(k + 1) % 4], z0, z1, 1);
   }
@@ -45,7 +46,7 @@ export function homeWalls(m) {
     const p = i * 16, [X, Y] = tile(Y8[i * 32 + 25]), h = T[p + 6] * uz, x = S[p] * ux + X, y = S[p + 1] * ux + Y, x1 = S[p + 3] * ux + X, y1 = S[p + 4] * ux + Y; if (h < .5 || Math.hypot(x1 - x, y1 - y) < .5) continue;
     const z = base + T[p + 2] * uz, z1 = base + T[p + 5] * uz; w.push(x, y, x1, y1, z, z + h, z1, z1 + h, 0);
   }
-  return { basis: m.basis, floors: new Float32Array(0), walls: Float32Array.from(w) };
+  return { basis: m.basis, floors: new Float32Array(0), walls: Float32Array.from(w), vols: Float32Array.from(V) };
 }
 /** east, north and up of the piece of ground whose middle lies in direction d, as the builders take them (street.js frame) */
 export const axes = d => { const lon = Math.atan2(d[1], d[0]), e = [-Math.sin(lon), Math.cos(lon), 0]; return [e, [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]], d]; };
@@ -86,8 +87,8 @@ function grid(n, box, x0, y0, w, h) {
 
 /** the floors and walls of one piece, sorted into squares once */
 export class Piece {
-  constructor({ floors = new Float32Array(0), walls = new Float32Array(0) }) {
-    this.f = floors; this.w = walls; const nf = floors.length / FLOOR, nw = walls.length / WALL;
+  constructor({ floors = new Float32Array(0), walls = new Float32Array(0), vols = null }) {
+    this.vols = vols; this.f = floors; this.w = walls; const nf = floors.length / FLOOR, nw = walls.length / WALL;
     const fb = i => { const o = i * FLOOR; return [Math.min(floors[o], floors[o + 3], floors[o + 6], floors[o + 9]), Math.min(floors[o + 1], floors[o + 4], floors[o + 7], floors[o + 10]), Math.max(floors[o], floors[o + 3], floors[o + 6], floors[o + 9]), Math.max(floors[o + 1], floors[o + 4], floors[o + 7], floors[o + 10])]; };
     const wb = i => { const o = i * WALL, t = Math.max(0, -walls[o + 8]); return [Math.min(walls[o], walls[o + 2]) - t, Math.min(walls[o + 1], walls[o + 3]) - t, Math.max(walls[o], walls[o + 2]) + t, Math.max(walls[o + 1], walls[o + 3]) + t]; };
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const take = b => { x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); }; for (let i = 0; i < nf; i++) take(fb(i)); for (let i = 0; i < nw; i++) take(wb(i));
@@ -161,6 +162,16 @@ export class Solid {
     const len = Math.hypot(u, v); this.look(lat, lon, h, len + 1); let best = 1; if (len < .01) return best;
     this.each(1, u / 2, v / 2, 0, len / 2 + .5, (i, p, mx, my, pz) => { const W = p.w, o = i * WALL, x = mx - u / 2, y = my - v / 2, ex = W[o + 2] - W[o], ey = W[o + 3] - W[o + 1], D = u * ey - v * ex; if (W[o + 8] < 0 || Math.abs(D) < 1e-9) return; const t = ((W[o] - x) * ey - (W[o + 1] - y) * ex) / D, s = ((W[o] - x) * v - (W[o + 1] - y) * u) / D; if (t < 0 || t >= best || s < 0 || s > 1) return; const q = pz + z * t; if (q < W[o + 5] + (W[o + 7] - W[o + 5]) * s && q > W[o + 4] + (W[o + 6] - W[o + 4]) * s) best = t; });
     return best;
+  }
+  /** The least distance t >= from at which a point on the line from (lat, lon, h) along (u east, v north, z up) is outside every house, with `gap` metres to spare: for an eye that flies */
+  free(lat, lon, h, u, v, z, from, gap = .35) {
+    this.look(lat, lon, h, from + 80); const I = [];
+    for (const s of this.near) { const V = s.piece.vols; if (V) for (let o = 0; o < V.length; o += 10) {
+      const x = s.x - V[o], y = s.y - V[o + 1]; let a = from - 1e-3, b = 1e9; // the part of the line between two opposite sides, three times
+      for (let k = 0; k < 3 && a < b; k++) { const p = k < 2 ? x * V[o + 2 + k * 3] + y * V[o + 3 + k * 3] : s.z, d = k < 2 ? u * V[o + 2 + k * 3] + v * V[o + 3 + k * 3] : z, lo = (k < 2 ? 0 : V[o + 8]) - gap, hi = (k < 2 ? V[o + 4 + k * 3] : V[o + 9]) + gap; if (Math.abs(d) < 1e-9) { if (p < lo || p > hi) b = -1; continue; } const m = (lo - p) / d, n = (hi - p) / d; a = Math.max(a, Math.min(m, n)); b = Math.min(b, Math.max(m, n)); }
+      if (a < b) I.push([a, b]);
+    } }
+    I.sort((p, q) => p[0] - q[0]); let t = from; for (const [a, b] of I) { if (a > t) break; if (b > t) t = b + .01; } return t;
   }
   /** height of the feet at a place, coming from height h; ground: of the land there */
   stand(lat, lon, h, ground) {

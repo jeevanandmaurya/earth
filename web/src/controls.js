@@ -1,6 +1,6 @@
 // Moving the camera: mouse, touch and keyboard. Runs once per frame, before the picture is drawn (earth.on('move')).
 // The rule for the mouse: the ground you grab, or point at while zooming, stays under the cursor.
-import { A, B, RAD, clamp, dot, norm, add, sub, enu, toGeo } from './math.js';
+import { CLOSE, A, B, RAD, clamp, dot, norm, add, sub, enu, toGeo } from './math.js';
 import { Car, FOUR, UNDER, headingOf, factsOf } from './drive.js'; import { samples } from './things/vehicles.js';
 const wrap = d => ((d + 540) % 360 + 360) % 360 - 180, M_DEG = 111320, WALK = 5, RUN = 25; // m/s
 const MOVE = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyF', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Equal', 'Minus', 'NumpadAdd', 'NumpadSubtract', 'PageUp', 'PageDown', 'ShiftLeft', 'ShiftRight']);
@@ -59,7 +59,7 @@ export class Controls {
   pair() { const [a, b] = [...this.pts.values()]; return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, d: Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])), an: Math.atan2(b[1] - a[1], b[0] - a[0]) }; }
   drag(e) {
     const p = this.pts.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; this.moved += Math.abs(dx) + Math.abs(dy); p[0] = e.clientX; p[1] = e.clientY; this.when = performance.now();
-    if (this.mode === 'pinch' && this.pts.size === 2) { const n = this.pair(), o = this.two; if (this.car) { this.orbit(n.x - o.x, n.y - o.y); this.wheel(o.d / n.d); } else if (this.V.walk) this.look(n.x - o.x, n.y - o.y); else { this.V.range = clamp(this.V.range * clamp(o.d / n.d, .7, 1.4), 4, 4e7); this.V.heading -= wrap((n.an - o.an) / RAD); if (Math.abs(n.d - o.d) < 5) this.V.tilt = clamp(this.V.tilt - (n.y - o.y) * .35, 0, 89); if (this.hold) { this.hold.x = n.x; this.hold.y = n.y; } } this.two = n; return; }
+    if (this.mode === 'pinch' && this.pts.size === 2) { const n = this.pair(), o = this.two; if (this.car) { this.orbit(n.x - o.x, n.y - o.y); this.wheel(o.d / n.d); } else if (this.V.walk) this.look(n.x - o.x, n.y - o.y); else { this.V.range = clamp(this.V.range * clamp(o.d / n.d, .7, 1.4), CLOSE, 4e7); this.V.heading -= wrap((n.an - o.an) / RAD); if (Math.abs(n.d - o.d) < 5) this.V.tilt = clamp(this.V.tilt - (n.y - o.y) * .35, 0, 89); if (this.hold) { this.hold.x = n.x; this.hold.y = n.y; } } this.two = n; return; }
     if (this.moved < 4) return; if (this.mode === 'look') this.look(dx, dy); else if (this.mode === 'orbit') this.orbit(dx, dy);
     else if (this.hold) { this.hold.x = p[0]; this.hold.y = p[1]; } else if (this.mode === 'pan') { const k = 2 * this.earth.cam.tf / this.cv.clientHeight * this.reach; this.go(-dx * k, dy * k / Math.max(.3, Math.cos(this.V.tilt * RAD))); } // grabbed close to the horizon: a steady pace instead
   }
@@ -70,7 +70,7 @@ export class Controls {
   }
   lock() { try { this.cv.requestPointerLock()?.catch?.(() => {}); } catch { /* not allowed here: dragging still looks around */ } }
   /** walking: narrows the field of view. Flying: eases towards a new distance, keeping the point under the cursor */
-  wheel(f, x, y) { const e = this.earth; if (this.car) { this.away = clamp(this.away * f, 5, 45); return; } if (this.V.walk) { e.fov = clamp(e.fov * f, this.fov * .3, this.fov * 1.35); return; } e.fly = null; this.glide = null; this.goal = clamp((this.goal || this.V.range) * f, 4, 4e7); if (!this.aim || Math.hypot(this.aim.sx - x, this.aim.sy - y) > 3) this.aim = { ...(this.grab(x, y) || { none: 1 }), sx: x, sy: y }; }
+  wheel(f, x, y) { const e = this.earth; if (this.car) { this.away = clamp(this.away * f, 5, 45); return; } if (this.V.walk) { e.fov = clamp(e.fov * f, this.fov * .3, this.fov * 1.35); return; } e.fly = null; this.glide = null; this.goal = clamp((this.goal || this.V.range) * f, CLOSE, 4e7); if (!this.aim || Math.hypot(this.aim.sx - x, this.aim.sy - y) > 3) this.aim = { ...(this.grab(x, y) || { none: 1 }), sx: x, sy: y }; }
 
   step(dt) {
     const e = this.earth, V = this.V, K = c => this.keys.has(c) ? 1 : 0; if (!e.cam || dt <= 0 || this.off) return; dt = Math.min(dt, .1); if (this.car) return this.steer(dt, K); this.traffic(); const ease = 1 - Math.exp(-dt * 11), fast = K('ShiftLeft') || K('ShiftRight');
@@ -78,7 +78,8 @@ export class Controls {
     if (x || y) { this.glide = null; this.aim = null; } // speed is kept in units of the top speed, so it stays even while zooming
     this.speed[0] += (x / l * top - this.speed[0]) * ease; this.speed[1] += (y / l * top - this.speed[1]) * ease; if (!x && !y && Math.hypot(...this.speed) < top * .002) this.speed = [0, 0]; if (this.speed[0] || this.speed[1]) (V.walk && e.solid ? this.walk : this.go).call(this, this.speed[0] * dt, this.speed[1] * dt);
     this.turn += (turn * 75 - this.turn) * ease; if (Math.abs(this.turn) > .05) V.heading += this.turn * dt; const tip = K('KeyR') - K('KeyF'); this.tip += (tip * 45 - this.tip) * ease; if (Math.abs(this.tip) > .05) { if (V.walk) V.pitch = clamp(V.pitch + this.tip * dt, -85, 85); else V.tilt = clamp(V.tilt + this.tip * dt, 0, 89); }
-    const zoom = K('Minus') + K('NumpadSubtract') + K('PageDown') - K('Equal') - K('NumpadAdd') - K('PageUp'); if (zoom) { if (V.walk) e.fov = clamp(e.fov * Math.exp(zoom * dt), this.fov * .3, this.fov * 1.35); else { this.goal = 0; this.aim = null; V.range = clamp(V.range * Math.exp(zoom * dt * 1.7), 4, 4e7); } }
+    const zoom = K('Minus') + K('NumpadSubtract') + K('PageDown') - K('Equal') - K('NumpadAdd') - K('PageUp'); if (zoom) { if (V.walk) e.fov = clamp(e.fov * Math.exp(zoom * dt), this.fov * .3, this.fov * 1.35); else { this.goal = 0; this.aim = null; V.range = clamp(V.range * Math.exp(zoom * dt * 1.7), CLOSE, 4e7); } }
+    if (e.held && this.goal && this.goal < V.range) this.goal = 0; // a wall is in the way: no closer
     if (this.goal && !V.walk) { const r = Math.log(this.goal / V.range); if (Math.abs(r) < .002) { V.range = this.goal; this.goal = 0; } else V.range *= Math.exp(r * (1 - Math.exp(-dt * 13))); if (this.aim && !this.aim.none) { e.camera(); this.follow({ ...this.aim, x: this.aim.sx, y: this.aim.sy }); } if (!this.goal) this.aim = null; }
     if (this.hold && this.moved >= 4) { e.camera(); const [a, b] = this.follow(this.hold), k = 1 - Math.exp(-dt * 25); this.drift = [this.drift[0] + (a / dt - this.drift[0]) * k, this.drift[1] + (b / dt - this.drift[1]) * k]; }
     else if (this.glide) { const cap = .45 * this.reach / M_DEG, g = this.glide, c = Math.max(.05, Math.cos(V.lat * RAD)), s = Math.hypot(g[0], g[1] * c), k = Math.min(1, cap / (s || 1)) * Math.exp(-dt * 5); g[0] *= k; g[1] *= k; if (s * k < cap * .004) this.glide = null; else { V.lat = clamp(V.lat + g[0] * dt, -89.5, 89.5); V.lon += g[1] * dt; } }

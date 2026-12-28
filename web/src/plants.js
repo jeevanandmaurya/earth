@@ -1,7 +1,7 @@
 // Draws the living world: grows a kind of plant the first time it is needed, bakes its distant pictures, keeps the
 // lists of near trees, shrubs and grass around the camera, and runs the calendar. What grows where: flora.js.
 import { rng, lerp, clamp, smooth, sub, enu, faceDir, hash } from './math.js';
-import { program, texture, buffer } from './gl.js';
+import { deep, program, texture, buffer } from './gl.js';
 import { grow, leafImage, coverMips, barkImage, STRIDE, LADDER } from './grow.js'; import { fit } from './budget.js';
 import { Flora, leafState, bloom } from './flora.js';
 import { noise } from './noise.js';
@@ -42,10 +42,10 @@ export class Plants {
     s.seen = this.tick; const st = s.state; if (st && Math.abs(st[0] - bare) < .12 && Math.abs(st[1] - bl) < .15) return true; if (this.baked >= 3 && (st || this.tick > 3)) return !!st;
     if (s.layer < 0) { let k = this.slots.indexOf(null); if (k < 0) { k = 0; this.slots.forEach((o, i) => { if (o.seen < this.slots[k].seen) k = i; }); if (this.slots[k].seen >= this.tick - 1) return false; this.slots[k].layer = -1; this.slots[k].state = null; } this.slots[k] = s; s.layer = k; }
     this.baked++; s.state = [bare, bl]; this.stale = true; this.stamp++; const gl = this.gl, c = this.px, back = gl.getParameter(gl.FRAMEBUFFER_BINDING), vp = gl.getParameter(gl.VIEWPORT), po = gl.isEnabled(gl.POLYGON_OFFSET_FILL); gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); [this.atlas, this.facing].forEach((t, i) => gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, t.tex, 0, s.layer)); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.zb); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
-    gl.viewport(0, 0, AZ * c, 3 * c); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.bindVertexArray(s.va); gl.bindBuffer(gl.ARRAY_BUFFER, this.one); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 0, s.H, 0, .5, .5, 0]), gl.DYNAMIC_DRAW); this.attr(this.one);
+    gl.viewport(0, 0, AZ * c, 3 * c); gl.clearColor(0, 0, 0, 0); const wasDeep = deep(gl, false); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.bindVertexArray(s.va); gl.bindBuffer(gl.ARRAY_BUFFER, this.one); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 0, s.H, 0, .5, .5, 0]), gl.DYNAMIC_DRAW); this.attr(this.one);
     for (let r = 0; r < 3; r++) for (let k = 0; k < AZ; k++) { const a = (k + .5) / AZ * TAU, ce = Math.cos(RINGS[r]), se = Math.sin(RINGS[r]), to = [Math.cos(a) * ce, Math.sin(a) * ce, se], rt = [-Math.sin(a), Math.cos(a), 0], ut = [-se * Math.cos(a), -se * Math.sin(a), ce], E = 1 / (s.ext * s.H), H2 = s.H / 2, m = [], F = []; for (let i = 0; i < 3; i++) { m.push(rt[i] * E, ut[i] * E, -to[i] * E * .4, 0); F.push(rt[i], ut[i], to[i], 0); } m.push(0, -ut[2] * H2 * E, to[2] * H2 * E * .4, 1); F.push(0, 0, 0, 1);
       gl.viewport(k * c, r * c, c, c); this.P.bake.use({ uVP: m, uTurnM: F, uLog: 0, uUp: [0, 0, 1], uEast: [1, 0, 0], uNorth: [0, 1, 0], uBase: [0, 0, 0], uPix: 1e-6, uTime: 0, uWindK: 0, uFull: 1, uKeep: 1, uFade: -1, uMesh: 1e9, uAllo: [s.H, 0, 0, 0], uLeaf: s.leaf, uBark: s.bark, uLeafC: s.d.leaf.color, uTurnC: s.d.leaf.color, uTurn: 0, uFresh: 0, uBarkC: (s.d.bark || s.d.leaf).color, uBare: bare, uBloomC: s.d.bloom?.color || [0, 0, 0], uBloomK: bl, uMoss: s.moss }); gl.drawElementsInstanced(gl.TRIANGLES, s.m.lod[0][1], gl.UNSIGNED_INT, 0, 1); }
-    gl.bindVertexArray(null); gl.bindFramebuffer(gl.FRAMEBUFFER, back); gl.viewport(...vp); if (po) gl.enable(gl.POLYGON_OFFSET_FILL); return true;
+    gl.bindVertexArray(null); deep(gl, wasDeep); gl.bindFramebuffer(gl.FRAMEBUFFER, back); gl.viewport(...vp); if (po) gl.enable(gl.POLYGON_OFFSET_FILL); return true;
   }
   // ---- lists around the camera
   /** all plants around the camera, whatever way it looks; again when it has moved some metres or the ground changed */
@@ -119,7 +119,7 @@ export class Plants {
       const plant = (s, prog, b) => { const W = this.dress(s, now(s), U, V.rough, cam.dry); if (was === prog) more(gl, prog, W); else prog.use({ ...B, ...W, uBase: off, uKeep: main ? 0 : pass ? -.14 : -.27 }); was = prog; gl.bindVertexArray(s.va); tri += this.steps(s, w, b); };
       if (!main) { for (const s of V.kinds) if (pass ? !s.sheet || !s.state : s.at[0].near) plant(s, this.P.deep, 0); } // in the wide map the pictures below stand for all trees
       else { if (this.deep) gl.depthFunc(gl.EQUAL); // which leaf is in front is known by now: each pixel is shaded once
-        for (const s of V.kinds) if (!s.tuft && s.at[2].near) plant(s, this.P.plant, 0); for (const s of V.kinds) if (!s.tuft && s.at[2].kept > s.at[2].near) plant(s, this.P.afar, 1); gl.depthFunc(gl.LEQUAL);
+        for (const s of V.kinds) if (!s.tuft && s.at[2].near) plant(s, this.P.plant, 0); for (const s of V.kinds) if (!s.tuft && s.at[2].kept > s.at[2].near) plant(s, this.P.afar, 1); gl.depthFunc(gl.front);
         for (const s of V.kinds) if (s.tuft) { const fl = s.d.flower; this.P.grass.use({ ...B, uBase: off, uReach: o.grass, uLeafC: s.d.leaf.color, uDryC: s.d.leaf.dry || s.d.leaf.color, uFlowers: (fl?.colors || [[0, 0, 0], [0, 0, 0], [0, 0, 0]]).flat(), uFlowerK: fl ? bloom(fl, lat, day) : 0, uThroughK: s.through, uLiveMap: 0 }); gl.bindVertexArray(s.va); tri += this.steps(s, 2, 0); } } }
     if (main) tri += this.homes.draw(B); else tri += this.homes.shade(B, planes, box.texel * .6);
     const I = main ? this.P.imp : this.P.impd; let was = null; // instances are ranked: the far ones are the ones with a low rank

@@ -41,7 +41,7 @@ void main(){float dist=length(vP),fade=uDeck>.5?1.:smoothstep(860.,560.,dist);if
   c*=1.-.25*smoothstep(.62,.8,n1.b)*uRoad.x*2.;float kb=smoothstep(.17+a,.17-a,x),alt=step(.5,fract(v*.5));vec3 kc=mix(uKerb[0],uKerb[1],mix(alt,.5,smoothstep(.3,1.2,al)))*(.8+.3*n1.g);kc=mix(kc,uPave*.75,.3+.45*smoothstep(.35,.65,n3.r*.5+n1.b*.5)); /* paint fades and wears off */c=mix(c,kc,kb);c*=1.-.55*smoothstep(.05+a,.0,x)*sat(.1/a);float cz=step(.8,vJ.y)*step(vJ.y,3.8);c*=1.-.1*cz*step(x,.5);
  }else{float x=abs(u)-hw,sh=uRoad.z;int k=int(uRoad.w+.5);c=(k==0?mix(dirt,vec3(.30,.29,.27),.6):dirt)*(.76+.48*n1.r)*(1.+(n2.r-.5)*.35*near);ro=.5;{float g=k==0?.8:.25;vec3 tn=mix(vec3(.26),vS,.5);stones(q,.075,g*.6,fp,st,tn,c,dn,hg,shd);stones(q+3.1,.026,g*1.4,fp,st,tn,c,dn,hg,shd);grain(q,fp,.003,.42,c,dn);}A=smoothstep(sh,sh*.25,x+(n1.b-.5)*sh*1.1)*(k==2?.45*smoothstep(.45,.6,n2.b):.92);if(uDeck>.5){c=vec3(.33,.32,.30)*(.85+.25*n1.r);dn=vec2(0);shd=0.;}}
  vec3 L=sunLight(RE+.05,mu)*cloudShade(uUp,mu);float s=shadow(vP,uUp),nt=smoothstep(.04,-.06,mu);c=mix(c,vec3(.80,.84,.9),uSnowT*(ty<.5?.30*smoothstep(.3,.7,n1.g):.85));float rain=textureLod(uWeather,geoUV(normalize(uCam+vP)),0.).b*uCloudOn*(1.-uSnowT),damp=smoothstep(.02,.25,rain);c*=mix(1.,.55,damp);vec3 N;if(uDeck>.5&&ty>2.5){N=normalize(cross(Px,Py));if(dot(N,V)<0.)N=-N;}else N=normalize(uUp+Eu*dn.x+Ev*dn.y);float nl=max(dot(N,uSun),0.)*step(-.02,mu);
- vec3 res=c*(L*nl*s*3.1*(1.-.85*shd)*facing(nl,max(dot(N,V),.04),dot(V,uSun),ro)+skyAmbient(mu)*3.1);{float F=.02+.98*pow(1.-max(dot(uUp,V),0.),5.);res+=skyAmbient(mu)*1.3*F*damp*(.35+.65*smoothstep(.45,.6,n1.r))*A;}
+ vec3 res=c*(L*nl*s*3.1*(1.-.85*shd)*facing(nl,max(dot(N,V),.04),dot(V,uSun),ro)+skyE(N,uUp,mu)*3.1);{float F=.02+.98*pow(1.-max(dot(uUp,V),0.),5.);res+=skyR(reflect(-V,N),uUp,mu)*.55*F*damp*(.35+.65*smoothstep(.45,.6,n1.r))*A;}
  vec3 H=normalize(V+uSun);res+=L*s*pow(max(dot(H,uUp),0.),40.)*gloss*.07*(.5+n1.r);
  if(nt>0.&&lit>.5&&uLamp.x>1.){float st=uLamp.x*(rank<1.5?uLamp.z:1.),ph=mod(v,st),d0=min(ph,st-ph);float uo=abs(u)-hw*.55,h2=uLamp.y*uLamp.y,e=0.;for(int k=0;k<2;k++){float d=k==0?d0:st-d0;float r2=d*d+uo*uo*.6+h2;e+=h2*uLamp.y/(r2*sqrt(r2));}res+=c*uLampC*e*.13*nt;}
  o=vec4(res,A*fade);}`;
@@ -76,7 +76,7 @@ void main(){int m=int(vC.a*255./10.+.5);vec4 tx=vec4(1);if(m==9||m==13||m==14)tx
  else if(m==14)c=mix(c*(.88+.24*nz.r),lin(tx.rgb),tx.a); // letters on what the mesh is made of
  if(dot(n,uUp)>.6&&m!=5)c=mix(c,vec3(.8,.84,.9),uSnowT*.8);
  vec3 L=sunLight(RE+.05,mu)*cloudShade(uUp,mu),R=reflect(-V,n);float s=shadow(vP,n),au=dot(n,uUp),nl=max(dot(n,uSun),0.),F=.05+.95*pow(1.-max(dot(n,V),0.),5.);nl=mix(nl,sat((dot(n,uSun)+.4)/1.4)*.8,thin);
- vec3 res=c*(L*s*nl*3.1+skyAmbient(mu)*3.1*(.62+.38*au)+L*.17*max(mu,0.)*(1.-au));vec3 sky=skyAmbient(mu)*mix(vec3(.55,.5,.45),vec3(2.3,2.5,2.8),smoothstep(-.12,.10,dot(R,uUp)));res=mix(res,res*(1.-F*gloss)+sky*F*gloss,1.)+sky*gloss*.05+L*s*pow(max(dot(R,uSun),0.),spec)*gloss*4.;
+ vec3 res=c*(L*s*nl*3.1+skyE(n,uUp,mu)*3.1);vec3 sky=skyR(R,uUp,mu);res=mix(res,res*(1.-F*gloss)+sky*F*gloss,1.)+sky*gloss*.05+L*s*pow(max(dot(R,uSun),0.),spec)*gloss*4.;
  res+=c*vec3(1.,.72,.42)*nt*.03*uLampsHere;o=vec4(res+glow*nt+(m==5?c*.25:vec3(0)),1.);}
 #endif
 `;

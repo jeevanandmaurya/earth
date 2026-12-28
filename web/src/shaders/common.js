@@ -9,8 +9,13 @@ float hash1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return
 vec2 hash2(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
 vec2 skyUV(vec3 d){return vec2(atan(d.y,d.x)/(2.*PI)+.5,acos(clamp(d.z,-1.,1.))/PI);}
 vec2 geoUV(vec3 d){return skyUV(normalize(vec3(d.xy,d.z*1.0067395)));} /* maps are drawn by the latitude of the level ground, not by the angle at the Earth's centre: 21 km apart at 45 degrees */
+#ifdef EXACT
+vec4 logz(vec4 p){p.z=.05;return p;}
+float unlogz(float d){return d>0.?.05/d:1e9;} /* see deep() in gl.js */
+#else
 vec4 logz(vec4 p){p.z=(log2(max(1e-6,1.+p.w))*FC-1.)*p.w;return p;}
 float unlogz(float d){return exp2(d*2./FC)-1.;}
+#endif
 vec3 lin(vec3 c){return pow(c,vec3(2.2));}
 `;
 export const FULL = `out vec2 vUV;void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);vUV=p;gl_Position=vec4(p*2.-1.,0.,1.);}`;

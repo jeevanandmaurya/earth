@@ -89,9 +89,9 @@ void main(){if(vK.z<.99&&ign(gl_FragCoord.xy+mod(uFrame,16.)*5.588)>vK.z)discard
  bool crown=vK.x>.5;vec3 n=normalize(crown?vN:fN),V=-normalize(vP),c=crown?vC:fC;vec2 at=vQ;float ht=vC.x,sky_=vK.w;
 #endif
  float mu=dot(uUp,uSun),nt=smoothstep(.04,-.06,mu),ao=crown?1.:mix(.62,1.,ht),au=dot(n,uUp),nl=dot(n,uSun);float sn=crown?vS*(.24+.60*smoothstep(.05,.6,au))*(.5+.5*sky_):au>.35?vS*.85:0.;c=mix(c,vec3(.80,.84,.90),sn);
- vec3 L=sunLight(RE+.05,mu)*cloudShade(uUp,mu),K=skyAmbient(mu)*3.1;float s=shadow(vP,n),d=crown?max(nl,0.)*.80+.20*max(mu,0.):max(nl,0.);
- vec3 res=c*(L*s*d*3.1*(crown?.86:1.)+K*(.62+.38*au)*ao+L*.17*max(mu,0.)*(1.-au));if(crown)res+=c*L*vec3(.16,.15,.05)*s*sat(.3-nl);
- if(mod(vK.y,2.)>.5){vec3 R=reflect(-V,n);float F=.05+.95*pow(1.-max(dot(n,V),0.),5.);res=mix(res,skyAmbient(mu)*mix(vec3(.55,.5,.45),vec3(2.3,2.5,2.8),smoothstep(-.12,.10,dot(R,uUp))),.45*F+.05);}
+ vec3 L=sunLight(RE+.05,mu)*cloudShade(uUp,mu);float s=shadow(vP,n),d=crown?max(nl,0.)*.80+.20*max(mu,0.):max(nl,0.);
+ vec3 res=c*(L*s*d*3.1*(crown?.86:1.)+skyE(n,uUp,mu)*3.1*ao);if(crown)res+=c*L*vec3(.16,.15,.05)*s*sat(.3-nl);
+ if(mod(vK.y,2.)>.5){vec3 R=reflect(-V,n);float F=.05+.95*pow(1.-max(dot(n,V),0.),5.);res=mix(res,skyR(R,uUp,mu),.45*F+.05);}
  if(crown){float px=length(vP)*uPix,m=vn(at/3.6+vL.y);c*=mix(1.,.62+.76*m,sat(1.6-px/3.));res=lightPlant(c,1.-vS*.5,n,mix(.55,1.,max(sky_,vL.x*.8))*mix(1.,.76+.42*m,sat(1.6-px/3.)),s,V,uUp,uGloss);}
  else if(nt>0.&&au<.5&&vK.y>1.5)res+=towerLight(floor(at/vec2(3.,3.3)),length(vP)*uPix,floor(vK.w*127.+.5))*nt*.075;
  else if(nt>0.&&au<.5&&vL.x>-.5){ // windows, a room each: near ones one by one, far ones as the light of the whole house

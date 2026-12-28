@@ -17,10 +17,10 @@ vec3 lightPlant(vec3 c,float leaf,vec3 n,float ao,float sh,vec3 V,vec3 up,float 
  float nl=dot(n,uSun),open=smoothstep(0.,.75,ao);
  float front=mix(max(nl,0.),sat(nl*.78+.22),leaf),back=leaf*sat(.30-nl*.70),fwd=pow(sat(dot(-V,uSun)),6.);
  vec3 thr=c*uThrough*uThroughK*back*(.55+1.5*fwd);
- float sky=(.60+.40*dot(n,up))*mix(ao,1.,.06);vec3 bounce=vec3(.055,.060,.035)*L*max(mu,0.)*(.5-.5*dot(n,up))*(.25+.75*ao);
+ float sky=mix(ao,1.,.06);
  vec3 H=normalize(V+uSun);float spec=leaf*gloss*pow(sat(dot(n,H)),18.)*.055*sh*open;
  float in_=mix(.30,1.,open); // light that got past the sprays above
- return (c*front*mix(1.,.82,leaf)*sh+thr*mix(.22,1.,sh))*L*in_+c*(A*sky*mix(1.2,1.0,leaf)*mix(.45,1.,open)+bounce)+c*L*max(mu,0.)*vec3(.10,.104,.072)*mix(.6,1.,ao)+spec*L+mix(vec3(dot(deep(c,L,A,mu),vec3(.3,.6,.1)))*.55,deep(c,L,A,mu),.25+.75*leaf)*(1.-sh*open)+c*vec3(.006,.0075,.01)*uMoonLit*smoothstep(.02,-.1,mu);}
+ return (c*front*mix(1.,.82,leaf)*sh+thr*mix(.22,1.,sh))*L*in_+c*skyE(n,up,mu)*3.1*sky*mix(.45,1.,open)+c*L*max(mu,0.)*vec3(.10,.104,.072)*mix(.6,1.,ao)+spec*L+mix(vec3(dot(deep(c,L,A,mu),vec3(.3,.6,.1)))*.55,deep(c,L,A,mu),.25+.75*leaf)*(1.-sh*open)+c*vec3(.006,.0075,.01)*uMoonLit*smoothstep(.02,-.1,mu);}
 `;
 // each tree its own green: yellower or bluer, lighter or darker (same in mesh and picture)
 export const TINT = `vec3 turned(vec3 c,vec3 leafC,vec3 turnC,float turn,float r,float h){float a=fract(r*17.31),k=sat(turn*1.7-r*.75+(h-.5)*.55)*(a<.22?.25:a<.40?.65:1.);vec3 t=mix(vec3(dot(turnC,vec3(.3,.6,.1))),turnC,.80);t=mix(t,dot(turnC,vec3(.3,.6,.1))*vec3(1.15,.80,.52),smoothstep(.62,.95,fract(r*7.77+h*.6))*.75);return c*mix(vec3(1),t/leafC,k);}
@@ -168,5 +168,5 @@ void main(){vec3 b=uBase+iP.xyz;float H=iP.w,dist=length(b),far=dist/uReach,keep
 export const GRASS_FS = COMMON + LIGHT + `
 in vec3 vP;in vec3 vN;in vec3 vC;in float vA;in float vT;out vec4 o;uniform vec3 uUp;uniform vec3 uThrough;uniform float uThroughK;
 void main(){vec3 n=normalize(vN);float mu=dot(uUp,uSun),nl=max(dot(n,uSun),0.),sh=shadow(vP,uUp);vec3 V=normalize(-vP),L=sunLight(RE+.05,mu)*cloudShade(uUp,mu);
- float fwd=pow(sat(dot(-V,uSun)),4.);vec3 lit=L*mix(max(mu,0.),nl,.5)*sh*3.1+skyAmbient(mu)*3.1*vA+(1.-sh)*3.1*(L*max(mu,0.)*vec3(.30,.38,.20)+skyAmbient(mu)*.8);
+ float fwd=pow(sat(dot(-V,uSun)),4.);vec3 lit=L*mix(max(mu,0.),nl,.5)*sh*3.1+skyE(n,uUp,mu)*3.1*vA+(1.-sh)*3.1*(L*max(mu,0.)*vec3(.30,.38,.20)+skyAmbient(mu)*.8);
  o=vec4(vC*lit*mix(vA,1.,.35)+vC*uThrough*uThroughK*L*3.1*sh*vT*(.10+.55*fwd)+vC*vec3(.006,.0075,.01)*uMoonLit*smoothstep(.02,-.1,mu),1.);}`;

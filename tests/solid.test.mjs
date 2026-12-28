@@ -54,3 +54,7 @@ test('among the houses of a built town nobody gets indoors, and it is quick', as
   for (let k = 0; k < 300; k++) { const a = k * 2.39996; for (let i = 0; i < 100; i++, steps++) { const o = s.walk(lat(n), lon(e), h, Math.cos(a) * .25, Math.sin(a) * .25, flat); e += o.de; n += o.dn; h = o.h; assert.ok(!inside(e, n), `indoors at ${e} ${n}`); } if (Math.abs(e) > 140 || Math.abs(n) > 140) { e = n = -130; } }
   const each = (performance.now() - t) / steps * 1000; assert.ok(each < 200 && built < 200, `${each} µs a step, ${built} ms to sort`);
 });
+test('the flying eye stays outside houses, also where two stand wall to wall', () => {
+  const box = (x, y, w, d, h) => [x, y, 1, 0, w, 0, 1, d, 0, h], s = new Solid(); s.add('h', { basis: Float32Array.from([0, 1, 0, 0, 0, 1, 1, 0, 0]), floors: new Float32Array(0), walls: Float32Array.from([10, 0, 20, 0, 0, 9, 0, 9, 1]), vols: Float32Array.from([...box(10, -5, 10, 10, 9), ...box(20, -5, 10, 10, 9)]) }, c);
+  const f = from => s.free(0, 0, 2, 1, 0, 0, from); assert.equal(f(5), 5, 'before the wall'); assert.ok(Math.abs(f(12) - 30.36) < .02, `inside: ${f(12)}`); assert.equal(f(40), 40, 'behind both'); assert.equal(s.free(0, 0, 12, 1, 0, 0, 12), 12, 'above the roof');
+});

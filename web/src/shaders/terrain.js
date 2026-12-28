@@ -19,7 +19,7 @@ void main(){vec2 G=iW.xy+aGrid.xy*iW.z;ivec2 g=ivec2(min(G,63.));int L=int(iC.w+
  vO=iO+p.xyz-up*(uSea>.5?p.w:0.);vB=iB+p.xyz;int ax=int(iI.z);
  if(uSea>.5&&uWaveH>0.){float dd=length(r),k=smoothstep(900.,60.,dd)*smoothstep(.2,4.,-p.w);if(k>0.){vec2 q=ax==0?vO.yz:ax==1?vO.xz:vO.xy;float l=max(1.,log2(iI.x*8.));float h=textureLod(uWave,q/128.+uTime*vec2(.016,.011),l).b+.6*textureLod(uWave,q.yx/64.-uTime*vec2(.021,.017),l+1.).b-.8;r+=up*h*uWaveH*2.2*k;}}
  if(iI.x<5.&&uSea<.5){float a=textureLod(uT1,vec3((G*4.+.5)/257.,iC.w),0.).a;r-=up*smoothstep(.40,.58,a)*(1.-smoothstep(.72,.88,a))*(.08+.11*iI.x)*smoothstep(800.,600.,length(r));} // land lies a little under the road drawn on it, or its corners poke through
- r-=up*aGrid.z*iI.x*7.;
+ r-=up*aGrid.z*max(iI.x*7.,fract(iI.z)*1e6);
  vS=textureLod(uSoil,geoUV(up),0.);vS.rgb*=vS.rgb;vP=r;vT=vec3((G*2.+.5)/129.,float(L));vI=iI;gl_Position=uVP*vec4(r,1.);if(uLog>.5)gl_Position=logz(gl_Position);}`;
 /* the same land with nothing but its shape, for the picture of shapes and for shadows */
 export const SHAPE_VS = COMMON + `
@@ -32,7 +32,7 @@ void main(){vec2 G=iW.xy+aGrid.xy*iW.z;ivec2 g=ivec2(min(G,63.));int L=int(iC.w+
  if(iW.z==1.&&iI.y<1.){ivec2 o=g&1;if(o.x+o.y>0){vec4 q=.5*(texelFetch(uPos,ivec3(g-o,L),0)+texelFetch(uPos,ivec3(g+o,L),0));p=mix(q,p,iI.y);}}
  vec3 r=iC.xyz+p.xyz,up=normalize(uCam+r);vW=p.w;
  if(iI.x<5.){float a=textureLod(uT1,vec3((G*4.+.5)/257.,iC.w),0.).a;r-=up*smoothstep(.40,.58,a)*(1.-smoothstep(.72,.88,a))*(.08+.11*iI.x)*smoothstep(800.,600.,length(r));} // land lies a little under the road drawn on it, or its corners poke through
- r-=up*aGrid.z*iI.x*7.;
+ r-=up*aGrid.z*max(iI.x*7.,fract(iI.z)*1e6);
  vP=r;vT=vec3((G*2.+.5)/129.,float(L));gl_Position=uVP*vec4(r,1.);if(uLog>.5)gl_Position=logz(gl_Position);}`;
 /* first the shape alone is drawn, then every pixel is worked out once: with triangles of a few pixels the card would work out most pixels two or three times.
  x distance along the view, y place inside the piece, z facing of the triangle, w height above water and piece + 1 */
@@ -322,13 +322,13 @@ void main(){if(!place())discard;ivec2 ip=ivec2(gl_FragCoord.xy);uvec4 c1=texelFe
  float mu=dot(up,uSun),r=RE+max(alt,0.)*.001;vec3 L=sunLight(r,mu)*cloudShade(up,mu);float nl=dot(n,uSun),sh=nl>0.&&mu>-.05?shadow(vP,geo):0.;
  float ms=mix(1.,smoothstep(-.35,.45,(hgt-.42)*1.6+nl*.75),near*.62*(1.-wet)); // hollows of the material fall into shade when the sun is low
  float ao=aos*(.8+.2*dot(n,up));
- vec3 lit=L*max(nl,0.)*sh*ms*3.1*(1.-.85*shd)*facing(max(nl,0.),max(dot(n,V),.04),dot(V,uSun),min(c0.a*1.25,1.))+skyAmbient(mu)*ao*3.1*(.75+.25*dot(n,up))+L*.10*max(mu,0.)*(1.-dot(n,up))+(skyAmbient(mu)*2.4+L*.16*max(mu,0.))*rk*sat(1.15-dot(n,up))*(1.-sat(nl*2.5)); // sun + sky + bounce; a wall of rock is lit by the whole bright side of the sky and by the land below
+ vec3 lit=L*max(nl,0.)*sh*ms*3.1*(1.-.85*shd)*facing(max(nl,0.),max(dot(n,V),.04),dot(V,uSun),min(c0.a*1.25,1.))+skyE(n,up,mu)*ao*3.1; // the sun, then sky and land from all sides
  if(wood>0.)lit+=(1.-sh)*wood*max(mu,0.)*L*vec3(.24,.30,.13)*(.55+.9*ng(Q/4096.,gx/4096.,gy/4096.).r*ng(q/512.,gx/512.,gy/512.).a)*(.7+.3*dot(n,up));
  float ml=max(dot(n,uMoon),0.)*uMoonLit*smoothstep(.02,-.1,mu);lit+=vec3(.006,.0075,.010)*ml;
  vec3 res=col*lit;
  if(sn>.3&&near>.01){float gl=step(.9965,hash1(floor(q*90.)+floor(V.xy*40.)));res+=L*gl*sh*sn*near*2.5;} // ice crystals
- if(wet>.01){float still=still_?.22:1.,wf=smoothstep(3.,.1,px);vec2 rp=((textureLod(uNoise,q/19.+uTime*.004,log2(max(px*26.,1.))).rg-.5)+(textureLod(uNoise,q.yx/7.-uTime*.007,log2(max(px*70.,1.))).ba-.5)*.6)*wf*still;vec3 wn=normalize(up+un(rp*.16,ax,up)),H=normalize(V+uSun);float F0=.02+.98*pow(1.-max(dot(V,wn),0.),5.);vec3 sky=skyAmbient(mu)*mix(vec3(1.5,1.75,2.05),vec3(.16,.22,.12),wood);res=mix(res,res*(1.-F0)+sky*F0*mix(1.,.55,cloudShade(up,mu)<.7?1.:0.)+L*pow(max(dot(wn,H),0.),mix(900.,140.,wf))*mix(2.,still_?2.2:6.,1.-wf)*sh,wet);}
- if(damp>.25&&wet<.9){float ro=mix(.85,.16,smoothstep(.25,.95,damp)),a2=ro*ro*ro*ro,nv=max(dot(n,V),.05),nh=max(dot(n,normalize(V+uSun)),0.),dd=nh*nh*(a2-1.)+1.,F=.02+.98*pow(1.-nv,5.)*(1.-ro)*(1.-ro)*.6;res+=(L*max(nl,0.)*sh*(1.-shd)*9.7*a2/(3.14*dd*dd)*.25/(nv*.8+.2)*F+skyAmbient(mu)*vec3(.95,1.,1.)*F*(1.-ro)*(1.-.92*wood)*smoothstep(.02,.2,nv))*(1.-wet)*(1.-rk*.3);} // a film of water shines
+ if(wet>.01){float still=still_?.22:1.,wf=smoothstep(3.,.1,px);vec2 rp=((textureLod(uNoise,q/19.+uTime*.004,log2(max(px*26.,1.))).rg-.5)+(textureLod(uNoise,q.yx/7.-uTime*.007,log2(max(px*70.,1.))).ba-.5)*.6)*wf*still;vec3 wn=normalize(up+un(rp*.16,ax,up)),H=normalize(V+uSun);float F0=.02+.98*pow(1.-max(dot(V,wn),0.),5.);vec3 sky=mix(skyR(reflect(-V,wn),up,mu),skyAmbient(mu)*vec3(.16,.22,.12),wood);res=mix(res,res*(1.-F0)+sky*F0*mix(1.,.55,cloudShade(up,mu)<.7?1.:0.)+L*pow(max(dot(wn,H),0.),mix(900.,140.,wf))*mix(2.,still_?2.2:6.,1.-wf)*sh,wet);}
+ if(damp>.25&&wet<.9){float ro=mix(.85,.16,smoothstep(.25,.95,damp)),a2=ro*ro*ro*ro,nv=max(dot(n,V),.05),nh=max(dot(n,normalize(V+uSun)),0.),dd=nh*nh*(a2-1.)+1.,F=.02+.98*pow(1.-nv,5.)*(1.-ro)*(1.-ro)*.6;res+=(L*max(nl,0.)*sh*(1.-shd)*9.7*a2/(3.14*dd*dd)*.25/(nv*.8+.2)*F+skyR(reflect(-V,n),up,mu)*.45*F*(1.-ro)*(1.-.92*wood)*smoothstep(.02,.2,nv))*(1.-wet)*(1.-rk*.3);} // a film of water shines
  // people at night: the ground shines nowhere by itself. Lamps and houses light its own colour, and from the air the bright spots under the lamps are seen as points; from space the light runs together
  float nt=smoothstep(.03,-.12,mu)*uPeople,wl=texelFetch(uPiece,ivec2(2,int(vT.z+.5)),0).w,up_=smoothstep(11.,14.6,log(max(dist,1.)));
  if(nt>0.){float e=wl>.5?textureLod(uLampT,vT,0.).r:0.;e*=e*${TOP.toFixed(1)}*(1.-wet);if(up_<1.&&e>0.)res+=nt*mix(vec3(1.,.55,.20),vec3(1.,.88,.70),wl-1.)*(col*e*.075+e*e*.22*smoothstep(1.5,5.,px)/(1.+px/40.))*(1.-up_);

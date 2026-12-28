@@ -44,6 +44,8 @@ export const rect = (x, y, a, w, d, more = 0) => { const c = Math.cos(a), s = Ma
 export const meets = (held, R) => held.some(H => !apart(H, R));
 const apart = (A, B) => { for (const P of [A, B]) for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], x = q[1] - p[1], y = p[0] - q[0]; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const v of A) { const d = v[0] * x + v[1] * y; a0 = Math.min(a0, d); a1 = Math.max(a1, d); } for (const v of B) { const d = v[0] * x + v[1] * y; b0 = Math.min(b0, d); b1 = Math.max(b1, d); } if (a1 < b0 || b1 < a0) return true; } return false; };
 // ---- matrices (column major, float)
+/** the least distance (m) of the eye from the point it turns around */
+export const CLOSE = 1.5;
 export function perspective(fy, asp) { const f = 1 / Math.tan(fy / 2); return [f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, 0, -1, 0, 0, -1, 0]; } // depth is written logarithmically in the shader
 export const viewMatrix = (r, u, b) => [r[0], u[0], b[0], 0, r[1], u[1], b[1], 0, r[2], u[2], b[2], 0, 0, 0, 0, 1];
 export function mul(a, b) { const o = new Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) o[i * 4 + j] = a[j] * b[i * 4] + a[4 + j] * b[i * 4 + 1] + a[8 + j] * b[i * 4 + 2] + a[12 + j] * b[i * 4 + 3]; return o; }
