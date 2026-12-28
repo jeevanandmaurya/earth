@@ -2,7 +2,7 @@
 # stand in a hectare in communities.yaml, rows and distances of planted ones in data/anthroposphere (farmland, crops). Here: how a square of 25 m full of them is drawn as one crown.
 # size_m: a usual group. tall: where in the height range of its species a tree of the stand lies, 0..1. swell: widest crown a square may get, in widths of the square
 # (over 1: crowns close up). as: outline of a group; a single tree keeps the outline of its species.
-stand: { group: true, what: Groups of trees seen from afar, size_m: [25, 25, 18], vary: { tall: [0.16, 0.84] }, parts: { swell: 1.3 }, far: { as: round, until_m: 22000 }, priority: 4 }
+stand: { extends: living, group: true, what: Groups of trees seen from afar, size_m: [25, 25, 18], vary: { tall: [0.16, 0.84] }, parts: { swell: 1.3 }, far: { as: round, until_m: 22000 }, priority: 4 }
 wild_stand: { extends: stand, group: true, what: Trees that came by themselves }
 planted_stand: { extends: stand, group: true, what: Trees set out by people }
 closed_wood: { extends: wild_stand, what: Closed roof of broad crowns, parts: { swell: 1.4 }, sure: observed }

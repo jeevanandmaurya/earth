@@ -16,14 +16,16 @@ export class Place { constructor(iso, chain, climate = '', biome = '') { this.is
 export class Objects {
   /** sphere: tree.spheres.objects, { family: { id: node } }; kits: Kits of kit.js, for countries and regions */
   constructor(sphere, kits) {
-    this.kits = kits; this.raw = {}; this.family = {}; this.kids = {}; this.done = new Map(); this.places = new Map(); this.picks = new Map();
+    this.kits = kits; if (kits) kits.things = this; this.raw = {}; this.family = {}; this.kids = {}; this.done = new Map(); this.places = new Map(); this.picks = new Map();
     for (const f in sphere) if (plain(sphere[f])) for (const id in sphere[f]) { this.raw[id] = sphere[f][id]; this.family[id] = f; (this.kids[sphere[f][id].extends || ''] ||= []).push(id); }
   }
   /** a kind by name, complete: { id, family, ... } */
   kind(id) { let k = this.done.get(id); if (!k) { k = resolve(this.raw, id); k.id = id; k.family = this.family[id]; this.done.set(id, k); } return k; }
   /** every single kind below a group */
   leaves(id) { const n = this.raw[id]; if (!n) throw Error('unknown kind ' + id); return n.group ? (this.kids[id] || []).flatMap(k => this.leaves(k)) : [id]; }
-  place(lat, lon, climate = '', biome = '') { const c = this.kits.country(lat, lon), k = c + climate + biome; let p = this.places.get(k); if (!p) { const chain = []; for (let n = c; n; n = this.kits.raw[n]?.extends) chain.push(n); this.places.set(k, p = new Place(this.kits.isoOf[c] || '', chain, climate, biome)); } return p; }
+  place(lat, lon, climate = '', biome = '') { return this.placeOf(this.kits.country(lat, lon), climate, biome); }
+  /** the same for a country by its name in countries.yaml */
+  placeOf(c, climate = '', biome = '') { const k = c + climate + biome; let p = this.places.get(k); if (!p) { const chain = []; for (let n = c; n; n = this.kits.raw[n]?.extends) chain.push(n); this.places.set(k, p = new Place(this.kits.isoOf[c] || '', chain, climate, biome)); } return p; }
   /** a value that may be a table by place ({ default: 3, IND: 12, europe: 5 }): the nearest word wins */
   value(v, p) { if (!plain(v) || !('default' in v)) return v; const o = open(v); for (const k of p.keys) if (k in o) return o[k]; return v.default; }
   /** may this kind be here at all? */

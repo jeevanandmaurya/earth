@@ -85,6 +85,8 @@ function wear(MADE, what, low) {
   return m.done(50);
 }
 const folk = (MADE, face, form, pose, tone) => body(MADE, FORMS.includes(form) ? form : 'shirt', pose, tone), thing = (MADE, face, what, low) => wear(MADE, what, low);
+/** shapes that no kind names itself, and the kind they belong to */
+export const kinds = { folk: 'person', folkh: 'person', wear: 'person', wearh: 'person' };
 export const shapes = { folk, folkh: folk, wear: thing, wearh: thing };
 /** metres (times the reach of the quality) to which they are drawn: a person 230 m away is eight pixels high */
 export const reach = { folk: 230, folkh: 230, wear: 150, wearh: 150 };

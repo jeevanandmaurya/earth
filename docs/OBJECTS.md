@@ -11,7 +11,14 @@ Nothing is stored for a single thing: a random number made from its place gives 
 
 ## The tree
 
-One file a family. A kind `extends` a group and says only what sets it apart.
+One root, `thing` (`data/objects/thing.yaml`), with five branches: `living`, `mover`, `built`, `outfit` (what streets, shores and buildings are fitted with), `stuff` (what walls and roofs are made of).
+Below them one file a family. A kind `extends` a group, of its own file or another, and says only what sets it apart. Each thing is in the tree once: a school that `landmarks` builds is not listed again as a building type.
+
+**Buildings.** Their kinds are the building types of `building_types.yaml`; the build hangs them under `building`. `web/src/society.js` says how many of which stand at a place: homes from people,
+schools and clinics from who needs them, shops, offices and works (`fills`) from the share of workplaces that satellites see (`work` in world.bin). `house.js` dresses them: workplaces and types with `own` wear the materials of
+their type (`wall_stuff`, `roof_stuff` in fittings.yaml; `local` ones only where the country builds with them anyway), other homes those of the country. Small parts are `building_part` in fittings.yaml.
+
+**Nothing outside the tree.** Every shape is named by a kind (`shape`, `parts.face`) or by `kinds` of its family file; `tests/tree.test.mjs` builds eleven real places and fails on anything else.
 
 ```yaml
 vehicle: { group: true, what: Anything on wheels, far: { as: box, until_m: 2500 } }

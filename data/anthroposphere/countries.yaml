@@ -37,6 +37,8 @@ world:
     leaf: '#3d5126'
     flat_tones: ['#8d8a84', '#75736f', '#9d978c', '#63605c', '#a8a29a']
     odd_roofs: 0.08
+    odd_tones: ['#8f979c', '#587590', '#62786a', '#83524a', '#b9bcbc', '#4a6c94', '#5a4a42']   # roofs that do not match the neighbours: new sheet, blue and green paint, old red, tarpaulin
+    tower_tones: ['#9a7260', '#c9a87e', '#7d8f9c', '#b9b4a8', '#8d7466', '#8a9ea4', '#d8d0bc']   # what tall buildings are clad in besides the walls of the country
     rust: 0.4
     rooftop: 0.15
     veranda: 0.15

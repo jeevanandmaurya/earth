@@ -167,6 +167,8 @@ const rod = (m, a, b, r, col, mat, n = 3) => m.rod(a, b, r, r, n, col, mat, fals
 /** a tapering lattice shaft: four legs, a zigzag on every face */
 function lattice(m, z0, z1, w0, w1, n, col, mat, r = .14) { for (let i = 0; i < n; i++) { const a = z0 + (z1 - z0) * i / n, b = z0 + (z1 - z0) * (i + 1) / n, u = w0 + (w1 - w0) * i / n, v = w0 + (w1 - w0) * (i + 1) / n, f = i & 1 ? -1 : 1, C = Array.isArray(col) ? col[i % col.length] : col;
   for (const s of [-1, 1]) for (const t of [-1, 1]) rod(m, [s * u, t * u, a], [s * v, t * v, b], r, C, mat); for (const s of [-1, 1]) { rod(m, [-f * u, s * u, a], [f * v, s * v, b], r * .55, C, mat); rod(m, [s * u, -f * u, a], [s * v, f * v, b], r * .55, C, mat); } } }
+/** shapes that no kind names itself, and the kind they belong to */
+export const kinds = { span: 'plant' };
 export const shapes = {
   pylon: (M, face, form, H, w, paint) => { H = +H; w = +w; const m = new M.Mesh(), col = paint === 'red_white' ? [RD, RD, WH, WH] : ST, mat = M.METAL, b = H * .1;
     if (form === 'wood') { for (const y of [-w * .3, w * .3]) m.rod([0, y, -.5], [0, y, H], .2, .14, 5, '#5b4636', M.PLAIN, false); m.box(-.12, .12, -w / 2, w / 2, H * .9, H * .9 + .25, '#5b4636'); }

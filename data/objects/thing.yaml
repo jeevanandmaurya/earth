@@ -1,0 +1,7 @@
+# The root of the tree: everything that is not ground, water or air hangs from `thing`. One file a family below it; docs/OBJECTS.md explains the format.
+thing: { group: true, what: 'Anything that stands, lies or moves on Earth' }
+living: { extends: thing, group: true, what: 'What lives: people, animals, plants' }
+mover: { extends: thing, group: true, what: 'What is made to move: vehicles, boats, ships' }
+built: { extends: thing, group: true, what: 'What people have built to stay: buildings, towers, landmarks, works' }
+outfit: { extends: thing, group: true, what: 'What streets, railways, shores, plots and buildings are fitted with' }
+stuff: { extends: thing, group: true, what: 'What walls and roofs are made of' }

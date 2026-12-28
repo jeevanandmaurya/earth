@@ -1,6 +1,7 @@
 # People on foot. Numbers: tables country and dress of docs/features/life.yaml (mostly estimates there). A kind is an outline; clothes' colours are the instance colour,
 # bottoms and skin are chosen in the shader from the place's mean. things/people.js builds every kind from one two-legged body; parts.form names the outline.
 person:
+  extends: living
   group: true
   what: People on foot
   far: {as: line, until_m: 500}

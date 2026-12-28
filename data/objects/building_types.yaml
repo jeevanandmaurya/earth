@@ -10,6 +10,9 @@
 # Measured walls and roof_cover come from the few towns where people mapped them, mostly in Europe and North America: elsewhere take the materials of countries.yaml.
 # road_line_m: building to the CENTRE LINE of the road. front_garden_m: building to the edge of the plot. side_gap_m: to the next building along the street.
 # joined: share touching no other building, one side (left or right), two sides or more (left and right, or a back). court: share with an inner court.
+# fills: as many of them as it takes to reach the share of workplaces the satellites see at a place (world.bin, work); the other places of work are counted from who needs them.
+# own: walls and roof are those written here, not the usual ones of the country (places of work always).
+# apart: other families build them (street, farm, landmarks, grounds), never on the plot of a house.
 # bay_m: from window to window. glass: share of the street wall that is window. door: { at, step_m, count }. parts: share of buildings that have it.
 # in: other numbers for a region (regions: relation.region_of in data/facts/dwelling_shares.json).
 #
@@ -159,6 +162,7 @@ farmstead:
   when: { dens: [0.3, 2, 120, 500], income: [2500, 9000, 200000, 400000], place: { urban: 0.02, rural: 1 }, region: { default: 0.6, europe: 1, new_world: 1.2, latin_america: 0.8 } }
   measured: { fields: [short_m, long_m, storeys, joined], size: farm }
 timber_village_house:
+  own: true
   extends: house
   what: "Log or board house of the cold forest lands, one storey with a high roof"
   counts_as: detached
@@ -184,6 +188,7 @@ timber_village_house:
   when: { dens: [0.3, 3, 800, 3000], income: [2000, 6000, 60000, 110000], place: { urban: 0.15, rural: 1 }, climate: { default: 0, D: 1, ET: 0.8, Cfc: 0.8 }, region: { default: 0, old_east: 1.5, NOR: 2, SWE: 2, FIN: 2, USA: 0.1, CAN: 0.3, JPN: 0.2, TUR: 0.2 } }
   measured: { fields: [short_m, long_m, court, joined, short_to_street, road_line_m, side_gap_m], size: detached/old_east, street: detached/old_east }
 village_hut:
+  own: true
   extends: house
   what: "Hut of mud, sticks, stone or bamboo with a thatch or sheet roof, one room; often several huts to a family"
   counts_as: detached
@@ -208,6 +213,7 @@ village_hut:
   parts: { plot_wall: 0.2, granary: 0.25, outdoor_kitchen: 0.5 }
   when: { dens: [0.2, 3, 800, 3000], income: [200, 400, 3500, 9000], place: { urban: 0.06, rural: 1 }, climate: { default: 0.6, A: 1, BSh: 1, BWh: 0.7, D: 0 }, region: { default: 0.1, africa: 1.5, pacific: 0.6, south_asia: 0.5, southeast_asia: 0.1, HTI: 0.7, YEM: 0.4, europe: 0, new_world: 0, east_asia_rich: 0 } }
 stilt_house:
+  own: true
   extends: house
   what: "Wooden house on posts over wet ground or water, stair to a veranda"
   counts_as: detached
@@ -232,6 +238,7 @@ stilt_house:
   parts: { posts: 1, outside_stair: 1, veranda: 0.85 }
   when: { dens: [1, 20, 1500, 6000], income: [800, 2000, 16000, 40000], place: { urban: 0.25, rural: 1 }, climate: { default: 0, A: 1, Cfa: 0.2, Cwa: 0.2 }, region: { default: 0, southeast_asia: 1.5, pacific: 1.5, latin_america: 0.12, south_asia: 0.08, CHN: 0.04, KHM: 5, LAO: 4, MMR: 3, BRN: 3 } }
 yurt:
+  own: true
   extends: house
   what: "Round felt tent, door to the south, taken down and moved; at the edge of towns behind a board fence"
   counts_as: detached
@@ -257,6 +264,7 @@ yurt:
   when: { dens: [0.05, 0.2, 3000, 8000], income: [1000, 3000, 25000, 50000], place: { urban: 0.6, rural: 1 }, climate: { default: 0, B: 1, D: 1, E: 1 }, region: { default: 0, MNG: 1.6, KGZ: 0.03, KAZ: 0.01, CHN: 0.002 } }
   measured: { fields: [short_m, long_m, court, joined], size: ger }
 self_built_house:
+  own: true
   extends: house
   what: "Family house of concrete frame and brick or block, flat roof with stairs and steel ready for the next storey"
   counts_as: detached
@@ -282,6 +290,7 @@ self_built_house:
   when: { dens: [20, 400, 15000, 50000], income: [900, 3000, 30000, 70000], built: [1950, 1975, 2030, 2040], place: { urban: 1.2, rural: 0.8 }, climate: { default: 1, D: 0.3 }, region: { default: 0, south_asia: 1.5, arab_world: 1.5, africa: 0.5, latin_america: 0.8, southeast_asia: 1, CHN: 1.4, ALB: 1, XKX: 1, TUR: 0.8, MNG: 0.2 } }
   measured: { fields: [short_m, long_m, storeys, roofs, court, short_to_street, road_line_m, side_gap_m], size: house/south_asia, street: house/south_asia }
 compound:
+  own: true
   extends: house
   what: "Several one-storey rooms or small houses round a yard behind a wall, home of a big family"
   counts_as: detached
@@ -528,6 +537,7 @@ walkup_flats:
     southeast_asia: { short_m: [8.4, 13.3, 20], long_m: [13.7, 20.3, 27.6], storeys: [3, 4, 5] }
   measured: { fields: [short_m, long_m, storeys, roofs, walls, roof_cover, court, short_to_street, road_line_m, side_gap_m, in], size: "shape:flats_walkup", street: apartments, in: "shape:flats_walkup" }
 room_rows:
+  own: true
   extends: flats_small
   what: "Long one or two storey row of single rooms along a yard or gallery, toilets shared"
   counts_as: flat_small
@@ -629,6 +639,7 @@ infill_flats:
   when: { dens: [500, 9000, 60000, 130000], income: [1500, 7000, 200000, 400000], built: [1930, 1960, 2030, 2040], place: { urban: 1.4, rural: 0.1 }, climate: { default: 0.8, Cs: 1.4, B: 1.4, A: 1.2 }, region: { default: 0.6, arab_world: 2, south_asia: 1.6, latin_america: 1.2, ESP: 2.5, ITA: 1.8, GRC: 3, PRT: 1.8, TUR: 2, africa: 1.5, old_east: 0.15 } }
   measured: { fields: [walls, court, joined, short_to_street, road_line_m], size: "shape:flats_infill", street: apartments/latin_america }
 slab_walkup:
+  own: true
   extends: flats_large
   what: "Long free slab of 4 or 5 storeys with several stairs, panels or brick, no lift"
   counts_as: flat_large
@@ -654,6 +665,7 @@ slab_walkup:
   when: { dens: [60, 3000, 25000, 60000], income: [2500, 7000, 120000, 250000], built: [1945, 1956, 1985, 2010], place: { urban: 1, rural: 1 }, region: { default: 0.4, old_east: 2.2, CHN: 1.6, KOR: 0.8, europe: 0.7, DZA: 1, new_world: 0.7, JPN: 2, IND: 0.6 } }
   measured: { fields: [short_m, long_m, roofs, roof_cover, court, short_to_street, road_line_m], size: "shape:flats_slab", street: apartments/old_east }
 slab_high:
+  own: true
   extends: flats_large
   what: Long free slab of 8 to 16 storeys with lifts
   counts_as: flat_large
@@ -704,6 +716,7 @@ point_tower:
   when: { dens: [2500, 9000, 60000, 130000], income: [5000, 14000, 200000, 400000], built: [1955, 1972, 2030, 2040], place: { urban: 1.4, rural: 0.03 }, region: { default: 0.7, latin_america: 1.6, CHN: 1.4, southeast_asia: 1.3, new_world: 1, arab_world: 0.7, europe: 0.35, old_east: 1 } }
   measured: { fields: [short_m, long_m, storeys, roofs, walls, roof_cover, court, short_to_street, road_line_m], size: "shape:flats_tower", street: apartments/latin_america }
 high_tower:
+  own: true
   extends: flats_large
   what: "Tower of flats of 20 storeys and more, often in groups on a podium"
   counts_as: flat_large
@@ -731,6 +744,7 @@ high_tower:
 
 self_made: { group: true, extends: home, what: "homes without plan or permit; class informal" }
 shack:
+  own: true
   extends: self_made
   what: "Hut of sheet metal, boards and plastic, one room, narrow gaps between"
   counts_as: informal
@@ -755,6 +769,7 @@ shack:
   parts: { stones_on_roof: 0.5, satellite_dish: 0.15, fence: 0.2 }
   when: { dens: [200, 5000, 100000, 300000], income: [200, 500, 25000, 60000], built: [1970, 1995, 2030, 2040], place: { urban: 1.3, rural: 0.6 }, region: { default: 1 } }
 stacked_brick_house:
+  own: true
   extends: self_made
   what: Self-built house of hollow brick grown storey by storey on a steep or crowded plot
   counts_as: informal
@@ -781,6 +796,7 @@ stacked_brick_house:
 
 other_home: { group: true, extends: home, what: "homes that are no ordinary dwelling; class other" }
 mobile_home:
+  own: true
   extends: other_home
   what: "Factory-made home on wheels or blocks, in parks or alone"
   counts_as: other
@@ -836,6 +852,7 @@ work: { group: true, extends: building, what: "building people work or trade in"
 
 trade: { group: true, extends: work, what: "shops, markets, guests" }
 kiosk:
+  apart: true
   extends: trade
   what: "Stall or kiosk on the pavement or road side, one room"
   per: { of: people, n: { default: 400, africa: 80, south_asia: 90, southeast_asia: 120, latin_america: 250, europe: 1500, new_world: 6000 } }
@@ -860,6 +877,7 @@ kiosk:
   when: { dens: [30, 1500, 100000, 300000], place: { urban: 1.4, rural: 0.5 } }
   measured: { fields: [short_m, long_m, storeys, roofs, court, joined], size: kiosk }
 shop:
+  fills: true
   extends: trade
   what: "Small shop, eating house or trade house in a building of its own"
   per: { of: people, n: { default: 180, USA: 196, IND: 69, south_asia: 80, africa: 110, europe: 250 } }
@@ -910,6 +928,7 @@ supermarket:
   measured: { fields: [short_m, long_m, court, joined], size: supermarket }
   sources: [2]
 mall:
+  fills: true
   extends: trade
   what: "Shopping centre over 5000 m2, closed walls, inner street, big car park or parking house"
   per: { of: people, n: { default: 90000, USA: 22000, new_world: 25000, arab_world: 60000, southeast_asia: 70000, africa: 400000, south_asia: 400000 } }
@@ -957,6 +976,7 @@ market_hall:
   parts: { stalls_outside: 0.8, awning: 0.6, skylight: 0.3, clock_tower: 0.05 }
   when: { dens: [60, 1500, 60000, 200000], place: { urban: 1.2, rural: 0.6 } }
 petrol_station:
+  apart: true
   extends: trade
   what: Canopy over pump islands with a small shop behind
   per: { of: people, n: { default: 9000, USA: 1700, europe: 4300, DEU: 5800, ITA: 2700, GBR: 8300, TUR: 7000, FRA: 7100, ESP: 3900, POL: 4700, IND: 14500, CHN: 13300, africa: 20000, new_world: 3500 } }
@@ -1008,6 +1028,7 @@ hotel:
 
 making: { group: true, extends: work, what: "making and storing" }
 workshop:
+  fills: true
   extends: making
   what: "Small works: joiner, garage, metal, up to 400 m2"
   per: { of: industry, n: { default: 60, IND: 50, south_asia: 50, europe: 60, new_world: 50 } }
@@ -1033,6 +1054,7 @@ workshop:
   measured: { fields: [short_m, long_m, storeys, roofs, walls, roof_cover, court, joined, short_to_street, road_line_m, side_gap_m], size: "shape:workshop", street: industrial }
   sources: [3]
 factory:
+  apart: true
   extends: making
   what: Works with one or more big halls and an office front
   per: { of: industry, n: { default: 350, africa: 900, south_asia: 700, CHN: 300 } }
@@ -1057,6 +1079,7 @@ factory:
   when: { dens: [2, 80, 6000, 30000], income: [800, 6000, 200000, 400000], built: [1850, 1950, 2030, 2040], place: { urban: 1, rural: 0.8 } }
   measured: { fields: [short_m, long_m, roofs, roof_cover, court, joined, short_to_street, road_line_m, side_gap_m], size: "shape:hall_big", street: industrial }
 warehouse:
+  fills: true
   extends: making
   what: Storage hall with truck gates
   per: { of: people, n: { default: 900, USA: 326, new_world: 400, europe: 700, africa: 4000, south_asia: 3000 } }
@@ -1084,6 +1107,7 @@ warehouse:
 
 desk: { group: true, extends: work, what: "offices" }
 office_block:
+  fills: true
   extends: desk
   what: Offices of 2 to 14 storeys
   per: { of: services, n: { default: 250, USA: 128, europe: 200, africa: 700, south_asia: 500 } }
@@ -1109,6 +1133,7 @@ office_block:
   measured: { fields: [short_m, long_m, roofs, walls, roof_cover, court, joined, short_to_street, road_line_m, side_gap_m], size: "shape:office_block", street: office }
   sources: [2]
 office_tower:
+  fills: true
   extends: desk
   what: "Offices of 15 storeys and more, glass or stone skin"
   per: { of: services, n: { default: 25000, CHN: 15000, ARE: 4000, SGP: 2500, HKG: 1500, europe: 60000 } }
@@ -1135,6 +1160,7 @@ office_tower:
 
 farming: { group: true, extends: work, what: "farm buildings" }
 barn:
+  apart: true
   extends: farming
   what: "Barn or stable, wide doors, hardly a window"
   per: { of: farm, n: { default: 60, europe: 3, new_world: 1.5, old_east: 8, east_asia_rich: 6, latin_america: 25, africa: 300, south_asia: 120, southeast_asia: 120 } }
@@ -1159,6 +1185,7 @@ barn:
   when: { dens: [0.1, 2, 150, 600], place: { urban: 0.02, rural: 1 } }
   measured: { fields: [short_m, long_m, court, joined], size: barn }
 greenhouse:
+  apart: true
   extends: farming
   what: "Glass or plastic growing house, often many side by side"
   per: { of: farm, n: { default: 400, NLD: 1.5, ESP: 6, CHN: 25, KOR: 4, JPN: 6, TUR: 20, europe: 10, africa: 3000, south_asia: 1500 } }
@@ -1283,7 +1310,7 @@ clinic:
   walls: { render: 0.65, brick: 0.25, block: 0.1 }
   roof_cover: { metal: 0.45, felt: 0.25, concrete: 0.2, tile: 0.1 }
   door: { at: "middle, ramp and porch", step_m: 0.15, count: 1 }
-  parts: { entrance_canopy: 0.5, car_park: 0.4, shop_sign: 0.9, plot_wall: 0.4 }
+  parts: { cross_sign: 0.8, entrance_canopy: 0.5, car_park: 0.4, shop_sign: 0.9, plot_wall: 0.4 }
   when: { place: { urban: 1, rural: 1 } }
   measured: { fields: [short_m, long_m, roofs, court, joined], size: "sub:medical" }
   sources: [2, 6, 7]
@@ -1308,7 +1335,7 @@ hospital:
   walls: { render: 0.5, brick: 0.2, concrete: 0.15, glass: 0.15 }
   roof_cover: { felt: 0.6, concrete: 0.25, tile: 0.15 }
   door: { at: "main hall under a canopy, second door for ambulances", step_m: 0, count: 3 }
-  parts: { entrance_canopy: 0.9, car_park: 0.85, roof_machines: 0.9, helipad: 0.15, lift_house: 0.9 }
+  parts: { cross_sign: 0.8, entrance_canopy: 0.9, car_park: 0.85, roof_machines: 0.9, helipad: 0.15, lift_house: 0.9 }
   when: { dens: [30, 800, 40000, 120000], place: { urban: 1.4, rural: 0.2 } }
   measured: { fields: [short_m, long_m, storeys, roofs, court, joined, short_to_street, road_line_m, side_gap_m], size: hospital, street: hospital }
   sources: [2]
@@ -1388,6 +1415,7 @@ sports_hall:
   when: { dens: [40, 800, 30000, 90000], income: [2000, 12000, 200000, 400000], built: [1920, 1965, 2030, 2040], place: { urban: 1.2, rural: 0.5 } }
   measured: { fields: [short_m, long_m, roofs, court, joined], size: sports_hall }
 railway_station:
+  apart: true
   extends: town
   what: "Station house along the track, platforms and roofs behind"
   per: { of: people, n: { default: 60000, europe: 14000, old_east: 16000, JPN: 14000, IND: 180000, new_world: 150000, africa: 600000, latin_america: 700000 } }
@@ -1414,6 +1442,7 @@ railway_station:
 
 worship: { group: true, extends: public, what: "houses of prayer" }
 church:
+  apart: true
   extends: worship
   what: "Church of Catholics or Protestants: long nave, tower or bell gable, gable to the street"
   per: { of: christians, n: { default: 1000, USA: 520, europe: 1300, africa: 600, latin_america: 1200 } }
@@ -1439,6 +1468,7 @@ church:
   measured: { fields: [short_m, long_m, roofs, court, joined, short_to_street, road_line_m, side_gap_m], size: church, street: worship }
   sources: [2]
 orthodox_church:
+  apart: true
   extends: worship
   what: "Orthodox church: cross or square plan under domes, apse to the east"
   per: { of: orth, n: { default: 3500, GRC: 900, ROU: 1200, ETH: 1500, CYP: 900 } }
@@ -1462,6 +1492,7 @@ orthodox_church:
   parts: { domes: 0.9, bell_tower: 0.7, apse: 1, cross: 1, plot_wall: 0.5 }
   when: { religion: { orth: 0.1 } }
 mosque:
+  apart: true
   extends: worship
   what: "Mosque: square or wide hall turned to Mecca, dome, minaret"
   per: { of: musl, n: { default: 700, IDN: 330, EGY: 700, TUR: 950, europe: 5000 } }
@@ -1487,6 +1518,7 @@ mosque:
   measured: { fields: [short_m, long_m, court, joined, short_to_street, road_line_m, side_gap_m], size: mosque, street: worship }
   sources: [8]
 hindu_temple:
+  apart: true
   extends: worship
   what: "Temple: tower over a small shrine room, hall and porch in front; most are small"
   per: { of: hind, n: { default: 500, IND: 400 } }
@@ -1512,6 +1544,7 @@ hindu_temple:
   measured: { fields: [court, joined], size: temple }
   sources: [3]
 buddhist_temple:
+  apart: true
   extends: worship
   what: "Temple or monastery: halls with wide tiled roofs round courts, pagoda or stupa"
   per: { of: budd, n: { default: 2000, CHN: 8000, THA: 1500, JPN: 900 } }
@@ -1536,6 +1569,7 @@ buddhist_temple:
   when: { religion: { budd: 0.05 } }
   measured: { fields: [short_m, long_m, joined], size: temple }
 synagogue:
+  apart: true
   extends: worship
   what: "Synagogue: hall with galleries, shrine wall towards Jerusalem"
   per: { of: jewi, n: { default: 1500, ISR: 600 } }
@@ -1560,6 +1594,7 @@ synagogue:
   when: { religion: { jewi: 0.002 } }
   measured: { fields: [short_m, long_m, court, joined], size: synagogue }
 gurdwara:
+  apart: true
   extends: worship
   what: "Sikh house of prayer: white hall with domes, doors on four sides, kitchen hall"
   per: { of: sikh, n: { default: 700, europe: 1800, new_world: 2500 } }

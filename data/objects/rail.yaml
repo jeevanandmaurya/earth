@@ -1,7 +1,7 @@
 # Railways: track, platforms, masts of the overhead line, and what stands where a road crosses. web/src/things/rail.js builds and places them.
 # Where the lines run comes from Natural Earth 1:10m: the right towns are joined, but a line may lie some hundred metres to a kilometre beside the real one.
 # Gauges are the national main gauges (published). Shares of electric and double lines are rounded from general knowledge and marked estimated.
-rail_thing: { group: true, what: Things of the railway, far: { as: paint, until_m: 1200 }, priority: 6 }
+rail_thing: { extends: outfit, group: true, what: Things of the railway, far: { as: paint, until_m: 1200 }, priority: 6 }
 track:
   extends: rail_thing
   what: One track on ballast

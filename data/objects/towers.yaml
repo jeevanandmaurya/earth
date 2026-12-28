@@ -5,6 +5,7 @@
 # rules.high: [least, most] metres this kind is built. hours (of the groups office and flats; estates are lit like flats): part of the windows that is lit at each hour of the sun, after docs/features/buildings.yaml (cbd_towers: 20 h .45, 23 h .2, 3 h .06).
 # amount, for cities without facts of their own: over_100 and mid (12 floors to 100 m) for a million people, estates (groups of equal blocks) for a million people, flats: their share among single towers, reach: metres a height falls by from one to 2.7 times as many towers.
 tower:
+  extends: built
   group: true
   what: Buildings of more than about twelve floors
   far: { as: box, until_m: 90000 }

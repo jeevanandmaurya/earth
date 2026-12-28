@@ -79,6 +79,8 @@ const build = (MADE, face, form, ...f) => {
   else { const [nums, coat, second, pose] = f, v = nums.split(',').map(Number); quad(m, Object.fromEntries(NUMS.map((k, i) => [k, v[i]])), coat, second, pose); }
   return m.done(50);
 };
+/** shapes that no kind names itself, and the kind they belong to */
+export const kinds = { pet: 'animal', beast: 'animal', fowl: 'animal', herd: 'animal' };
 export const shapes = { pet: build, beast: build, fowl: build, herd: build };
 export const reach = { pet: 170, beast: 320, fowl: 80, herd: 700 };
 export const hours = { pet: percent('45 40 40 45 65 90 100 100 85 65 55 50 50 50 55 65 80 100 100 90 80 70 60 50'), beast: percent('35 30 30 30 40 60 85 100 100 95 90 85 80 80 85 90 100 100 90 70 55 45 40 35'), fowl: percent('0 0 0 0 0 20 90 100 100 90 80 75 70 70 80 90 100 100 60 10 0 0 0 0') };

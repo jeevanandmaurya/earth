@@ -1,6 +1,7 @@
 # Animals in streets, on farms and in the wild. Head counts: table cattle_thousand of docs/features/farms.yaml over the land area; other densities and every body measure are
 # estimates after the features of docs/features/life.yaml and farms.yaml. things/animals.js builds them from parts: form names the builder, then lengths in metres.
 animal:
+  extends: living
   group: true
   what: Animals
   far: {as: dot, until_m: 3000}

@@ -1,0 +1,76 @@
+# What is fixed to buildings, what lines every road, and what walls and roofs are made of. web/src/things/fittings.js builds the shapes, house.js and street.js set them.
+# parts.kit: the field of countries.yaml that says how common it is in a country. parts.part: its names in `parts` of building_types.yaml, which say how common it is on a type of building.
+# parts.on: where it goes: wall (each window), front (street side, ground floor), eave, roof, ridge, corner, yard. Sizes are those of the shapes: [along the wall, out of it, height].
+building_part: { extends: outfit, group: true, what: What is fixed to a building, far: { as: none }, priority: 3, sure: estimated }
+wall_part: { extends: building_part, group: true, what: On the walls }
+roof_part: { extends: building_part, group: true, what: On the roof }
+entry_part: { extends: building_part, group: true, what: 'At the door, the shop front and the yard' }
+balcony: { extends: wall_part, what: Balcony with a railing of iron or wood, size_m: [3, 1, 1.1], shape: balc, parts: { on: wall, kit: balcony, part: [balcony, gallery] } }
+air_conditioner: { extends: wall_part, what: Outdoor unit of an air conditioner under a window, size_m: [0.84, 0.38, 0.6], shape: ac, parts: { on: wall, kit: ac, part: [air_conditioners] } }
+cornice: { extends: wall_part, what: Ledge under the roof, size_m: [10, 0.5, 0.42], shape: cornice, parts: { on: eave, part: [cornice] } }
+cross_sign: { extends: wall_part, what: Lit cross of a hospital or a clinic, size_m: [1.4, 0.2, 1.4], shape: crosssign, parts: { on: wall, part: [cross_sign] }, vary: { paint: { default: ['#2f9a55'], 'USA CAN CHN IND': ['#c22a2a'], 'south_asia southeast_asia africa': ['#c22a2a', '#2f9a55'] } } }
+chimney: { extends: roof_part, what: Chimney stack with two pots, size_m: [0.94, 0.66, 2.1], shape: chimney, parts: { on: ridge, kit: chimney, part: [chimney, stove_pipe] } }
+dormer: { extends: roof_part, what: Window built out of the roof, size_m: [1.5, 2.3, 1.7], shape: dormer, parts: { on: roof, part: [dormer] } }
+solar_panels: { extends: roof_part, what: Solar panels on the slope that faces the noon sun, size_m: [4.5, 1.9, 1.5], shape: solar, parts: { on: roof, kit: solar, part: [solar_panels] } }
+satellite_dish: { extends: roof_part, what: Satellite dish, size_m: [0.8, 0.8, 1], shape: dish, parts: { on: roof, kit: dish, part: [satellite_dish] } }
+roof_tank: { extends: roof_part, what: Water tank on legs, size_m: [1.1, 1.1, 2.1], shape: tank, parts: { on: roof, kit: tank, part: [water_tank] } }
+water_heater: { extends: roof_part, what: Solar water heater with its drum, size_m: [2, 1.3, 1.4], shape: heater, parts: { on: roof, kit: heater } }
+stair_head: { extends: roof_part, what: Head of the stairs or the lift on a flat roof, size_m: [3.1, 2.7, 2.4], shape: stair, parts: { on: roof, part: [lift_house, stair_tower] } }
+roof_machine: { extends: roof_part, what: Air handling unit of a large building, size_m: [1.6, 1.1, 1.2], shape: plant, parts: { on: roof, part: [roof_machines, roof_vents], each_m2: 220 } }
+skylight: { extends: roof_part, what: Skylight in a flat roof, size_m: [2.4, 1.6, 0.6], shape: skylight, parts: { on: roof, part: [skylight], each_m2: 90 } }
+bare_rods: { extends: roof_part, what: Column stubs with bare rods for a storey still to come, size_m: [0.3, 0.3, 1.8], shape: rebar, parts: { on: corner, kit: rebar, part: [rebar_on_roof] } }
+roof_mast: { extends: roof_part, what: Aerial mast, size_m: [1.2, 0.2, 7], shape: mast, parts: { on: roof, part: [mast] } }
+helipad: { extends: roof_part, what: Landing place for helicopters, size_m: [15, 15, 0.8], shape: helipad, parts: { on: roof, part: [helipad] } }
+clock_turret: { extends: roof_part, what: Turret with a clock over the entrance, size_m: [3.4, 3.4, 9], shape: clockturret, parts: { on: roof, part: [clock_tower, clock] } }
+awning: { extends: entry_part, what: Cloth over a shop window, size_m: [4, 1.25, 0.7], shape: awning, parts: { on: front, part: [awning] }, vary: { paint: ['#a8322a', '#2f6a4a', '#2f5f94', '#d8b04a', '#e0ddd2', '#7a4a2f'] } }
+upright_sign: { extends: entry_part, what: Upright sign that stands out from the wall, size_m: [0.14, 0.7, 1.5], shape: blade, parts: { on: front }, vary: { paint: ['#c22a1e', '#1d4f9c', '#f0f0ea', '#f2c21a', '#1b6b3f', '#e88a2a'] } }
+porch: { extends: entry_part, what: Roof on posts before the door, size_m: [5, 2.35, 3.9], shape: porch, parts: { on: front, kit: porch, part: [porch, entrance_canopy] } }
+door_step: { extends: entry_part, what: Steps to the door, size_m: [1.5, 1.3, 0.8], shape: step, parts: { on: front } }
+door_hood: { extends: entry_part, what: Small roof over the door, size_m: [1.6, 0.85, 0.1], shape: hood, parts: { on: front } }
+stilt: { extends: entry_part, what: Post under a house on stilts, size_m: [0.22, 0.22, 2.7], shape: post, parts: { on: corner, kit: stilts } }
+building_flag: { extends: entry_part, what: Pole with the flag at rest, size_m: [0.8, 0.3, 8], shape: flagpole, parts: { on: front, part: [flag_pole, flag_mast, flag] }, vary: { paint: ['#b8332a', '#2f4f94', '#d8b04a', '#2f7a4a', '#e8e6de'] } }
+loading_dock: { extends: entry_part, what: Raised platform for lorries, size_m: [6, 2.6, 1.2], shape: loadingdock, parts: { on: front, part: [loading_dock] } }
+
+# along the road; the forms are countries.yaml (pole, lamp, bollard, rail, plot, signs, marks) and clues.yaml
+road_part: { extends: outfit, group: true, what: What lines the roads of a country, far: { as: none }, priority: 3, sure: observed }
+road_post: { extends: road_part, group: true, what: 'Posts, rails and fences' }
+road_board: { extends: road_part, group: true, what: 'Boards with something written or painted on them; the faces are painted by marks.js and props.js' }
+wire_pole: { extends: road_post, what: Pole that carries wires along the street, size_m: [0.3, 1.8, 8.5], shape: pole, far: { as: paint, until_m: 1500 }, priority: 6 }
+street_lamp: { extends: road_post, what: Street lamp, size_m: [0.3, 1.8, 8], shape: lamp, far: { as: paint, until_m: 1200 }, priority: 6 }
+marker_post: { extends: road_post, what: Post with a reflector at the edge of the road, size_m: [0.12, 0.12, 1], shape: bollard }
+plot_fence: { extends: road_post, what: 'Fence, wall or hedge round a plot, one metre of it', size_m: [1, 0.2, 1.4], shape: fence }
+plot_gate: { extends: road_post, what: Gate of a plot, size_m: [3, 0.1, 1.4], shape: gate }
+guard_rail: { extends: road_post, what: Guard rail on the outside of a bend, size_m: [4, 0.2, 0.8], shape: rail }
+traffic_sign: { extends: road_board, what: 'Traffic sign: warning, speed, direction', size_m: [0.8, 0.1, 2.8], parts: { face: sign } }
+shop_board: { extends: road_board, what: Board over a shop, size_m: [4, 0.1, 0.64], parts: { face: board } }
+tall_board: { extends: road_board, what: Upright board with writing, size_m: [0.14, 0.7, 2.2], parts: { face: tall } }
+bend_board: { extends: road_board, what: Arrow board in a bend, size_m: [0.6, 0.1, 1.2], parts: { face: chev } }
+town_board: { extends: road_board, what: Name of the town at its edge, size_m: [1.8, 0.1, 2.4], parts: { face: entry } }
+street_plate: { extends: road_board, what: Name of the street, size_m: [0.9, 0.05, 2.6], parts: { face: street } }
+route_plate: { extends: road_board, what: Number of the road, size_m: [0.6, 0.05, 2.4], parts: { face: route } }
+km_stone: { extends: road_board, what: Kilometre stone or plate, size_m: [0.4, 0.25, 0.9], parts: { face: km } }
+post_box: { extends: road_board, what: Letter box, size_m: [0.45, 0.4, 1.3], parts: { face: postbox } }
+
+# walls. parts.style: which wall patterns of facades.yaml are made of it. tone: paint or bare colour; none: the country's own walls (countries.yaml). names: what building_types.yaml calls it, if not the same. local: only common where the country builds with it anyway
+wall_stuff: { extends: stuff, group: true, what: Material of walls, size_m: [1, 0.3, 1], far: { as: paint, until_m: 14000 }, sure: estimated }
+render: { extends: wall_stuff, what: Render or plaster, parts: { names: [render, felt, plastic, open], style: [render] } }
+brick: { extends: wall_stuff, what: Fired brick, parts: { local: true, style: [brick] }, vary: { tone: ['#956150', '#a3705c', '#86594a', '#ae806a', '#b89478'] } }
+bare_brick: { extends: wall_stuff, what: Unplastered brick between a concrete frame, parts: { local: true, style: [infill] }, vary: { tone: ['#b0674a', '#a85f45', '#b9775a'] } }
+block: { extends: wall_stuff, what: Concrete block, parts: { style: [render, infill] }, vary: { tone: ['#b9b5aa', '#a8a49a', '#cfcabd'] } }
+cut_stone: { extends: wall_stuff, what: Cut stone, parts: { local: true, names: [stone, marble], style: [stone] }, vary: { tone: ['#c9bfa8', '#b3aa98', '#a39c8e', '#d6cbb2'] } }
+concrete: { extends: wall_stuff, what: Bare or painted concrete, parts: { style: [panel] }, vary: { tone: ['#b5b1a8', '#a7a49c', '#c4c0b6'] } }
+panel: { extends: wall_stuff, what: Factory-made panels, parts: { style: [panel] }, vary: { tone: ['#d9d8d2', '#c2c8cb', '#b5bfc6', '#d6cdb8', '#c9b49c'] } }
+glass: { extends: wall_stuff, what: Curtain of glass, parts: { style: [curtain, panel] }, vary: { tone: ['#8f9ba1', '#7b8a92', '#a3abad', '#6f7f86'] } }
+sheet_metal: { extends: wall_stuff, what: Profiled sheet metal, parts: { names: [metal], style: [corrugated] }, vary: { tone: ['#b4b9bb', '#8fa0ab', '#c9ccc8', '#7b8a82', '#a89a86'] } }
+wood: { extends: wall_stuff, what: Boards and planks, parts: { local: true, names: [wood, boards, bamboo, vinyl], style: [boards, planks] }, vary: { tone: ['#8a6240', '#75563c', '#a58a6a', '#5c4632'] } }
+logs: { extends: wall_stuff, what: Round logs, parts: { local: true, style: [logs] }, vary: { tone: ['#7a5a3c', '#8f6f4c', '#6a5340'] } }
+wall_tile: { extends: wall_stuff, what: Small tiles, parts: { local: true, names: [tile], style: [tiles] }, vary: { tone: ['#d8d4c8', '#c9d2d2', '#cdb9a4', '#b9a08c'] } }
+mud: { extends: wall_stuff, what: 'Mud, mud brick or wattle', parts: { local: true, names: [mud, mud_brick, wattle], style: [mud] }, vary: { tone: ['#a5805a', '#b08c66', '#936c4a', '#bb9a74'] } }
+
+# roofs that are not flat. parts.cover: pattern of the shader (ROOFS of house.js)
+roof_stuff: { extends: stuff, group: true, what: Cover of roofs, size_m: [1, 1, 0.1], far: { as: paint, until_m: 14000 }, sure: estimated }
+roof_tile: { extends: roof_stuff, what: Tiles, parts: { names: [tile], cover: tile }, vary: { tone: ['#8a4a34', '#9b5a3f', '#5b4038', '#7a3f30'] } }
+roof_metal: { extends: roof_stuff, what: Sheet metal, parts: { names: [metal, fibre_cement, plastic, glass], cover: corrugated }, vary: { tone: ['#9ea2a2', '#8a8c8a', '#846b59', '#6e5a4e', '#6b7f8f', '#b4b8b8', '#6f7a70', '#8e5c50'] } }
+roof_felt: { extends: roof_stuff, what: Felt or shingles, parts: { names: [felt, gravel, concrete, earth, render], cover: shingle }, vary: { tone: ['#4a4a4e', '#5a544f', '#3f4246'] } }
+roof_slate: { extends: roof_stuff, what: Slate, parts: { names: [slate, stone, marble], cover: shingle }, vary: { tone: ['#45484f', '#53565c'] } }
+roof_thatch: { extends: roof_stuff, what: Straw or reed, parts: { names: [thatch, grass, wood], cover: thatch }, vary: { tone: ['#8a7448', '#77633e', '#9c8a5c'] } }

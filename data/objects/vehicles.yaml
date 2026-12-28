@@ -2,6 +2,7 @@
 # Shares and colours by country come from docs/features/life.yaml (tables country, traffic, car_shapes, minibus, vehicle_dirt); sizes from its features. A group that
 # grew long is split again (two_wheeler: motorbike, bicycle; bus: big_bus, shared). parts.form names the builder in web/src/things/vehicles.js, the other parts its numbers.
 vehicle:
+  extends: mover
   group: true
   what: Anything on wheels
   far: { as: box, until_m: 5600 }

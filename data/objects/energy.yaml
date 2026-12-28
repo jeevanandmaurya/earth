@@ -1,6 +1,6 @@
 # Power lines, wind turbines, radio masts, power stations, solar fields, oil pumps and flares. web/src/things/energy.js builds and places them.
 # Numbers are estimated from general knowledge and docs/features (buildings.yaml, roads.yaml) unless a kind says more; places and sizes of the large plants are approximate.
-plant: { group: true, what: Works and lines of power and water, far: { as: line, until_m: 12000 }, priority: 7 }
+plant: { extends: built, group: true, what: Works and lines of power and water, far: { as: line, until_m: 12000 }, priority: 7 }
 
 # ---- pylons. size_m: width of the cross-arms, depth, height of a 220 kV one. span: metres between two
 pylon: { extends: plant, group: true, what: Towers of high voltage lines up to 220 kV, shape: pylon }

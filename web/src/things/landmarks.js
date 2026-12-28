@@ -121,6 +121,8 @@ export function far(c) {
 // ---------------------------------------------------------------- near
 const built = (MADE, parts) => mesh(new MADE.Mesh(), parts).done();
 const kindMesh = (MADE, face, id, W, L, H, roof) => built(MADE, KINDS[id](+W, +L, +H, roof));
+/** shapes that no kind names itself, and the kind they belong to */
+export const kinds = { famous: 'landmark' };
 export const shapes = { lmtiny: kindMesh, lmlow: kindMesh, lmtall: kindMesh, famous: (MADE, face, shape, h, a, b, col, p) => built(MADE, FAMOUS[shape](+h, +a, +b, col, p ? +p : undefined)) };
 /** metres at which a thing is drawn: as far as pieces of level 14 are shown at all, so there is no gap before the thin ones begin */
 export const reach = { lmtiny: 600, lmlow: 6000, lmtall: 7200, famous: 9000 };

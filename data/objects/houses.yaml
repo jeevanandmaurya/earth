@@ -1,3 +1,4 @@
-# Houses people live in, up to about eight floors. Today house.js builds them from the country kits (data/anthroposphere/countries.yaml); kinds that need another ground plan or shape come here.
-dwelling: { group: true, what: Buildings people live in, far: { as: gable, until_m: 14000 }, priority: 5 }
-family_house: { extends: dwelling, what: House for one family, size_m: [9, 11, 7], sure: estimated }
+# Buildings. The kinds are the building types of building_types.yaml: the build hangs them under `building` here (tools/build-tree.mjs), and web/src/society.js says how many of which stand at a place.
+# house.js builds them, from the outline, the country (countries.yaml) and the type. Kinds that need a shape of their own come here.
+building_plot: { extends: built, group: true, what: 'What belongs to the plot of a building' }
+yard_shed: { extends: building_plot, what: 'Shed, kitchen or store behind the house', size_m: [3.5, 2.8, 2.3], far: { as: none }, priority: 3, sure: estimated, vary: { tone: ['#3e6096', '#8c8c88', '#c4c2bc', '#964634', '#705a42', '#464a4e', '#608054'] } }

@@ -287,6 +287,8 @@ const build = moving => (MADE, face, form, nums, extras = '', kind, front, rear,
   const m = new MADE.Mesh(), v = nums.split(','), P = { L: +v[0], W: +v[1], H: +v[2] }; KEYS[form].forEach((q, i) => P[q] = isNaN(v[i + 3]) ? v[i + 3] : +v[i + 3]);
   FORMS[form]({ ...MADE, m, moving, seed: form + nums, face: strips ? face : null, plate: kind ? [kind, front, rear, strips] : null }, P, extras ? extras.split(';') : []); return m.done(34);
 };
+/** shapes that no kind names itself, and the kind they belong to */
+export const kinds = { car: 'vehicle', drive: 'vehicle', truck: 'vehicle', bus: 'vehicle', slow: 'vehicle', ride: 'vehicle', moto: 'vehicle' };
 export const shapes = { car: build(false), drive: build(true), truck: build(true), bus: build(true), slow: build(true), ride: build(true), moto: build(false) };
 /** metres (times the reach of the quality) to which a shape is drawn; cars, lorries and buses on main roads go on as boxes of thin.js from there */
 export const reach = { car: 430, drive: 430, truck: 700, bus: 700, slow: 260, ride: 230, moto: 130 };

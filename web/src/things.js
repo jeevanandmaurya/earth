@@ -1,7 +1,7 @@
 // Everything on Earth that is not ground, water or air: one file a family in things/, and this calls them. What a kind of thing is, where it stands and how it
 // looks is written in data/objects/*.yaml (read by objects.js); a family only holds the few shapes its kinds share and the rules that place them. docs/OBJECTS.md
 import { Thin } from './thin.js'; import { frame, mapRoads } from './street.js';
-import * as houses from './things/houses.js'; import * as towers from './things/towers.js'; import * as landmarks from './things/landmarks.js'; import * as woods from './things/woods.js'; import * as vehicles from './things/vehicles.js';
+import * as houses from './things/houses.js'; import * as fittings from './things/fittings.js'; import * as towers from './things/towers.js'; import * as landmarks from './things/landmarks.js'; import * as woods from './things/woods.js'; import * as vehicles from './things/vehicles.js';
 import * as people from './things/people.js'; import * as animals from './things/animals.js'; import * as water from './things/water.js'; import * as energy from './things/energy.js'; import * as farm from './things/farm.js'; import * as street from './things/street.js'; import * as rail from './things/rail.js'; import * as grounds from './things/grounds.js';
 /** A family may export, all of it optional:
  *  far(c)     thin versions for a piece of ground of level 10 to 14 (9.8 km to 610 m wide): c.thin.put(...)
@@ -11,7 +11,7 @@ import * as people from './things/people.js'; import * as animals from './things
  *  shapes     { name: (MADE, face, ...arguments) => Mesh } for props.js; reach: { name: metres at which it is a pixel or two wide }; hours: { name: 24 numbers 0..1, the part that is there at each hour }
  *  when       { name: (recipe, month) => is it there now? }: things of one season
  *  check(raw, need)  its own rules for data/objects/<family>.yaml. c.tree: Objects of objects.js, c.where: the Place of the piece */
-export const FAMILIES = { landmarks, towers, houses, woods, vehicles, people, animals, water, energy, farm, grounds /* before street: petrol stations and markets keep off them */, street, rail };
+export const FAMILIES = { landmarks, towers, houses, fittings, woods, vehicles, people, animals, water, energy, farm, grounds /* before street: petrol stations and markets keep off them */, street, rail };
 const each = (what, c) => { for (const k in FAMILIES) FAMILIES[k][what]?.(c); };
 const GB = 131, LIN = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2);
 /** one piece of ground as the families see it. grid: the arrays of terrain.js, 131 x 131 with a border of one: LA, LO, H height, W height above water, URBF 0..1 town, VEG 4 numbers (trees, dry, sand, crop), T1S colour of the ground (129 x 129, gamma) */
@@ -45,5 +45,7 @@ export { meets } from './math.js';
 /** the thin things of a piece, or null */
 export function far(T, c, pos, ctr, grid, biome, climate) { const p = new Piece(T, c, pos, ctr, grid, biome, climate); each('claim', p); each('far', p); return p.thin.done(); }
 export const piece = c => { each('claim', c); each('piece', c); }, road = c => each('road', c);
+/** shape -> kind, for those that no kind of the tree names itself */
+export const KINDS = Object.assign({}, ...Object.values(FAMILIES).map(m => m.kinds || {}));
 /** name -> shape and reach of every family, for props.js */
 export const SHAPES = Object.assign({}, ...Object.values(FAMILIES).map(m => m.shapes || {})), REACH = Object.assign({}, ...Object.values(FAMILIES).map(m => m.reach || {})), HOURS = Object.assign({}, ...Object.values(FAMILIES).map(m => m.hours || {})), /* name -> (recipe, month 0..12): is it there this week? */ WHEN = Object.assign({}, ...Object.values(FAMILIES).map(m => m.when || {}));
