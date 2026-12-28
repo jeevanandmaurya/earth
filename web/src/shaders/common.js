@@ -12,9 +12,11 @@ vec2 geoUV(vec3 d){return skyUV(normalize(vec3(d.xy,d.z*1.0067395)));} /* maps a
 #ifdef EXACT
 vec4 logz(vec4 p){p.z=.05;return p;}
 float unlogz(float d){return d>0.?.05/d:1e9;} /* see deep() in gl.js */
+vec4 overz(vec4 p){p.z=p.w>.3?.05*p.w/(p.w*.988-.10):.0764;return p;} /* what lies on the ground: pulled 10 cm and 1.2 % towards the eye; a corner behind the eye keeps the last value, or the piece at one's feet is cut off */
 #else
 vec4 logz(vec4 p){p.z=(log2(max(1e-6,1.+p.w))*FC-1.)*p.w;return p;}
 float unlogz(float d){return exp2(d*2./FC)-1.;}
+vec4 overz(vec4 p){p.z=(log2(max(1e-6,1.+p.w*.988-.10))*FC-1.)*p.w;return p;}
 #endif
 vec3 lin(vec3 c){return pow(c,vec3(2.2));}
 `;

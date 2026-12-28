@@ -5,7 +5,7 @@ import { LIGHT } from './air.js';
 import { GROUND } from './ground.js';
 export const ROAD_VS = COMMON + `
 layout(location=0)in vec3 aPos;layout(location=1)in vec2 aUV;layout(location=2)in vec4 aA;layout(location=3)in vec4 aB;uniform mat4 uVP;uniform vec3 uBase;uniform vec3 uUp;uniform sampler2D uSoil;out vec3 vS;out vec3 vP;out vec2 vUV;out vec2 vJ;flat out vec4 vA;flat out float vSeed;
-void main(){vP=uBase+aPos+uUp*.015;vS=textureLod(uSoil,geoUV(normalize(uCam+vP)),0.).rgb;vS*=vS;vUV=aUV;vA=aA;vJ=aA.yz/8.;vSeed=aB.x;gl_Position=uVP*vec4(vP,1.);float w=gl_Position.w;gl_Position.z=(log2(max(1e-6,1.+w*.988-.10))*FC-1.)*w;}`; // pulled a little towards the eye: the surface lies on terrain of the same shape
+void main(){vP=uBase+aPos+uUp*.015;vS=textureLod(uSoil,geoUV(normalize(uCam+vP)),0.).rgb;vS*=vS;vUV=aUV;vA=aA;vJ=aA.yz/8.;vSeed=aB.x;gl_Position=overz(uVP*vec4(vP,1.));}`; // pulled a little towards the eye: the surface lies on terrain of the same shape
 export const ROAD_FS = COMMON + LIGHT + GROUND + `
 in vec3 vP;in vec3 vS;in vec2 vUV;in vec2 vJ;flat in vec4 vA;flat in float vSeed;out vec4 o;uniform vec3 uUp;uniform float uSnowT;uniform sampler2D uNoise;
 uniform vec3 uTone;uniform vec3 uDirt;uniform vec3 uPave;uniform vec3 uKerb[2];uniform vec4 uRoad;uniform vec4 uLine;uniform vec4 uLine2;uniform vec3 uCentre;uniform vec3 uEdge;uniform vec4 uLamp;uniform vec3 uLampC;uniform vec4 uKind;uniform float uDeck;uniform vec4 uStay; /* solid line: colour, narrowest half width with a centre line */ // road: wear, concrete, shoulder m, shoulder kind; line: dash, gap, solid share, width; line2: edge dash, gap, minor share, worn; lamp: spacing, height, on; kind: pavement surface, left, double, centre on (0) edge on (.5)
