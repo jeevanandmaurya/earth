@@ -192,7 +192,7 @@ All 63 files of the suite: 403 tests, 402 pass, none fails, 1 is skipped, as it 
 - Hidden paths are nobody's street: houses behind the front row may face ground without any way.
 - A first piece in a very large city takes 1 s here, and up to 3 s when all cores are busy, longer on a slow machine.
 - The names of the streets are not in the data.
-- `pipeline/fast/bench.mjs` stops with "n is not iterable". It seems to have been so before it was moved; it was not looked into.
+- `pipeline/fast/bench.mjs` stops with "n is not iterable". It does the same on `light`; it was not mended here.
 - Firefox and Safari were not tried.
 
 ## Packing the whole extra
