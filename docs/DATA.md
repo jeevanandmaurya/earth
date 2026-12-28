@@ -26,6 +26,7 @@
 | Volcanoes (place, height, type) | NOAA / Smithsonian GVP list, via plotly/datasets | credit NOAA and Smithsonian |
 | Places: names and positions | GeoNames `allCountries.zip` of 24 December 2026, 422.6 MB, download.geonames.org | CC BY 4.0, credit GeoNames |
 | Built-up land, hole filling, size of places | GHSL R2023A, European Commission JRC: GHS_BUILT_S E2020 (2,057 MB) and GHS_BUILT_H ANBH E2018 (1,621 MB), 100 m Mollweide, from JRC's own bucket `jrc-ghsl.s3.eu-central-1.amazonaws.com` (`ghs-built-s/r2023a/54009/100m/2020/`, `ghs-built-h-anbh/r2023a/54009/100m/2018/`) | CC BY 4.0, credit the European Commission, JRC |
+| People, building height, workplaces, age of towns (`web/assets/world.bin`) | GHSL, European Commission JRC: GHS-POP, GHS-BUILT-S, GHS-BUILT-V R2023A for 2020, GHS-LAND R2022A, GHS-AGE R2025A, 1 km; see `docs/cloud/world-stats.md` | CC BY 4.0 |
 | Stars | d3-celestial star catalogue (HIP) | BSD-3 |
 
 Copernicus notice, to be kept with anything made from these heights: Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30. Whoever passes these files on has to pass this notice on too.
