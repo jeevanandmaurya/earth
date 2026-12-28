@@ -40,9 +40,9 @@ export class Controls {
   grab(x, y) { const g = this.earth.pick(x, y); return g && g.dist < this.reach * 8 ? { lat: g.lat, lon: g.lon, h: g.h, x, y } : null; }
   /** move by metres to the right and forward of the view */
   go(right, ahead) { const V = this.V, h = V.heading * RAD, c = Math.cos(h), s = Math.sin(h); V.lat = clamp(V.lat + (ahead * c - right * s) / M_DEG, -89.5, 89.5); V.lon += (ahead * s + right * c) / (M_DEG * Math.max(.05, Math.cos(V.lat * RAD))); }
-  /** Nobody starts inside a house, nor does one grow around a walker while the town is still loading: then one stands on the pavement of the nearest street, looking along it, or else at the nearest free spot. Walls let nobody in, so this is only asked when houses have come or one was set down here */
+  /** Nobody starts inside a house or with the nose at a wall, nor does one grow around a walker while the town is still loading: then one stands on the pavement of the nearest street, looking along it, or else at the nearest free spot. Walls let nobody in, so this is only asked when houses have come or one was set down here */
   settle() {
-    const e = this.earth, V = this.V, S = e.solid; if (!S || this.settled === S.count) return; this.settled = S.count; const h = e.feet ?? e.landHeight(V.lat, V.lon); if (h === null || h === undefined || !S.indoors(V.lat, V.lon, h + 1, .1)) return;
+    const e = this.earth, V = this.V, S = e.solid; if (!S || this.settled === S.count) return; const gap = this.settled === -1 ? 1.5 : .1; if (S.count) this.settled = S.count; const h = e.feet ?? e.landHeight(V.lat, V.lon); if (h === null || h === undefined || !S.indoors(V.lat, V.lon, h + 1, gap)) return;
     const s = e.plants?.street?.spot(e.carPoint({ lat: V.lat, lon: V.lon, h })), first = []; if (s && s.dist < 90) { const g = toGeo(s.p), a = s.heading * RAD, c = Math.max(.05, Math.cos(g.lat * RAD)); for (const w of [s.hw + 1, -s.hw - 1, 0]) first.push([g.lat - Math.sin(a) * w / M_DEG, g.lon + Math.cos(a) * w / (M_DEG * c)]); }
     const to = S.outdoors(V.lat, V.lon, h, first); if (!to) return; if (first.includes(to)) { const d = wrap(s.heading - V.heading); V.heading += Math.abs(d) > 90 ? d - Math.sign(d) * 180 : d; } V.lat = to[0]; V.lon = to[1]; e.feet = e.landHeight(to[0], to[1]) ?? h; this.speed = [0, 0];
   }
