@@ -351,6 +351,10 @@ function stance(c, up, at, yaw, k, sx, g) {
   let a, b = 0, z; if (two) { const f = h(x, 0), r = h(-x, 0); a = (f - r) / (2 * x); z = (f + r) / 2; } else { const fl = h(x, y), fr = h(x, -y), rl = h(-x, y), rr = h(-x, -y); a = (fl + fr - rl - rr) / (4 * x); b = (fl - fr + rl - rr) / (4 * y); z = (fl + fr + rl + rr) / 4; }
   return { p: [g[0] + up[0] * z, g[1] + up[1] * z, g[2] + up[2] * z, g[3]], yaw: lean(yaw, a, b) };
 }
+/** one car left on a car park: c: { F, tree, where, kit, put } of a piece */
+export function parkOn(c, e, n, yaw, h) {
+  const g = c.F.at(e, n), k = c.tree.pick('car', c.where, h); if (!k || g[3] < .5) return; const kit = c.kit || c.T.kits.at(c.F.lat, c.F.lon), v = dress(c.tree, c.where, facts(c.tree, c.where, kit), kit, k, h, { moving: false, town: true }), s = stance({ at: c.F.at }, c.F.up, [e, n], yaw, v.k, v.long, g); c.putAt(v.id, s.p, s.yaw, v.long, 1, 1, v.paint);
+}
 const SPAN = 14; // metres of a lane that one vehicle of four wheels has to itself
 /** the moving vehicle of more than two wheels in slot i of lane l of direction d, or null. The same from every piece and from far away */
 function inLane(tree, p, f, X, r, i, l, d, lanes) {

@@ -13,6 +13,7 @@
 # fills: as many of them as it takes to reach the share of workplaces the satellites see at a place (world.bin, work); the other places of work are counted from who needs them.
 # own: walls and roof are those written here, not the usual ones of the country (places of work always).
 # together: how many buildings of `per` stand on one plot. A school is three or so in one yard, but one plot along a street.
+# grounds: with a plot of its own (grounds.yaml) outside the densest quarters
 # apart: other families build them (street, farm, landmarks, grounds), never on the plot of a house.
 # bay_m: from window to window. glass: share of the street wall that is window. door: { at, step_m, count }. parts: share of buildings that have it.
 # in: other numbers for a region (regions: relation.region_of in data/facts/dwelling_shares.json).
@@ -262,7 +263,7 @@ yurt:
   roof_cover: { felt: 1 }
   door: { at: south, step_m: 0.05, count: 1 }
   parts: { stove_pipe: 1, fence: 0.6 }
-  when: { dens: [0.05, 0.2, 3000, 8000], income: [1000, 3000, 25000, 50000], place: { urban: 0.6, rural: 1 }, climate: { default: 0, B: 1, D: 1, E: 1 }, region: { default: 0, MNG: 1.6, KGZ: 0.03, KAZ: 0.01, CHN: 0.002 } }
+  when: { dens: [0.05, 0.2, 3000, 8000], income: [1000, 3000, 25000, 50000], place: { urban: 0.6, rural: 1 }, climate: { default: 0, B: 1, D: 1, E: 1 }, region: { default: 0, MNG: 6, KGZ: 0.03, KAZ: 0.01, CHN: 0.002 } }
   measured: { fields: [short_m, long_m, court, joined], size: ger }
 self_built_house:
   own: true
@@ -904,6 +905,7 @@ shop:
   measured: { fields: [short_m, long_m, storeys, roofs, walls, roof_cover, court, joined, short_to_street, road_line_m, side_gap_m], size: "shape:shop_small", street: retail }
   sources: [2, 3]
 supermarket:
+  grounds: true
   extends: trade
   what: Low wide food hall with a car park
   per: { of: people, n: { default: 9000, USA: 2000, europe: 4500, new_world: 4000, africa: 60000, south_asia: 120000 } }
@@ -1242,6 +1244,7 @@ kindergarten:
   when: { dens: [20, 600, 40000, 100000], income: [600, 5000, 200000, 400000], place: { urban: 1.1, rural: 0.7 } }
   measured: { fields: [short_m, long_m, storeys, roofs, court, joined], size: kindergarten }
 school:
+  grounds: true
   together: 3
   extends: teaching
   what: "Classroom wings one room deep along a corridor or gallery, with a yard"

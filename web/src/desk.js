@@ -1,6 +1,6 @@
 // The desktop window around the Earth: menus, tools, docked panels and a status bar, for a wide screen with a mouse. Phones and tablets keep the buttons of index.html.
 // It takes over the fields and buttons that the page already has, so everything is wired once, in app.js.
-import { catalogue, Extra, BLOCK } from './extras.js'; import { Model, ROOTS, write } from './model.js'; import { Society } from './society.js'; import { RAD, clamp, dot } from './math.js'; import { LAYERS } from './atlas.js';
+import { shelf } from './shelf.js'; import { Model, ROOTS, write } from './model.js'; import { Society } from './society.js'; import { RAD, clamp, dot } from './math.js'; import { LAYERS } from './atlas.js';
 export const wanted = () => matchMedia('(min-width:900px) and (pointer:fine)').matches;
 const $ = i => document.getElementById(i), DAY = 864e5, HOUR = 36e5;
 export class Desk {
@@ -55,22 +55,7 @@ export class Desk {
   layerList() {
     const { el, earth, maps } = this, sw = (t, on, f) => el('label', { className: 'check' }, el('input', { type: 'checkbox', checked: on, onchange: e => { f(e.target.checked); this.earth.wake(); } }), t), groups = {}; for (const [k, L] of Object.entries(LAYERS)) if (maps.knows(k)) (groups[L[0]] ||= []).push([k, L]);
     return [el('h3', {}, 'In the world'), ...[['clouds', 'Clouds'], ['plants', 'Trees, grass and buildings'], ['water', 'Water'], ['shadows', 'Shadows']].map(([k, t]) => sw(t, earth.show[k], v => { earth.show[k] = v; })), sw('Place names', !$('labels').hidden, v => { $('labels').hidden = !v; }), sw('Map in the corner', this.store('earthMini') !== '0', () => this.corner()),
-      el('label', { className: 'field' }, 'Quality', el('select', { onchange: e => this.quality(e.target.value) }, ...this.qualities.map(k => el('option', { value: k, selected: k === earth.quality }, this.cap(k))))), ...this.extras(), ...Object.entries(groups).flatMap(([t, l]) => [el('h3', {}, t + ', on the map'), ...l.map(([k, L]) => el('div', { className: 'line' }, el('button', { title: 'Open the map with this', onclick: () => { maps.choose(k); maps.show(true); } }, el('span', {}, L[1]), el('small', {}, L[2]))))])];
-  }
-  // ---------- extras: detail beyond the 100 MB of the app (extras.js)
-  extras() {
-    const { el, earth, nf } = this, root = this.shelf ||= new URL('../extras/', location.href).href, mb = b => b < 995e6 ? nf(b / 1e6, b < 9.95e6 ? 1 : 0) + '\u00a0MB' : nf(b / 1e9, 1) + '\u00a0GB', out = el('div', {}, el('p', { className: 'none' }, 'Looking\u2026')), X = this.X ||= { modes: { ...earth.wish }, load: {}, now: JSON.stringify(earth.wish || {}) }, keep = () => { this.store('earthExtras', JSON.stringify(X.modes)); foot(); };
-    const again = el('div', { className: 'acts' }, el('button', { className: 'act', onclick: () => { const u = new URL(this.link()), q = new URLSearchParams(location.search); for (const k of ['q', 'if']) if (q.get(k)) u.searchParams.set(k, q.get(k)); location.href === u.href ? location.reload() : location.replace(u.href); } }, 'Reload to use the change')), foot = () => { again.hidden = JSON.stringify(X.modes) === X.now; }; foot();
-    const row = e => {
-      const x = new Extra(e, root), say = el('small', {}), bar = el('progress', { max: 1, value: 0 }), act = el('button', {}), gone = el('button', { onclick: async () => { X.load[e.id]?.abort(); await x.remove(); if (X.modes[e.id] === 'full') { X.modes[e.id] = 'stream'; pick.value = 'stream'; keep(); } fresh(); } }, 'Remove from this device'), acts = el('div', { className: 'acts' }, act, gone);
-      const fresh = async (why = '') => { const n = Math.min(e.bytes, (await x.here()).size * BLOCK), on = !!X.load[e.id], full = X.modes[e.id] === 'full'; bar.hidden = !on && !(full && n < e.bytes); bar.value = n / e.bytes; gone.hidden = !n; act.hidden = !full || n >= e.bytes; act.textContent = on ? 'Stop' : 'Continue'; acts.hidden = act.hidden && gone.hidden; say.textContent = why || (n >= e.bytes ? 'All on this device' : n ? `${mb(n)} of ${mb(e.bytes)} on this device` : mb(e.bytes)); };
-      const load = async () => { const a = X.load[e.id] = new AbortController(); let why = ''; fresh(); try { await x.download(s => { bar.value = s; say.textContent = `${mb(s * e.bytes)} of ${mb(e.bytes)}`; }, a.signal); } catch (q) { why = a.signal.aborted ? '' : q.full ? 'No room left on this device. What has come is used.' : 'The line broke. Press Continue.'; } if (X.load[e.id] === a) delete X.load[e.id]; fresh(why); };
-      act.onclick = () => { if (X.load[e.id]) X.load[e.id].abort(); else load(); };
-      const pick = el('select', { ariaLabel: e.title, onchange: () => { const v = pick.value; if (v === 'off') delete X.modes[e.id]; else X.modes[e.id] = v; if (v !== 'full') X.load[e.id]?.abort(); keep(); if (v === 'full') load(); else fresh(); } }, ...[['off', 'Off'], ['stream', 'Stream'], ['full', 'Download all']].map(([v, t]) => el('option', { value: v, selected: (X.modes[e.id] || 'off') === v }, t)));
-      fresh(); return el('div', { className: 'extra' }, el('label', { className: 'field' }, el('b', {}, e.title), pick), el('p', {}, e.what), say, bar, acts);
-    };
-    catalogue(root).then(l => out.replaceChildren(...(l.length ? l.map(row) : [el('p', { className: 'none' }, 'None has been made for this version yet.')])));
-    return [el('h3', {}, 'Extras'), el('p', { className: 'none' }, 'The app holds the whole Earth in a rougher form and never needs these. They add finer detail. Stream fetches it where you look, Download all fetches everything once.'), out, again];
+      el('label', { className: 'field' }, 'Quality', el('select', { onchange: e => this.quality(e.target.value) }, ...this.qualities.map(k => el('option', { value: k, selected: k === earth.quality }, this.cap(k))))), ...shelf(this.shelf ||= { el, earth, nf: this.nf, store: this.store, link: () => this.link() }), ...Object.entries(groups).flatMap(([t, l]) => [el('h3', {}, t + ', on the map'), ...l.map(([k, L]) => el('div', { className: 'line' }, el('button', { title: 'Open the map with this', onclick: () => { maps.choose(k); maps.show(true); } }, el('span', {}, L[1]), el('small', {}, L[2]))))])];
   }
   // ---------- what if: changes of the root facts of a country, and what follows from them (model.js)
   /** the country looked at, or the last one when the view is over water */

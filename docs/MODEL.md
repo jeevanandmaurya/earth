@@ -53,3 +53,31 @@ Standing things come first, moving things after them.
 | Moving: weather | falling snow, lightning, dust storms, rainbows, tides | climate, moon |
 | Moving: air | smoke and steam from kitchens, chimneys and works | electricity, jobs, cold |
 | Moving: sound | all of it | everything above |
+
+## Checked against 249 measured places (28 December 2026)
+
+`data/facts/density.json` counts buildings and roofs on squares of 500 m (Overture). 249 of its 310 squares have no large holes in the source. Our number of buildings over the real one, where the map of roofs says more than 16 %:
+
+| Region | before | now |
+|---|---|---|
+| USA, Canada, Australia | 1.50 | 1.28 (USA alone 1.71 -> 1.44) |
+| South Asia | 1.23 | 1.19 |
+| Latin America | 1.23 | 1.14 |
+| Europe | 1.23 | 1.17 |
+| Arab world | 1.19 | 1.12 |
+| Japan, Korea, Taiwan | 1.21 | 1.12 |
+| South-east Asia | 1.18 | 1.15 |
+| Africa | 1.08 | 0.95 |
+| Eastern Europe, Central Asia | 0.99 | 0.91 |
+
+All places together: 1.01 before, 0.99 now. A single place is still off by a factor of 1.5 (middle value). Where the map of roofs says less than 16 % we have a fifth to a quarter too few houses; the measured squares were chosen where people live, so part of that is the choice.
+
+- Compare by what the app knows (its own height, roofs, region), never by the measured value: sorted by the truth every estimate looks wrong at both ends.
+- The square "chicago_sub" of building_counts.json lies on Midway airport. It says nothing about suburbs.
+- `Terrain.work`: the share of workplaces is known for 1.2 km; inside, work and homes lie in quarters of some 500 m. `Terrain.quay`: within reach of a harbour with cranes, bulk or oil, where satellites see workplaces, nobody lives.
+- People are not worked out from the roofs of halls (`settled` gets the roofs of homes only).
+- Offices against halls follow the height of the houses: as many of both at 9 m, ten times more offices at 17 m.
+- Sizes of houses by region (`in` of building_types.yaml) are used for choosing a type. They do not change the plots: the street patterns carry that already, a second correction showed no gain.
+- Schools and supermarkets have ground of their own (grounds.yaml), except where more than some 20 000 people live on a km2.
+
+Open: great inland works (Duisburg) still have flats among them; US suburbs 1.4 times too many houses.

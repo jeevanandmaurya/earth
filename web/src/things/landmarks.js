@@ -2,7 +2,7 @@
 // settlement alone, so every piece and level gets the same; they stand beside a street near its middle and houses keep off. The single famous ones of the world stand
 // where they are (data/anthroposphere/famous.yaml). Near: meshes of the parts in lmparts.js; far: the largest of the same parts as thin records.
 import { hash, meets, rect } from '../math.js'; import { rgb } from '../kit.js'; import { Town } from '../townplan.js';
-import { mesh, thin, bounds } from './lmparts.js'; import { KINDS } from './lmkinds.js'; import { FAMOUS } from './lmfamous.js';
+import { mesh, thin, bounds } from './lmparts.js'; import { KINDS } from './lmkinds.js'; import { FAMOUS } from './lmfamous.js'; import { plots } from './grounds.js';
 const M = 111195, RAD = Math.PI / 180, MECCA = [21.4225 * RAD, 39.826 * RAD];
 /** people of a settlement by its size class (towns.js), and how sure even the smallest is to have a house of faith */
 const M_ = 111195; const PEOPLE = [8, 30, 170, 550, 1700, 5500, 17000, 55000, 220000, 1e6], HAS = [0, .1, .55, .95, 1, 1, 1, 1, 1, 1];
@@ -46,10 +46,10 @@ function streets(city, s) {
   return out;
 }
 const SITES = new WeakMap();
-/** puts each building of a settlement beside a street near its middle: adds {e, n (metres from its point), yaw, box} */
-export function sites(city, s, list) {
+/** puts each building of a settlement beside a street near its middle: adds {e, n (metres from its point), yaw, box}. shut: () => outlines of ground with another use, metres from its point */
+export function sites(city, s, list, shut) {
   let by = city && SITES.get(city); if (city && !by) SITES.set(city, by = new Map()); if (by?.size > 6000) by.clear(); const key = s.lat * 1e7 + s.lon; let o = by?.get(key); if (o) return o;
-  const segs = city ? streets(city, s) : [], roads = segs.map(([a, b, c, d, hw]) => { const l = Math.hypot(c - a, d - b) || 1, u = -(d - b) / l * hw, v = (c - a) / l * hw; return { R: [[a + u, b + v], [c + u, d + v], [c - u, d - v], [a - u, b - v]], e: (a + c) / 2, n: (b + d) / 2, r: l / 2 + hw }; }), taken = [];
+  const segs = city ? streets(city, s) : [], roads = segs.map(([a, b, c, d, hw]) => { const l = Math.hypot(c - a, d - b) || 1, u = -(d - b) / l * hw, v = (c - a) / l * hw; return { R: [[a + u, b + v], [c + u, d + v], [c - u, d - v], [a - u, b - v]], e: (a + c) / 2, n: (b + d) / 2, r: l / 2 + hw }; }), taken = shut ? shut() : [];
   const clear = (R, e, n, r) => !meets(taken, R) && !roads.some(q => Math.abs(q.e - e) < q.r + r && Math.abs(q.n - n) < q.r + r && meets([q.R], R));
   o = list.map((b, i) => {
     const f = foot(b), fixed = facing(b.face, s), r = Math.hypot(Math.max(-f[0], f[1]), Math.max(-f[2], f[3])), t = hash(b.sd, 7) / 4294967296 * 6.283, far = i ? (50 + 80 * Math.sqrt(i) * (.5 + hash(b.sd, 8) / 8589934592)) * (1 + Math.max(0, s.size - 4) * .12) : 0, ae = Math.cos(t) * far, an = Math.sin(t) * far;
@@ -77,15 +77,15 @@ function neighbourhoods(c, half) {
   const o = [], L = c.lived; if (!L.town) return o; const cl = Math.cos(c.F.lat * RAD), j0 = Math.floor((c.F.lat - half / M) / SQUARE), j1 = Math.floor((c.F.lat + half / M) / SQUARE);
   for (let j = j0; j <= j1; j++) { const step = SQUARE / Math.max(.15, Math.cos((j + .5) * SQUARE * RAD)), x = half / M / cl; for (let i = Math.floor((c.F.lon - x) / step); i <= Math.floor((c.F.lon + x) / step); i++) {
     const h = hash(j, i, 4131), lat = (j + .25 + (h & 255) / 512) * SQUARE, lon = (i + .25 + (h >>> 8 & 255) / 512) * step, k = Math.cos(lat * RAD);
-    if (!L.list.some(s => s.kind !== 1 && Math.hypot(s.lat - lat, (s.lon - lon) * k) * M < (s.size < 6 ? Math.max(400, (s.r || 0) * 1.5) : 300)) && L.town(lat, lon)) o.push({ lat, lon, size: 4, kind: 2 });
+    if (!L.list.some(s => s.kind !== 1 && Math.hypot(s.lat - lat, (s.lon - lon) * k) * M < (s.size < 6 ? Math.max(400, (s.r || 0) * 1.5) : 300)) && L.town(lat, lon)) o.push({ lat, lon, size: 4, kind: 2, square: true });
   } }
   return o;
 }
 /** every building that may touch this piece, its middle in the piece's frame: f(b, e, n, box) */
 function around(c, size, margin, f, want) {
   if (!c.lived?.list || !c.tree) return; const half = size / 2 + margin;
-  for (const s of [...c.lived.list, ...neighbourhoods(c, half + 450)]) { const [e, n] = c.F.fromLL(s.lat, s.lon); if (Math.abs(e) > half + 450 || Math.abs(n) > half + 450) continue; const list = plan(c.tree, s); if (!list.some(want)) continue;
-    for (const b of sites(c.l < 13 ? null : c.city /* from ten kilometres off a few metres do not show, and planning the streets round every village takes long */, s, list)) if (want(b) && Math.abs(e + b.e) < half && Math.abs(n + b.n) < half) f(b, e + b.e, n + b.n, b.box.map(([x, y]) => [e + x, n + y])); }
+  for (const s of [...c.lived.list, ...neighbourhoods(c, half + 450)]) { const [e, n] = c.F.fromLL(s.lat, s.lon); if (Math.abs(e) > half + 450 || Math.abs(n) > half + 450) continue; let list = plan(c.tree, s); if (s.square) list = list.filter(b => b.id !== 'school'); /* those of a town have their own ground: grounds.js */ if (!list.some(want)) continue; const cl = Math.cos(s.lat * RAD), shut = () => plots(c.T, c.lived, s.lat, s.lon, 400).map(p => rect((p.lon - s.lon) * M * cl, (p.lat - s.lat) * M, p.yaw, p.w, p.d, 2));
+    for (const b of sites(c.l < 13 ? null : c.city /* from ten kilometres off a few metres do not show, and planning the streets round every village takes long */, s, list, c.l < 13 ? null : shut)) if (want(b) && Math.abs(e + b.e) < half && Math.abs(n + b.n) < half) f(b, e + b.e, n + b.n, b.box.map(([x, y]) => [e + x, n + y])); }
 }
 /** outlines that no street of the grown town may cross: a famous building stands where it stands, m metres clear of it */
 export const closed = (T, F, m = 6) => famedNear({ T, F }).filter(f => !OPEN.has(f.shape)).map(f => rect(f.e, f.n, f.yaw, f.a, f.b, m));
