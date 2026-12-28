@@ -4,7 +4,7 @@ import { closed, shutOff, within } from './things/landmarks.js'; import { A, A2,
 import { valueRow, noise } from './noise.js';
 import { BW, BH, TH, T, DRY, bilin, bilinRow, cubic } from './raster.js';
 import { Settlement, LOT } from './settle.js'; import { tint, share } from './city.js'; import { Flora } from './flora.js';
-import { FACES } from './math.js'; import { Farm, peopleRow } from './farm.js'; import { Society, settled } from './society.js'; import { Kits, rgb } from './kit.js'; import { Builder, Props } from './house.js'; import { buildings, outlines } from './mapdata.js';
+import { FACES } from './math.js'; import { Farm, peopleRow } from './farm.js'; import { Society, settled } from './society.js'; import { use } from './rules.js'; import { Kits, rgb } from './kit.js'; import { Builder, Props } from './house.js'; import { buildings, outlines } from './mapdata.js';
 import { finder } from './towns.js'; import { world } from './things/water.js'; import { make as railway, cut, mouths } from './things/rail.js'; import { outlines as openPlots, shut as openGround, plots as plotsNear } from './things/grounds.js'; import { SIDE, TOP, pools, row, power, burning, white, SPREAD } from './lamps.js'; import { far as distantThings, piece as place_, meets } from './things.js'; import { Objects } from './objects.js'; import { Skyline } from './skyline.js'; import { ways, bent, unstep } from './routes.js'; import { street, frame, tileRoads, mapRoads, roadWidth, Grid } from './street.js'; import { lift, hidden } from './bridge.js';
 
 import { Landforms, under, P as NUM, L0, L1, OCT, LAM, ROW, SS, QS, RU, RM, RS, RB, RW, RO, RQ } from './landform.js';
@@ -49,6 +49,7 @@ const cr = t => [t * (-.5 + t * (1 - .5 * t)), 1 + t * t * (1.5 * t - 2.5), t * 
 
 export class Terrain {
   constructor(tree, base, places, countries = null) {
+    use(tree.spheres.anthroposphere.homes?.rules); // found by tools/fit-houses.mjs
     this.kits = new Kits(tree.spheres.anthroposphere, countries); this.towns = new Settlement(tree, places, this.kits); this.objects = tree.spheres.objects ? new Objects(tree.spheres.objects, this.kits) : null; this.skyline = this.objects && new Skyline(this.objects, tree.spheres.anthroposphere.skylines, places); this.farm = base ? new Farm(tree, base) : null; this.flora = new Flora(tree); this.tree = tree; this.base = base; const lf = tree.spheres.geosphere.landforms, bio = tree.spheres.biosphere.biomes;
     this.lf = lf; this.land = new Landforms(tree, base);
     this.biomes = tree.climate_index.biome.map(id => { const b = bio[id], g = b.ground; return { id, cover: b.trees.cover, farm: b.farm, sand: g.sand || 0, dry: (g.dry_grass || 0) + (g.soil || 0) * .8 + (g.gravel || 0) * .6 + (g.sand || 0), ice: id === 'ice_cap' ? 1 : 0, gravel: g.gravel || 0 }; });

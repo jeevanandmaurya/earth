@@ -1,0 +1,5 @@
+// The rules for houses against places measured from open data: numbers, ground under roofs, usual size. Places that tools/fit-houses.mjs never learns from.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { PLACES, hidden, errors, counter } from '../tools/fit-houses.mjs';
+test('towns are as full as measured, and as the program that fits them expects', async t => {
+  const count = await counter(), E = []; for (let i = 0; i < PLACES.length; i++) if (hidden(i) && (i / 3 | 0) % 2) E.push(errors(PLACES[i], (await count(PLACES[i], [{}]))[0])); const mid = l => l.sort((a, b) => a - b)[l.length >> 1];
+  ['number of houses', 'ground under roofs', 'size of a house'].forEach((name, k) => { const bias = Math.exp(mid(E.map(e => e[k]))), miss = Math.exp(mid(E.map(e => Math.abs(e[k])))); t.diagnostic(`${name}: x${bias.toFixed(2)}, usual miss x${miss.toFixed(2)}`); assert.ok(bias > .7 && bias < 1.4, `${name} off by ${bias}`); assert.ok(miss < 1.8, `${name} misses by ${miss}`); }); });

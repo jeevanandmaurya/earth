@@ -1,0 +1,42 @@
+// Finds the numbers of web/src/rules.js from measured places: the program builds each place, counts houses, ground under roofs and the usual size of a house, and moves the numbers until they agree
+// with data/facts/density.json. A third of the places is never used for that and judges the result:  node tools/fit-houses.mjs [rounds] [write]     about 90 seconds a round, on four processors
+import { fork } from 'node:child_process'; import { readFileSync, writeFileSync, existsSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
+const at = p => new URL('../' + p, import.meta.url), D = JSON.parse(readFileSync(at('data/facts/density.json')));
+/** places without holes in the source: where satellites see twice the roofs that the source has, houses are missing in it */
+export const PLACES = [...D.places, ...D.districts].filter(p => p.buildings_km2 !== null && p.roofs > .5 * (p.roofs_ghsl || 0)), hidden = i => i % 3 === 2;
+const ln = Math.log, soft = e => Math.sqrt(e * e + .04) - .2; // big misses count by size, not by square: some places are wrong for reasons no number here can mend
+/** three errors of a place: number of houses, ground under roofs, usual size of a house */
+export const errors = (p, [n, roof, mid]) => [ln((n + 20) / (p.buildings_km2 + 20)), ln(Math.max(roof, .005) / Math.max(p.roofs, .005)), n ? ln(Math.max(mid, 12) / Math.max(p.footprint_median_m2, 12)) : 0];
+const loss = (p, r) => { const [a, b, c] = errors(p, r); return soft(a) + soft(b) + .5 * soft(c); };
+/** -> count(place, settings): builds a place with each of them and counts: [houses a km2, ground under roofs, usual size of a house] */
+export async function counter() {
+  const { terrain: T, lived } = await import('./dev/town-piece.mjs'), { normal, dirFace, meets, RAD } = await import('../web/src/math.js'), { frame } = await import('../web/src/street.js'), G = await import('../web/src/things/grounds.js'), { use } = await import('../web/src/rules.js');
+  return async (p, sets) => {
+    const cd = normal(p.lat, p.lon), q = dirFace(cd), S = 1 << 14, a = [q[0], 14, (q[1] + 1) / 2 * S | 0, (q[2] + 1) / 2 * S | 0], lo = p.lon * RAD, e = [-Math.sin(lo), Math.cos(lo), 0], n = [cd[1] * e[2] - cd[2] * e[1], cd[2] * e[0] - cd[0] * e[2], cd[0] * e[1] - cd[1] * e[0]], pos = new Float32Array(65 * 65 * 4), out = [];
+    for (let y = 0; y < 65; y++) for (let x = 0; x < 65; x++) for (let c = 0; c < 3; c++) pos[(y * 65 + x) * 4 + c] = e[c] * (x - 32) * 8 + n[c] * (32 - y) * 8; const F = frame(cd, [0, 0, 0], pos), C = lived.city;
+    for (const s of sets) { use(s); for (const m of [C.fits, C.houses, C.small, C.streets /* the lanes of villages are in them */, T.quarters, T.society?.kept]) m?.clear(); G.forget(T); const g = T.lived = await lived(...a), big = []; let A = 0; if (g?.city) {
+      for (const s of G.plots(T, g, p.lat, p.lon, 400)) { if (Math.abs(s.lon - p.lon) * Math.cos(p.lat * RAD) * 111320 > 250 || Math.abs(s.lat - p.lat) * 111320 > 250) continue; const f = s.kind.parts.form, a = f === 'works' ? s.w * s.d * .33 : f === 'store' ? s.w * .74 * s.d * .4 : f === 'school' ? 13 * (s.w * .66 + s.d * .5) : 0; if (a) { A += a; big.push(a); } }
+      const hold = G.outlines(T, g, F, 500); T.houses(F, 250, 0, h => { if (Math.abs(h.e) > 250 || Math.abs(h.n) > 250 || meets(hold, h.R)) return; const f = h.lot.w * h.lot.d; A += f; big.push(f); }); } big.sort((a, b) => a - b); out.push([big.length * 4, A / 25e4, big[big.length >> 1] || 0]); }
+    return out; };
+}
+if (process.env.FIT_HELPER) { // a helper of the program below
+  const count = await counter(); process.on('message', async ({ sets, list }) => { const o = []; for (const i of list) o.push([i, await count(PLACES[i], sets)]); process.send(o); });
+} else if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const RULES = await import('../web/src/rules.js'), had = at('data/facts/house_rules.json'), START = { ...RULES.START, ...(existsSync(had) ? JSON.parse(readFileSync(had)).rules : {}) }, rounds = +(process.argv[2] || 8), write = process.argv.includes('write'), hands = [0, 1, 2, 3].map(() => fork(fileURLToPath(import.meta.url), { env: { ...process.env, FIT_HELPER: '1' } }));
+  /** what each setting gives at every place of a list */
+  const run = async (sets, list) => { const parts = await Promise.all(hands.map((h, k) => new Promise((ok, no) => { h.once('message', ok); h.once('exit', c => no(new Error('helper ended ' + c))); h.send({ sets, list: list.filter((_, i) => i % hands.length === k) }); }))), o = new Map(parts.flat()); hands.forEach(h => h.removeAllListeners('exit')); return sets.map((_, s) => list.map(i => o.get(i)[s])); };
+  const all = PLACES.map((_, i) => i), learn = all.filter(i => !hidden(i)), judge = all.filter(hidden), mean = (rs, list) => rs.reduce((a, r, k) => a + loss(PLACES[list[k]], r), 0) / list.length;
+  const LOW = { full: .5, fullness: .3, empty: .4, block: 1, block_at: .5, used: .5, deep: 0, home: 0, plot: .4, tall_at: .5, wide: 0, office: 1 }, HIGH = { full: 2, fullness: 2, empty: 1, block: 4, block_at: 2, used: 5, deep: 1.5, home: 1.5, plot: 2.5, tall_at: 2, wide: 1.5, office: 6 }, step = { full: .2, fullness: .2, empty: .2, block: .5, block_at: .25, used: .8, deep: .3, home: .4, plot: .3, tall_at: .25, wide: .3, office: 1 };
+  const put = (s, k, v) => ({ ...s, [k]: +Math.min(HIGH[k], Math.max(LOW[k], v)).toPrecision(3) }), median = l => [...l].sort((a, b) => a - b)[l.length >> 1], say = (name, rs, list) => { const E = rs.map((r, k) => errors(PLACES[list[k]], r)); console.log(name.padEnd(26), ['houses', 'roofs', 'size'].map((w, q) => `${w} x${Math.exp(median(E.map(e => e[q]))).toFixed(2)} (usual miss x${Math.exp(median(E.map(e => Math.abs(e[q])))).toFixed(2)})`).join('  '), ' loss', mean(rs, list).toFixed(4)); };
+  let best = { ...START }, now = null; console.log(`${learn.length} places to learn from, ${judge.length} hidden`);
+  for (let r = 0; r < rounds; r++) {
+    // every number a step up and down, alone; then the moves that help, together, in three lengths
+    const moves = Object.keys(step).flatMap(k => [1, -1].map(d => [k, put(best, k, best[k] + d * step[k])[k]])).filter(([k, v]) => v !== best[k]), rs = await run([best, ...moves.map(([k, v]) => ({ ...best, [k]: v }))], learn), L = rs.map(q => mean(q, learn)); now = L[0]; if (!r) say('at the start, learning', rs[0], learn);
+    const good = {}; moves.forEach(([k, v], i) => { const gain = now - L[i + 1]; if (gain > .0005 && gain > (good[k]?.gain || 0)) good[k] = { v, gain }; }); const order = Object.entries(good).sort((a, b) => b[1].gain - a[1].gain);
+    const tries = order.length ? [1, 2, 3, order.length].map(n => order.slice(0, n).reduce((s, [k, g]) => ({ ...s, [k]: g.v }), best)).concat([.5, 1.6].map(f => order.reduce((s, [k, g]) => put(s, k, best[k] + (g.v - best[k]) * f), best))) : [], T = tries.length ? (await run(tries, learn)).map(q => mean(q, learn)) : [], i = T.indexOf(Math.min(...T)); const won = T.length && T[i] < now - .0005;
+    console.log(`round ${r + 1}: ${now.toFixed(4)} -> ${won ? T[i].toFixed(4) : 'no better'}  ${order.map(([k, g]) => `${k} ${best[k]}>${g.v} (${g.gain.toFixed(4)})`).join(', ')}`); if (won) { best = tries[i]; now = T[i]; } for (const k in step) if (!won || !good[k]) step[k] *= .6; if (Math.max(...Object.entries(step).map(([k, v]) => v / (HIGH[k] - LOW[k]))) < .02) break;
+  }
+  const [a, b] = await run([START, best], judge), [c] = await run([best], learn); say('fitted, learning', c, learn); say('at the start, hidden', a, judge); say('fitted, hidden', b, judge);
+  const d = a.map((r, k) => loss(PLACES[judge[k]], r) - loss(PLACES[judge[k]], b[k])), m = d.reduce((x, y) => x + y, 0) / d.length, se = Math.sqrt(d.reduce((x, y) => x + (y - m) ** 2, 0) / d.length / d.length); console.log(`gain on hidden places ${m.toFixed(4)} +- ${se.toFixed(4)}; better at ${d.filter(v => v > .01).length}, worse at ${d.filter(v => v < -.01).length}`); console.log(JSON.stringify(best));
+  if (write) { if (m > se) writeFileSync(at('data/facts/house_rules.json'), JSON.stringify({ note: 'made by tools/fit-houses.mjs: change that, not this. What the numbers mean: web/src/rules.js', learned_from: learn.length, judged_on: judge.length, loss: { before: +(mean(a, judge)).toFixed(4), after: +(mean(b, judge)).toFixed(4) }, rules: best }, null, 1) + '\n'); else console.log('not written: no clear gain on places it has not seen'); } process.exit(0);
+}

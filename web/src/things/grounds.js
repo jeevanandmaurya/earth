@@ -2,7 +2,7 @@
 // people at all, how fast they grow. The plots are fixed to the world (squares of 600 m), so land, streets, houses and all levels agree on them. In a shape x runs along, y deep, z up.
 import { hash, part as U, clamp, smooth, rect, meets, RAD } from '../math.js'; import { Town } from '../townplan.js'; import { lean, parkOn } from './vehicles.js'; import { roomy } from '../society.js'; import { SHAPE, from } from '../thin.js'; import { wet } from '../routes.js'; import { DRY } from '../raster.js'; import { within } from './landmarks.js';
 const M = 111320, SIDE = 600 / M, GREY = '#8d8f90', DARK = '#33363a', WOOD = '#8a6a44', CONC = '#a9a59c', W3 = [255, 255, 255], KINDS = ['churchyard', 'muslim_graves', 'playground', 'pitch', 'building_site', 'industrial_estate', 'school_grounds', 'store_grounds'];
-const PLOTS = new WeakMap();
+const PLOTS = new WeakMap(); /** for tools that change the rules of towns */ export const forget = T => PLOTS.delete(T);
 /** does a real main road or a railway pass within r metres? They are loaded for pieces of level 10 and deeper */
 function crossed(city, lat, lon, r) { const C = city.c; C.now = city; const [bx, by] = Town.at(lat, lon), B = C.town.block(bx, by), [x, y] = C.town.flat(B, lat, lon); for (const q of C.main(B, x - r, y - r, x + r, y + r) || []) for (let i = 0; i + 3 < q.p.length; i += 2) { const a = q.p[i], b = q.p[i + 1], dx = q.p[i + 2] - a, dy = q.p[i + 3] - b, t = clamp(((x - a) * dx + (y - b) * dy) / (dx * dx + dy * dy || 1), 0, 1); if (Math.hypot(a + dx * t - x, b + dy * t - y) < r) return true; } return false; }
 /** is there water within r metres? A river of the map, or a lake or the sea at the corners. undefined: the map of this place is not loaded */
