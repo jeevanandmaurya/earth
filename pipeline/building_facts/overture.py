@@ -48,6 +48,26 @@ def place(a):
         rows.append((kind[i], w, d, full[i], 1 - full[i] / outer if outer else 0, full[i] / max(1, w * d), float(h) if h else None, int(fl) if fl else None, s('roof_shape', i), s('roof_material', i), s('facade_material', i), wall, s('src', i), often[kind[i]]))
     return n, rows
 
+# Building types that no class names, found by shape. r: class, short, long, area, court, fill, height, storeys, roof, roof cover, wall, joined, source, how often
+FLAT = ('apartments', 'residential', 'sub:residential'); SHOP = ('commercial', 'retail', 'sub:commercial')
+SHAPES = {
+    'house_free': ('house or detached, no wall shared', lambda r: r[0] in ('house', 'detached') and r[11] < .03),
+    'house_row': ('house or terrace, joined on both sides, under 25 m long', lambda r: r[0] in ('house', 'terrace') and r[11] > .3 and r[2] < 25),
+    'house_court': ('house or detached with a hole in the outline', lambda r: r[0] in ('house', 'detached') and r[4] > .02),
+    'flats_walkup': ('apartments, free, 2 to 5 storeys, under 30 m long', lambda r: r[0] == 'apartments' and r[7] and 2 <= r[7] <= 5 and r[11] < .03 and r[2] < 30),
+    'flats_infill': ('flats joined on both sides, 3 to 8 storeys', lambda r: r[0] in FLAT and r[7] and 3 <= r[7] <= 8 and r[11] > .3),
+    'flats_slab': ('flats over 40 m long and 2.5 times as long as deep, 4 to 16 storeys', lambda r: r[0] in FLAT and r[7] and 4 <= r[7] <= 16 and r[2] > 40 and r[2] > 2.5 * r[1] and r[4] < .02),
+    'flats_tower': ('flats of 10 to 19 storeys, less than twice as long as deep', lambda r: r[0] in FLAT and r[7] and 10 <= r[7] < 20 and r[2] < 2 * r[1]),
+    'flats_high_tower': ('flats of 20 storeys and more, less than 2.5 times as long as deep', lambda r: r[0] in FLAT and r[7] and r[7] >= 20 and r[2] < 2.5 * r[1]),
+    'flats_court': ('flats round a court, over 15 m', lambda r: r[0] in FLAT and r[4] > .02 and r[1] > 15 and r[5] > .6),
+    'shophouse': ('shop or trade house under 12 m wide, joined on both sides, 2 to 5 storeys', lambda r: r[0] in SHOP and r[11] > .3 and r[7] and 2 <= r[7] <= 5 and r[1] < 12),
+    'shop_small': ('retail under 300 m2', lambda r: r[0] == 'retail' and r[3] < 300),
+    'shop_big': ('retail over 5000 m2', lambda r: r[0] == 'retail' and r[3] > 5000),
+    'workshop': ('industrial under 400 m2', lambda r: r[0] == 'industrial' and r[3] < 400),
+    'hall_big': ('industrial or warehouse over 1000 m2', lambda r: r[0] in ('industrial', 'warehouse') and r[3] > 1000),
+    'office_block': ('office of 3 to 14 storeys', lambda r: r[0] == 'office' and r[7] and 3 <= r[7] < 15),
+    'office_tower': ('office or trade building of 15 storeys and more', lambda r: r[0] in ('office', 'commercial') and r[7] and r[7] >= 15),
+}
 if __name__ == '__main__':
     W = sys.argv[2]
     if sys.argv[1] == 'index': index(W)
@@ -64,7 +84,9 @@ if __name__ == '__main__':
             if not os.path.exists(f'{W}/{n}.pkl'): continue
             R = pickle.load(open(f'{W}/{n}.pkl', 'rb')); done.append((n, iso, la, lo)); by = collections.defaultdict(list)
             for r in R: by[r[0] or 'unknown'].append(r)
+            for name, (_, f) in SHAPES.items(): by['shape:' + name] = [r for r in R if f(r)]
             for k, l in by.items():
+                if not l: continue
                 w = min(len(l), 1500) / len(l)      # no place counts for more than 1500 buildings of a class
                 for r in l: ALL[k].append((w, reg[iso], n, r))
         def q(v, w, d=1):
@@ -99,7 +121,7 @@ if __name__ == '__main__':
             if len(b) > 1: res[k]['in'] = {a: {x: v for x, v in f.items() if x in ('buildings', 'short_m', 'long_m', 'area_m2', 'storeys', 'roof', 'joined', 'court')} for a, f in sorted(b.items())}
         out = {'what': 'Sizes of real buildings by class, measured from Overture Maps buildings, release 2026-12-16.0, in squares of 0.1 degree of latitude. Three numbers: 10 %, half, 90 % of the buildings are smaller. Made by pipeline/building_facts/overture.py',
           'licence': 'ODbL 1.0, (c) OpenStreetMap contributors, Overture Maps Foundation; other sources of the release: Microsoft, Google Open Buildings, Esri Community Maps',
-          'keys': {'short_m, long_m': 'sides of the smallest box around the outline', 'storeys, height_m, roof': 'only of the buildings that say so: storeys_known, roof_known of them; towns with careful mappers count more', 'height_a_storey_m': 'whole height over storeys, roof included', 'court': 'share of buildings with a hole in the outline, and the part of the ground it takes', 'joined': 'share of buildings by how much of the wall touches another building: under 3 %, 3 to 30 %, more', 'in': 'the same by region (regions as in dwelling_shares.json)', 'unknown': 'no class given', 'sub:x': 'only the broad kind is given'},
+          'keys': {'short_m, long_m': 'sides of the smallest box around the outline', 'storeys, height_m, roof': 'only of the buildings that say so: storeys_known, roof_known of them; towns with careful mappers count more', 'height_a_storey_m': 'whole height over storeys, roof included', 'court': 'share of buildings with a hole in the outline, and the part of the ground it takes', 'joined': 'share of buildings by how much of the wall touches another building: under 3 %, 3 to 30 %, more', 'in': 'the same by region (regions as in dwelling_shares.json)', 'unknown': 'no class given', 'sub:x': 'only the broad kind is given', 'shape:x': {k: v[0] for k, v in SHAPES.items()}},
           'places': ' '.join(f'{n}:{c}:{la}:{lo}' for n, c, la, lo in done), 'classes': res}
         s = json.dumps(out, indent=1); import re
         s = re.sub(r'\[[^\[\]{}]*\]', lambda m: re.sub(r'\s+', ' ', m[0]), s); s = re.sub(r'\{[^{}]*\}', lambda m: re.sub(r'\s+', ' ', m[0]), s); s = re.sub(r'\{[^{}]*(\{[^{}]*\}[^{}]*)*\}', lambda m: re.sub(r'\s+', ' ', m[0]) if len(m[0]) < 900 else m[0], s)

@@ -1,0 +1,351 @@
+{
+ "what": "How buildings stand to the street, Overture Maps 2026-12-16.0, middle 5 km of the places. Three numbers: 10 %, half, 90 %. Made by pipeline/building_facts/streets.py",
+ "licence": "ODbL 1.0, (c) OpenStreetMap contributors, Overture Maps Foundation",
+ "keys": {
+  "road_line_m": "building to the CENTRE LINE of the nearest road (take off half the road and the pavement for the front garden)",
+  "front_m, deep_m": "sides of the box along and away from the road",
+  "turned_deg": "angle between house and road",
+  "side_gap_m": "to the next building along the street, 40 = none within 40 m; sheds and garages left out",
+  "touches_side": "share closer than 0.4 m"
+ },
+ "places": 143,
+ "kinds": {
+  "unknown": {
+   "buildings": 78700,
+   "road_line_m": [ 3.2, 10.0, 37.4 ],
+   "front_m": [ 5.3, 10.5, 26.6 ],
+   "deep_m": [ 5.9, 12.6, 29.0 ],
+   "short_side_to_street": 0.59,
+   "turned_deg": [ 0.3, 2.5, 21.2 ],
+   "side_gap_m": [ 0.0, 1.8, 14.9 ],
+   "touches_side": 0.32,
+   "in": {
+    "africa": { "buildings": 9044, "road_line_m": [ 3.4, 11.3, 43.0 ], "front_m": [ 4.9, 9.2, 20.4 ], "deep_m": [ 5.1, 9.9, 22.5 ], "short_side_to_street": 0.55, "turned_deg": [ 0.5, 3.6, 24.9 ], "side_gap_m": [ 0.0, 1.9, 11.7 ], "touches_side": 0.22 },
+    "arab_world": { "buildings": 6805, "road_line_m": [ 2.3, 7.6, 29.1 ], "front_m": [ 5.8, 12.3, 30.2 ], "deep_m": [ 5.9, 13.5, 29.8 ], "short_side_to_street": 0.56, "turned_deg": [ 0.4, 3.4, 22.2 ], "side_gap_m": [ 0.0, 2.4, 13.4 ], "touches_side": 0.21 },
+    "east_asia_rich": { "buildings": 4180, "road_line_m": [ 2.6, 7.5, 29.6 ], "front_m": [ 4.9, 9.7, 23.3 ], "deep_m": [ 5.9, 11.5, 24.1 ], "short_side_to_street": 0.59, "turned_deg": [ 0.3, 2.4, 21.7 ], "side_gap_m": [ 0.0, 1.8, 12.4 ], "touches_side": 0.2 },
+    "europe": { "buildings": 16586, "road_line_m": [ 3.1, 8.5, 36.6 ], "front_m": [ 5.6, 12.0, 31.6 ], "deep_m": [ 6.4, 13.5, 32.9 ], "short_side_to_street": 0.57, "turned_deg": [ 0.2, 2.5, 23.7 ], "side_gap_m": [ 0.0, 1.0, 20.1 ], "touches_side": 0.48 },
+    "latin_america": { "buildings": 10631, "road_line_m": [ 3.6, 8.8, 28.8 ], "front_m": [ 5.0, 9.0, 20.4 ], "deep_m": [ 5.6, 12.0, 27.7 ], "short_side_to_street": 0.65, "turned_deg": [ 0.3, 2.0, 15.4 ], "side_gap_m": [ 0.0, 0.6, 8.0 ], "touches_side": 0.46 },
+    "new_world": { "buildings": 8905, "road_line_m": [ 7.6, 13.6, 31.8 ], "front_m": [ 5.9, 10.8, 25.5 ], "deep_m": [ 8.0, 16.0, 30.2 ], "short_side_to_street": 0.7, "turned_deg": [ 0.1, 0.8, 8.5 ], "side_gap_m": [ 0.0, 2.1, 15.2 ], "touches_side": 0.27 },
+    "old_east": { "buildings": 10504, "road_line_m": [ 4.2, 11.7, 47.0 ], "front_m": [ 5.7, 11.6, 33.6 ], "deep_m": [ 6.0, 12.9, 33.3 ], "short_side_to_street": 0.55, "turned_deg": [ 0.3, 2.5, 20.8 ], "side_gap_m": [ 0.0, 4.0, 20.5 ], "touches_side": 0.26 },
+    "pacific": { "buildings": 539, "road_line_m": [ 7.3, 17.1, 54.3 ], "front_m": [ 9.2, 16.4, 41.7 ], "deep_m": [ 8.8, 17.8, 44.8 ], "short_side_to_street": 0.51, "turned_deg": [ 0.6, 4.1, 32.1 ], "side_gap_m": [ 0.1, 5.7, 32.9 ], "touches_side": 0.11 },
+    "south_asia": { "buildings": 4925, "road_line_m": [ 2.2, 8.7, 37.4 ], "front_m": [ 5.0, 9.2, 19.0 ], "deep_m": [ 5.3, 10.1, 20.6 ], "short_side_to_street": 0.55, "turned_deg": [ 0.6, 4.6, 27.7 ], "side_gap_m": [ 0.0, 1.5, 9.9 ], "touches_side": 0.27 },
+    "southeast_asia": { "buildings": 6581, "road_line_m": [ 2.8, 10.6, 45.0 ], "front_m": [ 4.7, 9.4, 23.4 ], "deep_m": [ 5.5, 11.5, 25.6 ], "short_side_to_street": 0.59, "turned_deg": [ 0.4, 3.3, 21.3 ], "side_gap_m": [ 0.0, 2.0, 12.9 ], "touches_side": 0.21 }
+   }
+  },
+  "apartments": {
+   "buildings": 51745,
+   "road_line_m": [ 3.5, 8.6, 20.0 ],
+   "front_m": [ 8.5, 18.2, 46.4 ],
+   "deep_m": [ 11.1, 19.8, 45.5 ],
+   "short_side_to_street": 0.56,
+   "turned_deg": [ 0.1, 1.2, 16.6 ],
+   "side_gap_m": [ 0.0, 0.9, 15.0 ],
+   "touches_side": 0.46,
+   "in": {
+    "africa": { "buildings": 1460, "road_line_m": [ 3.4, 9.2, 29.8 ], "front_m": [ 9.2, 18.1, 38.4 ], "deep_m": [ 9.4, 20.0, 39.9 ], "short_side_to_street": 0.54, "turned_deg": [ 0.2, 1.7, 15.3 ], "side_gap_m": [ 0.0, 2.3, 11.5 ], "touches_side": 0.17 },
+    "arab_world": { "buildings": 3496, "road_line_m": [ 2.7, 6.9, 15.7 ], "front_m": [ 10.2, 17.3, 36.1 ], "deep_m": [ 12.3, 20.2, 35.1 ], "short_side_to_street": 0.61, "turned_deg": [ 0.3, 2.0, 14.6 ], "side_gap_m": [ 0.0, 2.8, 12.2 ], "touches_side": 0.3 },
+    "east_asia_rich": { "buildings": 3388, "road_line_m": [ 3.2, 8.8, 27.3 ], "front_m": [ 7.1, 16.5, 43.4 ], "deep_m": [ 10.0, 18.4, 40.3 ], "short_side_to_street": 0.57, "turned_deg": [ 0.2, 1.6, 27.9 ], "side_gap_m": [ 0.0, 1.8, 15.3 ], "touches_side": 0.25 },
+    "europe": { "buildings": 15103, "road_line_m": [ 3.0, 7.0, 14.6 ], "front_m": [ 7.3, 17.2, 37.7 ], "deep_m": [ 10.4, 17.4, 37.6 ], "short_side_to_street": 0.54, "turned_deg": [ 0.1, 1.1, 15.3 ], "side_gap_m": [ 0.0, 0.0, 12.1 ], "touches_side": 0.73 },
+    "latin_america": { "buildings": 5960, "road_line_m": [ 4.6, 9.4, 17.4 ], "front_m": [ 8.4, 15.6, 36.4 ], "deep_m": [ 10.8, 20.6, 42.4 ], "short_side_to_street": 0.66, "turned_deg": [ 0.2, 1.2, 14.9 ], "side_gap_m": [ 0.0, 1.1, 9.2 ], "touches_side": 0.44 },
+    "new_world": { "buildings": 5872, "road_line_m": [ 6.7, 11.2, 17.8 ], "front_m": [ 6.7, 15.7, 48.7 ], "deep_m": [ 11.9, 23.3, 50.1 ], "short_side_to_street": 0.69, "turned_deg": [ 0.1, 0.5, 6.2 ], "side_gap_m": [ 0.0, 1.9, 13.3 ], "touches_side": 0.31 },
+    "old_east": { "buildings": 11571, "road_line_m": [ 4.3, 9.2, 26.2 ], "front_m": [ 12.1, 22.0, 61.4 ], "deep_m": [ 12.4, 19.6, 58.5 ], "short_side_to_street": 0.47, "turned_deg": [ 0.2, 1.1, 16.1 ], "side_gap_m": [ 0.0, 0.8, 21.2 ], "touches_side": 0.49 },
+    "south_asia": { "buildings": 2137, "road_line_m": [ 1.8, 6.0, 21.6 ], "front_m": [ 8.6, 18.3, 41.9 ], "deep_m": [ 9.3, 19.4, 41.4 ], "short_side_to_street": 0.55, "turned_deg": [ 0.4, 3.0, 25.8 ], "side_gap_m": [ 0.5, 3.6, 12.4 ], "touches_side": 0.09 },
+    "southeast_asia": { "buildings": 2702, "road_line_m": [ 3.5, 10.1, 33.9 ], "front_m": [ 10.6, 25.5, 62.5 ], "deep_m": [ 12.5, 27.6, 63.0 ], "short_side_to_street": 0.53, "turned_deg": [ 0.3, 2.4, 24.5 ], "side_gap_m": [ 0.3, 4.8, 16.3 ], "touches_side": 0.11 }
+   }
+  },
+  "house": {
+   "buildings": 43721,
+   "road_line_m": [ 3.4, 9.4, 23.5 ],
+   "front_m": [ 5.3, 9.7, 18.4 ],
+   "deep_m": [ 7.3, 13.1, 23.4 ],
+   "short_side_to_street": 0.7,
+   "turned_deg": [ 0.2, 1.3, 13.8 ],
+   "side_gap_m": [ 0.0, 0.9, 9.5 ],
+   "touches_side": 0.42,
+   "in": {
+    "africa": { "buildings": 2623, "road_line_m": [ 4.0, 12.8, 45.0 ], "front_m": [ 5.9, 11.4, 21.4 ], "deep_m": [ 6.1, 12.3, 22.9 ], "short_side_to_street": 0.55, "turned_deg": [ 0.4, 2.6, 22.4 ], "side_gap_m": [ 0.5, 2.9, 11.3 ], "touches_side": 0.09 },
+    "arab_world": { "buildings": 2039, "road_line_m": [ 3.9, 8.3, 17.0 ], "front_m": [ 9.9, 16.1, 27.6 ], "deep_m": [ 11.4, 18.8, 30.1 ], "short_side_to_street": 0.64, "turned_deg": [ 0.3, 1.8, 14.4 ], "side_gap_m": [ 0.0, 2.5, 9.6 ], "touches_side": 0.17 },
+    "east_asia_rich": { "buildings": 2767, "road_line_m": [ 1.9, 6.5, 26.7 ], "front_m": [ 4.3, 7.9, 17.4 ], "deep_m": [ 6.2, 12.8, 22.0 ], "short_side_to_street": 0.72, "turned_deg": [ 0.2, 1.5, 17.7 ], "side_gap_m": [ 0.0, 0.3, 4.7 ], "touches_side": 0.53 },
+    "europe": { "buildings": 8318, "road_line_m": [ 3.8, 8.9, 21.3 ], "front_m": [ 4.9, 7.4, 15.1 ], "deep_m": [ 6.5, 10.2, 17.8 ], "short_side_to_street": 0.71, "turned_deg": [ 0.1, 1.0, 15.1 ], "side_gap_m": [ 0.0, 0.0, 13.1 ], "touches_side": 0.69 },
+    "latin_america": { "buildings": 7355, "road_line_m": [ 3.6, 7.6, 14.6 ], "front_m": [ 6.0, 9.8, 18.7 ], "deep_m": [ 7.9, 15.2, 28.3 ], "short_side_to_street": 0.77, "turned_deg": [ 0.2, 1.2, 7.2 ], "side_gap_m": [ 0.0, 0.0, 3.9 ], "touches_side": 0.68 },
+    "new_world": { "buildings": 6996, "road_line_m": [ 8.1, 13.5, 21.6 ], "front_m": [ 5.4, 9.7, 16.6 ], "deep_m": [ 9.0, 15.5, 23.8 ], "short_side_to_street": 0.79, "turned_deg": [ 0.1, 0.6, 4.9 ], "side_gap_m": [ 0.0, 1.4, 7.9 ], "touches_side": 0.27 },
+    "old_east": { "buildings": 7197, "road_line_m": [ 3.9, 8.6, 21.9 ], "front_m": [ 6.2, 10.5, 17.3 ], "deep_m": [ 7.9, 12.5, 20.3 ], "short_side_to_street": 0.65, "turned_deg": [ 0.2, 1.6, 12.8 ], "side_gap_m": [ 0.0, 2.4, 13.2 ], "touches_side": 0.32 },
+    "pacific": { "buildings": 634, "road_line_m": [ 8.6, 15.3, 27.3 ], "front_m": [ 9.5, 12.7, 20.2 ], "deep_m": [ 8.9, 12.2, 20.2 ], "short_side_to_street": 0.42, "turned_deg": [ 0.8, 7.1, 36.4 ], "side_gap_m": [ 2.1, 5.7, 15.5 ], "touches_side": 0.01 },
+    "south_asia": { "buildings": 2611, "road_line_m": [ 1.9, 5.9, 26.2 ], "front_m": [ 5.9, 9.4, 17.5 ], "deep_m": [ 6.4, 13.5, 19.6 ], "short_side_to_street": 0.67, "turned_deg": [ 0.4, 3.0, 20.6 ], "side_gap_m": [ 0.5, 1.4, 7.2 ], "touches_side": 0.07 },
+    "southeast_asia": { "buildings": 3181, "road_line_m": [ 2.7, 10.6, 36.5 ], "front_m": [ 4.1, 8.3, 18.8 ], "deep_m": [ 5.6, 13.0, 21.9 ], "short_side_to_street": 0.7, "turned_deg": [ 0.3, 2.1, 15.0 ], "side_gap_m": [ 0.0, 0.8, 5.8 ], "touches_side": 0.42 }
+   }
+  },
+  "residential": {
+   "buildings": 28109,
+   "road_line_m": [ 3.2, 9.0, 25.0 ],
+   "front_m": [ 5.9, 12.7, 30.8 ],
+   "deep_m": [ 8.1, 15.7, 33.7 ],
+   "short_side_to_street": 0.63,
+   "turned_deg": [ 0.2, 1.4, 16.3 ],
+   "side_gap_m": [ 0.0, 0.9, 10.2 ],
+   "touches_side": 0.42,
+   "in": {
+    "africa": { "buildings": 1924, "road_line_m": [ 3.0, 10.3, 43.2 ], "front_m": [ 5.3, 11.6, 26.3 ], "deep_m": [ 6.4, 12.6, 27.3 ], "short_side_to_street": 0.55, "turned_deg": [ 0.3, 3.0, 27.0 ], "side_gap_m": [ 0.1, 1.1, 7.7 ], "touches_side": 0.24 },
+    "arab_world": { "buildings": 1873, "road_line_m": [ 2.9, 7.7, 25.7 ], "front_m": [ 7.0, 13.9, 28.3 ], "deep_m": [ 7.4, 15.4, 29.5 ], "short_side_to_street": 0.58, "turned_deg": [ 0.4, 2.6, 20.9 ], "side_gap_m": [ 0.3, 2.5, 10.4 ], "touches_side": 0.12 },
+    "east_asia_rich": { "buildings": 2627, "road_line_m": [ 2.3, 8.0, 31.3 ], "front_m": [ 4.5, 10.3, 30.4 ], "deep_m": [ 8.1, 15.5, 32.3 ], "short_side_to_street": 0.69, "turned_deg": [ 0.2, 1.1, 18.5 ], "side_gap_m": [ 0.0, 0.4, 7.4 ], "touches_side": 0.51 },
+    "europe": { "buildings": 6684, "road_line_m": [ 3.4, 8.0, 19.1 ], "front_m": [ 6.1, 14.5, 34.0 ], "deep_m": [ 8.1, 15.1, 35.2 ], "short_side_to_street": 0.56, "turned_deg": [ 0.1, 1.2, 17.8 ], "side_gap_m": [ 0.0, 0.0, 11.8 ], "touches_side": 0.67 },
+    "latin_america": { "buildings": 3702, "road_line_m": [ 3.4, 8.0, 16.2 ], "front_m": [ 6.0, 11.6, 26.5 ], "deep_m": [ 8.6, 16.3, 35.8 ], "short_side_to_street": 0.7, "turned_deg": [ 0.3, 1.8, 12.8 ], "side_gap_m": [ 0.0, 0.7, 8.9 ], "touches_side": 0.46 },
+    "new_world": { "buildings": 4733, "road_line_m": [ 8.2, 14.3, 25.2 ], "front_m": [ 6.1, 10.4, 22.1 ], "deep_m": [ 8.7, 16.6, 28.6 ], "short_side_to_street": 0.76, "turned_deg": [ 0.1, 0.5, 3.5 ], "side_gap_m": [ 0.0, 1.8, 9.4 ], "touches_side": 0.23 },
+    "old_east": { "buildings": 2928, "road_line_m": [ 3.7, 7.9, 17.2 ], "front_m": [ 9.6, 17.1, 36.0 ], "deep_m": [ 11.0, 17.1, 37.4 ], "short_side_to_street": 0.56, "turned_deg": [ 0.2, 1.2, 11.5 ], "side_gap_m": [ 0.0, 0.0, 12.9 ], "touches_side": 0.59 },
+    "south_asia": { "buildings": 1233, "road_line_m": [ 1.7, 5.3, 26.1 ], "front_m": [ 5.9, 10.5, 23.8 ], "deep_m": [ 6.9, 11.7, 24.2 ], "short_side_to_street": 0.59, "turned_deg": [ 0.6, 4.1, 29.9 ], "side_gap_m": [ 0.3, 1.5, 7.2 ], "touches_side": 0.13 },
+    "southeast_asia": { "buildings": 2403, "road_line_m": [ 2.4, 8.7, 30.5 ], "front_m": [ 4.3, 14.1, 45.0 ], "deep_m": [ 7.5, 16.9, 42.6 ], "short_side_to_street": 0.59, "turned_deg": [ 0.4, 2.3, 20.8 ], "side_gap_m": [ 0.0, 1.7, 10.6 ], "touches_side": 0.21 }
+   }
+  },
+  "commercial": {
+   "buildings": 23257,
+   "road_line_m": [ 3.6, 8.7, 21.3 ],
+   "front_m": [ 6.2, 17.6, 51.1 ],
+   "deep_m": [ 8.9, 21.2, 51.6 ],
+   "short_side_to_street": 0.59,
+   "turned_deg": [ 0.2, 1.4, 16.2 ],
+   "side_gap_m": [ 0.0, 0.8, 14.8 ],
+   "touches_side": 0.45,
+   "in": {
+    "africa": { "buildings": 2194, "road_line_m": [ 2.8, 8.9, 26.8 ], "front_m": [ 5.9, 13.7, 38.6 ], "deep_m": [ 5.6, 14.2, 39.5 ], "short_side_to_street": 0.52, "turned_deg": [ 0.3, 2.5, 18.3 ], "side_gap_m": [ 0.1, 1.3, 10.8 ], "touches_side": 0.27 },
+    "arab_world": { "buildings": 1253, "road_line_m": [ 3.1, 7.5, 16.1 ], "front_m": [ 11.6, 21.1, 48.9 ], "deep_m": [ 11.1, 23.4, 55.2 ], "short_side_to_street": 0.54, "turned_deg": [ 0.3, 1.8, 15.0 ], "side_gap_m": [ 0.3, 3.2, 18.8 ], "touches_side": 0.1 },
+    "east_asia_rich": { "buildings": 2744, "road_line_m": [ 3.0, 7.5, 16.1 ], "front_m": [ 6.2, 17.4, 47.4 ], "deep_m": [ 8.8, 19.4, 43.6 ], "short_side_to_street": 0.56, "turned_deg": [ 0.1, 1.1, 14.5 ], "side_gap_m": [ 0.0, 1.0, 12.5 ], "touches_side": 0.3 },
+    "europe": { "buildings": 4156, "road_line_m": [ 3.3, 7.5, 20.2 ], "front_m": [ 6.4, 18.0, 54.8 ], "deep_m": [ 9.3, 20.4, 53.5 ], "short_side_to_street": 0.59, "turned_deg": [ 0.1, 1.4, 20.5 ], "side_gap_m": [ 0.0, 0.0, 15.4 ], "touches_side": 0.67 },
+    "latin_america": { "buildings": 3327, "road_line_m": [ 4.5, 8.6, 15.8 ], "front_m": [ 6.7, 14.1, 36.4 ], "deep_m": [ 8.9, 20.0, 45.3 ], "short_side_to_street": 0.67, "turned_deg": [ 0.2, 1.3, 9.9 ], "side_gap_m": [ 0.0, 0.0, 8.0 ], "touches_side": 0.55 },
+    "new_world": { "buildings": 3048, "road_line_m": [ 5.5, 10.2, 18.7 ], "front_m": [ 6.5, 19.2, 54.9 ], "deep_m": [ 12.3, 27.4, 54.5 ], "short_side_to_street": 0.65, "turned_deg": [ 0.1, 0.5, 9.8 ], "side_gap_m": [ 0.0, 0.8, 22.4 ], "touches_side": 0.47 },
+    "old_east": { "buildings": 2774, "road_line_m": [ 4.8, 10.4, 39.0 ], "front_m": [ 9.7, 25.6, 66.1 ], "deep_m": [ 10.0, 23.4, 60.7 ], "short_side_to_street": 0.46, "turned_deg": [ 0.2, 1.7, 19.8 ], "side_gap_m": [ 0.0, 2.0, 20.6 ], "touches_side": 0.44 },
+    "south_asia": { "buildings": 1498, "road_line_m": [ 2.3, 7.8, 20.4 ], "front_m": [ 7.9, 18.2, 46.9 ], "deep_m": [ 8.8, 20.9, 51.3 ], "short_side_to_street": 0.6, "turned_deg": [ 0.5, 3.2, 24.4 ], "side_gap_m": [ 0.1, 2.1, 10.5 ], "touches_side": 0.15 },
+    "southeast_asia": { "buildings": 2210, "road_line_m": [ 3.7, 8.0, 21.5 ], "front_m": [ 4.0, 10.2, 59.8 ], "deep_m": [ 12.1, 22.7, 53.9 ], "short_side_to_street": 0.72, "turned_deg": [ 0.2, 1.4, 14.4 ], "side_gap_m": [ 0.0, 0.0, 12.5 ], "touches_side": 0.61 }
+   }
+  },
+  "retail": {
+   "buildings": 16795,
+   "road_line_m": [ 3.5, 8.7, 19.5 ],
+   "front_m": [ 5.9, 14.4, 45.2 ],
+   "deep_m": [ 7.4, 18.3, 45.7 ],
+   "short_side_to_street": 0.6,
+   "turned_deg": [ 0.2, 1.2, 16.2 ],
+   "side_gap_m": [ 0.0, 0.0, 15.6 ],
+   "touches_side": 0.53,
+   "in": {
+    "africa": { "buildings": 1214, "road_line_m": [ 4.0, 10.7, 29.7 ], "front_m": [ 6.8, 14.2, 32.6 ], "deep_m": [ 6.7, 14.8, 33.8 ], "short_side_to_street": 0.56, "turned_deg": [ 0.2, 1.5, 11.2 ], "side_gap_m": [ 0.0, 1.8, 7.9 ], "touches_side": 0.22 },
+    "arab_world": { "buildings": 253, "road_line_m": [ 3.4, 7.1, 14.0 ], "front_m": [ 4.8, 15.8, 43.8 ], "deep_m": [ 7.9, 15.5, 43.2 ], "short_side_to_street": 0.6, "turned_deg": [ 0.5, 3.2, 24.3 ], "side_gap_m": [ 0.0, 2.1, 14.4 ], "touches_side": 0.28 },
+    "east_asia_rich": { "buildings": 1178, "road_line_m": [ 2.6, 5.6, 13.1 ], "front_m": [ 5.2, 12.4, 58.0 ], "deep_m": [ 7.9, 16.9, 48.2 ], "short_side_to_street": 0.63, "turned_deg": [ 0.2, 1.5, 16.5 ], "side_gap_m": [ 0.0, 0.7, 9.6 ], "touches_side": 0.37 },
+    "europe": { "buildings": 5253, "road_line_m": [ 2.9, 6.7, 15.7 ], "front_m": [ 5.4, 12.4, 42.3 ], "deep_m": [ 7.1, 16.5, 41.9 ], "short_side_to_street": 0.62, "turned_deg": [ 0.2, 1.7, 19.8 ], "side_gap_m": [ 0.0, 0.0, 12.5 ], "touches_side": 0.74 },
+    "latin_america": { "buildings": 1071, "road_line_m": [ 4.5, 8.4, 14.0 ], "front_m": [ 7.7, 15.2, 42.9 ], "deep_m": [ 8.8, 21.2, 49.0 ], "short_side_to_street": 0.63, "turned_deg": [ 0.2, 1.1, 9.0 ], "side_gap_m": [ 0.0, 0.0, 9.4 ], "touches_side": 0.58 },
+    "new_world": { "buildings": 3484, "road_line_m": [ 6.6, 10.2, 15.8 ], "front_m": [ 6.4, 15.6, 42.1 ], "deep_m": [ 12.1, 24.3, 45.8 ], "short_side_to_street": 0.69, "turned_deg": [ 0.1, 0.5, 6.7 ], "side_gap_m": [ 0.0, 0.0, 19.3 ], "touches_side": 0.55 },
+    "old_east": { "buildings": 3119, "road_line_m": [ 4.4, 10.3, 29.4 ], "front_m": [ 6.4, 16.0, 56.3 ], "deep_m": [ 6.1, 15.3, 50.8 ], "short_side_to_street": 0.47, "turned_deg": [ 0.2, 1.5, 19.2 ], "side_gap_m": [ 0.0, 3.0, 26.2 ], "touches_side": 0.41 },
+    "south_asia": { "buildings": 375, "road_line_m": [ 2.1, 6.5, 16.9 ], "front_m": [ 5.9, 11.7, 32.7 ], "deep_m": [ 6.2, 13.2, 32.9 ], "short_side_to_street": 0.55, "turned_deg": [ 0.6, 4.1, 19.4 ], "side_gap_m": [ 0.2, 1.5, 7.7 ], "touches_side": 0.18 },
+    "southeast_asia": { "buildings": 834, "road_line_m": [ 3.7, 10.0, 20.9 ], "front_m": [ 6.0, 13.4, 69.8 ], "deep_m": [ 9.7, 25.5, 69.4 ], "short_side_to_street": 0.67, "turned_deg": [ 0.2, 1.6, 17.3 ], "side_gap_m": [ 0.0, 0.6, 11.7 ], "touches_side": 0.46 }
+   }
+  },
+  "office": {
+   "buildings": 13812,
+   "road_line_m": [ 3.9, 8.6, 22.8 ],
+   "front_m": [ 10.6, 25.9, 66.0 ],
+   "deep_m": [ 12.4, 27.1, 62.6 ],
+   "short_side_to_street": 0.53,
+   "turned_deg": [ 0.1, 1.2, 18.8 ],
+   "side_gap_m": [ 0.0, 0.0, 16.6 ],
+   "touches_side": 0.52,
+   "in": {
+    "africa": { "buildings": 746, "road_line_m": [ 5.9, 17.6, 47.8 ], "front_m": [ 6.7, 17.9, 51.2 ], "deep_m": [ 7.2, 16.9, 46.7 ], "short_side_to_street": 0.47, "turned_deg": [ 0.4, 2.3, 31.7 ], "side_gap_m": [ 0.4, 3.9, 15.6 ], "touches_side": 0.1 },
+    "arab_world": { "buildings": 376, "road_line_m": [ 4.4, 8.8, 18.0 ], "front_m": [ 11.8, 25.1, 61.7 ], "deep_m": [ 14.8, 25.8, 56.9 ], "short_side_to_street": 0.55, "turned_deg": [ 0.3, 1.8, 21.7 ], "side_gap_m": [ 0.0, 4.1, 18.2 ], "touches_side": 0.26 },
+    "east_asia_rich": { "buildings": 1048, "road_line_m": [ 3.0, 6.9, 15.9 ], "front_m": [ 6.3, 17.1, 49.9 ], "deep_m": [ 9.4, 21.5, 48.0 ], "short_side_to_street": 0.6, "turned_deg": [ 0.1, 0.9, 12.8 ], "side_gap_m": [ 0.2, 1.3, 13.5 ], "touches_side": 0.16 },
+    "europe": { "buildings": 5594, "road_line_m": [ 3.5, 7.2, 15.4 ], "front_m": [ 11.0, 25.8, 67.6 ], "deep_m": [ 12.8, 27.5, 65.0 ], "short_side_to_street": 0.53, "turned_deg": [ 0.1, 1.3, 20.0 ], "side_gap_m": [ 0.0, 0.0, 14.8 ], "touches_side": 0.7 },
+    "latin_america": { "buildings": 442, "road_line_m": [ 5.2, 9.4, 19.0 ], "front_m": [ 10.7, 22.0, 54.8 ], "deep_m": [ 15.0, 28.5, 57.3 ], "short_side_to_street": 0.67, "turned_deg": [ 0.1, 0.8, 15.7 ], "side_gap_m": [ 0.0, 0.0, 11.2 ], "touches_side": 0.63 },
+    "new_world": { "buildings": 1352, "road_line_m": [ 5.7, 10.0, 16.4 ], "front_m": [ 12.1, 32.0, 74.0 ], "deep_m": [ 18.5, 35.5, 70.4 ], "short_side_to_street": 0.58, "turned_deg": [ 0.1, 0.5, 8.7 ], "side_gap_m": [ 0.0, 1.1, 22.7 ], "touches_side": 0.47 },
+    "old_east": { "buildings": 3426, "road_line_m": [ 4.6, 9.3, 27.9 ], "front_m": [ 13.0, 27.4, 66.6 ], "deep_m": [ 13.2, 24.8, 63.1 ], "short_side_to_street": 0.46, "turned_deg": [ 0.2, 1.3, 18.1 ], "side_gap_m": [ 0.0, 0.0, 18.0 ], "touches_side": 0.55 },
+    "south_asia": { "buildings": 250, "road_line_m": [ 3.7, 11.4, 31.1 ], "front_m": [ 9.6, 22.5, 63.0 ], "deep_m": [ 9.5, 24.2, 66.9 ], "short_side_to_street": 0.56, "turned_deg": [ 0.5, 3.5, 24.6 ], "side_gap_m": [ 0.3, 3.5, 18.8 ], "touches_side": 0.13 },
+    "southeast_asia": { "buildings": 577, "road_line_m": [ 5.3, 12.7, 29.1 ], "front_m": [ 14.6, 34.7, 70.6 ], "deep_m": [ 17.7, 38.0, 65.7 ], "short_side_to_street": 0.56, "turned_deg": [ 0.3, 1.5, 18.3 ], "side_gap_m": [ 0.0, 3.7, 17.2 ], "touches_side": 0.2 }
+   }
+  },
+  "detached": {
+   "buildings": 10314,
+   "road_line_m": [ 4.7, 10.9, 23.7 ],
+   "front_m": [ 6.3, 10.6, 17.8 ],
+   "deep_m": [ 8.1, 12.8, 20.6 ],
+   "short_side_to_street": 0.65,
+   "turned_deg": [ 0.2, 1.4, 14.9 ],
+   "side_gap_m": [ 0.3, 3.5, 14.7 ],
+   "touches_side": 0.11,
+   "in": {
+    "africa": { "buildings": 943, "road_line_m": [ 4.6, 6.3, 30.4 ], "front_m": [ 5.2, 5.9, 13.4 ], "deep_m": [ 5.8, 8.2, 15.1 ], "short_side_to_street": 0.73, "turned_deg": [ 0.3, 1.2, 9.7 ], "side_gap_m": [ 0.8, 1.3, 6.8 ], "touches_side": 0.05 },
+    "arab_world": { "buildings": 158, "road_line_m": [ 4.5, 8.7, 16.0 ], "front_m": [ 10.4, 15.0, 20.6 ], "deep_m": [ 10.0, 15.5, 22.8 ], "short_side_to_street": 0.59, "turned_deg": [ 0.6, 3.1, 17.0 ], "side_gap_m": [ 1.5, 4.4, 10.6 ], "touches_side": 0.03 },
+    "east_asia_rich": { "buildings": 447, "road_line_m": [ 3.6, 11.8, 26.2 ], "front_m": [ 6.0, 15.7, 31.2 ], "deep_m": [ 8.4, 16.7, 32.4 ], "short_side_to_street": 0.57, "turned_deg": [ 0.4, 4.3, 31.7 ], "side_gap_m": [ 0.3, 3.0, 16.5 ], "touches_side": 0.13 },
+    "europe": { "buildings": 1525, "road_line_m": [ 4.7, 10.2, 27.7 ], "front_m": [ 8.7, 12.4, 19.3 ], "deep_m": [ 8.7, 12.6, 19.1 ], "short_side_to_street": 0.49, "turned_deg": [ 0.3, 2.6, 23.1 ], "side_gap_m": [ 1.4, 8.5, 19.8 ], "touches_side": 0.07 },
+    "latin_america": { "buildings": 120, "road_line_m": [ 3.7, 9.1, 19.6 ], "front_m": [ 6.2, 11.3, 23.8 ], "deep_m": [ 6.4, 14.9, 30.9 ], "short_side_to_street": 0.62, "turned_deg": [ 0.3, 1.8, 19.9 ], "side_gap_m": [ 0.0, 1.4, 8.3 ], "touches_side": 0.36 },
+    "new_world": { "buildings": 3116, "road_line_m": [ 7.9, 13.3, 19.6 ], "front_m": [ 6.4, 9.3, 15.4 ], "deep_m": [ 9.4, 15.1, 21.2 ], "short_side_to_street": 0.81, "turned_deg": [ 0.1, 0.6, 4.2 ], "side_gap_m": [ 0.4, 1.6, 8.4 ], "touches_side": 0.1 },
+    "old_east": { "buildings": 3772, "road_line_m": [ 3.9, 9.6, 25.1 ], "front_m": [ 7.1, 10.9, 16.9 ], "deep_m": [ 8.1, 11.6, 19.0 ], "short_side_to_street": 0.59, "turned_deg": [ 0.3, 1.9, 13.8 ], "side_gap_m": [ 0.0, 5.6, 16.8 ], "touches_side": 0.14 },
+    "southeast_asia": { "buildings": 193, "road_line_m": [ 5.5, 15.5, 58.3 ], "front_m": [ 9.1, 14.2, 21.9 ], "deep_m": [ 9.5, 15.0, 22.3 ], "short_side_to_street": 0.59, "turned_deg": [ 0.3, 3.7, 31.2 ], "side_gap_m": [ 1.4, 6.2, 14.0 ], "touches_side": 0.04 }
+   }
+  },
+  "school": {
+   "buildings": 9362,
+   "road_line_m": [ 4.2, 11.0, 38.1 ],
+   "front_m": [ 9.7, 29.7, 73.0 ],
+   "deep_m": [ 10.0, 29.2, 72.1 ],
+   "short_side_to_street": 0.49,
+   "turned_deg": [ 0.2, 2.1, 26.2 ],
+   "side_gap_m": [ 0.0, 2.7, 18.7 ],
+   "touches_side": 0.29,
+   "in": {
+    "africa": { "buildings": 923, "road_line_m": [ 4.2, 16.1, 50.8 ], "front_m": [ 7.5, 14.5, 47.3 ], "deep_m": [ 7.2, 13.3, 50.9 ], "short_side_to_street": 0.47, "turned_deg": [ 0.6, 5.4, 32.9 ], "side_gap_m": [ 0.3, 2.4, 10.8 ], "touches_side": 0.13 },
+    "arab_world": { "buildings": 264, "road_line_m": [ 4.1, 8.9, 26.7 ], "front_m": [ 13.4, 33.1, 90.9 ], "deep_m": [ 11.9, 32.6, 71.0 ], "short_side_to_street": 0.47, "turned_deg": [ 0.3, 1.7, 25.3 ], "side_gap_m": [ 0.0, 5.0, 16.1 ], "touches_side": 0.15 },
+    "east_asia_rich": { "buildings": 1005, "road_line_m": [ 5.6, 12.7, 39.9 ], "front_m": [ 11.4, 34.9, 79.4 ], "deep_m": [ 10.6, 35.1, 83.5 ], "short_side_to_street": 0.48, "turned_deg": [ 0.2, 1.9, 26.6 ], "side_gap_m": [ 0.0, 3.0, 19.5 ], "touches_side": 0.29 },
+    "europe": { "buildings": 2410, "road_line_m": [ 4.0, 8.9, 30.7 ], "front_m": [ 12.6, 33.1, 73.3 ], "deep_m": [ 12.5, 31.0, 72.2 ], "short_side_to_street": 0.46, "turned_deg": [ 0.2, 1.8, 28.3 ], "side_gap_m": [ 0.0, 2.0, 20.9 ], "touches_side": 0.46 },
+    "latin_america": { "buildings": 1044, "road_line_m": [ 4.4, 9.4, 30.5 ], "front_m": [ 9.3, 26.7, 70.7 ], "deep_m": [ 10.2, 28.4, 68.7 ], "short_side_to_street": 0.54, "turned_deg": [ 0.2, 1.6, 21.3 ], "side_gap_m": [ 0.0, 1.5, 10.8 ], "touches_side": 0.38 },
+    "new_world": { "buildings": 743, "road_line_m": [ 8.2, 14.0, 36.7 ], "front_m": [ 11.5, 34.9, 93.5 ], "deep_m": [ 14.1, 35.4, 80.1 ], "short_side_to_street": 0.5, "turned_deg": [ 0.1, 0.6, 11.7 ], "side_gap_m": [ 0.0, 6.4, 28.2 ], "touches_side": 0.18 },
+    "old_east": { "buildings": 1213, "road_line_m": [ 5.0, 13.0, 39.4 ], "front_m": [ 16.8, 43.5, 80.7 ], "deep_m": [ 15.7, 43.3, 82.9 ], "short_side_to_street": 0.49, "turned_deg": [ 0.2, 1.6, 20.9 ], "side_gap_m": [ 0.0, 6.7, 25.9 ], "touches_side": 0.32 },
+    "south_asia": { "buildings": 815, "road_line_m": [ 2.4, 9.7, 37.8 ], "front_m": [ 6.4, 12.5, 40.1 ], "deep_m": [ 6.9, 13.4, 41.4 ], "short_side_to_street": 0.53, "turned_deg": [ 0.6, 5.6, 28.8 ], "side_gap_m": [ 0.3, 2.1, 8.3 ], "touches_side": 0.12 },
+    "southeast_asia": { "buildings": 905, "road_line_m": [ 3.3, 10.6, 38.3 ], "front_m": [ 10.8, 31.4, 67.7 ], "deep_m": [ 11.7, 30.8, 67.8 ], "short_side_to_street": 0.51, "turned_deg": [ 0.4, 2.7, 27.6 ], "side_gap_m": [ 0.0, 2.2, 11.1 ], "touches_side": 0.16 }
+   }
+  },
+  "industrial": {
+   "buildings": 6866,
+   "road_line_m": [ 4.1, 10.8, 45.1 ],
+   "front_m": [ 7.5, 21.1, 69.4 ],
+   "deep_m": [ 8.7, 25.0, 65.2 ],
+   "short_side_to_street": 0.55,
+   "turned_deg": [ 0.2, 1.6, 23.4 ],
+   "side_gap_m": [ 0.0, 1.9, 19.4 ],
+   "touches_side": 0.39,
+   "in": {
+    "africa": { "buildings": 335, "road_line_m": [ 5.6, 16.3, 54.2 ], "front_m": [ 8.8, 21.2, 69.9 ], "deep_m": [ 9.1, 27.5, 74.8 ], "short_side_to_street": 0.53, "turned_deg": [ 0.3, 2.5, 28.8 ], "side_gap_m": [ 0.0, 2.2, 13.3 ], "touches_side": 0.21 },
+    "east_asia_rich": { "buildings": 515, "road_line_m": [ 2.3, 8.1, 29.4 ], "front_m": [ 5.5, 18.0, 51.2 ], "deep_m": [ 7.8, 20.1, 54.8 ], "short_side_to_street": 0.62, "turned_deg": [ 0.1, 0.9, 14.7 ], "side_gap_m": [ 0.0, 0.6, 16.3 ], "touches_side": 0.45 },
+    "europe": { "buildings": 2501, "road_line_m": [ 3.9, 10.7, 44.6 ], "front_m": [ 6.3, 20.0, 72.7 ], "deep_m": [ 8.0, 22.6, 66.1 ], "short_side_to_street": 0.55, "turned_deg": [ 0.2, 1.7, 25.8 ], "side_gap_m": [ 0.0, 1.9, 20.9 ], "touches_side": 0.43 },
+    "latin_america": { "buildings": 569, "road_line_m": [ 3.6, 8.6, 33.7 ], "front_m": [ 11.5, 27.2, 72.8 ], "deep_m": [ 13.6, 33.8, 69.4 ], "short_side_to_street": 0.59, "turned_deg": [ 0.3, 1.6, 18.5 ], "side_gap_m": [ 0.0, 1.8, 11.1 ], "touches_side": 0.34 },
+    "new_world": { "buildings": 934, "road_line_m": [ 6.5, 10.2, 19.6 ], "front_m": [ 9.8, 20.9, 52.9 ], "deep_m": [ 15.1, 33.7, 54.2 ], "short_side_to_street": 0.68, "turned_deg": [ 0.1, 0.4, 6.0 ], "side_gap_m": [ 0.0, 0.0, 21.0 ], "touches_side": 0.55 },
+    "old_east": { "buildings": 1479, "road_line_m": [ 5.7, 17.7, 58.6 ], "front_m": [ 8.1, 23.8, 78.6 ], "deep_m": [ 7.8, 20.4, 69.8 ], "short_side_to_street": 0.44, "turned_deg": [ 0.3, 2.7, 26.4 ], "side_gap_m": [ 0.0, 5.2, 23.9 ], "touches_side": 0.33 },
+    "south_asia": { "buildings": 235, "road_line_m": [ 1.6, 6.2, 26.9 ], "front_m": [ 6.4, 12.4, 37.6 ], "deep_m": [ 6.5, 13.6, 40.1 ], "short_side_to_street": 0.5, "turned_deg": [ 0.6, 3.2, 15.1 ], "side_gap_m": [ 0.3, 1.0, 7.6 ], "touches_side": 0.12 },
+    "southeast_asia": { "buildings": 210, "road_line_m": [ 4.4, 12.0, 44.1 ], "front_m": [ 7.9, 25.7, 68.8 ], "deep_m": [ 10.3, 25.4, 58.1 ], "short_side_to_street": 0.52, "turned_deg": [ 0.4, 5.2, 32.1 ], "side_gap_m": [ 0.5, 5.9, 19.5 ], "touches_side": 0.1 }
+   }
+  },
+  "terrace": {
+   "buildings": 5493,
+   "road_line_m": [ 3.8, 9.4, 22.0 ],
+   "front_m": [ 4.8, 10.9, 41.5 ],
+   "deep_m": [ 8.1, 13.9, 39.4 ],
+   "short_side_to_street": 0.64,
+   "turned_deg": [ 0.1, 1.0, 14.8 ],
+   "side_gap_m": [ 0.0, 1.0, 12.6 ],
+   "touches_side": 0.46,
+   "in": {
+    "arab_world": { "buildings": 383, "road_line_m": [ 3.9, 9.5, 19.5 ], "front_m": [ 11.1, 16.1, 51.0 ], "deep_m": [ 12.2, 16.9, 37.9 ], "short_side_to_street": 0.57, "turned_deg": [ 0.4, 2.1, 17.4 ], "side_gap_m": [ 0.2, 6.4, 11.3 ], "touches_side": 0.11 },
+    "east_asia_rich": { "buildings": 301, "road_line_m": [ 4.2, 10.6, 37.6 ], "front_m": [ 5.8, 8.8, 25.2 ], "deep_m": [ 6.2, 15.7, 27.4 ], "short_side_to_street": 0.64, "turned_deg": [ 0.5, 2.9, 22.9 ], "side_gap_m": [ 0.0, 0.3, 10.5 ], "touches_side": 0.53 },
+    "europe": { "buildings": 1768, "road_line_m": [ 4.2, 9.0, 24.9 ], "front_m": [ 4.9, 9.5, 34.7 ], "deep_m": [ 7.8, 12.1, 44.9 ], "short_side_to_street": 0.66, "turned_deg": [ 0.2, 1.6, 20.2 ], "side_gap_m": [ 0.0, 0.0, 15.5 ], "touches_side": 0.55 },
+    "latin_america": { "buildings": 122, "road_line_m": [ 5.1, 10.2, 35.1 ], "front_m": [ 7.4, 15.3, 39.5 ], "deep_m": [ 7.8, 19.2, 64.3 ], "short_side_to_street": 0.53, "turned_deg": [ 0.1, 1.0, 22.6 ], "side_gap_m": [ 0.0, 2.0, 8.1 ], "touches_side": 0.33 },
+    "new_world": { "buildings": 2056, "road_line_m": [ 5.4, 10.1, 19.6 ], "front_m": [ 4.4, 9.2, 35.4 ], "deep_m": [ 8.1, 14.6, 31.4 ], "short_side_to_street": 0.67, "turned_deg": [ 0.1, 0.6, 4.3 ], "side_gap_m": [ 0.0, 0.2, 10.8 ], "touches_side": 0.51 },
+    "old_east": { "buildings": 117, "road_line_m": [ 5.3, 11.3, 22.2 ], "front_m": [ 8.9, 15.8, 47.8 ], "deep_m": [ 9.7, 18.3, 53.3 ], "short_side_to_street": 0.57, "turned_deg": [ 0.1, 0.7, 9.1 ], "side_gap_m": [ 0.0, 8.6, 22.6 ], "touches_side": 0.27 },
+    "southeast_asia": { "buildings": 690, "road_line_m": [ 2.0, 5.3, 13.3 ], "front_m": [ 4.6, 17.0, 74.5 ], "deep_m": [ 9.9, 16.3, 56.0 ], "short_side_to_street": 0.55, "turned_deg": [ 0.2, 1.1, 9.4 ], "side_gap_m": [ 0.0, 1.6, 6.5 ], "touches_side": 0.28 }
+   }
+  },
+  "worship": {
+   "buildings": 4907,
+   "road_line_m": [ 2.7, 8.4, 25.9 ],
+   "front_m": [ 10.5, 22.8, 48.7 ],
+   "deep_m": [ 11.1, 24.7, 49.8 ],
+   "short_side_to_street": 0.54,
+   "turned_deg": [ 0.3, 3.2, 30.2 ],
+   "side_gap_m": [ 0.0, 2.5, 19.7 ],
+   "touches_side": 0.32,
+   "in": {
+    "africa": { "buildings": 428, "road_line_m": [ 3.2, 8.9, 30.3 ], "front_m": [ 9.6, 18.8, 37.5 ], "deep_m": [ 9.2, 20.0, 39.8 ], "short_side_to_street": 0.54, "turned_deg": [ 0.4, 5.7, 33.6 ], "side_gap_m": [ 0.2, 1.9, 14.3 ], "touches_side": 0.2 },
+    "arab_world": { "buildings": 109, "road_line_m": [ 2.0, 5.1, 22.5 ], "front_m": [ 15.3, 29.3, 62.4 ], "deep_m": [ 14.3, 31.9, 55.1 ], "short_side_to_street": 0.46, "turned_deg": [ 0.6, 4.5, 35.4 ], "side_gap_m": [ 0.0, 3.8, 20.9 ], "touches_side": 0.2 },
+    "east_asia_rich": { "buildings": 277, "road_line_m": [ 3.8, 10.6, 38.8 ], "front_m": [ 8.2, 18.3, 41.3 ], "deep_m": [ 9.0, 19.6, 43.0 ], "short_side_to_street": 0.5, "turned_deg": [ 0.3, 2.0, 24.3 ], "side_gap_m": [ 0.0, 2.4, 13.3 ], "touches_side": 0.22 },
+    "europe": { "buildings": 1983, "road_line_m": [ 2.2, 6.7, 19.8 ], "front_m": [ 11.3, 23.6, 51.5 ], "deep_m": [ 12.6, 25.6, 53.0 ], "short_side_to_street": 0.56, "turned_deg": [ 0.3, 3.9, 31.1 ], "side_gap_m": [ 0.0, 1.4, 20.6 ], "touches_side": 0.46 },
+    "latin_america": { "buildings": 369, "road_line_m": [ 3.5, 7.8, 16.5 ], "front_m": [ 11.6, 26.7, 59.5 ], "deep_m": [ 13.3, 30.9, 58.1 ], "short_side_to_street": 0.55, "turned_deg": [ 0.2, 1.5, 21.5 ], "side_gap_m": [ 0.0, 0.8, 11.8 ], "touches_side": 0.47 },
+    "new_world": { "buildings": 471, "road_line_m": [ 7.5, 11.0, 19.5 ], "front_m": [ 11.9, 26.8, 48.1 ], "deep_m": [ 15.8, 29.2, 50.0 ], "short_side_to_street": 0.59, "turned_deg": [ 0.1, 0.5, 11.6 ], "side_gap_m": [ 0.0, 4.2, 25.2 ], "touches_side": 0.23 },
+    "old_east": { "buildings": 606, "road_line_m": [ 4.2, 11.2, 30.4 ], "front_m": [ 11.5, 24.3, 45.8 ], "deep_m": [ 12.2, 25.4, 46.7 ], "short_side_to_street": 0.55, "turned_deg": [ 0.4, 4.6, 33.5 ], "side_gap_m": [ 0.0, 6.7, 27.5 ], "touches_side": 0.19 },
+    "south_asia": { "buildings": 137, "road_line_m": [ 2.2, 5.4, 33.9 ], "front_m": [ 8.0, 17.1, 44.9 ], "deep_m": [ 7.9, 17.2, 43.0 ], "short_side_to_street": 0.48, "turned_deg": [ 0.7, 6.2, 30.1 ], "side_gap_m": [ 0.3, 2.7, 15.7 ], "touches_side": 0.11 },
+    "southeast_asia": { "buildings": 517, "road_line_m": [ 1.9, 8.8, 41.7 ], "front_m": [ 8.4, 17.1, 38.0 ], "deep_m": [ 8.8, 17.8, 40.1 ], "short_side_to_street": 0.52, "turned_deg": [ 0.7, 5.1, 30.8 ], "side_gap_m": [ 0.2, 2.0, 11.9 ], "touches_side": 0.14 }
+   }
+  },
+  "semidetached_house": {
+   "buildings": 4642,
+   "road_line_m": [ 5.8, 10.8, 21.6 ],
+   "front_m": [ 5.8, 9.4, 15.0 ],
+   "deep_m": [ 8.0, 12.4, 19.4 ],
+   "short_side_to_street": 0.71,
+   "turned_deg": [ 0.2, 1.1, 12.2 ],
+   "side_gap_m": [ 0.0, 0.0, 9.0 ],
+   "touches_side": 0.6,
+   "in": {
+    "africa": { "buildings": 335, "road_line_m": [ 5.9, 11.2, 20.5 ], "front_m": [ 8.0, 10.3, 16.8 ], "deep_m": [ 8.1, 15.9, 19.0 ], "short_side_to_street": 0.72, "turned_deg": [ 0.3, 1.8, 9.1 ], "side_gap_m": [ 1.2, 3.5, 6.9 ], "touches_side": 0.02 },
+    "europe": { "buildings": 1826, "road_line_m": [ 5.7, 10.6, 23.0 ], "front_m": [ 6.5, 9.4, 14.1 ], "deep_m": [ 7.3, 10.6, 14.5 ], "short_side_to_street": 0.61, "turned_deg": [ 0.2, 1.6, 21.1 ], "side_gap_m": [ 0.0, 0.0, 12.1 ], "touches_side": 0.71 },
+    "new_world": { "buildings": 1470, "road_line_m": [ 7.1, 11.5, 17.7 ], "front_m": [ 5.1, 8.2, 14.4 ], "deep_m": [ 9.7, 15.8, 21.7 ], "short_side_to_street": 0.85, "turned_deg": [ 0.1, 0.6, 3.3 ], "side_gap_m": [ 0.0, 0.1, 6.1 ], "touches_side": 0.53 },
+    "old_east": { "buildings": 773, "road_line_m": [ 4.4, 9.0, 19.7 ], "front_m": [ 6.2, 9.8, 16.3 ], "deep_m": [ 8.3, 11.7, 17.2 ], "short_side_to_street": 0.66, "turned_deg": [ 0.2, 1.1, 6.3 ], "side_gap_m": [ 0.0, 0.0, 8.5 ], "touches_side": 0.69 },
+    "southeast_asia": { "buildings": 121, "road_line_m": [ 15.2, 41.9, 73.1 ], "front_m": [ 8.9, 9.4, 18.5 ], "deep_m": [ 8.8, 17.2, 23.0 ], "short_side_to_street": 0.68, "turned_deg": [ 0.5, 6.1, 31.0 ], "side_gap_m": [ 0.0, 0.0, 6.6 ], "touches_side": 0.72 }
+   }
+  },
+  "hotel": {
+   "buildings": 4363,
+   "road_line_m": [ 3.2, 7.0, 16.6 ],
+   "front_m": [ 10.5, 23.3, 62.0 ],
+   "deep_m": [ 12.8, 26.1, 59.9 ],
+   "short_side_to_street": 0.56,
+   "turned_deg": [ 0.2, 1.4, 19.8 ],
+   "side_gap_m": [ 0.0, 0.0, 11.6 ],
+   "touches_side": 0.62,
+   "in": {
+    "africa": { "buildings": 119, "road_line_m": [ 4.3, 11.0, 31.7 ], "front_m": [ 10.8, 27.7, 76.7 ], "deep_m": [ 11.6, 27.1, 73.5 ], "short_side_to_street": 0.49, "turned_deg": [ 0.2, 2.4, 28.4 ], "side_gap_m": [ 0.0, 2.4, 15.5 ], "touches_side": 0.16 },
+    "east_asia_rich": { "buildings": 396, "road_line_m": [ 2.8, 7.0, 14.6 ], "front_m": [ 9.9, 22.3, 52.9 ], "deep_m": [ 12.7, 24.6, 51.0 ], "short_side_to_street": 0.56, "turned_deg": [ 0.2, 1.1, 14.4 ], "side_gap_m": [ 0.0, 1.2, 13.4 ], "touches_side": 0.28 },
+    "europe": { "buildings": 1899, "road_line_m": [ 2.9, 5.9, 12.0 ], "front_m": [ 9.7, 21.8, 55.1 ], "deep_m": [ 12.3, 23.8, 53.4 ], "short_side_to_street": 0.56, "turned_deg": [ 0.2, 1.5, 21.4 ], "side_gap_m": [ 0.0, 0.0, 7.6 ], "touches_side": 0.83 },
+    "latin_america": { "buildings": 244, "road_line_m": [ 4.2, 7.5, 13.7 ], "front_m": [ 10.5, 20.3, 51.0 ], "deep_m": [ 13.1, 28.7, 54.8 ], "short_side_to_street": 0.63, "turned_deg": [ 0.1, 1.1, 16.0 ], "side_gap_m": [ 0.0, 0.0, 8.7 ], "touches_side": 0.61 },
+    "new_world": { "buildings": 356, "road_line_m": [ 6.3, 9.9, 16.2 ], "front_m": [ 13.7, 30.4, 73.5 ], "deep_m": [ 18.3, 37.3, 67.7 ], "short_side_to_street": 0.6, "turned_deg": [ 0.1, 0.5, 7.3 ], "side_gap_m": [ 0.0, 1.4, 18.2 ], "touches_side": 0.45 },
+    "old_east": { "buildings": 852, "road_line_m": [ 3.1, 7.0, 18.0 ], "front_m": [ 12.0, 23.7, 66.9 ], "deep_m": [ 13.1, 25.0, 63.9 ], "short_side_to_street": 0.53, "turned_deg": [ 0.2, 1.7, 18.8 ], "side_gap_m": [ 0.0, 0.0, 13.6 ], "touches_side": 0.66 },
+    "southeast_asia": { "buildings": 267, "road_line_m": [ 3.9, 10.5, 28.7 ], "front_m": [ 12.3, 31.0, 79.8 ], "deep_m": [ 15.7, 33.9, 74.9 ], "short_side_to_street": 0.57, "turned_deg": [ 0.3, 2.0, 23.2 ], "side_gap_m": [ 0.0, 2.7, 14.1 ], "touches_side": 0.21 }
+   }
+  },
+  "hospital": {
+   "buildings": 3334,
+   "road_line_m": [ 5.1, 13.3, 48.2 ],
+   "front_m": [ 12.5, 34.7, 92.5 ],
+   "deep_m": [ 12.4, 32.5, 84.8 ],
+   "short_side_to_street": 0.48,
+   "turned_deg": [ 0.2, 2.3, 30.5 ],
+   "side_gap_m": [ 0.0, 2.3, 17.4 ],
+   "touches_side": 0.35,
+   "in": {
+    "africa": { "buildings": 256, "road_line_m": [ 4.4, 16.4, 52.6 ], "front_m": [ 8.6, 19.8, 46.8 ], "deep_m": [ 8.5, 18.3, 52.5 ], "short_side_to_street": 0.52, "turned_deg": [ 0.4, 4.6, 31.6 ], "side_gap_m": [ 0.2, 2.1, 12.6 ], "touches_side": 0.18 },
+    "arab_world": { "buildings": 158, "road_line_m": [ 4.0, 12.3, 45.9 ], "front_m": [ 16.0, 39.1, 81.8 ], "deep_m": [ 17.3, 41.6, 76.3 ], "short_side_to_street": 0.56, "turned_deg": [ 0.4, 2.3, 35.8 ], "side_gap_m": [ 0.0, 4.1, 19.3 ], "touches_side": 0.24 },
+    "east_asia_rich": { "buildings": 166, "road_line_m": [ 4.6, 13.6, 44.1 ], "front_m": [ 14.9, 35.4, 93.1 ], "deep_m": [ 15.6, 43.3, 89.1 ], "short_side_to_street": 0.53, "turned_deg": [ 0.1, 1.4, 27.4 ], "side_gap_m": [ 0.0, 3.1, 17.0 ], "touches_side": 0.34 },
+    "europe": { "buildings": 776, "road_line_m": [ 4.8, 12.9, 55.7 ], "front_m": [ 13.7, 37.7, 96.5 ], "deep_m": [ 13.3, 34.7, 91.0 ], "short_side_to_street": 0.46, "turned_deg": [ 0.2, 3.1, 33.2 ], "side_gap_m": [ 0.0, 0.0, 17.2 ], "touches_side": 0.51 },
+    "latin_america": { "buildings": 462, "road_line_m": [ 5.4, 12.2, 35.3 ], "front_m": [ 11.6, 36.1, 94.8 ], "deep_m": [ 12.6, 31.2, 84.4 ], "short_side_to_street": 0.47, "turned_deg": [ 0.3, 2.5, 36.5 ], "side_gap_m": [ 0.0, 1.7, 11.3 ], "touches_side": 0.35 },
+    "new_world": { "buildings": 260, "road_line_m": [ 5.7, 11.5, 31.6 ], "front_m": [ 17.0, 52.1, 120.1 ], "deep_m": [ 19.8, 50.0, 112.4 ], "short_side_to_street": 0.49, "turned_deg": [ 0.1, 0.7, 19.9 ], "side_gap_m": [ 0.0, 1.5, 27.2 ], "touches_side": 0.46 },
+    "old_east": { "buildings": 699, "road_line_m": [ 5.8, 15.4, 50.1 ], "front_m": [ 14.1, 32.6, 93.0 ], "deep_m": [ 12.4, 32.0, 83.6 ], "short_side_to_street": 0.45, "turned_deg": [ 0.2, 1.7, 26.8 ], "side_gap_m": [ 0.0, 4.7, 23.8 ], "touches_side": 0.34 },
+    "south_asia": { "buildings": 173, "road_line_m": [ 3.5, 11.8, 47.6 ], "front_m": [ 10.8, 25.1, 82.9 ], "deep_m": [ 11.9, 25.4, 69.8 ], "short_side_to_street": 0.49, "turned_deg": [ 0.5, 3.9, 29.3 ], "side_gap_m": [ 0.0, 2.4, 10.2 ], "touches_side": 0.17 },
+    "southeast_asia": { "buildings": 384, "road_line_m": [ 5.3, 15.0, 49.8 ], "front_m": [ 13.4, 36.5, 81.8 ], "deep_m": [ 13.6, 32.5, 74.6 ], "short_side_to_street": 0.48, "turned_deg": [ 0.3, 2.9, 27.7 ], "side_gap_m": [ 0.0, 2.3, 11.9 ], "touches_side": 0.2 }
+   }
+  },
+  "warehouse": {
+   "buildings": 1620,
+   "road_line_m": [ 3.8, 9.9, 39.3 ],
+   "front_m": [ 6.8, 20.1, 66.8 ],
+   "deep_m": [ 8.5, 27.2, 65.4 ],
+   "short_side_to_street": 0.6,
+   "turned_deg": [ 0.1, 1.3, 21.2 ],
+   "side_gap_m": [ 0.0, 0.6, 18.6 ],
+   "touches_side": 0.47,
+   "in": {
+    "east_asia_rich": { "buildings": 163, "road_line_m": [ 1.9, 3.6, 15.3 ], "front_m": [ 4.2, 6.8, 19.6 ], "deep_m": [ 5.9, 12.2, 26.5 ], "short_side_to_street": 0.68, "turned_deg": [ 0.2, 1.1, 11.5 ], "side_gap_m": [ 0.0, 0.8, 6.8 ], "touches_side": 0.34 },
+    "europe": { "buildings": 388, "road_line_m": [ 5.0, 11.1, 41.3 ], "front_m": [ 7.6, 21.4, 74.7 ], "deep_m": [ 7.5, 23.8, 60.0 ], "short_side_to_street": 0.52, "turned_deg": [ 0.2, 2.8, 29.4 ], "side_gap_m": [ 0.0, 0.1, 26.9 ], "touches_side": 0.5 },
+    "latin_america": { "buildings": 263, "road_line_m": [ 5.4, 8.8, 25.6 ], "front_m": [ 10.1, 21.7, 57.2 ], "deep_m": [ 17.5, 39.8, 75.4 ], "short_side_to_street": 0.76, "turned_deg": [ 0.1, 0.9, 17.2 ], "side_gap_m": [ 0.0, 0.0, 11.2 ], "touches_side": 0.64 },
+    "new_world": { "buildings": 333, "road_line_m": [ 5.7, 9.9, 25.3 ], "front_m": [ 12.2, 24.5, 66.5 ], "deep_m": [ 19.8, 36.4, 69.4 ], "short_side_to_street": 0.71, "turned_deg": [ 0.1, 0.5, 7.8 ], "side_gap_m": [ 0.0, 0.0, 17.1 ], "touches_side": 0.59 },
+    "old_east": { "buildings": 319, "road_line_m": [ 5.4, 18.5, 59.0 ], "front_m": [ 7.2, 23.1, 77.8 ], "deep_m": [ 7.8, 19.5, 64.2 ], "short_side_to_street": 0.45, "turned_deg": [ 0.2, 2.5, 23.6 ], "side_gap_m": [ 0.0, 5.7, 24.2 ], "touches_side": 0.32 }
+   }
+  },
+  "bungalow": {
+   "buildings": 203,
+   "road_line_m": [ 5.5, 21.5, 44.4 ],
+   "front_m": [ 4.6, 7.7, 15.8 ],
+   "deep_m": [ 4.9, 8.2, 22.8 ],
+   "short_side_to_street": 0.58,
+   "turned_deg": [ 0.5, 4.3, 26.1 ],
+   "side_gap_m": [ 0.5, 2.7, 19.7 ],
+   "touches_side": 0.09,
+   "in": {
+    "southeast_asia": { "buildings": 137, "road_line_m": [ 8.7, 23.4, 44.6 ], "front_m": [ 4.5, 7.8, 14.2 ], "deep_m": [ 4.6, 7.4, 22.8 ], "short_side_to_street": 0.57, "turned_deg": [ 0.8, 4.9, 26.6 ], "side_gap_m": [ 0.8, 2.3, 5.6 ], "touches_side": 0.04 }
+   }
+  }
+ }
+}
