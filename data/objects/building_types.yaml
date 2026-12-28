@@ -1,0 +1,1576 @@
+# Building types of the whole world: what a type is, how big, how it stands on its plot, and where it occurs. Definitions, not pictures: no colours, no meshes.
+# Report: docs/cloud/building-facts.md. A tool that prints the mix of a place: node tools/building-mix.mjs DEU urban 8000
+#
+# HOW SURE. Fields named under `measured.fields` are copied from data/facts/building_sizes.json (`size`: class, class/region, shape:...) and
+# data/facts/building_streets.json (`street`): real buildings of Overture Maps in 144 places. `per` with a source number is a count. EVERYTHING ELSE IS `est`: an estimate.
+#
+# FIELDS
+# short_m, long_m, storeys: [10 %, half, 90 %] of the buildings; sides of the smallest box around the outline. short_to_street: share with the short side to the street.
+# storey_m: floor to floor; three numbers when measured (whole height over storeys). roofs: shares. pitch_deg: of the roofs that are not flat.
+# Measured walls and roof_cover come from the few towns where people mapped them, mostly in Europe and North America: elsewhere take the materials of countries.yaml.
+# road_line_m: building to the CENTRE LINE of the road. front_garden_m: building to the edge of the plot. side_gap_m: to the next building along the street.
+# joined: share touching no other building, one side (left or right), two sides or more (left and right, or a back). court: share with an inner court.
+# bay_m: from window to window. glass: share of the street wall that is window. door: { at, step_m, count }. parts: share of buildings that have it.
+# in: other numbers for a region (regions: relation.region_of in data/facts/dwelling_shares.json).
+#
+# HOW OFTEN
+# Homes: counts_as names the class of data/facts/dwelling_shares.json. Share of a type = share of its class in the country (town or country side)
+#   * (people per km2 here / usual density of that share) ^ density_tilt of the class, all classes then add to 100 again,
+#   * weight * when / sum of the same over all types of that class. A class for which no type fits here gives its share to the others.
+# Work and public: per: { of: who, n: how many of them share one building }. n may be a table: country code before region before default.
+#   of: people | young (under 15) | farm, industry, services (workers) | christians, orth, musl, hind, budd, sikh, jewi. All from data/anthroposphere/society.yaml; workers = 0.42 of the people.
+#   Number of buildings = who / n * when.
+# when: factors that are multiplied. Four numbers [a, b, c, d]: 0 below a, rising to 1 at b, 1 up to c, falling to 0 at d (dens and income on a log scale).
+#   dens: people per km2 within 1 km. income: dollars a person a year (society.yaml). built: year. place, climate (longest start of the Koppen code wins), region (country code
+#   before region before default) and religion (share of the people at which the factor is 1; less gives less) are tables.
+sources:
+  1: { name: "Overture Maps buildings and roads 2026-12-16.0", url: "https://docs.overturemaps.org", terms: ODbL 1.0 }
+  2: { name: "US EIA, CBECS 2018, tables B1 and B6", url: "https://www.eia.gov/consumption/commercial/data/2018/", terms: public domain }
+  3: { name: "Census of India 2011, use of census houses (a census house can be a part of a building)", url: "https://ckandev.indiadataportal.com/dataset/census-housing", terms: "official statistics, figures only" }
+  4: { name: "FuelsEurope Statistical Report 2026, service stations 2025", url: "https://www.fuelseurope.eu", terms: figures only }
+  5: { name: "Outlook Business: petrol pumps in India above 100000", url: "https://www.outlookbusiness.com/news/indias-petrol-pump-count-crosses-1-lakh-doubles-in-a-decade", terms: figure only }
+  6: { name: "Rural Health Statistics India 2021-22", url: "https://ruralindiaonline.org/en/library/resource/rural-health-statistics-2021-22/", terms: figures only }
+  7: { name: "WHO Kenya: 2.4 health facilities for 10000 people, 2023", url: "https://www.afro.who.int/countries/kenya", terms: figure only }
+  8: { name: "Mosque counts: Indonesia, ministry portal Simas, 744000 in 2025; Egypt, CAPMAS, 151194 in 2025 (both read in news reports)", url: "https://youthbreaktheboundaries.com/top-10-countries-with-the-most-mosques-indonesia-leads-the-world/", terms: figures only }
+
+# Denser places have more flats and rows than the country's mean. Exponents against detached houses: median of the 44 countries of dwelling_shares.json with a table for town and country side
+# (10 to 90 % of them: semi_row 0.01 to 0.58, flat_small 0.35 to 1.15, flat_large 0.63 to 1.22). est: the usual densities, informal and other.
+density_tilt: { detached: 0, semi_row: 0.37, flat_small: 0.56, flat_large: 0.9, informal: 0.4, other: 0, usual_dens: { urban: 5000, rural: 80 }, clamp: [20, 60000] }
+
+building: { group: true, what: any building }
+
+# ------------------------------------------------------------------ HOMES
+home: { group: true, extends: building, what: "building people live in" }
+
+house: { group: true, extends: home, what: "a house for itself; class detached" }
+detached_house:
+  extends: house
+  what: "House of one family with garden on all sides, 1.5 to 2 storeys"
+  counts_as: detached
+  weight: 1
+  short_m: [5.8, 9.6, 14.7]
+  long_m: [9, 13.7, 21.8]
+  storeys: [1, 2, 2]
+  storey_m: 2.7
+  roofs: { gable: 0.67, hip: 0.16, flat: 0.08, pyramid: 0.03, gambrel: 0.03, half_hip: 0.02 }
+  pitch_deg: [20, 35, 45]
+  short_to_street: 0.65
+  road_line_m: [4.7, 10.9, 23.7]
+  front_garden_m: [2, 6, 12]
+  side_gap_m: [0.3, 3.5, 14.7]
+  joined: { none: 0.857, one: 0.099, two: 0.044 }
+  court: 0.001
+  bay_m: 3.2
+  glass: 0.15
+  walls: { render: 0.41, brick: 0.39, wood: 0.16, block: 0.03 }
+  roof_cover: { tile: 0.75, fibre_cement: 0.12, felt: 0.07, metal: 0.06 }
+  door: { at: street front, step_m: 0.3, count: 1 }
+  parts: { chimney: 0.4, porch: 0.35, balcony: 0.2, garage: 0.45, shed: 0.5, dormer: 0.15, solar_panels: 0.08 }
+  when: { dens: [2, 60, 7000, 30000], income: [4000, 16000, 200000, 400000], built: [1850, 1920, 2030, 2040], place: { urban: 1, rural: 1 }, region: { default: 1, africa: 0.5, south_asia: 0.3, arab_world: 0.4 } }
+  in:
+    africa: { short_m: [4.6, 8, 14], long_m: [7.2, 12.1, 21.5], storeys: [1, 1, 2], roofs: { gable: 0.77, flat: 0.11, hip: 0.1, shed: 0.02 } }
+    arab_world: { short_m: [9.6, 13.8, 18.5], long_m: [13.8, 18.9, 27.6], storeys: [1, 2, 5] }
+    east_asia_rich: { short_m: [3.5, 6, 20.2], long_m: [7.1, 10.7, 28.6], storeys: [2, 2, 3], roofs: { gable: 0.48, hip: 0.33, flat: 0.19 } }
+    europe: { short_m: [7, 9.7, 13.8], long_m: [9, 12.7, 19.1], storeys: [1, 2, 2], roofs: { gable: 0.7, hip: 0.12, flat: 0.08, gambrel: 0.04, half_hip: 0.03, pyramid: 0.02 } }
+    latin_america: { short_m: [4.5, 7.9, 15.7], long_m: [6.4, 13.3, 27.6], storeys: [1, 2, 3], roofs: { flat: 0.43, gable: 0.37, shed: 0.15, hip: 0.04 } }
+    new_world: { short_m: [6.4, 9.4, 14.1], long_m: [11.4, 16.4, 23.5], storeys: [1, 2, 2], roofs: { gable: 0.69, hip: 0.2, flat: 0.05, mansard: 0.04, gambrel: 0.02 } }
+    old_east: { short_m: [6.8, 9.9, 14.4], long_m: [9.6, 13.2, 19.7], storeys: [1, 1, 2], roofs: { gable: 0.65, hip: 0.19, flat: 0.05, pyramid: 0.05, half_hip: 0.03, gambrel: 0.02 } }
+    south_asia: { short_m: [7.3, 10.9, 16.2], long_m: [10.7, 15.3, 23.5], storeys: [1, 2, 3], roofs: { flat: 0.63, gable: 0.32, hip: 0.05 } }
+    southeast_asia: { short_m: [8.8, 13.8, 20.7], long_m: [13.6, 18.6, 29.6], storeys: [2, 2, 3] }
+  measured: { fields: [short_m, long_m, storeys, roofs, walls, roof_cover, court, joined, short_to_street, road_line_m, side_gap_m, in], size: detached, street: detached, in: detached }
+bungalow:
+  extends: house
+  what: "One long low storey: ranch, bungalow, block house with a sheet or tile roof"
+  counts_as: detached
+  weight: 0.7
+  short_m: [6.4, 9.4, 14.1]
+  long_m: [11.4, 16.4, 23.5]
+  storeys: [1, 1, 1]
+  storey_m: 2.7
+  roofs: { gable: 0.6, hip: 0.35, flat: 0.05 }
+  pitch_deg: [12, 20, 30]
+  short_to_street: 0.81
+  road_line_m: [7.9, 13.3, 19.6]
+  front_garden_m: [3, 7, 14]
+  side_gap_m: [0.4, 1.6, 8.4]
+  joined: { none: 0.866, one: 0.091, two: 0.043 }
+  court: 0
+  bay_m: 3.4
+  glass: 0.14
+  walls: { render: 0.4, brick: 0.3, wood: 0.2, block: 0.1 }
+  roof_cover: { metal: 0.45, tile: 0.4, felt: 0.15 }
+  door: { at: street front, step_m: 0.15, count: 1 }
+  parts: { porch: 0.5, garage: 0.35, chimney: 0.2, water_tank: 0.1, shed: 0.4 }
+  when: { dens: [2, 80, 3500, 9000], income: [1000, 3000, 200000, 400000], built: [1900, 1945, 2030, 2040], place: { urban: 1, rural: 1 }, climate: { default: 0.7, A: 1.2, B: 1.1, Cfa: 1.2 }, region: { default: 0.4, new_world: 1.3, africa: 1.6, pacific: 1.6, southeast_asia: 1, latin_america: 1, IRL: 2 } }
+  measured: { fields: [short_m, long_m, court, joined, short_to_street, road_line_m, side_gap_m], size: detached/new_world, street: detached/new_world }
+villa:
+  extends: house
+  what: Big house in its own walled or planted ground
+  counts_as: detached
+  weight: 0.15
+  short_m: [9.5, 15.1, 22.3]
+  long_m: [13.6, 20.9, 32.5]
+  storeys: [2, 2, 3]
+  storey_m: 3.3
+  roofs: { flat: 0.5, hip: 0.35, gable: 0.15 }
+  pitch_deg: [15, 25, 40]
+  short_to_street: 0.64
+  road_line_m: [3.9, 8.3, 17]
+  front_garden_m: [4, 8, 20]
+  side_gap_m: [3, 6, 20]
+  joined: { none: 0.9, one: 0.08, two: 0.02 }
+  court: 0.03
+  bay_m: 3.8
+  glass: 0.2
+  walls: { render: 0.7, stone: 0.15, brick: 0.15 }
+  roof_cover: { tile: 0.5, concrete: 0.4, metal: 0.1 }
+  door: { at: "middle of the front, behind a gate", step_m: 0.6, count: 2 }
+  parts: { plot_wall: 0.7, garage: 0.7, terrace: 0.7, balcony: 0.5, pool: 0.3, water_tank: 0.2 }
+  when: { dens: [10, 200, 2500, 8000], income: [2000, 20000, 400000, 900000], place: { urban: 1, rural: 0.3 }, region: { default: 1, arab_world: 5, africa: 1.5, latin_america: 1.5 } }
+  measured: { fields: [short_m, long_m, short_to_street, road_line_m], size: house/arab_world, street: house/arab_world }
+farmstead:
+  extends: house
+  what: "Farm: dwelling house with barns round a yard or in a row"
+  counts_as: detached
+  weight: 0.3
+  short_m: [7.1, 12.8, 22.5]
+  long_m: [10.9, 18.8, 38.3]
+  storeys: [1, 2, 2]
+  storey_m: 2.7
+  roofs: { gable: 0.75, hip: 0.15, half_hip: 0.1 }
+  pitch_deg: [25, 40, 50]
+  short_to_street: 0.45
+  road_line_m: [8, 20, 80]
+  front_garden_m: [3, 12, 60]
+  side_gap_m: [4, 10, 40]
+  joined: { none: 0.704, one: 0.197, two: 0.099 }
+  court: 0.05
+  bay_m: 3
+  glass: 0.1
+  walls: { brick: 0.35, render: 0.35, wood: 0.2, stone: 0.1 }
+  roof_cover: { tile: 0.6, metal: 0.35, thatch: 0.05 }
+  door: { at: yard side, step_m: 0.2, count: 2 }
+  parts: { barn: 0.9, chimney: 0.6, shed: 0.9, silo: 0.15, plot_wall: 0.2 }
+  when: { dens: [0.3, 2, 120, 500], income: [2500, 9000, 200000, 400000], place: { urban: 0.02, rural: 1 }, region: { default: 0.6, europe: 1, new_world: 1.2, latin_america: 0.8 } }
+  measured: { fields: [short_m, long_m, storeys, joined], size: farm }
+timber_village_house:
+  extends: house
+  what: "Log or board house of the cold forest lands, one storey with a high roof"
+  counts_as: detached
+  weight: 0.6
+  short_m: [6.8, 9.9, 14.4]
+  long_m: [9.6, 13.2, 19.7]
+  storeys: [1, 1, 2]
+  storey_m: 2.6
+  roofs: { gable: 0.8, hip: 0.15, half_hip: 0.05 }
+  pitch_deg: [30, 38, 45]
+  short_to_street: 0.59
+  road_line_m: [3.9, 9.6, 25.1]
+  front_garden_m: [0, 3, 8]
+  side_gap_m: [0, 5.6, 16.8]
+  joined: { none: 0.843, one: 0.108, two: 0.049 }
+  court: 0
+  bay_m: 2
+  glass: 0.09
+  walls: { logs: 0.45, boards: 0.45, brick: 0.1 }
+  roof_cover: { metal: 0.45, fibre_cement: 0.45, wood: 0.1 }
+  door: { at: "side, through a porch", step_m: 0.6, count: 1 }
+  parts: { porch: 0.8, chimney: 0.95, shed: 0.9, fence: 0.95, shutters: 0.5 }
+  when: { dens: [0.3, 3, 800, 3000], income: [2000, 6000, 60000, 110000], place: { urban: 0.15, rural: 1 }, climate: { default: 0, D: 1, ET: 0.8, Cfc: 0.8 }, region: { default: 0, old_east: 1.5, NOR: 2, SWE: 2, FIN: 2, USA: 0.1, CAN: 0.3, JPN: 0.2, TUR: 0.2 } }
+  measured: { fields: [short_m, long_m, court, joined, short_to_street, road_line_m, side_gap_m], size: detached/old_east, street: detached/old_east }
+village_hut:
+  extends: house
+  what: "Hut of mud, sticks, stone or bamboo with a thatch or sheet roof, one room; often several huts to a family"
+  counts_as: detached
+  weight: 1
+  short_m: [3, 4.5, 6]
+  long_m: [3.5, 5.5, 9]
+  storeys: [1, 1, 1]
+  storey_m: 2.2
+  roofs: { gable: 0.4, cone: 0.3, hip: 0.2, flat: 0.1 }
+  pitch_deg: [20, 35, 45]
+  short_to_street: 0.4
+  road_line_m: [5, 15, 60]
+  front_garden_m: [2, 8, 40]
+  side_gap_m: [1.5, 5, 20]
+  joined: { none: 0.93, one: 0.05, two: 0.02 }
+  court: 0
+  bay_m: 2.5
+  glass: 0.02
+  walls: { mud: 0.55, wattle: 0.2, mud_brick: 0.15, stone: 0.05, bamboo: 0.05 }
+  roof_cover: { thatch: 0.5, metal: 0.45, earth: 0.05 }
+  door: { at: side of the yard, step_m: 0.05, count: 1 }
+  parts: { plot_wall: 0.2, granary: 0.25, outdoor_kitchen: 0.5 }
+  when: { dens: [0.2, 3, 800, 3000], income: [200, 400, 3500, 9000], place: { urban: 0.06, rural: 1 }, climate: { default: 0.6, A: 1, BSh: 1, BWh: 0.7, D: 0 }, region: { default: 0.1, africa: 1.5, pacific: 0.6, south_asia: 0.5, southeast_asia: 0.1, HTI: 0.7, YEM: 0.4, europe: 0, new_world: 0, east_asia_rich: 0 } }
+stilt_house:
+  extends: house
+  what: "Wooden house on posts over wet ground or water, stair to a veranda"
+  counts_as: detached
+  weight: 0.5
+  short_m: [4, 6, 9]
+  long_m: [6, 9, 15]
+  storeys: [1, 1, 2]
+  storey_m: 2.5
+  roofs: { gable: 0.65, hip: 0.35 }
+  pitch_deg: [20, 30, 45]
+  short_to_street: 0.6
+  road_line_m: [4, 10, 40]
+  front_garden_m: [0, 4, 20]
+  side_gap_m: [1, 3, 12]
+  joined: { none: 0.9, one: 0.06, two: 0.04 }
+  court: 0
+  bay_m: 2.2
+  glass: 0.12
+  walls: { boards: 0.7, bamboo: 0.2, concrete: 0.1 }
+  roof_cover: { metal: 0.6, tile: 0.25, thatch: 0.15 }
+  door: { at: "veranda, up a stair", step_m: 1.8, count: 1 }
+  parts: { posts: 1, outside_stair: 1, veranda: 0.85 }
+  when: { dens: [1, 20, 1500, 6000], income: [800, 2000, 16000, 40000], place: { urban: 0.25, rural: 1 }, climate: { default: 0, A: 1, Cfa: 0.2, Cwa: 0.2 }, region: { default: 0, southeast_asia: 1.5, pacific: 1.5, latin_america: 0.12, south_asia: 0.08, CHN: 0.04, KHM: 5, LAO: 4, MMR: 3, BRN: 3 } }
+yurt:
+  extends: house
+  what: "Round felt tent, door to the south, taken down and moved; at the edge of towns behind a board fence"
+  counts_as: detached
+  weight: 1
+  short_m: [4.5, 5.5, 6.4]
+  long_m: [4.5, 5.5, 6.4]
+  storeys: [1, 1, 1]
+  storey_m: 1.6
+  roofs: { cone: 1 }
+  pitch_deg: [22, 26, 30]
+  short_to_street: 0.5
+  road_line_m: [6, 15, 200]
+  front_garden_m: [3, 8, 100]
+  side_gap_m: [3, 8, 40]
+  joined: { none: 0.938, one: 0.061, two: 0.001 }
+  court: 0
+  bay_m: 0
+  glass: 0
+  walls: { felt: 1 }
+  roof_cover: { felt: 1 }
+  door: { at: south, step_m: 0.05, count: 1 }
+  parts: { stove_pipe: 1, fence: 0.6 }
+  when: { dens: [0.05, 0.2, 3000, 8000], income: [1000, 3000, 25000, 50000], place: { urban: 0.6, rural: 1 }, climate: { default: 0, B: 1, D: 1, E: 1 }, region: { default: 0, MNG: 1.6, KGZ: 0.03, KAZ: 0.01, CHN: 0.002 } }
+  measured: { fields: [short_m, long_m, court, joined], size: ger }
+self_built_house:
+  extends: house
+  what: "Family house of concrete frame and brick or block, flat roof with stairs and steel ready for the next storey"
+  counts_as: detached
+  weight: 1
+  short_m: [4.8, 9.1, 15.2]
+  long_m: [7.5, 14.4, 22.5]
+  storeys: [2, 2, 3]
+  storey_m: 3.1
+  roofs: { flat: 0.61, gable: 0.25, hip: 0.08, shed: 0.06 }
+  pitch_deg: [8, 15, 25]
+  short_to_street: 0.67
+  road_line_m: [1.9, 5.9, 26.2]
+  front_garden_m: [0, 1.5, 5]
+  side_gap_m: [0.5, 1.4, 7.2]
+  joined: { none: 0.7, one: 0.2, two: 0.1 }
+  court: 0
+  bay_m: 3.3
+  glass: 0.12
+  walls: { render: 0.55, bare_brick: 0.25, block: 0.2 }
+  roof_cover: { concrete: 0.75, metal: 0.25 }
+  door: { at: street front, step_m: 0.45, count: 1 }
+  parts: { water_tank: 0.7, stair_tower: 0.5, balcony: 0.5, plot_wall: 0.6, rebar_on_roof: 0.3, ground_floor_shop: 0.12 }
+  when: { dens: [20, 400, 15000, 50000], income: [900, 3000, 30000, 70000], built: [1950, 1975, 2030, 2040], place: { urban: 1.2, rural: 0.8 }, climate: { default: 1, D: 0.3 }, region: { default: 0, south_asia: 1.5, arab_world: 1.5, africa: 0.5, latin_america: 0.8, southeast_asia: 1, CHN: 1.4, ALB: 1, XKX: 1, TUR: 0.8, MNG: 0.2 } }
+  measured: { fields: [short_m, long_m, storeys, roofs, court, short_to_street, road_line_m, side_gap_m], size: house/south_asia, street: house/south_asia }
+compound:
+  extends: house
+  what: "Several one-storey rooms or small houses round a yard behind a wall, home of a big family"
+  counts_as: detached
+  weight: 0.7
+  short_m: [10, 16, 28]
+  long_m: [13, 22, 40]
+  storeys: [1, 1, 2]
+  storey_m: 2.7
+  roofs: { flat: 0.55, shed: 0.25, gable: 0.2 }
+  pitch_deg: [5, 12, 25]
+  short_to_street: 0.6
+  road_line_m: [3, 6, 20]
+  front_garden_m: [0, 0, 2]
+  side_gap_m: [0, 0, 6]
+  joined: { none: 0.4, one: 0.3, two: 0.3 }
+  court: 0.95
+  bay_m: 3.5
+  glass: 0.03
+  walls: { mud_brick: 0.5, block: 0.3, render: 0.2 }
+  roof_cover: { metal: 0.45, earth: 0.35, concrete: 0.2 }
+  door: { at: gate in the yard wall, step_m: 0.1, count: 1 }
+  parts: { plot_wall: 1, outdoor_kitchen: 0.6, granary: 0.2, yard_tree: 0.5 }
+  when: { dens: [3, 40, 8000, 25000], income: [300, 700, 8000, 20000], place: { urban: 0.7, rural: 1 }, climate: { default: 0.4, B: 1.4, Aw: 0.8, Af: 0.2 }, region: { default: 0, africa: 0.6, arab_world: 0.6, AFG: 4, PAK: 1.6, SEN: 2, MLI: 2, NER: 2, NGA: 1, TCD: 2, BFA: 2, GMB: 2, YEM: 1, UZB: 2, TJK: 3, TKM: 2 } }
+
+attached: { group: true, extends: home, what: "house joined to its neighbour; class semi_row" }
+semi_detached:
+  extends: attached
+  what: "Two houses sharing one wall, a passage or garage on the free side"
+  counts_as: semi_row
+  weight: 0.8
+  short_m: [5.5, 8.4, 12.1]
+  long_m: [9.1, 13.4, 20.2]
+  storeys: [1, 2, 3]
+  storey_m: 2.6
+  roofs: { gable: 0.68, hip: 0.16, flat: 0.08, half_hip: 0.05, shed: 0.02 }
+  pitch_deg: [25, 35, 45]
+  short_to_street: 0.71
+  road_line_m: [5.8, 10.8, 21.6]
+  front_garden_m: [3, 5, 9]
+  side_gap_m: [0, 0, 9]
+  joined: { none: 0, one: 1, two: 0 }
+  court: 0
+  bay_m: 3
+  glass: 0.17
+  walls: { render: 0.52, brick: 0.41, wood: 0.07 }
+  roof_cover: { tile: 0.93, felt: 0.04, fibre_cement: 0.03 }
+  door: { at: street front, step_m: 0.2, count: 1 }
+  parts: { chimney: 0.6, bay_window: 0.3, garage: 0.4, porch: 0.4, shed: 0.5 }
+  when: { dens: [30, 600, 6000, 15000], income: [8000, 22000, 200000, 400000], built: [1880, 1920, 2030, 2040], place: { urban: 1, rural: 1 }, region: { default: 0.3, europe: 1, GBR: 2, IRL: 2.2, DEU: 1.3, USA: 0.7, CAN: 1.4, MYS: 0.5, ESP: 0.4, ITA: 0.5 } }
+  measured: { fields: [short_m, long_m, storeys, roofs, walls, roof_cover, short_to_street, road_line_m, side_gap_m], size: semidetached_house, street: semidetached_house }
+row_house:
+  extends: attached
+  what: "House in a closed row, one family, walls shared left and right"
+  counts_as: semi_row
+  weight: 1
+  short_m: [4.1, 6.4, 10.6]
+  long_m: [8.1, 12.4, 20]
+  storeys: [1, 2, 3]
+  storey_m: 2.7
+  roofs: { gable: 0.7, flat: 0.16, shed: 0.08, hip: 0.06 }
+  pitch_deg: [25, 38, 50]
+  short_to_street: 0.64
+  road_line_m: [3.8, 9.4, 22]
+  front_garden_m: [0, 2, 6]
+  side_gap_m: [0, 0, 0]
+  joined: { none: 0, one: 0, two: 1 }
+  court: 0.001
+  bay_m: 2.8
+  glass: 0.2
+  walls: { brick: 0.52, render: 0.36, concrete: 0.08, wood: 0.04 }
+  roof_cover: { tile: 0.76, metal: 0.19, felt: 0.03, slate: 0.02 }
+  door: { at: street front, step_m: 0.25, count: 1 }
+  parts: { chimney: 0.5, dormer: 0.25, bay_window: 0.2, shed: 0.4, balcony: 0.1, garage: 0.12 }
+  when: { dens: [100, 2500, 15000, 30000], income: [1500, 8000, 200000, 400000], built: [1700, 1860, 2030, 2040], place: { urban: 1.2, rural: 0.6 }, region: { default: 0.7, europe: 1, GBR: 1.6, NLD: 2.5, BEL: 1.8, arab_world: 0.8, south_asia: 0.8, latin_america: 1.2, southeast_asia: 0.8, new_world: 1.2 } }
+  in:
+    africa: { short_m: [2.9, 4.7, 10.3], long_m: [4, 7.4, 15.7], storeys: [1, 1, 1], roofs: { gable: 0.43, flat: 0.36, shed: 0.2 } }
+    arab_world: { short_m: [7.7, 13.4, 16.7], long_m: [12.9, 18.9, 22.3], storeys: [1, 2, 2] }
+    east_asia_rich: { short_m: [3.9, 6, 9.3], long_m: [8.4, 13.6, 20.8], storeys: [2, 2, 3], roofs: { gable: 0.81, flat: 0.08, hip: 0.08, pyramid: 0.03 } }
+    europe: { short_m: [4.6, 6.1, 8.8], long_m: [7.9, 10.8, 15.7], storeys: [2, 2, 3], roofs: { gable: 0.76, flat: 0.17, hip: 0.04, shed: 0.03 } }
+    latin_america: { short_m: [4.5, 8, 12.1], long_m: [7.8, 14.4, 22.3], storeys: [1, 2, 3], roofs: { gable: 0.53, shed: 0.31, flat: 0.16 } }
+    new_world: { short_m: [4.4, 5.8, 7.7], long_m: [9.8, 14, 20.7], storeys: [1, 2, 3], roofs: { gable: 0.8, flat: 0.08, hip: 0.04, mansard: 0.03, gambrel: 0.03, pyramid: 0.02 } }
+    old_east: { short_m: [5, 7.4, 11.1], long_m: [8.6, 12, 18], storeys: [1, 2, 3], roofs: { gable: 0.7, shed: 0.12, hip: 0.11, flat: 0.07 } }
+    south_asia: { short_m: [3.6, 6.6, 11], long_m: [5.7, 10.5, 17.8], storeys: [1, 2, 3] }
+    southeast_asia: { short_m: [3.5, 5.3, 8.4], long_m: [8, 13.5, 19.5], storeys: [2, 3, 4] }
+  measured: { fields: [short_m, long_m, storeys, roofs, walls, roof_cover, court, joined, short_to_street, road_line_m, in], size: "shape:house_row", street: terrace, in: "shape:house_row" }
+tube_house:
+  extends: attached
+  what: "Very narrow deep house in a closed row, 3 to 5 storeys, coloured front, bare side walls"
+  counts_as: semi_row
+  weight: 1
+  short_m: [3, 4.2, 5.5]
+  long_m: [10, 16, 24]
+  storeys: [2, 3, 5]
+  storey_m: 3.4
+  roofs: { flat: 0.6, gable: 0.2, shed: 0.2 }
+  pitch_deg: [8, 15, 25]
+  short_to_street: 0.97
+  road_line_m: [2, 4.5, 10]
+  front_garden_m: [0, 0, 2]
+  side_gap_m: [0, 0, 0.5]
+  joined: { none: 0.08, one: 0.22, two: 0.7 }
+  court: 0.12
+  bay_m: 2
+  glass: 0.3
+  walls: { render: 0.8, tile: 0.1, bare_brick: 0.1 }
+  roof_cover: { concrete: 0.55, metal: 0.4, tile: 0.05 }
+  door: { at: "whole front, folding or roller", step_m: 0.2, count: 1 }
+  parts: { balcony: 0.85, water_tank: 0.7, roof_terrace: 0.6, ground_floor_shop: 0.4, awning: 0.4 }
+  when: { dens: [300, 5000, 60000, 150000], income: [1500, 4000, 30000, 80000], built: [1950, 1985, 2030, 2040], place: { urban: 1.3, rural: 0.4 }, region: { default: 0, VNM: 4, KHM: 1, LAO: 0.5, CHN: 0.15, TWN: 0.8, BGD: 0.3, NPL: 0.8 } }
+courtyard_house:
+  extends: attached
+  what: "House round one or more open courts, few windows to the street"
+  counts_as: semi_row
+  weight: 0.7
+  short_m: [8.6, 17.2, 36.8]
+  long_m: [15.1, 24.9, 59.5]
+  storeys: [1, 2, 3]
+  storey_m: 3.6
+  roofs: { flat: 0.5, gable: 0.4, shed: 0.1 }
+  pitch_deg: [12, 20, 28]
+  short_to_street: 0.75
+  road_line_m: [2, 4, 8]
+  front_garden_m: [0, 0, 0]
+  side_gap_m: [0, 0, 2]
+  joined: { none: 0.336, one: 0.224, two: 0.441 }
+  court: 1
+  bay_m: 3.2
+  glass: 0.06
+  walls: { render: 0.5, mud_brick: 0.25, brick: 0.2, stone: 0.05 }
+  roof_cover: { tile: 0.45, concrete: 0.3, earth: 0.25 }
+  door: { at: one big door to a bent passage or hall, step_m: 0.15, count: 1 }
+  parts: { gallery: 0.6, fountain_or_tree: 0.5, roof_terrace: 0.5, window_grille: 0.7 }
+  when: { dens: [50, 3000, 30000, 60000], income: [500, 2000, 30000, 80000], built: [1200, 1600, 1950, 1985], place: { urban: 1, rural: 0.6 }, climate: { default: 0.6, B: 1.6, Cs: 1.4 }, region: { default: 0, arab_world: 1.2, latin_america: 0.5, south_asia: 0.5, CHN: 0.6, MAR: 3, ESP: 0.3, ITA: 0.1, UZB: 2, TKM: 2, TJK: 1 } }
+  measured: { fields: [short_m, long_m, court, joined], size: "shape:house_court" }
+shophouse:
+  extends: attached
+  what: "Shop on the ground floor open to the street, home above, in a closed row"
+  counts_as: semi_row
+  weight: 0.5
+  short_m: [4, 6.3, 10.2]
+  long_m: [9.8, 17.2, 27.9]
+  storeys: [2, 3, 5]
+  storey_m: 3.5
+  roofs: { flat: 0.44, gable: 0.42, shed: 0.06, hip: 0.05, gambrel: 0.03 }
+  pitch_deg: [12, 25, 35]
+  short_to_street: 0.9
+  road_line_m: [3, 6, 12]
+  front_garden_m: [0, 0, 2]
+  side_gap_m: [0, 0, 0]
+  joined: { none: 0, one: 0, two: 1 }
+  court: 0.08
+  bay_m: 2.2
+  glass: 0.35
+  walls: { brick: 0.75, render: 0.18, block: 0.04, concrete: 0.03 }
+  roof_cover: { tile: 0.49, metal: 0.17, slate: 0.15, concrete: 0.13, felt: 0.06 }
+  door: { at: "whole ground floor, roller shutter or folding doors", step_m: 0.15, count: 1 }
+  parts: { awning: 0.7, shop_sign: 0.95, arcade: 0.3, balcony: 0.4, water_tank: 0.4 }
+  when: { dens: [300, 4000, 50000, 120000], income: [800, 2500, 60000, 120000], built: [1800, 1880, 2030, 2040], place: { urban: 1.4, rural: 0.5 }, region: { default: 0.3, southeast_asia: 2.5, south_asia: 1.8, east_asia_rich: 1.2, arab_world: 0.6, africa: 0.6, latin_america: 0.4, europe: 0.12, new_world: 0.15, old_east: 0.05 } }
+  measured: { fields: [short_m, long_m, storeys, roofs, walls, roof_cover, joined], size: "shape:shophouse" }
+joined_village_house:
+  extends: attached
+  what: "Old village or hill town house of stone or brick, wall to wall along a crooked lane"
+  counts_as: semi_row
+  weight: 0.7
+  short_m: [4, 6, 10]
+  long_m: [7, 10, 16]
+  storeys: [1, 2, 3]
+  storey_m: 2.8
+  roofs: { gable: 0.75, flat: 0.15, hip: 0.1 }
+  pitch_deg: [15, 25, 45]
+  short_to_street: 0.4
+  road_line_m: [2, 4, 8]
+  front_garden_m: [0, 0, 1]
+  side_gap_m: [0, 0, 3]
+  joined: { none: 0.15, one: 0.25, two: 0.6 }
+  court: 0.05
+  bay_m: 3.2
+  glass: 0.09
+  walls: { stone: 0.4, render: 0.4, brick: 0.1, mud_brick: 0.1 }
+  roof_cover: { tile: 0.75, slate: 0.1, metal: 0.1, concrete: 0.05 }
+  door: { at: street front, step_m: 0.2, count: 1 }
+  parts: { chimney: 0.6, shutters: 0.6, balcony: 0.25, outside_stair: 0.15 }
+  when: { dens: [5, 200, 5000, 12000], income: [1000, 4000, 200000, 400000], built: [1300, 1600, 1920, 1950], place: { urban: 0.25, rural: 1.2 }, region: { default: 0.1, europe: 1.4, GBR: 0.4, NLD: 0.1, arab_world: 0.6, south_asia: 0.5, NPL: 1.5, latin_america: 0.2, new_world: 0, GEO: 0.5 } }
+
+flats_small: { group: true, extends: home, what: "2 to 9 homes in a building, or rooms; class flat_small" }
+flat_house:
+  extends: flats_small
+  what: "House with 2 to 4 homes, one above the other or side by side, looks like a big house"
+  counts_as: flat_small
+  weight: 1
+  short_m: [4.9, 10.1, 19.9]
+  long_m: [8.5, 16.8, 39.1]
+  storeys: [2, 2, 3]
+  storey_m: 2.8
+  roofs: { gable: 0.6, flat: 0.29, hip: 0.12 }
+  pitch_deg: [15, 30, 42]
+  short_to_street: 0.63
+  road_line_m: [3.2, 9, 25]
+  front_garden_m: [1, 4, 9]
+  side_gap_m: [0, 0.9, 10.2]
+  joined: { none: 0.592, one: 0.169, two: 0.238 }
+  court: 0
+  bay_m: 3
+  glass: 0.17
+  walls: { block: 0.65, brick: 0.23, metal: 0.04, concrete: 0.04, render: 0.02, wood: 0.02 }
+  roof_cover: { metal: 0.54, tile: 0.27, concrete: 0.19 }
+  door: { at: street front or side, step_m: 0.3, count: 2 }
+  parts: { balcony: 0.5, chimney: 0.4, garage: 0.35, dormer: 0.2, outside_stair: 0.2 }
+  when: { dens: [50, 1000, 9000, 25000], income: [1500, 8000, 200000, 400000], built: [1870, 1920, 2030, 2040], place: { urban: 0.8, rural: 1.5 }, region: { default: 1, africa: 0.5 } }
+  measured: { fields: [short_m, long_m, roofs, walls, roof_cover, joined, short_to_street, road_line_m, side_gap_m], size: residential, street: residential }
+walkup_flats:
+  extends: flats_small
+  what: "Free block with 5 to 12 homes, stairs, no lift"
+  counts_as: flat_small
+  weight: 1
+  short_m: [7.3, 12.3, 18.4]
+  long_m: [12.9, 19.4, 26.9]
+  storeys: [2, 3, 5]
+  storey_m: 2.9
+  roofs: { gable: 0.4, flat: 0.32, hip: 0.24, pyramid: 0.02, mansard: 0.02 }
+  pitch_deg: [15, 30, 42]
+  short_to_street: 0.56
+  road_line_m: [3.5, 8.6, 20]
+  front_garden_m: [1, 4, 8]
+  side_gap_m: [0, 0.9, 15]
+  joined: { none: 0.75, one: 0.15, two: 0.1 }
+  court: 0.002
+  bay_m: 3
+  glass: 0.2
+  walls: { brick: 0.32, render: 0.31, block: 0.21, wood: 0.13, concrete: 0.03 }
+  roof_cover: { tile: 0.58, metal: 0.15, felt: 0.1, concrete: 0.08, fibre_cement: 0.08 }
+  door: { at: "middle of the front or side, one a stair", step_m: 0.4, count: 1 }
+  parts: { balcony: 0.75, stair_window: 0.8, water_tank: 0.35, chimney: 0.2, ground_floor_shop: 0.15, carport: 0.2 }
+  when: { dens: [400, 4000, 25000, 60000], income: [2000, 7000, 200000, 400000], built: [1900, 1955, 2030, 2040], place: { urban: 1.3, rural: 0.4 }, region: { default: 1 } }
+  in:
+    africa: { short_m: [6.3, 12.8, 18.3], long_m: [11.3, 18.9, 26.9], storeys: [2, 3, 5], roofs: { flat: 0.55, hip: 0.25, gable: 0.13, shed: 0.03, half_hip: 0.02, gambrel: 0.02 } }
+    arab_world: { short_m: [10.1, 14.4, 19.3], long_m: [14.8, 21.3, 27.4], storeys: [2, 4, 5] }
+    east_asia_rich: { short_m: [5.5, 8.9, 14.7], long_m: [9.3, 14.7, 23.6], storeys: [2, 3, 5] }
+    europe: { short_m: [9.3, 13.3, 19.6], long_m: [13.8, 20.4, 27.5], storeys: [2, 3, 5], roofs: { gable: 0.48, flat: 0.25, hip: 0.21, pyramid: 0.03, half_hip: 0.02 } }
+    latin_america: { short_m: [7.3, 11, 17.1], long_m: [13, 19.2, 26.9], storeys: [2, 3, 5], roofs: { flat: 0.74, gable: 0.24, shed: 0.02 } }
+    new_world: { short_m: [6.4, 8.9, 17.2], long_m: [14, 19.3, 26.9], storeys: [2, 3, 3], roofs: { flat: 0.67, gable: 0.29, hip: 0.04 } }
+    old_east: { short_m: [10, 13.4, 18.6], long_m: [14, 19.9, 26.8], storeys: [2, 3, 5], roofs: { gable: 0.39, hip: 0.35, flat: 0.22, mansard: 0.02, half_hip: 0.02 } }
+    south_asia: { short_m: [7.4, 11.9, 18.7], long_m: [11.8, 19.2, 27.1], storeys: [3, 4, 5], roofs: { flat: 0.91, hip: 0.05, gable: 0.04 } }
+    southeast_asia: { short_m: [8.4, 13.3, 20], long_m: [13.7, 20.3, 27.6], storeys: [3, 4, 5] }
+  measured: { fields: [short_m, long_m, storeys, roofs, walls, roof_cover, court, short_to_street, road_line_m, side_gap_m, in], size: "shape:flats_walkup", street: apartments, in: "shape:flats_walkup" }
+room_rows:
+  extends: flats_small
+  what: "Long one or two storey row of single rooms along a yard or gallery, toilets shared"
+  counts_as: flat_small
+  weight: 1.2
+  short_m: [4, 8, 14]
+  long_m: [10, 18, 32]
+  storeys: [1, 1, 2]
+  storey_m: 2.7
+  roofs: { gable: 0.35, shed: 0.35, hip: 0.2, flat: 0.1 }
+  pitch_deg: [6, 12, 20]
+  short_to_street: 0.75
+  road_line_m: [2.5, 5, 12]
+  front_garden_m: [0, 1, 3]
+  side_gap_m: [0, 1, 4]
+  joined: { none: 0.45, one: 0.3, two: 0.25 }
+  court: 0.2
+  bay_m: 3
+  glass: 0.06
+  walls: { render: 0.45, block: 0.35, mud_brick: 0.15, metal: 0.05 }
+  roof_cover: { metal: 0.9, concrete: 0.1 }
+  door: { at: "one door a room, to the yard", step_m: 0.1, count: 8 }
+  parts: { gallery: 0.5, plot_wall: 0.5, outdoor_kitchen: 0.5, water_tank: 0.2, ground_floor_shop: 0.2 }
+  when: { dens: [100, 3000, 60000, 150000], income: [300, 800, 9000, 20000], built: [1920, 1960, 2030, 2040], place: { urban: 1.3, rural: 0.7 }, region: { default: 0, africa: 2.2, south_asia: 1.2, latin_america: 0.3, southeast_asia: 0.2 } }
+tenement:
+  extends: flats_small
+  what: "Old narrow town house of 3 to 6 storeys in a closed row, one or two homes on each floor"
+  counts_as: flat_small
+  weight: 0.7
+  short_m: [5.9, 11.9, 19.4]
+  long_m: [11.6, 18.4, 31]
+  storeys: [3, 4, 6]
+  storey_m: 3.2
+  roofs: { gable: 0.53, flat: 0.29, hip: 0.16, shed: 0.02 }
+  pitch_deg: [20, 32, 48]
+  short_to_street: 0.54
+  road_line_m: [3, 7, 14.6]
+  front_garden_m: [0, 0, 1]
+  side_gap_m: [0, 0, 0]
+  joined: { none: 0, one: 0, two: 1 }
+  court: 0.028
+  bay_m: 2.4
+  glass: 0.22
+  walls: { brick: 0.63, render: 0.24, concrete: 0.07, stone: 0.03, block: 0.03 }
+  roof_cover: { tile: 0.85, metal: 0.07, concrete: 0.07 }
+  door: { at: street front, step_m: 0.15, count: 1 }
+  parts: { ground_floor_shop: 0.45, cornice: 0.6, balcony: 0.35, chimney: 0.7, shutters: 0.3, dormer: 0.3, back_wing: 0.5 }
+  when: { dens: [1500, 8000, 40000, 100000], income: [2000, 8000, 200000, 400000], built: [1650, 1850, 1930, 1950], place: { urban: 1.4, rural: 0.15 }, region: { default: 0.15, europe: 1, old_east: 0.4, USA: 0.5, arab_world: 0.1, latin_america: 0.3, IND: 0.5 } }
+  measured: { fields: [short_m, long_m, storeys, roofs, walls, roof_cover, court, joined, short_to_street, road_line_m], size: "shape:flats_infill", street: apartments/europe }
+
+flats_large: { group: true, extends: home, what: "10 homes and more in a building; class flat_large" }
+perimeter_block:
+  extends: flats_large
+  what: Street front of 5 to 7 storeys closed round the whole block or a big inner court
+  counts_as: flat_large
+  weight: 0.6
+  short_m: [16.9, 24.4, 41.7]
+  long_m: [22.8, 35.8, 67.5]
+  storeys: [4, 5, 7]
+  storey_m: 3.3
+  roofs: { gable: 0.57, flat: 0.28, hip: 0.1, gambrel: 0.03, mansard: 0.02 }
+  pitch_deg: [20, 32, 60]
+  short_to_street: 0.54
+  road_line_m: [3, 7, 14.6]
+  front_garden_m: [0, 0, 2]
+  side_gap_m: [0, 0, 0]
+  joined: { none: 0.05, one: 0.15, two: 0.8 }
+  court: 0.9
+  bay_m: 2.5
+  glass: 0.24
+  walls: { render: 0.6, brick: 0.25, stone: 0.15 }
+  roof_cover: { tile: 0.45, metal: 0.4, felt: 0.15 }
+  door: { at: "street front, gate to the court", step_m: 0.1, count: 1 }
+  parts: { ground_floor_shop: 0.6, balcony: 0.55, cornice: 0.7, back_wing: 0.5, dormer: 0.3, chimney: 0.5 }
+  when: { dens: [3000, 10000, 45000, 90000], income: [4000, 12000, 200000, 400000], built: [1840, 1870, 1935, 1960], place: { urban: 1.4, rural: 0 }, region: { default: 0, europe: 1.2, old_east: 0.35, GBR: 0.2, IRL: 0.1, ARG: 0.3, DZA: 0.4, TUN: 0.2, USA: 0.1 } }
+  measured: { fields: [short_m, long_m, roofs, short_to_street, road_line_m], size: "shape:flats_court", street: apartments/europe }
+infill_flats:
+  extends: flats_large
+  what: "Block of flats of concrete frame filling its plot between neighbours, 5 to 10 storeys"
+  counts_as: flat_large
+  weight: 1
+  short_m: [10, 14, 22]
+  long_m: [13, 20, 35]
+  storeys: [4, 6, 10]
+  storey_m: 3
+  roofs: { flat: 0.8, gable: 0.15, hip: 0.05 }
+  pitch_deg: [12, 20, 30]
+  short_to_street: 0.66
+  road_line_m: [4.6, 9.4, 17.4]
+  front_garden_m: [0, 0, 3]
+  side_gap_m: [0, 0, 2]
+  joined: { none: 0, one: 0, two: 1 }
+  court: 0.028
+  bay_m: 3.2
+  glass: 0.28
+  walls: { brick: 0.63, render: 0.24, concrete: 0.07, stone: 0.03, block: 0.03 }
+  roof_cover: { concrete: 0.6, felt: 0.2, tile: 0.2 }
+  door: { at: "street front, one door to stair and lift", step_m: 0.1, count: 1 }
+  parts: { ground_floor_shop: 0.55, balcony: 0.85, lift_house: 0.8, water_tank: 0.4, awning: 0.35, air_conditioners: 0.6 }
+  when: { dens: [500, 9000, 60000, 130000], income: [1500, 7000, 200000, 400000], built: [1930, 1960, 2030, 2040], place: { urban: 1.4, rural: 0.1 }, climate: { default: 0.8, Cs: 1.4, B: 1.4, A: 1.2 }, region: { default: 0.6, arab_world: 2, south_asia: 1.6, latin_america: 1.2, ESP: 2.5, ITA: 1.8, GRC: 3, PRT: 1.8, TUR: 2, africa: 1.5, old_east: 0.15 } }
+  measured: { fields: [walls, court, joined, short_to_street, road_line_m], size: "shape:flats_infill", street: apartments/latin_america }
+slab_walkup:
+  extends: flats_large
+  what: "Long free slab of 4 or 5 storeys with several stairs, panels or brick, no lift"
+  counts_as: flat_large
+  weight: 1
+  short_m: [11, 14.2, 23]
+  long_m: [44.5, 63.4, 107.3]
+  storeys: [3, 5, 5]
+  storey_m: 2.8
+  roofs: { flat: 0.59, gable: 0.21, hip: 0.2 }
+  pitch_deg: [10, 18, 30]
+  short_to_street: 0.47
+  road_line_m: [4.3, 9.2, 26.2]
+  front_garden_m: [3, 8, 20]
+  side_gap_m: [6, 15, 40]
+  joined: { none: 0.8, one: 0.15, two: 0.05 }
+  court: 0
+  bay_m: 3.1
+  glass: 0.22
+  walls: { panel: 0.45, brick: 0.35, render: 0.2 }
+  roof_cover: { felt: 0.5, metal: 0.23, tile: 0.11, concrete: 0.11, fibre_cement: 0.05 }
+  door: { at: "one a stair, every 18 m on the yard side", step_m: 0.5, count: 4 }
+  parts: { balcony: 0.85, stair_window: 0.9, chimney: 0.1, roof_vents: 0.9 }
+  when: { dens: [60, 3000, 25000, 60000], income: [2500, 7000, 120000, 250000], built: [1945, 1956, 1985, 2010], place: { urban: 1, rural: 1 }, region: { default: 0.4, old_east: 2.2, CHN: 1.6, KOR: 0.8, europe: 0.7, DZA: 1, new_world: 0.7, JPN: 2, IND: 0.6 } }
+  measured: { fields: [short_m, long_m, roofs, roof_cover, court, short_to_street, road_line_m], size: "shape:flats_slab", street: apartments/old_east }
+slab_high:
+  extends: flats_large
+  what: Long free slab of 8 to 16 storeys with lifts
+  counts_as: flat_large
+  weight: 0.8
+  short_m: [11, 14.2, 23]
+  long_m: [44.5, 63.4, 107.3]
+  storeys: [8, 10, 16]
+  storey_m: 2.85
+  roofs: { flat: 1 }
+  pitch_deg: [0, 0, 0]
+  short_to_street: 0.47
+  road_line_m: [4.3, 9.2, 26.2]
+  front_garden_m: [4, 12, 30]
+  side_gap_m: [10, 25, 60]
+  joined: { none: 0.8, one: 0.15, two: 0.05 }
+  court: 0
+  bay_m: 3.2
+  glass: 0.25
+  walls: { panel: 0.6, concrete: 0.2, render: 0.2 }
+  roof_cover: { felt: 0.8, concrete: 0.2 }
+  door: { at: "one a stair, on the yard side", step_m: 0.4, count: 3 }
+  parts: { balcony: 0.9, lift_house: 1, roof_vents: 0.9, stair_tower: 0.2 }
+  when: { dens: [2000, 8000, 40000, 90000], income: [5000, 12000, 200000, 400000], built: [1955, 1968, 2030, 2040], place: { urban: 1.4, rural: 0.1 }, region: { default: 0.5, old_east: 1.8, CHN: 1, KOR: 1.5, SGP: 2.5, JPN: 1.4, europe: 0.6, HKG: 0.4 } }
+  measured: { fields: [short_m, long_m, court, short_to_street, road_line_m], size: "shape:flats_slab", street: apartments/old_east }
+point_tower:
+  extends: flats_large
+  what: "Tower of flats, 10 to 19 storeys round one core"
+  counts_as: flat_large
+  weight: 0.6
+  short_m: [13.3, 21, 39.4]
+  long_m: [18.5, 28.4, 54]
+  storeys: [10, 12, 17]
+  storey_m: 2.95
+  roofs: { flat: 0.98, hip: 0.02 }
+  short_to_street: 0.66
+  road_line_m: [4.6, 9.4, 17.4]
+  front_garden_m: [3, 7, 20]
+  side_gap_m: [5, 14, 40]
+  joined: { none: 0.85, one: 0.1, two: 0.05 }
+  court: 0.018
+  bay_m: 3.3
+  glass: 0.3
+  walls: { brick: 0.53, concrete: 0.19, render: 0.18, glass: 0.05, block: 0.05 }
+  roof_cover: { felt: 0.61, concrete: 0.26, metal: 0.05, gravel: 0.04, tile: 0.04 }
+  door: { at: "middle of one side, entrance hall", step_m: 0.2, count: 1 }
+  parts: { balcony: 0.85, lift_house: 1, podium: 0.25, water_tank: 0.3, air_conditioners: 0.4, parking_under: 0.4 }
+  when: { dens: [2500, 9000, 60000, 130000], income: [5000, 14000, 200000, 400000], built: [1955, 1972, 2030, 2040], place: { urban: 1.4, rural: 0.03 }, region: { default: 0.7, latin_america: 1.6, CHN: 1.4, southeast_asia: 1.3, new_world: 1, arab_world: 0.7, europe: 0.35, old_east: 1 } }
+  measured: { fields: [short_m, long_m, storeys, roofs, walls, roof_cover, court, short_to_street, road_line_m], size: "shape:flats_tower", street: apartments/latin_america }
+high_tower:
+  extends: flats_large
+  what: "Tower of flats of 20 storeys and more, often in groups on a podium"
+  counts_as: flat_large
+  weight: 0.5
+  short_m: [16, 27.6, 44.8]
+  long_m: [23.7, 37.5, 65.1]
+  storeys: [20, 26, 40]
+  storey_m: 3.05
+  roofs: { flat: 1 }
+  short_to_street: 0.53
+  road_line_m: [3.5, 10.1, 33.9]
+  front_garden_m: [4, 10, 30]
+  side_gap_m: [8, 20, 50]
+  joined: { none: 0.9, one: 0.07, two: 0.03 }
+  court: 0.005
+  bay_m: 3.5
+  glass: 0.38
+  walls: { render: 0.45, glass: 0.25, concrete: 0.2, tile: 0.1 }
+  roof_cover: { concrete: 0.55, felt: 0.34, grass: 0.08, tile: 0.03 }
+  door: { at: "entrance hall, often from the podium", step_m: 0.1, count: 1 }
+  parts: { balcony: 0.75, podium: 0.6, lift_house: 1, air_conditioners: 0.5, parking_under: 0.6 }
+  when: { dens: [4000, 14000, 100000, 200000], income: [9000, 18000, 300000, 600000], built: [1970, 1995, 2030, 2040], place: { urban: 1.4, rural: 0 }, region: { default: 0.4, CHN: 2.5, HKG: 8, SGP: 3, KOR: 3, southeast_asia: 1.6, ARE: 3, QAT: 1.5, ISR: 0.8, IND: 0.5, BRA: 0.7, CAN: 1.2, europe: 0.06, old_east: 0.3 } }
+  measured: { fields: [short_m, long_m, storeys, roofs, roof_cover, court, short_to_street, road_line_m], size: "shape:flats_high_tower", street: apartments/southeast_asia }
+
+self_made: { group: true, extends: home, what: "homes without plan or permit; class informal" }
+shack:
+  extends: self_made
+  what: "Hut of sheet metal, boards and plastic, one room, narrow gaps between"
+  counts_as: informal
+  weight: 1
+  short_m: [2.5, 3.5, 5]
+  long_m: [3, 5, 8]
+  storeys: [1, 1, 1]
+  storey_m: 2.2
+  roofs: { shed: 0.65, gable: 0.25, flat: 0.1 }
+  pitch_deg: [3, 8, 15]
+  short_to_street: 0.5
+  road_line_m: [1.5, 3, 8]
+  front_garden_m: [0, 0, 2]
+  side_gap_m: [0, 0.5, 2]
+  joined: { none: 0.45, one: 0.3, two: 0.25 }
+  court: 0
+  bay_m: 2.5
+  glass: 0.03
+  walls: { metal: 0.6, boards: 0.25, plastic: 0.05, mud: 0.1 }
+  roof_cover: { metal: 0.92, plastic: 0.08 }
+  door: { at: path, step_m: 0.02, count: 1 }
+  parts: { stones_on_roof: 0.5, satellite_dish: 0.15, fence: 0.2 }
+  when: { dens: [200, 5000, 100000, 300000], income: [200, 500, 25000, 60000], built: [1970, 1995, 2030, 2040], place: { urban: 1.3, rural: 0.6 }, region: { default: 1 } }
+stacked_brick_house:
+  extends: self_made
+  what: Self-built house of hollow brick grown storey by storey on a steep or crowded plot
+  counts_as: informal
+  weight: 0.8
+  short_m: [4, 5.5, 8]
+  long_m: [6, 8.5, 13]
+  storeys: [1, 2, 4]
+  storey_m: 2.6
+  roofs: { flat: 0.7, shed: 0.3 }
+  pitch_deg: [4, 8, 12]
+  short_to_street: 0.65
+  road_line_m: [1, 2.5, 6]
+  front_garden_m: [0, 0, 0.5]
+  side_gap_m: [0, 0, 1]
+  joined: { none: 0.15, one: 0.25, two: 0.6 }
+  court: 0
+  bay_m: 2.6
+  glass: 0.09
+  walls: { bare_brick: 0.75, render: 0.2, block: 0.05 }
+  roof_cover: { concrete: 0.65, metal: 0.35 }
+  door: { at: path or outside stair, step_m: 0.3, count: 2 }
+  parts: { water_tank: 0.85, outside_stair: 0.5, rebar_on_roof: 0.5, roof_terrace: 0.4, satellite_dish: 0.4 }
+  when: { dens: [1500, 12000, 100000, 300000], income: [1500, 5000, 35000, 70000], built: [1950, 1975, 2030, 2040], place: { urban: 1.3, rural: 0.1 }, region: { default: 0.1, latin_america: 1.6, EGY: 2, TUR: 0.6, south_asia: 0.8 } }
+
+other_home: { group: true, extends: home, what: "homes that are no ordinary dwelling; class other" }
+mobile_home:
+  extends: other_home
+  what: "Factory-made home on wheels or blocks, in parks or alone"
+  counts_as: other
+  weight: 1
+  short_m: [2.9, 3.8, 7.2]
+  long_m: [7.5, 10.8, 16]
+  storeys: [1, 1, 1]
+  storey_m: 2.4
+  roofs: { gable: 0.6, flat: 0.4 }
+  pitch_deg: [5, 10, 18]
+  short_to_street: 0.7
+  road_line_m: [4, 7, 20]
+  front_garden_m: [1, 3, 10]
+  side_gap_m: [3, 5, 15]
+  joined: { none: 0.943, one: 0.04, two: 0.017 }
+  court: 0
+  bay_m: 2.6
+  glass: 0.12
+  walls: { vinyl: 0.6, metal: 0.4 }
+  roof_cover: { metal: 0.6, felt: 0.4 }
+  door: { at: "long side, wooden step", step_m: 0.7, count: 1 }
+  parts: { porch: 0.4, shed: 0.4, carport: 0.3 }
+  when: { dens: [1, 20, 1500, 4000], income: [8000, 20000, 200000, 400000], built: [1950, 1970, 2030, 2040], place: { urban: 0.4, rural: 1.5 }, region: { default: 0.1, USA: 3, CAN: 2, AUS: 0.8, GBR: 0.6, FRA: 0.3 } }
+  measured: { fields: [short_m, long_m, court, joined], size: static_caravan }
+hostel:
+  extends: other_home
+  what: "Home with shared kitchens or care: student hostel, workers' hostel, old people's home"
+  counts_as: other
+  weight: 1
+  short_m: [9.8, 17.7, 42.1]
+  long_m: [18.8, 45, 81.7]
+  storeys: [3, 5, 11]
+  storey_m: 2.9
+  roofs: { flat: 0.67, hip: 0.19, gable: 0.14 }
+  pitch_deg: [12, 25, 40]
+  short_to_street: 0.4
+  road_line_m: [7, 14, 35]
+  front_garden_m: [3, 8, 20]
+  side_gap_m: [4, 12, 30]
+  joined: { none: 0.644, one: 0.24, two: 0.116 }
+  court: 0.037
+  bay_m: 3
+  glass: 0.22
+  walls: { brick: 0.51, concrete: 0.3, render: 0.09, stone: 0.07, block: 0.03 }
+  roof_cover: { tile: 0.38, felt: 0.33, metal: 0.16, concrete: 0.12 }
+  door: { at: "middle of the long side, porch roof", step_m: 0.2, count: 1 }
+  parts: { balcony: 0.3, stair_tower: 0.4, lift_house: 0.5, car_park: 0.6 }
+  when: { dens: [200, 2500, 40000, 90000], income: [1500, 8000, 200000, 400000], place: { urban: 1.2, rural: 0.4 }, region: { default: 1 } }
+  measured: { fields: [short_m, long_m, storeys, roofs, walls, roof_cover, court, joined], size: dormitory }
+
+# ------------------------------------------------------------------ WORK
+work: { group: true, extends: building, what: "building people work or trade in" }
+
+trade: { group: true, extends: work, what: "shops, markets, guests" }
+kiosk:
+  extends: trade
+  what: "Stall or kiosk on the pavement or road side, one room"
+  per: { of: people, n: { default: 400, africa: 80, south_asia: 90, southeast_asia: 120, latin_america: 250, europe: 1500, new_world: 6000 } }
+  short_m: [2.7, 4.2, 8.5]
+  long_m: [3.9, 6.1, 14]
+  storeys: [1, 1, 1]
+  storey_m: 2.5
+  roofs: { flat: 0.74, gable: 0.11, pyramid: 0.06, hip: 0.04, shed: 0.04 }
+  pitch_deg: [5, 12, 30]
+  short_to_street: 0.3
+  road_line_m: [3, 5, 10]
+  front_garden_m: [0, 0, 1]
+  side_gap_m: [0, 2, 20]
+  joined: { none: 0.831, one: 0.092, two: 0.078 }
+  court: 0
+  bay_m: 2
+  glass: 0.35
+  walls: { metal: 0.5, boards: 0.3, glass: 0.2 }
+  roof_cover: { metal: 0.85, felt: 0.15 }
+  door: { at: "counter to the street, door at the back", step_m: 0.1, count: 1 }
+  parts: { awning: 0.7, shop_sign: 0.8 }
+  when: { dens: [30, 1500, 100000, 300000], place: { urban: 1.4, rural: 0.5 } }
+  measured: { fields: [short_m, long_m, storeys, roofs, court, joined], size: kiosk }
+shop:
+  extends: trade
+  what: "Small shop, eating house or trade house in a building of its own"
+  per: { of: people, n: { default: 180, USA: 196, IND: 69, south_asia: 80, africa: 110, europe: 250 } }
+  short_m: [4.3, 7.6, 13.1]
+  long_m: [7.9, 15.7, 25.6]
+  storeys: [1, 2, 4]
+  storey_m: 3.6
+  roofs: { flat: 0.57, gable: 0.29, hip: 0.07, shed: 0.05, pyramid: 0.02 }
+  pitch_deg: [8, 20, 35]
+  short_to_street: 0.6
+  road_line_m: [3.5, 8.7, 19.5]
+  front_garden_m: [0, 0, 4]
+  side_gap_m: [0, 0, 15.6]
+  joined: { none: 0.377, one: 0.144, two: 0.478 }
+  court: 0.003
+  bay_m: 3
+  glass: 0.45
+  walls: { brick: 0.63, render: 0.2, metal: 0.06, wood: 0.05, block: 0.03, glass: 0.03 }
+  roof_cover: { metal: 0.46, tile: 0.24, felt: 0.19, concrete: 0.06, slate: 0.05 }
+  door: { at: middle or corner of the shop front, step_m: 0.05, count: 1 }
+  parts: { awning: 0.45, shop_sign: 0.95, roller_shutter: 0.5, car_park: 0.25 }
+  when: { dens: [10, 800, 60000, 200000], place: { urban: 1.3, rural: 0.6 } }
+  measured: { fields: [short_m, long_m, storeys, roofs, walls, roof_cover, court, joined, short_to_street, road_line_m, side_gap_m], size: "shape:shop_small", street: retail }
+  sources: [2, 3]
+supermarket:
+  extends: trade
+  what: Low wide food hall with a car park
+  per: { of: people, n: { default: 9000, USA: 2000, europe: 4500, new_world: 4000, africa: 60000, south_asia: 120000 } }
+  short_m: [15.5, 34.4, 80.5]
+  long_m: [30.8, 60, 129]
+  storeys: [1, 1, 2]
+  storey_m: 5
+  roofs: { flat: 0.8, gable: 0.2 }
+  pitch_deg: [8, 12, 25]
+  short_to_street: 0.4
+  road_line_m: [12, 35, 90]
+  front_garden_m: [5, 25, 80]
+  side_gap_m: [5, 20, 60]
+  joined: { none: 0.574, one: 0.252, two: 0.174 }
+  court: 0.004
+  bay_m: 6
+  glass: 0.15
+  walls: { panel: 0.5, brick: 0.25, render: 0.25 }
+  roof_cover: { felt: 0.6, metal: 0.3, tile: 0.1 }
+  door: { at: glass porch at one end of the front, step_m: 0, count: 1 }
+  parts: { car_park: 0.9, shop_sign: 1, loading_dock: 0.9, trolley_shelter: 0.7, roof_machines: 0.8 }
+  when: { dens: [40, 900, 15000, 60000], income: [1500, 14000, 200000, 400000], built: [1955, 1975, 2030, 2040], place: { urban: 1.2, rural: 0.5 } }
+  measured: { fields: [short_m, long_m, court, joined], size: supermarket }
+  sources: [2]
+mall:
+  extends: trade
+  what: "Shopping centre over 5000 m2, closed walls, inner street, big car park or parking house"
+  per: { of: people, n: { default: 90000, USA: 22000, new_world: 25000, arab_world: 60000, southeast_asia: 70000, africa: 400000, south_asia: 400000 } }
+  short_m: [54.9, 83.1, 141.2]
+  long_m: [96, 143.7, 255.4]
+  storeys: [1, 3, 8]
+  storey_m: 5.5
+  roofs: { flat: 0.93, gable: 0.07 }
+  pitch_deg: [5, 10, 20]
+  short_to_street: 0.4
+  road_line_m: [20, 50, 150]
+  front_garden_m: [10, 40, 150]
+  side_gap_m: [8, 25, 80]
+  joined: { none: 0.587, one: 0.287, two: 0.125 }
+  court: 0.031
+  bay_m: 8
+  glass: 0.12
+  walls: { panel: 0.5, render: 0.25, glass: 0.25 }
+  roof_cover: { felt: 0.7, metal: 0.3 }
+  door: { at: 2 to 6 glass halls, step_m: 0, count: 4 }
+  parts: { car_park: 0.7, parking_house: 0.4, skylight: 0.6, shop_sign: 1, loading_dock: 1, roof_machines: 1 }
+  when: { dens: [200, 2000, 40000, 120000], income: [2000, 14000, 200000, 400000], built: [1960, 1985, 2030, 2040], place: { urban: 1.3, rural: 0.03 } }
+  measured: { fields: [short_m, long_m, storeys, roofs, court, joined], size: "shape:shop_big" }
+market_hall:
+  extends: trade
+  what: "Covered market: wide roof on posts or an old iron and brick hall"
+  per: { of: people, n: { default: 25000, africa: 12000, south_asia: 15000, southeast_asia: 10000, latin_america: 20000, europe: 40000, new_world: 300000 } }
+  short_m: [12, 25, 50]
+  long_m: [20, 45, 100]
+  storeys: [1, 1, 2]
+  storey_m: 5
+  roofs: { gable: 0.6, shed: 0.1, round: 0.15, flat: 0.15 }
+  pitch_deg: [10, 18, 30]
+  short_to_street: 0.5
+  road_line_m: [6, 12, 30]
+  front_garden_m: [0, 3, 15]
+  side_gap_m: [3, 8, 30]
+  joined: { none: 0.7, one: 0.2, two: 0.1 }
+  court: 0.08
+  bay_m: 5
+  glass: 0.15
+  walls: { open: 0.5, render: 0.2, brick: 0.2, metal: 0.1 }
+  roof_cover: { metal: 0.85, tile: 0.1, concrete: 0.05 }
+  door: { at: all sides, step_m: 0.05, count: 4 }
+  parts: { stalls_outside: 0.8, awning: 0.6, skylight: 0.3, clock_tower: 0.05 }
+  when: { dens: [60, 1500, 60000, 200000], place: { urban: 1.2, rural: 0.6 } }
+petrol_station:
+  extends: trade
+  what: Canopy over pump islands with a small shop behind
+  per: { of: people, n: { default: 9000, USA: 1700, europe: 4300, DEU: 5800, ITA: 2700, GBR: 8300, TUR: 7000, FRA: 7100, ESP: 3900, POL: 4700, IND: 14500, CHN: 13300, africa: 20000, new_world: 3500 } }
+  short_m: [7, 10, 16]
+  long_m: [10, 18, 30]
+  storeys: [1, 1, 1]
+  storey_m: 4.8
+  roofs: { flat: 0.95, gable: 0.05 }
+  pitch_deg: [8, 12, 20]
+  short_to_street: 0.4
+  road_line_m: [10, 16, 30]
+  front_garden_m: [5, 10, 20]
+  side_gap_m: [8, 20, 60]
+  joined: { none: 0.92, one: 0.06, two: 0.02 }
+  court: 0
+  bay_m: 4
+  glass: 0.4
+  walls: { panel: 0.5, render: 0.3, glass: 0.2 }
+  roof_cover: { metal: 0.8, felt: 0.2 }
+  door: { at: "middle of the shop, to the pumps", step_m: 0.1, count: 1 }
+  parts: { canopy: 0.97, price_sign: 1, car_wash: 0.3, kerb: 1 }
+  when: { dens: [3, 300, 10000, 40000], built: [1925, 1955, 2030, 2040], place: { urban: 1, rural: 1 } }
+  sources: [2, 4, 5]
+hotel:
+  extends: trade
+  what: "House for guests, from inn to tower"
+  per: { of: people, n: { default: 2500, USA: 1600, IND: 1700, europe: 2300, africa: 6000 } }
+  short_m: [9, 18.3, 45.2]
+  long_m: [15, 32.3, 76.8]
+  storeys: [2, 6, 17]
+  storey_m: 3.2
+  roofs: { flat: 0.6, gable: 0.25, hip: 0.11, mansard: 0.02, gambrel: 0.02 }
+  pitch_deg: [15, 30, 45]
+  short_to_street: 0.56
+  road_line_m: [3.2, 7, 16.6]
+  front_garden_m: [0, 2, 15]
+  side_gap_m: [0, 0, 11.6]
+  joined: { none: 0.384, one: 0.242, two: 0.374 }
+  court: 0.05
+  bay_m: 3.4
+  glass: 0.28
+  walls: { render: 0.55, glass: 0.2, brick: 0.25 }
+  roof_cover: { concrete: 0.45, tile: 0.3, felt: 0.25 }
+  door: { at: middle of the front under a canopy, step_m: 0.1, count: 1 }
+  parts: { entrance_canopy: 0.6, balcony: 0.45, shop_sign: 0.95, ground_floor_shop: 0.4, car_park: 0.5, roof_machines: 0.5 }
+  when: { dens: [2, 300, 60000, 200000], place: { urban: 1.2, rural: 0.7 } }
+  measured: { fields: [short_m, long_m, storeys, roofs, court, joined, short_to_street, road_line_m, side_gap_m], size: hotel, street: hotel }
+  sources: [2, 3]
+
+making: { group: true, extends: work, what: "making and storing" }
+workshop:
+  extends: making
+  what: "Small works: joiner, garage, metal, up to 400 m2"
+  per: { of: industry, n: { default: 60, IND: 50, south_asia: 50, europe: 60, new_world: 50 } }
+  short_m: [4, 8.7, 15.1]
+  long_m: [6.6, 16.9, 29.9]
+  storeys: [1, 1, 3]
+  storey_m: 3.6
+  roofs: { gable: 0.48, flat: 0.44, shed: 0.04, hip: 0.04 }
+  pitch_deg: [8, 15, 30]
+  short_to_street: 0.55
+  road_line_m: [4.1, 10.8, 45.1]
+  front_garden_m: [0, 4, 15]
+  side_gap_m: [0, 1.9, 19.4]
+  joined: { none: 0.515, one: 0.164, two: 0.321 }
+  court: 0.001
+  bay_m: 4
+  glass: 0.12
+  walls: { block: 0.62, brick: 0.18, metal: 0.08, render: 0.08, concrete: 0.03 }
+  roof_cover: { metal: 0.49, felt: 0.28, concrete: 0.11, tile: 0.09, slate: 0.02 }
+  door: { at: wide gate to the street or yard, step_m: 0.05, count: 1 }
+  parts: { roller_gate: 0.85, yard: 0.6, awning: 0.25, chimney: 0.1, shop_sign: 0.5 }
+  when: { dens: [10, 500, 30000, 100000], place: { urban: 1.1, rural: 0.7 } }
+  measured: { fields: [short_m, long_m, storeys, roofs, walls, roof_cover, court, joined, short_to_street, road_line_m, side_gap_m], size: "shape:workshop", street: industrial }
+  sources: [3]
+factory:
+  extends: making
+  what: Works with one or more big halls and an office front
+  per: { of: industry, n: { default: 350, africa: 900, south_asia: 700, CHN: 300 } }
+  short_m: [21.1, 36.3, 72]
+  long_m: [44.7, 72.6, 144.8]
+  storeys: [1, 1, 3]
+  storey_m: 6
+  roofs: { flat: 0.51, gable: 0.41, hip: 0.04, sawtooth: 0.02, round: 0.02 }
+  pitch_deg: [6, 10, 25]
+  short_to_street: 0.55
+  road_line_m: [4.1, 10.8, 45.1]
+  front_garden_m: [5, 15, 60]
+  side_gap_m: [0, 1.9, 19.4]
+  joined: { none: 0.607, one: 0.231, two: 0.162 }
+  court: 0.01
+  bay_m: 6
+  glass: 0.12
+  walls: { metal: 0.45, brick: 0.25, block: 0.2, concrete: 0.1 }
+  roof_cover: { felt: 0.49, metal: 0.41, tile: 0.04, grass: 0.03, concrete: 0.02 }
+  door: { at: "office door in front, truck gates at the side", step_m: 0.1, count: 3 }
+  parts: { chimney: 0.2, skylight: 0.5, loading_dock: 0.7, office_front: 0.7, yard: 0.9, plot_wall: 0.8, water_tank: 0.15 }
+  when: { dens: [2, 80, 6000, 30000], income: [800, 6000, 200000, 400000], built: [1850, 1950, 2030, 2040], place: { urban: 1, rural: 0.8 } }
+  measured: { fields: [short_m, long_m, roofs, roof_cover, court, joined, short_to_street, road_line_m, side_gap_m], size: "shape:hall_big", street: industrial }
+warehouse:
+  extends: making
+  what: Storage hall with truck gates
+  per: { of: people, n: { default: 900, USA: 326, new_world: 400, europe: 700, africa: 4000, south_asia: 3000 } }
+  short_m: [4.9, 14.9, 45.1]
+  long_m: [9.4, 32, 93.7]
+  storeys: [1, 1, 2]
+  storey_m: 7
+  roofs: { gable: 0.56, flat: 0.28, round: 0.08, hip: 0.04, shed: 0.04 }
+  pitch_deg: [5, 8, 20]
+  short_to_street: 0.6
+  road_line_m: [3.8, 9.9, 39.3]
+  front_garden_m: [5, 15, 50]
+  side_gap_m: [0, 0.6, 18.6]
+  joined: { none: 0.524, one: 0.221, two: 0.255 }
+  court: 0.002
+  bay_m: 6
+  glass: 0.03
+  walls: { metal: 0.65, panel: 0.2, block: 0.15 }
+  roof_cover: { metal: 0.7, felt: 0.3 }
+  door: { at: row of truck gates on a long side, step_m: 1.2, count: 6 }
+  parts: { loading_dock: 0.8, skylight: 0.4, office_front: 0.4, yard: 0.95 }
+  when: { dens: [2, 60, 4000, 20000], income: [800, 8000, 200000, 400000], built: [1900, 1965, 2030, 2040], place: { urban: 1, rural: 0.7 } }
+  measured: { fields: [short_m, long_m, roofs, court, joined, short_to_street, road_line_m, side_gap_m], size: warehouse, street: warehouse }
+  sources: [2]
+
+desk: { group: true, extends: work, what: "offices" }
+office_block:
+  extends: desk
+  what: Offices of 2 to 14 storeys
+  per: { of: services, n: { default: 250, USA: 128, europe: 200, africa: 700, south_asia: 500 } }
+  short_m: [11.2, 21.7, 50.3]
+  long_m: [18.7, 40.1, 87.7]
+  storeys: [2, 4, 9]
+  storey_m: 3.6
+  roofs: { flat: 0.67, gable: 0.19, hip: 0.15 }
+  pitch_deg: [10, 20, 35]
+  short_to_street: 0.53
+  road_line_m: [3.9, 8.6, 22.8]
+  front_garden_m: [0, 3, 15]
+  side_gap_m: [0, 0, 16.6]
+  joined: { none: 0.392, one: 0.319, two: 0.289 }
+  court: 0.052
+  bay_m: 2.7
+  glass: 0.42
+  walls: { brick: 0.36, render: 0.35, glass: 0.13, stone: 0.06, concrete: 0.06, metal: 0.03 }
+  roof_cover: { metal: 0.55, felt: 0.32, concrete: 0.1, tile: 0.03 }
+  door: { at: "middle of the front, glass hall", step_m: 0.1, count: 1 }
+  parts: { roof_machines: 0.8, car_park: 0.5, ground_floor_shop: 0.3, lift_house: 0.7, shop_sign: 0.5 }
+  when: { dens: [80, 2000, 60000, 200000], income: [1000, 9000, 300000, 600000], built: [1890, 1960, 2030, 2040], place: { urban: 1.3, rural: 0.1 } }
+  measured: { fields: [short_m, long_m, roofs, walls, roof_cover, court, joined, short_to_street, road_line_m, side_gap_m], size: "shape:office_block", street: office }
+  sources: [2]
+office_tower:
+  extends: desk
+  what: "Offices of 15 storeys and more, glass or stone skin"
+  per: { of: services, n: { default: 25000, CHN: 15000, ARE: 4000, SGP: 2500, HKG: 1500, europe: 60000 } }
+  short_m: [16.9, 33.3, 55.3]
+  long_m: [27.6, 50.4, 89.3]
+  storeys: [15, 22, 40]
+  storey_m: 3.95
+  roofs: { flat: 0.98, shed: 0.02 }
+  short_to_street: 0.53
+  road_line_m: [3.9, 8.6, 22.8]
+  front_garden_m: [0, 5, 25]
+  side_gap_m: [2, 12, 40]
+  joined: { none: 0.75, one: 0.15, two: 0.1 }
+  court: 0.008
+  bay_m: 1.5
+  glass: 0.7
+  walls: { glass: 0.86, concrete: 0.06, stone: 0.05, block: 0.03 }
+  roof_cover: { concrete: 0.67, felt: 0.21, gravel: 0.04, metal: 0.03, glass: 0.03, grass: 0.02 }
+  door: { at: high glass hall, step_m: 0, count: 2 }
+  parts: { podium: 0.5, roof_machines: 1, mast: 0.15, ground_floor_shop: 0.4, parking_under: 0.7 }
+  when: { dens: [2500, 9000, 80000, 300000], income: [3000, 20000, 300000, 600000], built: [1920, 1985, 2030, 2040], place: { urban: 1.3, rural: 0 } }
+  measured: { fields: [short_m, long_m, storeys, roofs, walls, roof_cover, court, short_to_street, road_line_m], size: "shape:office_tower", street: office }
+
+farming: { group: true, extends: work, what: "farm buildings" }
+barn:
+  extends: farming
+  what: "Barn or stable, wide doors, hardly a window"
+  per: { of: farm, n: { default: 60, europe: 3, new_world: 1.5, old_east: 8, east_asia_rich: 6, latin_america: 25, africa: 300, south_asia: 120, southeast_asia: 120 } }
+  short_m: [3.1, 9.7, 20.2]
+  long_m: [4.5, 18.5, 43.1]
+  storeys: [1, 1, 2]
+  storey_m: 4
+  roofs: { gable: 0.85, shed: 0.1, round: 0.05 }
+  pitch_deg: [10, 25, 45]
+  short_to_street: 0.4
+  road_line_m: [10, 35, 150]
+  front_garden_m: [5, 25, 120]
+  side_gap_m: [3, 8, 40]
+  joined: { none: 0.857, one: 0.112, two: 0.032 }
+  court: 0
+  bay_m: 4.5
+  glass: 0.02
+  walls: { boards: 0.4, metal: 0.35, brick: 0.2, stone: 0.05 }
+  roof_cover: { metal: 0.65, tile: 0.3, thatch: 0.05 }
+  door: { at: big gate in the gable or long side, step_m: 0.05, count: 1 }
+  parts: { silo: 0.2, yard: 0.9, lean_to: 0.35 }
+  when: { dens: [0.1, 2, 150, 600], place: { urban: 0.02, rural: 1 } }
+  measured: { fields: [short_m, long_m, court, joined], size: barn }
+greenhouse:
+  extends: farming
+  what: "Glass or plastic growing house, often many side by side"
+  per: { of: farm, n: { default: 400, NLD: 1.5, ESP: 6, CHN: 25, KOR: 4, JPN: 6, TUR: 20, europe: 10, africa: 3000, south_asia: 1500 } }
+  short_m: [2.9, 6.4, 23.5]
+  long_m: [5, 17.7, 52]
+  storeys: [1, 1, 1]
+  storey_m: 3
+  roofs: { gable: 0.5, round: 0.5 }
+  pitch_deg: [20, 25, 35]
+  short_to_street: 0.6
+  road_line_m: [10, 40, 200]
+  front_garden_m: [5, 30, 150]
+  side_gap_m: [0, 1.5, 10]
+  joined: { none: 0.741, one: 0.132, two: 0.127 }
+  court: 0.001
+  bay_m: 4
+  glass: 1
+  walls: { plastic: 0.7, glass: 0.3 }
+  roof_cover: { plastic: 0.7, glass: 0.3 }
+  door: { at: gable end, step_m: 0, count: 1 }
+  parts: { water_basin: 0.1 }
+  when: { dens: [2, 40, 1500, 5000], place: { urban: 0.1, rural: 1 } }
+  measured: { fields: [short_m, long_m, storeys, court, joined], size: greenhouse }
+
+# ------------------------------------------------------------------ PUBLIC
+public: { group: true, extends: building, what: "building for everybody" }
+
+teaching: { group: true, extends: public, what: "children and students" }
+kindergarten:
+  extends: teaching
+  what: Low house for small children in a fenced garden
+  per: { of: young, n: { default: 450, europe: 220, old_east: 250, africa: 1200, south_asia: 900 } }
+  short_m: [8.4, 17.7, 39.3]
+  long_m: [13.3, 33.7, 61.5]
+  storeys: [1, 2, 3]
+  storey_m: 3.3
+  roofs: { flat: 0.63, gable: 0.19, hip: 0.16, shed: 0.02 }
+  pitch_deg: [10, 20, 35]
+  short_to_street: 0.4
+  road_line_m: [8, 16, 40]
+  front_garden_m: [4, 10, 25]
+  side_gap_m: [5, 14, 35]
+  joined: { none: 0.803, one: 0.147, two: 0.05 }
+  court: 0.027
+  bay_m: 3
+  glass: 0.28
+  walls: { render: 0.55, brick: 0.3, wood: 0.15 }
+  roof_cover: { felt: 0.5, tile: 0.3, metal: 0.2 }
+  door: { at: garden side or middle, step_m: 0.1, count: 1 }
+  parts: { playground: 0.95, fence: 0.98, porch: 0.4 }
+  when: { dens: [20, 600, 40000, 100000], income: [600, 5000, 200000, 400000], place: { urban: 1.1, rural: 0.7 } }
+  measured: { fields: [short_m, long_m, storeys, roofs, court, joined], size: kindergarten }
+school:
+  extends: teaching
+  what: "Classroom wings one room deep along a corridor or gallery, with a yard"
+  per: { of: young, n: { default: 170, USA: 140, IND: 178 } }
+  short_m: [7.5, 18.3, 52]
+  long_m: [12.9, 39.1, 86.9]
+  storeys: [1, 3, 5]
+  storey_m: 3.6
+  roofs: { flat: 0.61, gable: 0.23, hip: 0.14, shed: 0.02 }
+  pitch_deg: [10, 20, 35]
+  short_to_street: 0.49
+  road_line_m: [4.2, 11, 38.1]
+  front_garden_m: [3, 12, 40]
+  side_gap_m: [0, 2.7, 18.7]
+  joined: { none: 0.675, one: 0.239, two: 0.085 }
+  court: 0.042
+  bay_m: 3
+  glass: 0.32
+  walls: { render: 0.5, brick: 0.35, block: 0.15 }
+  roof_cover: { felt: 0.35, metal: 0.35, tile: 0.2, concrete: 0.1 }
+  door: { at: "middle of the long side, porch", step_m: 0.4, count: 2 }
+  parts: { school_yard: 1, sports_field: 0.5, flag_pole: 0.5, gallery: 0.3, stair_tower: 0.4, plot_wall: 0.6 }
+  when: { place: { urban: 1, rural: 1 } }
+  measured: { fields: [short_m, long_m, storeys, roofs, court, joined, short_to_street, road_line_m, side_gap_m], size: school, street: school }
+  sources: [2, 3]
+university:
+  extends: teaching
+  what: Block of a university or college on a campus
+  per: { of: people, n: { default: 15000, new_world: 5000, europe: 8000, africa: 60000, south_asia: 40000 } }
+  short_m: [9.2, 22.3, 54.7]
+  long_m: [17.2, 45.2, 95.2]
+  storeys: [1, 4, 8]
+  storey_m: 3.9
+  roofs: { flat: 0.55, hip: 0.25, gable: 0.16, mansard: 0.02, shed: 0.02 }
+  pitch_deg: [12, 25, 40]
+  short_to_street: 0.45
+  road_line_m: [8, 20, 80]
+  front_garden_m: [3, 14, 60]
+  side_gap_m: [4, 14, 40]
+  joined: { none: 0.608, one: 0.255, two: 0.136 }
+  court: 0.049
+  bay_m: 3
+  glass: 0.33
+  walls: { render: 0.4, brick: 0.3, concrete: 0.15, glass: 0.15 }
+  roof_cover: { felt: 0.5, metal: 0.25, tile: 0.25 }
+  door: { at: "middle of the front, wide steps", step_m: 0.6, count: 2 }
+  parts: { entrance_canopy: 0.5, columns: 0.2, roof_machines: 0.6, lawn: 0.7 }
+  when: { dens: [100, 1500, 40000, 120000], place: { urban: 1.3, rural: 0.05 } }
+  measured: { fields: [short_m, long_m, storeys, roofs, court, joined], size: university }
+
+health: { group: true, extends: public, what: "clinics and hospitals" }
+clinic:
+  extends: health
+  what: Health post or doctors' house
+  per: { of: people, n: { default: 4500, USA: 2500, IND: 5700, KEN: 4200, europe: 5000 } }
+  short_m: [5.4, 12.1, 31.4]
+  long_m: [9.9, 20.6, 54.8]
+  storeys: [1, 1, 3]
+  storey_m: 3.2
+  roofs: { flat: 0.68, hip: 0.2, gable: 0.12 }
+  pitch_deg: [10, 18, 30]
+  short_to_street: 0.5
+  road_line_m: [6, 12, 30]
+  front_garden_m: [1, 6, 20]
+  side_gap_m: [1, 6, 25]
+  joined: { none: 0.626, one: 0.172, two: 0.202 }
+  court: 0.01
+  bay_m: 3
+  glass: 0.2
+  walls: { render: 0.65, brick: 0.25, block: 0.1 }
+  roof_cover: { metal: 0.45, felt: 0.25, concrete: 0.2, tile: 0.1 }
+  door: { at: "middle, ramp and porch", step_m: 0.15, count: 1 }
+  parts: { entrance_canopy: 0.5, car_park: 0.4, shop_sign: 0.9, plot_wall: 0.4 }
+  when: { place: { urban: 1, rural: 1 } }
+  measured: { fields: [short_m, long_m, roofs, court, joined], size: "sub:medical" }
+  sources: [2, 6, 7]
+hospital:
+  extends: health
+  what: "Hospital: wings or a bed tower on a wide base"
+  per: { of: people, n: { default: 60000, USA: 36000, europe: 45000, africa: 120000, IND: 90000 } }
+  short_m: [8.4, 21.2, 60.2]
+  long_m: [14.6, 42.8, 103.2]
+  storeys: [1, 3, 8]
+  storey_m: 3.8
+  roofs: { flat: 0.53, hip: 0.28, gable: 0.15, mansard: 0.02, pyramid: 0.02 }
+  pitch_deg: [10, 20, 35]
+  short_to_street: 0.48
+  road_line_m: [5.1, 13.3, 48.2]
+  front_garden_m: [5, 20, 80]
+  side_gap_m: [0, 2.3, 17.4]
+  joined: { none: 0.604, one: 0.273, two: 0.123 }
+  court: 0.045
+  bay_m: 3.3
+  glass: 0.3
+  walls: { render: 0.5, brick: 0.2, concrete: 0.15, glass: 0.15 }
+  roof_cover: { felt: 0.6, concrete: 0.25, tile: 0.15 }
+  door: { at: "main hall under a canopy, second door for ambulances", step_m: 0, count: 3 }
+  parts: { entrance_canopy: 0.9, car_park: 0.85, roof_machines: 0.9, helipad: 0.15, lift_house: 0.9 }
+  when: { dens: [30, 800, 40000, 120000], place: { urban: 1.4, rural: 0.2 } }
+  measured: { fields: [short_m, long_m, storeys, roofs, court, joined, short_to_street, road_line_m, side_gap_m], size: hospital, street: hospital }
+  sources: [2]
+
+town: { group: true, extends: public, what: "town and state" }
+town_hall:
+  extends: town
+  what: Town hall or other house of the state on a square or main street
+  per: { of: people, n: { default: 12000, europe: 6000, FRA: 1900, africa: 30000, south_asia: 25000 } }
+  short_m: [6.6, 18.4, 52.9]
+  long_m: [12, 36.3, 89.6]
+  storeys: [1, 3, 5]
+  storey_m: 4
+  roofs: { flat: 0.47, gable: 0.26, hip: 0.25, mansard: 0.02 }
+  pitch_deg: [20, 32, 50]
+  short_to_street: 0.3
+  road_line_m: [8, 16, 40]
+  front_garden_m: [0, 6, 30]
+  side_gap_m: [2, 10, 30]
+  joined: { none: 0.568, one: 0.272, two: 0.16 }
+  court: 0.076
+  bay_m: 3
+  glass: 0.24
+  walls: { render: 0.5, stone: 0.25, brick: 0.25 }
+  roof_cover: { tile: 0.45, metal: 0.35, concrete: 0.2 }
+  door: { at: "middle of the front, up steps", step_m: 0.8, count: 1 }
+  parts: { flag_pole: 0.95, clock_tower: 0.25, columns: 0.25, balcony: 0.4, square_in_front: 0.6 }
+  when: { place: { urban: 1, rural: 1 } }
+  measured: { fields: [short_m, long_m, roofs, court, joined], size: government }
+fire_or_police_station:
+  extends: town
+  what: "Fire station with truck gates, or police station"
+  per: { of: people, n: { default: 12000, USA: 4000, europe: 9000, africa: 60000, south_asia: 60000 } }
+  short_m: [7.5, 18.7, 36.2]
+  long_m: [15.4, 30.5, 64.6]
+  storeys: [1, 2, 3]
+  storey_m: 4
+  roofs: { flat: 0.58, gable: 0.24, hip: 0.14, pyramid: 0.02, round: 0.02 }
+  pitch_deg: [10, 20, 35]
+  short_to_street: 0.4
+  road_line_m: [8, 15, 30]
+  front_garden_m: [3, 9, 20]
+  side_gap_m: [2, 8, 30]
+  joined: { none: 0.614, one: 0.244, two: 0.142 }
+  court: 0.009
+  bay_m: 4.2
+  glass: 0.22
+  walls: { brick: 0.45, render: 0.4, panel: 0.15 }
+  roof_cover: { felt: 0.55, metal: 0.25, tile: 0.2 }
+  door: { at: "2 to 6 gates to the street, door beside them", step_m: 0, count: 4 }
+  parts: { roller_gate: 0.6, hose_tower: 0.25, flag_pole: 0.5, mast: 0.5 }
+  when: { place: { urban: 1.1, rural: 0.8 } }
+  measured: { fields: [short_m, long_m, roofs, court, joined], size: fire_station }
+  sources: [2]
+sports_hall:
+  extends: town
+  what: "Sports or town meeting hall, one high room"
+  per: { of: people, n: { default: 20000, europe: 5000, new_world: 6000, africa: 200000, south_asia: 200000 } }
+  short_m: [15.2, 27.7, 51.8]
+  long_m: [26.2, 42.5, 82]
+  storeys: [1, 1, 2]
+  storey_m: 7
+  roofs: { flat: 0.64, gable: 0.19, round: 0.13, hip: 0.04 }
+  pitch_deg: [5, 12, 25]
+  short_to_street: 0.45
+  road_line_m: [10, 22, 60]
+  front_garden_m: [5, 15, 50]
+  side_gap_m: [5, 14, 40]
+  joined: { none: 0.642, one: 0.26, two: 0.098 }
+  court: 0.004
+  bay_m: 5
+  glass: 0.12
+  walls: { panel: 0.45, brick: 0.3, render: 0.25 }
+  roof_cover: { felt: 0.5, metal: 0.5 }
+  door: { at: low porch wing, step_m: 0.1, count: 1 }
+  parts: { car_park: 0.7, sports_field: 0.4, skylight: 0.3 }
+  when: { dens: [40, 800, 30000, 90000], income: [2000, 12000, 200000, 400000], built: [1920, 1965, 2030, 2040], place: { urban: 1.2, rural: 0.5 } }
+  measured: { fields: [short_m, long_m, roofs, court, joined], size: sports_hall }
+railway_station:
+  extends: town
+  what: "Station house along the track, platforms and roofs behind"
+  per: { of: people, n: { default: 60000, europe: 14000, old_east: 16000, JPN: 14000, IND: 180000, new_world: 150000, africa: 600000, latin_america: 700000 } }
+  short_m: [5.5, 16.8, 57]
+  long_m: [12.7, 38.3, 185.9]
+  storeys: [1, 1, 3]
+  storey_m: 4.2
+  roofs: { flat: 0.53, gable: 0.22, hip: 0.11, round: 0.11, shed: 0.04 }
+  pitch_deg: [15, 28, 45]
+  short_to_street: 0.1
+  road_line_m: [8, 16, 40]
+  front_garden_m: [3, 10, 30]
+  side_gap_m: [5, 20, 80]
+  joined: { none: 0.562, one: 0.231, two: 0.207 }
+  court: 0.01
+  bay_m: 3.4
+  glass: 0.25
+  walls: { render: 0.4, brick: 0.4, stone: 0.1, glass: 0.1 }
+  roof_cover: { tile: 0.4, metal: 0.35, felt: 0.25 }
+  door: { at: "middle of the long side, one front to the town, one to the platform", step_m: 0.2, count: 3 }
+  parts: { clock: 0.7, platform_roof: 0.8, square_in_front: 0.6, entrance_canopy: 0.5 }
+  when: { place: { urban: 1, rural: 1 } }
+  measured: { fields: [short_m, long_m, roofs, court, joined], size: train_station }
+
+worship: { group: true, extends: public, what: "houses of prayer" }
+church:
+  extends: worship
+  what: "Church of Catholics or Protestants: long nave, tower or bell gable, gable to the street"
+  per: { of: christians, n: { default: 1000, USA: 520, europe: 1300, africa: 600, latin_america: 1200 } }
+  short_m: [9.4, 19.5, 35.4]
+  long_m: [16.7, 32.7, 57.5]
+  storeys: [1, 1, 1]
+  storey_m: 9
+  roofs: { gable: 0.56, hip: 0.22, flat: 0.12, pyramid: 0.06, dome: 0.02, shed: 0.02 }
+  pitch_deg: [25, 45, 60]
+  short_to_street: 0.54
+  road_line_m: [2.7, 8.4, 25.9]
+  front_garden_m: [1, 8, 30]
+  side_gap_m: [0, 2.5, 19.7]
+  joined: { none: 0.614, one: 0.225, two: 0.161 }
+  court: 0.015
+  bay_m: 4.5
+  glass: 0.14
+  walls: { stone: 0.35, brick: 0.3, render: 0.3, wood: 0.05 }
+  roof_cover: { tile: 0.4, metal: 0.25, slate: 0.2, felt: 0.15 }
+  door: { at: "middle of the gable end, usually the west", step_m: 0.4, count: 1 }
+  parts: { tower: 0.6, apse: 0.5, churchyard: 0.4, cross: 0.95, buttresses: 0.35 }
+  when: { religion: { christians: 0.1 } }
+  measured: { fields: [short_m, long_m, roofs, court, joined, short_to_street, road_line_m, side_gap_m], size: church, street: worship }
+  sources: [2]
+orthodox_church:
+  extends: worship
+  what: "Orthodox church: cross or square plan under domes, apse to the east"
+  per: { of: orth, n: { default: 3500, GRC: 900, ROU: 1200, ETH: 1500, CYP: 900 } }
+  short_m: [8, 12, 22]
+  long_m: [11, 19, 34]
+  storeys: [1, 1, 1]
+  storey_m: 9
+  roofs: { onion: 0.45, dome: 0.4, gable: 0.15 }
+  pitch_deg: [25, 35, 45]
+  short_to_street: 0.5
+  road_line_m: [6, 14, 40]
+  front_garden_m: [4, 10, 40]
+  side_gap_m: [6, 15, 40]
+  joined: { none: 0.93, one: 0.05, two: 0.02 }
+  court: 0
+  bay_m: 3.5
+  glass: 0.07
+  walls: { render: 0.6, brick: 0.2, stone: 0.15, logs: 0.05 }
+  roof_cover: { metal: 0.65, tile: 0.35 }
+  door: { at: west end, step_m: 0.4, count: 1 }
+  parts: { domes: 0.9, bell_tower: 0.7, apse: 1, cross: 1, plot_wall: 0.5 }
+  when: { religion: { orth: 0.1 } }
+mosque:
+  extends: worship
+  what: "Mosque: square or wide hall turned to Mecca, dome, minaret"
+  per: { of: musl, n: { default: 700, IDN: 330, EGY: 700, TUR: 950, europe: 5000 } }
+  short_m: [7.9, 14.2, 29.4]
+  long_m: [10.8, 19.2, 40.5]
+  storeys: [1, 1, 2]
+  storey_m: 5.5
+  roofs: { flat: 0.45, dome: 0.35, hip: 0.12, pyramid: 0.08 }
+  pitch_deg: [20, 30, 35]
+  short_to_street: 0.54
+  road_line_m: [2.7, 8.4, 25.9]
+  front_garden_m: [0, 4, 20]
+  side_gap_m: [0, 2.5, 19.7]
+  joined: { none: 0.839, one: 0.123, two: 0.038 }
+  court: 0.017
+  bay_m: 3.5
+  glass: 0.14
+  walls: { render: 0.65, stone: 0.2, brick: 0.15 }
+  roof_cover: { concrete: 0.6, metal: 0.25, tile: 0.15 }
+  door: { at: "side away from Mecca, through a porch or court", step_m: 0.3, count: 2 }
+  parts: { minaret: 0.75, dome: 0.7, wash_place: 0.9, porch: 0.6, loudspeakers: 0.8, turned_to_mecca: 0.97 }
+  when: { religion: { musl: 0.05 } }
+  measured: { fields: [short_m, long_m, court, joined, short_to_street, road_line_m, side_gap_m], size: mosque, street: worship }
+  sources: [8]
+hindu_temple:
+  extends: worship
+  what: "Temple: tower over a small shrine room, hall and porch in front; most are small"
+  per: { of: hind, n: { default: 500, IND: 400 } }
+  short_m: [2, 5, 15]
+  long_m: [2.5, 8, 28]
+  storeys: [1, 1, 1]
+  storey_m: 4
+  roofs: { stepped_tower: 0.7, flat: 0.2, dome: 0.1 }
+  pitch_deg: [60, 70, 78]
+  short_to_street: 0.6
+  road_line_m: [3, 8, 30]
+  front_garden_m: [0, 3, 20]
+  side_gap_m: [1, 5, 25]
+  joined: { none: 0.726, one: 0.162, two: 0.112 }
+  court: 0.01
+  bay_m: 2.5
+  glass: 0.02
+  walls: { render: 0.6, stone: 0.35, marble: 0.05 }
+  roof_cover: { render: 0.7, stone: 0.3 }
+  door: { at: "east, up steps", step_m: 0.6, count: 1 }
+  parts: { tower: 0.8, porch: 0.7, gate_tower: 0.08, flag: 0.8, plot_wall: 0.5, tank: 0.1 }
+  when: { religion: { hind: 0.05 } }
+  measured: { fields: [court, joined], size: temple }
+  sources: [3]
+buddhist_temple:
+  extends: worship
+  what: "Temple or monastery: halls with wide tiled roofs round courts, pagoda or stupa"
+  per: { of: budd, n: { default: 2000, CHN: 8000, THA: 1500, JPN: 900 } }
+  short_m: [5.1, 9.8, 24.9]
+  long_m: [8.2, 16.9, 40.3]
+  storeys: [1, 1, 2]
+  storey_m: 5
+  roofs: { hip: 0.5, gable: 0.4, pyramid: 0.1 }
+  pitch_deg: [28, 38, 50]
+  short_to_street: 0.2
+  road_line_m: [8, 25, 80]
+  front_garden_m: [8, 25, 80]
+  side_gap_m: [4, 10, 40]
+  joined: { none: 0.726, one: 0.162, two: 0.112 }
+  court: 0.25
+  bay_m: 3.6
+  glass: 0.08
+  walls: { wood: 0.45, render: 0.45, stone: 0.1 }
+  roof_cover: { tile: 0.9, metal: 0.1 }
+  door: { at: "middle of the long side, on the axis of a gate", step_m: 0.9, count: 3 }
+  parts: { gate: 0.8, pagoda_or_stupa: 0.5, curved_eaves: 0.9, court: 0.9, plot_wall: 0.7 }
+  when: { religion: { budd: 0.05 } }
+  measured: { fields: [short_m, long_m, joined], size: temple }
+synagogue:
+  extends: worship
+  what: "Synagogue: hall with galleries, shrine wall towards Jerusalem"
+  per: { of: jewi, n: { default: 1500, ISR: 600 } }
+  short_m: [9.8, 17.7, 33.5]
+  long_m: [16.4, 28.7, 51.6]
+  storeys: [1, 2, 3]
+  storey_m: 4.5
+  roofs: { flat: 0.4, gable: 0.35, hip: 0.15, dome: 0.1 }
+  pitch_deg: [20, 30, 45]
+  short_to_street: 0.6
+  road_line_m: [5, 10, 25]
+  front_garden_m: [0, 4, 15]
+  side_gap_m: [0, 5, 20]
+  joined: { none: 0.589, one: 0.2, two: 0.211 }
+  court: 0.005
+  bay_m: 3.6
+  glass: 0.16
+  walls: { render: 0.4, brick: 0.3, stone: 0.3 }
+  roof_cover: { tile: 0.4, metal: 0.3, concrete: 0.3 }
+  door: { at: end facing the shrine wall, step_m: 0.4, count: 1 }
+  parts: { dome: 0.15, round_window: 0.5, fence: 0.6 }
+  when: { religion: { jewi: 0.002 } }
+  measured: { fields: [short_m, long_m, court, joined], size: synagogue }
+gurdwara:
+  extends: worship
+  what: "Sikh house of prayer: white hall with domes, doors on four sides, kitchen hall"
+  per: { of: sikh, n: { default: 700, europe: 1800, new_world: 2500 } }
+  short_m: [9, 15, 30]
+  long_m: [12, 22, 45]
+  storeys: [1, 2, 3]
+  storey_m: 4.5
+  roofs: { dome: 0.8, flat: 0.2 }
+  pitch_deg: [0, 0, 0]
+  short_to_street: 0.5
+  road_line_m: [6, 14, 40]
+  front_garden_m: [3, 8, 30]
+  side_gap_m: [3, 10, 40]
+  joined: { none: 0.88, one: 0.1, two: 0.02 }
+  court: 0.15
+  bay_m: 3
+  glass: 0.18
+  walls: { render: 0.7, marble: 0.3 }
+  roof_cover: { concrete: 0.8, marble: 0.2 }
+  door: { at: "all four sides, main one up steps", step_m: 0.6, count: 4 }
+  parts: { domes: 0.9, flag_mast: 1, kitchen_hall: 1, tank: 0.15, gate: 0.6 }
+  when: { religion: { sikh: 0.005 } }
