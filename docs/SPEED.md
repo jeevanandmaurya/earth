@@ -93,3 +93,24 @@ Measured on a phone-sized picture on the PC (RTX 3050), not yet on a phone. Grap
 - `calm`: shadow maps are kept longer, do not sway, and at most one is drawn in a picture: 2.8 to 1.1 ms in Paris.
 - `fit`: the canvas has the size that is worked out and the browser enlarges it: last step 0.24 to 0.10 ms. On the phone this step was the dearest, 22 of 86 ms.
 - Light while moving, sharp at rest: while the view changes the picture is worked out at half the width (`min: .5`, a quarter of the full pixels). After 10 pictures at rest it is made at full size, the first 11 out of sight (`veil`), then nothing more is drawn. Which pieces of land are wanted follows a fixed sharpness (`aim`), or streets would change at every stop. The gain could not be measured on the PC, whose card is hardly held up by pixels.
+
+## A jump into a big city (28 December 2026)
+
+Time from the jump until every wanted piece of ground is there. High quality, 1920 x 1080, four workers, two rounds, old and new in turns (seconds):
+
+| Place | before | after |
+|---|---|---|
+| Tokyo | 21.4, 22.0 | 18.3, 17.7 |
+| Delhi | 14.6, 14.6 | 9.9, 9.6 |
+| Florence | 20.1 (one round; in the other the browser hardly drew) | 13.1, 12.9 |
+| Paris, near the ground | 17.6, (15.6) | 13.7, 13.7 |
+
+The bracketed Paris round is not comparable: the browser drew only 16 pictures and had not yet asked for most pieces.
+
+- The time is work of the processor, spread over hundreds of small causes. Downloads and the graphics card take 1 to 2 s. More workers do not help, they wait for memory: 4 workers 22 to 28 s, 6 workers 26 s, 8 workers 33 s.
+- Fewer pieces (`FLAT` in planet.js): flat ground seen from the side is squeezed on the screen and needs less detail. Slopes keep theirs. Tokyo 570 -> 384 pieces, Florence 1000 -> 620.
+- Height and type of a house are worked out once and kept with its plot (`nature` in terrain.js); three levels used to do it each for themselves. Who lives there is now asked for a square of about 300 m (`around`), no longer for the middle of the piece, so a house is the same from near and far. A few houses therefore changed colour or type.
+- `pick` in society.js: five times faster, the same answer in 120 000 of 120 000 cases.
+- Tried and dropped: all fine levels of one place to the same worker. The same squares were still planned about as often.
+
+Open: Tokyo gains least. What is left there is planning the plots and streets (`plots`, `rivals`, `streets`), the thin far houses, and the trees and things of level 14.
