@@ -13,7 +13,7 @@ layout(location=7)in vec4 iT;layout(location=8)in vec4 iT1;layout(location=9)in 
 `;
 export const TERRAIN_VS = COMMON + `
 layout(location=0)in vec3 aGrid;layout(location=1)in vec4 iC;layout(location=2)in vec4 iI;layout(location=3)in vec3 iO;layout(location=4)in vec3 iB;layout(location=5)in vec4 iA;layout(location=6)in vec3 iW;${BENT} // iW: the part of the piece that is drawn, corner and size. centre+layer, cell/morph/axis/hi, origin mod 1024, origin mod 262144, map anchor (farm.js)
-uniform sampler2DArray uPos;uniform mat4 uVP;uniform float uLog;uniform float uSea;uniform sampler2D uWave;uniform float uWaveH;uniform sampler2D uSoil;uniform highp sampler2DArray uT1;out vec4 vS; // vS: colour of the bare dry ground, share of it without plants
+uniform sampler2DArray uPos;uniform mat4 uVP;uniform float uLog;uniform float uSea;uniform sampler2D uWave;uniform float uWaveH;uniform sampler2D uSoil;uniform highp sampler2DArray uT1;out vec4 vS;out float vK; // vS: colour of the bare dry ground, share of it without plants; vK: is this the wall that closes cracks between pieces?
 out vec3 vP;out vec3 vO;out vec3 vB;out vec3 vT;out float vW;out vec3 vF;flat out vec4 vI;flat out vec4 vA;
 ${CHART}
 ${BEND}
@@ -26,7 +26,7 @@ void main(){vec2 G=iW.xy+aGrid.xy*iW.z;ivec2 g=ivec2(min(G,63.));int L=int(iC.w+
  vO=iO+p.xyz-up*(uSea>.5?p.w:0.);vB=iB+p.xyz;int ax=int(iI.z);
  if(uSea>.5&&uWaveH>0.){float dd=length(r),k=smoothstep(900.,60.,dd)*smoothstep(.2,4.,-p.w);if(k>0.){vec2 q=ax==0?vO.yz:ax==1?vO.xz:vO.xy;float l=max(1.,log2(iI.x*8.));float h=textureLod(uWave,q/128.+uTime*vec2(.016,.011),l).b+.6*textureLod(uWave,q.yx/64.-uTime*vec2(.021,.017),l+1.).b-.8;r+=up*h*uWaveH*2.2*k;}}
  if(iI.x<5.&&uSea<.5){float a=textureLod(uT1,vec3((G*4.+.5)/257.,iC.w),0.).a;r-=up*smoothstep(.40,.58,a)*(1.-smoothstep(.72,.88,a))*(.08+.11*iI.x)*smoothstep(800.,600.,length(r));} // land lies a little under the road drawn on it, or its corners poke through
- r-=up*aGrid.z*max(iI.x*7.,fract(iI.z)*1e6);
+ r-=up*aGrid.z*max(iI.x*7.,fract(iI.z)*1e6);vK=aGrid.z;
  vS=textureLod(uSoil,geoUV(up),0.);vS.rgb*=vS.rgb;vP=r;vT=vec3((G*2.+.5)/129.,float(L));vI=iI;gl_Position=uVP*vec4(r,1.);if(uLog>.5)gl_Position=logz(gl_Position);}`;
 /* the same land with nothing but its shape, for the picture of shapes and for shadows */
 export const SHAPE_VS = COMMON + `

@@ -92,6 +92,13 @@ function crisp(a) {
     const w = clamp((Math.abs(r - l) + Math.abs(d - u) + Math.abs(lap) - 170) / 260, 0, 1), v = h - CRISP * w * lap; o[i] = Math.round(lap > 0 ? Math.max(v, Math.min(h, l, r, u, d)) : v); }
   return o;
 }
+/** The measured line of a river has a point every hundred metres and more, so a fall is spread out over as much. Where the water drops steeply it does so at one place: the drop is
+ *  drawn together to a step in the middle, a third as long as it is high (steeper water could not be told from the walls that close cracks in the ground) */
+export function falls(p, W, Z, ty) {
+  const n = Z.length, k = Math.cos((90 - (ty + .5) * 7.5) * Math.PI / 180) * 7.5 * 111320, m = 7.5 * 111320, at = []; for (let i = 1; i < n; i++) { const d = Math.abs(Z[i] - Z[i - 1]); if (d < 5) continue; const L = Math.hypot((p[i * 2] - p[i * 2 - 2]) * k, (p[i * 2 + 1] - p[i * 2 - 1]) * m); if (d / L > .06 && d / 3.2 + 8 < L) at.push(i, (d / 3.2 + 1) / L / 2, 3 / L); } if (!at.length) return { p, W, Z };
+  const P = new Float32Array(p.length + at.length / 3 * 8), w = new Uint16Array(n + at.length / 3 * 4), z = new Float32Array(w.length); let o = 0, a = 0; const put = (x, y, b, c) => { P[o * 2] = x; P[o * 2 + 1] = y; w[o] = b; z[o++] = c; };
+  for (let i = 0; i < n; i++) { if (at[a] === i) { const h = at[a + 1], e = at[a + 2]; a += 3; for (const [t, q] of [[.5 - h - e, i - 1], [.5 - h, i - 1], [.5 + h, i], [.5 + h + e, i]]) put(p[i * 2 - 2] + (p[i * 2] - p[i * 2 - 2]) * t, p[i * 2 - 1] + (p[i * 2 + 1] - p[i * 2 - 1]) * t, W[q], Z[q]); } put(p[i * 2], p[i * 2 + 1], W[i], Z[i]); } return { p: P, W: w, Z: z };
+}
 export class Tile {
   /** wave: elevation bitstream, b: the unzipped rest, fine: the fine level or null */
   constructor(tx, ty, wave, b, base, fine = null) {
@@ -126,7 +133,7 @@ export class Tile {
     const q = o + 10 * count, step = (k, i) => { const v = u16(q + 2 * N * k, N, i); return v >>> 1 ^ -(v & 1); };
     for (let r = 0; r < count; r++) {
       const k = u16(o, count, r), p = new Float32Array(k * 2), Z = new Float32Array(k), W = new Uint16Array(k); let x = i32(o + 2 * count, count, r), y = i32(o + 6 * count, count, r), a = 0, c = 0, m = 0;
-      for (let i = 0; i < k; i++, s++) { p[i * 2] = (x += step(0, s)) * U; p[i * 2 + 1] = (y += step(1, s)) * U; W[i] = a += step(2, s); m = Math.max(m, a); Z[i] = (c += step(3, s)) / 4; } this.rivers.push({ w: m, p, W, Z, ...extent(p, this.tx, this.ty) });
+      for (let i = 0; i < k; i++, s++) { p[i * 2] = (x += step(0, s)) * U; p[i * 2 + 1] = (y += step(1, s)) * U; W[i] = a += step(2, s); m = Math.max(m, a); Z[i] = (c += step(3, s)) / 4; } this.rivers.push({ w: m, ...falls(p, W, Z, this.ty), ...extent(p, this.tx, this.ty) });
     }
   }
   /** map height. The samples around a cell are kept (CK), so look has to be a new function whenever other tiles have been loaded; the worker makes one for every piece */

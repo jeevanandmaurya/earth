@@ -10,5 +10,5 @@ spheres:
   biosphere: { title: Life, branches: [biomes, provinces, communities, plants, plantations, growth] }
   anthroposphere: { title: People, branches: [settlement, countries, society, clues, writing, facades, skylines, crops, farmland, famous] }
 
-  objects: { title: Things, branches: [houses, towers, landmarks, woods, vehicles, people, animals, water, energy, farm, street] }   # docs/OBJECTS.md
+  objects: { title: Things, branches: [houses, towers, landmarks, woods, vehicles, people, animals, water, energy, farm, street, rail, grounds] }   # docs/OBJECTS.md
   chronosphere: { title: Time, branches: [epochs] }

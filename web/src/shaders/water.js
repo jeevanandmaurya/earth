@@ -2,11 +2,11 @@
 import { COMMON } from './common.js';
 import { LIGHT } from './air.js';
 export const WATER_FS = COMMON + LIGHT + `
-in vec3 vP;in vec3 vO;in vec3 vB;in vec3 vT;in float vW;flat in vec4 vI;out vec4 o;
+in vec3 vP;in vec3 vO;in vec3 vB;in vec3 vT;in float vW;in float vK;flat in vec4 vI;out vec4 o;
 uniform sampler2DArray uT1;uniform sampler2D uWave;uniform sampler2D uTemp;uniform sampler2D uNoise;uniform sampler2D uSky;uniform sampler2D uLocS;uniform vec3 uKd[7];uniform vec3 uGlow[7];uniform vec3 uLakeA;uniform vec3 uLakeS;uniform vec3 uRivA;uniform vec3 uRivS;uniform vec3 uCoral;uniform vec3 uBed;uniform vec2 uBedT;uniform vec3 uCap;uniform vec4 uIce;uniform vec3 uIceC;uniform float uDT;uniform vec3 uCU;uniform vec3 uCS;uniform vec3 uCR;uniform float uAltK;uniform vec3 uMoonC;
 vec2 pl(vec3 p,int a){return a==0?p.yz:a==1?p.xz:p.xy;}
 vec3 un(vec2 d,int a,vec3 n){vec3 t=a==0?vec3(0,d):a==1?vec3(d.x,0,d.y):vec3(d,0);return t-n*dot(t,n);}
-void main(){float dep=-vW;if(dep<=0.)discard;{vec3 face=cross(dFdx(vP),dFdy(vP));if(abs(dot(face,normalize(uCam+vP)))<.25*length(face))discard;} /* the skirts that close cracks in the ground are walls, and water has none */ vec3 pe=uCam+vP,up=normalize(pe);float dist=length(vP);vec3 V=-vP/dist;int ax=int(vI.z);vec2 q=pl(vO,ax),Q=pl(vB,ax),g=geoUV(up);float px=dist*uPix;
+void main(){float dep=-vW;if(dep<=0.)discard;vec3 face=cross(dFdx(vP),dFdy(vP));float lie=abs(dot(face,normalize(uCam+vP)))/max(length(face),1e-9);if(vK>.001)discard;lie=max(lie,.05); /* the skirts that close cracks in the ground are walls, and water has none */ vec3 pe=uCam+vP,up=normalize(pe);float dist=length(vP);vec3 V=-vP/dist;int ax=int(vI.z);vec2 q=pl(vO,ax),Q=pl(vB,ax),g=geoUV(up);float px=dist*uPix;
  float mu=dot(up,uSun);vec4 w=texture(uWeather,g),loc=textureLod(uLocS,g,0.);vec4 t1=texture(uT1,vec3(((vT.xy*129.-.5)*2.+.5)/257.,vT.z));float hi=step(.5,vI.w),rv=hi*smoothstep(.72,.9,t1.a);
  // state of the sea here: mean wave height of the month, raised under storms; the wind that goes with it
  float open=smoothstep(3.,25.,dep)*(1.-rv),Hs=loc.g*8.*mix(.75,1.5,w.r*w.b+w.b*.6)*mix(.25,1.,open),U=sqrt(Hs/.0246),wind=U/9.;
@@ -32,6 +32,8 @@ void main(){float dep=-vW;if(dep<=0.)discard;{vec3 face=cross(dFdx(vP),dFdy(vP))
  // breaking waves: they break where the water is about as deep as they are high, in lines that run up the shore
  {float hb=clamp(loc.g*8.*.75,.25,2.4),br=smoothstep(hb*1.6,hb*.7,dep)*(1.-rv)*smoothstep(.0015,.008,length(vec2(dFdx(dep),dFdy(dep)))/max(length(vec2(length(dFdx(vP)),length(dFdy(vP)))),1e-4));if(br>0.){vec2 qr=mat2(.8,.6,-.6,.8)*q;float big=texture(uNoise,Q/730.).r,ph=5.2*sqrt(max(dep,0.)/hb)+uTime*.55+(big-.5)*5.+(texture(uNoise,qr/190.).g-.5)*2.,cs=.5+.5*sin(ph),front=pow(cs,12.),wash=pow(.5+.5*sin(ph-.9),3.);
   float lace=smoothstep(.46,.66,texture(uNoise,qr/53.+uTime*.004).r*.5+texture(uNoise,q.yx/31.-uTime*.006).b*.5),set=smoothstep(.36,.58,texture(uNoise,qr/420.).b);float s=(front*.95+wash*lace*.55)*set;s=max(s,smoothstep(.4,.05,dep+.15*sin(ph))*mix(.35,.9,lace));foam=max(foam,sat(s)*br*smoothstep(60.,8.,px));}}
+ // rapids and falls: water that runs downhill breaks up, and comes down in white streaks
+ {float run=sqrt(max(0.,1.-lie*lie))/lie,fall=max(smoothstep(.45,1.1,run),rv*smoothstep(.05,.40,run)*.8);if(fall>.01){vec3 N=normalize(face);N*=sign(dot(N,up));vec3 down=normalize(N*dot(N,up)-up),sd=cross(N,down);vec2 s=vec2(dot(vO,sd),dot(vO,down));float st=texture(uNoise,vec2(s.x/5.3,s.y/37.-uTime*.16)).r*.6+texture(uNoise,vec2(s.x/1.7+.3,s.y/13.-uTime*.42)).g*.4;st=mix(st,.5,smoothstep(.4,3.,px));float s2=smoothstep(.30,.68,st);foam=max(foam,fall*mix(.16,.74,s2));}}
  body=mix(body,vec3(uCap.z*1.25),sat(foam));vec3 c=body*irr*(1.-F*.9)+sky*F+spec*(1.-sat(foam));
  float ic=smoothstep(uIce.y,uIce.x,T);if(ic>.0){vec4 nz=texture(uNoise,Q/(uIce.z*9.)),nb=texture(uNoise,Q/90000.);float fl=texture(uNoise,Q/uIce.z).a;float m=smoothstep(1.02-ic*1.1,1.10-ic*1.1,nz.g*.45+nb.r*.4+fl*.15);float crack=smoothstep(.02,.06,abs(nz.b-.5)+(ic-.75)*.12);m*=mix(crack,1.,smoothstep(300.,3000.,px)*.6);c=mix(c,uIceC*(.85+.3*nz.r)*irr*.95,m);}
  float mz=smoothstep(.02,-.1,mu);vec3 HM=normalize(V+uMoon);float mr=rough+.01,mn=max(dot(n,HM),0.),mD=mr/(PI*pow(mn*mn*(mr-1.)+1.,2.));c+=uMoonC*mz*(min(mD,30.)*.10*step(0.,dot(up,uMoon))+max(dot(up,uMoon),0.)*body*1.);

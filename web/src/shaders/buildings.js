@@ -75,7 +75,7 @@ void main(){vec4 S=floor(vS+.5);GX=dFdx(vUV);GY=dFdy(vUV);
 #endif
  vec3 PX=dFdx(vP),PY=dFdy(vP),n=normalize(vN),V=-normalize(vP);if(dot(n,V)<0.)n=-n;float dist=length(vP),px=dist*uPix,mu=dot(uUp,uSun),slant=max(dot(n,V),.12);vec3 c=lin(vC.rgb),glow=vec3(0);float gloss=0.,seed=S.y;vec4 nz=textureGrad(uNoise,vUV/9.+seed*.071,GX/9.,GY/9.),nw=textureGrad(uNoise,vUV/vec2(2.3,11.)+seed*.13,GX/vec2(2.3,11.),GY/vec2(2.3,11.));
  if(TOP){int m=int(S.x);float a=px/slant*.6;float t=vUV.y,x=vUV.x;c*=.80+.4*nz.r;
-  vec4 big=textureGrad(uNoise,vUV/27.+seed*.0371,GX/27.,GY/27.),mid=textureGrad(uNoise,vUV.yx/6.5+seed*.217,GX.yx/6.5,GY.yx/6.5);float tone=hash1(vec2(seed,3.7));
+  vec4 big=textureGrad(uNoise,vUV/27.+seed*.0371,GX/27.,GY/27.),mid=textureGrad(uNoise,vUV.yx/6.5+seed*.217,GX.yx/6.5,GY.yx/6.5);float tone=mix(hash1(vec2(seed,3.7)),mod(seed,16.)/15.,.7);
 
 #ifdef LEAF
   if(m==8){vec4 lf=textureGrad(uNoise,vUV*.9+seed*.1,GX*.9,GY*.9);c*=.25+1.0*lf.r*(.4+1.2*nz.g);n=normalize(n+(lf.rgb-.5)*1.1);}
@@ -95,7 +95,7 @@ void main(){vec4 S=floor(vS+.5);GX=dFdx(vUV);GY=dFdy(vUV);
  }else{int s0=int(S.x),s=(s0&31)*4,ds=(s0>>5)*4;vec4 A=uFac[s],B=uFac[s+1],C=uFac[s+2],D=uFac[s+3];float nb=S.z,code=S.w,st=2.2+mod(code,32.)*.1,fl=floor(code/32.+.001);bool shop=mod(fl,2.)>.5,door=mod(floor(fl/2.),2.)>.5,gar=mod(floor(fl/4.),2.)>.5,tower=shop&&gar;if(tower)shop=gar=false; /* shop and garage together: a storey of a tower (things/towers.js) */
   vec3 T=normalize(cross(uUp,n));if(dot(T,PX)*GX.x+dot(T,PY)*GY.x<0.)T=-T;vec3 Vl=vec3(dot(V,T),dot(V,uUp),slant);float a=px/slant*.55+.0015,ay=px*.55+.0015;
   int k=int(D.x+.5);float wear=.5;vec3 base=c;c=wall(k,vUV,max(a,ay),c,seed,nz);if(k!=11)c*=1.-.30*smoothstep(.45,.85,nw.r)*smoothstep(0.,1.,nz.b+.3)*.8;c*=mix(.66,1.,smoothstep(-.3,1.3,vUV.y+nz.r*.7));
-  {vec4 pa=textureGrad(uNoise,vUV/vec2(7.,5.5)+seed*.0917,GX/vec2(7.,5.5),GY/vec2(7.,5.5));float age=hash1(vec2(seed,11.3)),far1=sat(.6/a);if(k!=11){
+  {vec4 pa=textureGrad(uNoise,vUV/vec2(7.,5.5)+seed*.0917,GX/vec2(7.,5.5),GY/vec2(7.,5.5));float age=tower?.35*hash1(vec2(seed,11.3)):mod(seed,16.)/15.,far1=sat(.6/a);if(k!=11){
    c*=1.+(hash1(vec2(floor(vUV.y/st),seed*.7))-.5)*.22*far1;
    if(k!=10){/* old repairs and damp: soft-edged, faint */c=mix(c,c*vec3(.72,.70,.68)+vec3(.015),smoothstep(.52,.76,pa.r+(nz.g-.5)*.16)*age);c=mix(c,c*1.07+vec3(.012),smoothstep(.56,.78,pa.a+(nz.g-.5)*.16)*(1.-age*.5));}
    float drip=textureGrad(uNoise,vec2(vUV.x/.55,vUV.y/13.)+seed*.31,vec2(GX.x/.55,GX.y/13.),vec2(GY.x/.55,GY.y/13.)).g;c*=1.-.45*smoothstep(.55,.74,drip)*smoothstep(.15,.95,fract(vUV.y/st))*(.25+.75*age)*sat(.2/a);

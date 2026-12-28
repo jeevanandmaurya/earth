@@ -1,0 +1,30 @@
+# Railways: track, platforms, masts of the overhead line, and what stands where a road crosses. web/src/things/rail.js builds and places them.
+# Where the lines run comes from Natural Earth 1:10m: the right towns are joined, but a line may lie some hundred metres to a kilometre beside the real one.
+# Gauges are the national main gauges (published). Shares of electric and double lines are rounded from general knowledge and marked estimated.
+rail_thing: { group: true, what: Things of the railway, far: { as: paint, until_m: 1200 }, priority: 6 }
+track:
+  extends: rail_thing
+  what: One track on ballast
+  size_m: [3.4, 6, 0.4]
+  shape: rails
+  parts:
+    gauge_m: { default: 1.435, 'IND PAK BGD LKA ARG CHL': 1.676, 'ESP PRT': 1.668, 'BRA IRL': 1.6, 'RUS UKR BLR KAZ UZB TKM KGZ TJK AZE GEO ARM MDA MNG EST LVA LTU': 1.52, FIN: 1.524, 'JPN TWN IDN PHL NZL ZAF ZWE ZMB MOZ BWA NAM AGO COD COG GHA NGA SDN': 1.067, 'THA MMR KHM LAO VNM MYS KEN UGA TZA ETH SEN MLI BFA CIV BEN TGO CMR TUN BOL MDG': 1.0 }
+    electric: { default: 0.1, europe: 0.6, 'CHE': 1, 'SWE NOR AUT BEL NLD ITA': 0.8, 'GBR IRL DNK GRC': 0.35, IND: 0.95, CHN: 0.75, 'JPN KOR': 0.75, 'RUS UKR': 0.5, 'USA CAN MEX': 0.01, latin_america: 0.03, africa: 0.05, ZAF: 0.5, MAR: 0.6 }
+    double: { default: 0.15, europe: 0.45, 'GBR NLD BEL JPN KOR': 0.7, IND: 0.5, CHN: 0.6, 'RUS UKR': 0.45, 'USA CAN': 0.15, africa: 0.04, latin_america: 0.05 }
+    concrete: { default: 0.7, 'USA CAN': 0.1, 'AUS RUS': 0.5, africa: 0.35, latin_america: 0.35 }
+    cross: { default: 0.35, europe: 0.06, 'USA CAN AUS NZL': 0.35, 'JPN': 0.3, 'IND CHN KOR': 0.12, africa: 0.6 }   # part of the small streets that cross it; the others end there
+  sure: estimated
+platform:
+  extends: rail_thing
+  what: Platform beside the track, a piece of ten metres
+  size_m: [4, 10, 0.9]
+  shape: platform
+  parts:
+    high_m: { default: 0.76, 'GBR IRL JPN KOR CHN HKG TWN': 1.1, 'USA CAN MEX RUS UKR KAZ africa latin_america': 0.35, IND: 0.76, 'FRA ESP DEU ITA': 0.6 }
+    long_m: { default: 160, 'IND CHN RUS': 320, 'GBR FRA DEU ITA ESP JPN': 200, 'USA CAN AUS': 120 }
+    every_km: 4
+  sure: estimated
+catenary: { extends: rail_thing, what: Mast that carries the overhead line of an electric railway, size_m: [3.4, 0.3, 7.6], shape: catmast, parts: { span: 55 }, sure: estimated }
+rail_barrier: { extends: rail_thing, what: Raised barrier with lights where a busy road crosses, size_m: [0.6, 0.6, 5.5], shape: railgate, sure: observed }
+rail_cross: { extends: rail_thing, what: Crossed boards where a small road crosses, size_m: [1.1, 0.1, 3], shape: railcross, vary: { board: { default: ['#f2f2ee'], 'JPN KOR CHN': ['#f0c52a'] } }, sure: observed }
+tunnel_mouth: { extends: rail_thing, what: Stone or concrete mouth of a tunnel, size_m: [12, 1.5, 8], shape: portal, vary: { stone: ['#a8a49b', '#8f8a80', '#b8b0a0'] }, sure: observed }

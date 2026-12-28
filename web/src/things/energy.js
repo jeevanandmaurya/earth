@@ -155,7 +155,7 @@ export function piece(c) {
 /** steps of the piece's grid, inside it */
 export const gxy = (F, p) => { const g = F.inv(p[0], p[1]); return [clamp(g[0] * 2, 0, 127.9), clamp(g[1] * 2, 0, 127.9)]; };
 /** a yaw that also tilts what it turns by `slope` along its x: PROP_VS of shaders/street.js takes it apart (the code of vehicles) */
-export const lean = (yaw, slope) => { const a = clamp(Math.round(slope / .002), -239, 239); if (!a) return yaw; const t = (yaw / 6.283185307 % 1 + 1) % 1; return 1000 + Math.round(t * 512) % 512 * .012271846 + 512 * (a + 240 + 481 * 30); };
+export const lean = (yaw, slope) => { const a = clamp(Math.round(slope / .002), -239, 239); if (!a) return yaw; const t = (yaw / 6.283185307 % 1 + 1) % 1; return 1000 + Math.round(t * 512) % 512 + 512 * (a + 240 + 481 * 30); };
 
 // ---------------------------------------------------------------- shapes. x forward (along a line, into the wind), z up
 const ST = '#8b9093', WH = '#e6e9e9', RD = '#b23a2c', CN = '#b8b3a6', DK = '#4a4d50', INS = '#43605a';

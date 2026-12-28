@@ -130,7 +130,11 @@
 "amount water_drum.per_100m":{"kind":"share","low":0,"high":0.8,"by":{"kwh":-0.419,"two":0.231},
 "skill":0.219,"all":0.79},
 "parts waste.level_litter":{"kind":"size","e":0.0594,"low":0,"high":3,"by":{"income":-0.756,"two":0.197},
-"skill":0.206,"all":0.436}},
+"skill":0.206,"all":0.436},
+"parts track.double":{"kind":"share","low":0.04,"high":0.7,"by":{"cars":0.268,"two":-0.11},
+"skill":0.144,"all":0.657},
+"amount playground.per_10000":{"kind":"size","e":0.137,"low":0.25,"high":7,"by":{"cars":0.311,"two":-0.113},
+"skill":0.205,"all":0.743}},
 "place":{
 "light":{"by":{"kwh":0.236},
 "chance":0.0005},

@@ -15,6 +15,8 @@ export class Society {
   code(iso) { return SAME[iso] || iso; }
   land(iso) { return this.of[SAME[iso] || iso] || this.world; }
   shares(iso) { iso = SAME[iso] || iso; return this.H.shares[iso] || this.H.shares.FRA; }
+  /** how worn the buildings of a place look, 0..1: from the decade they were built in (world.bin; the first one stands for everything older), what the people can spend, and the weather */
+  wear(iso, decade, kg) { const W = this.H.wear, rich = clamp(this.land(iso).income / W.rich, 0, 1) ** .5, age = decade ? W.now - (decade > 1970 ? decade + 5 : 1955) : 30; return clamp(age / W.years * lerp(W.upkeep[0], W.upkeep[1], rich) * (/^(Af|Am|Cf)/.test(kg) ? W.wet : kg.startsWith('B') ? W.dry : 1), .04, 1); }
   /** how likely a type is under these conditions, 0..1 and more */
   fits(t, iso, S, dens, kg, decade, town) {
     const w = t.when, R = this.region[SAME[iso] || iso], pick = o => typeof o === 'number' ? o : o[iso] ?? o[R] ?? o.default ?? 1; let f = 1; if (w.dens) f *= ramp(w.dens, dens); if (w.income) f *= ramp(w.income, S.income); if (w.built && decade) f *= Math.max(.1, ...(decade > 1970 ? [decade + 5] : OLD).map(y => line(w.built, y))); /* 1970 means: at any time before 1980 */ if (w.place) f *= w.place[town ? 'urban' : 'rural'] ?? 1; if (w.region) f *= pick(w.region);

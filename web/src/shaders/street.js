@@ -15,7 +15,11 @@ void main(){float dist=length(vP),fade=uDeck>.5?1.:smoothstep(860.,560.,dist);if
  float hw=vA.x/8.,code=vA.w,ty=mod(code,4.),rank=mod(floor(code/4.),8.),one=mod(floor(code/32.),2.),lit=mod(floor(code/64.),2.),town=step(128.,code),u=vUV.x,v=vUV.y,mu=dot(uUp,uSun);vec2 q=vec2(u,v);vec4 n1=texture(uNoise,q/7.+vSeed*.37),n2=texture(uNoise,q.yx/2.1),n3=texture(uNoise,q/vec2(31.,83.)+vSeed*.11),nf=texture(uNoise,mat2(.8,.6,-.6,.8)*q*.61);float near=sat(.03/px);
  vec3 c;float A=1.,gloss=0.;vec3 Px=dFdx(vP),Py=dFdy(vP);vec2 gx=dFdx(q),gy=dFdy(q),dn=vec2(0);float det=gx.x*gy.y-gy.x*gx.y,fp=max(sqrt(length(gx)*length(gy)),1e-4),hg=.5,shd=0.,ro=.5;vec3 Eu=normalize((Px*gy.y-Py*gx.y)*sign(det)),Ev=normalize((Py*gx.x-Px*gy.x)*sign(det)); // directions across and along the road
  vec3 dirt=mix(uDirt,vS*1.12,.8)*(.85+.3*n3.r);dirt=mix(dirt,vec3(dot(dirt,vec3(.3,.55,.15))),.35); /* trodden and littered, never as pure as the soil */vec2 st=vec2(dot(uSun,Eu),dot(uSun,Ev))/max(mu,.22); // the earth of this place, dusted pale
- if(ty<.5){float conc=step(fract(vSeed*.6180),uRoad.y);c=mix(uTone,uTone*1.45+.03,conc);c*=(.88+.24*n1.r);grain(q,fp,.007,.30,c,dn);dn*=.6;
+ if(ty<.5&&rank>5.5){ // a railway: ballast, sleepers and rails. vA.y: gauge in cm, vA.z: tracks, + 4 for sleepers of concrete
+  float two=step(1.5,mod(vA.z,4.)),x=two>.5?abs(u)-2.:u,g=vA.y*.005+.036;vec3 tn=mix(vec3(.185,.172,.160),vS,.12);c=tn*(.62+.55*n1.r);stones(q,.06,.85,fp,st,tn,c,dn,hg,shd);stones(q+3.1,.026,.6,fp,st,tn,c,dn,hg,shd);c*=mix(vec3(1),vec3(.80,.66,.54),band(abs(x)-g,.30,a)*.75);
+  float sl=smoothstep(.13+al,.13-al,abs(mod(v,.62)-.31))*smoothstep(1.30+a,1.30-a,abs(x));sl=mix(sl,.40*smoothstep(1.3+a,1.3-a,abs(x)),smoothstep(.2,.5,al));vec3 wood=vA.z>3.5?vec3(.25,.24,.225):vec3(.075,.058,.045);c=mix(c,wood*(.75+.5*n2.g),sl*(.55+.4*n1.g));dn*=1.-sl;
+  c=mix(c,vec3(.24,.21,.19),band(abs(x)-g,.036,a));A=smoothstep(hw+.25,hw-.15,abs(u)+(n2.g-.5)*.4);
+ }else if(ty<.5){float conc=step(fract(vSeed*.6180),uRoad.y);c=mix(uTone,uTone*1.45+.03,conc);c*=(.88+.24*n1.r);grain(q,fp,.007,.30,c,dn);dn*=.6;
   float lanes=max(1.,floor(hw*2./3.3+.35)),lw=hw*2./lanes,lx=abs(fract((u+hw)/lw)-.5)*lw;c*=1.-.13*smoothstep(.5,.1,abs(lx-.78))*uRoad.x*1.6;c*=1.-.10*smoothstep(.35,.0,lx)*uRoad.x;
   float pt=step(1.-uRoad.x*.30,hash1(floor(vec2(u/1.7+vSeed,v/5.3))+vSeed));c*=mix(1.,.80,pt*(1.-conc)); // patches
   float cr=smoothstep(.028,.0,abs(n1.g-.5))*smoothstep(.45,.65,n3.b)*uRoad.x;c*=1.-.55*cr*sat(.05/px);if(conc>.5)c*=1.-.45*max(band(mod(v+2.25,4.5)-2.25,.012,al),band(u,.012,a));
