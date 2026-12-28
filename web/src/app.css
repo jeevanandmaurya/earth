@@ -58,3 +58,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;ba
 @media(max-width:1280px){#toolbar :is(#north,#tilt) span,#toolbar #now{display:none}#toolbar button{padding:0 7px}#toolbar .sep{margin:0 3px}.desk{--lw:250px;--rw:280px}}@media(max-width:1080px){#toolbar button span{display:none}}
 .dock button,#toolbar button,#menubar button{white-space:nowrap}#toolbar #rate{width:104px;flex:none}#toolbar #hour{min-width:70px;flex:1 1 90px}
 #toolbar .time input[type=date]{width:132px;flex:none}
+/* the tool bar has to fit: first the search field gets shorter, then tools with a clear picture lose their name */
+#toolbar .find { flex: 0 1 285px; min-width: 150px; }
+@media (max-width: 1640px) { #toolbar #north span, #toolbar #tilt span { display: none; } }
+@media (max-width: 1240px) { #toolbar button span { display: none; } }
