@@ -69,7 +69,7 @@ def record(q, b, cc, gdp):
     elif hg and roof >= rg / 2: h, hf, far, ff = hg, 'GHSL', roof * gf, 'Overture roofs, GHSL height'
     else: h, hf, far, ff = hg, 'GHSL', rg * gf if hg else None, 'GHSL'
     D = g['pop'] / (A * land) * 1e6; return dict(name=q['name'], lat=q['lat'], lon=q['lon'], country=cc, land=r(land, 2), buildings_km2=r(b['n'] / (A * land) * 1e6, 0), roofs=r(roof, 3), roofs_ghsl=r(rg, 3), footprint_median_m2=r(b.get('med'), 0), footprint_p90_m2=r(b.get('p90'), 0), attached=r(b.get('touch'), 3),
-        height_m=r(h, 1), height_from=hf, height_known=r(known, 2), height_overture_m=r(b.get('height'), 1), height_ghsl_m=r(hg, 1), floor_area_ratio=r(far, 2), floor_area_from=ff, floor_area_ratio_ghsl=r(rg * gf, 2) if gf else None, people_km2=r(D, 0), people_per_m2_floor=r(D / 1e6 / far, 4) if far else None,
+        height_m=r(h, 1), height_from=hf, height_known=r(known, 2), height_overture_m=r(b.get('height'), 1), height_ghsl_m=r(hg, 1), floor_area_ratio=r(far, 2), floor_area_from=ff, floor_area_ratio_ghsl=r(rg * gf, 2) if gf else None, people_km2=r(D, 0), people_per_m2_floor=r(D / 1e6 / far, 5) if far else None,
         work=r(g['vn'] / g['v'], 2) if g['v'] else None, decade=q['decade'], before_1980=q['old'], income=gdp.get({'PSX': 'PSE'}.get(cc, cc), (None,))[0], heights_guessed=b.get('guessed', 0), sources=b.get('src', {}))
 
 def fit(R):
