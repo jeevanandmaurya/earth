@@ -1,6 +1,6 @@
 // The noise and landform part of the terrain function for a whole grid per call.
 // landform.js is the definition; every line here follows it in the same order, so that the double version gives the same bits.
-//   sh web/src/fast/build.sh
+//   sh pipeline/fast/build.sh
 #include "noise.h"
 JS(pow) double js_pow(double, double); JS(sin) double js_sin(double); JS(cos) double js_cos(double); JS(atan2) double js_atan2(double, double);
 extern "C" unsigned char __heap_base; EX(heap) int heap() { return (int)&__heap_base; }

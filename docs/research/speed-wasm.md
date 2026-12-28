@@ -1,7 +1,7 @@
 # WebAssembly SIMD for noise, landforms and heights
 
 Branch `speed-wasm`, measured 2026-12-25 on a cloud machine (Xeon 2.3 GHz, **4 cores**, Node 22, Chromium), against `speed` at `cb2abf7`.
-The kernels are in `web/src/fast/`. **Nothing in the app uses them yet**: `terrain.js` belongs to another part. The hook is ready as [speed-wasm.patch](speed-wasm.patch).
+The kernels are in `web/src/fast/`, their source and build script in `pipeline/fast/`. **Nothing in the app uses them yet**: `terrain.js` belongs to another part. The hook is ready as [speed-wasm.patch](speed-wasm.patch).
 
 ## Result
 
@@ -21,7 +21,7 @@ The kernels are in `web/src/fast/`. **Nothing in the app uses them yet**: `terra
 
 ## Each kernel against the JavaScript it replaces
 
-`node web/src/fast/bench.mjs [threads]`, on what 24 real pieces ask for. ms a piece, one thread (six threads in brackets).
+`node pipeline/fast/bench.mjs [threads]`, on what 24 real pieces ask for. ms a piece, one thread (six threads in brackets).
 
 | kernel | JavaScript | double | single | verdict |
 |---|---|---|---|---|
@@ -80,7 +80,7 @@ Outside `terrain.js`:
 
 ```
 apt-get install clang lld      # version 18 was used; no other library
-sh web/src/fast/build.sh       # -> web/src/fast/kernels.wasm, the same bytes every time
+sh pipeline/fast/build.sh       # -> web/src/fast/kernels.wasm, the same bytes every time
 ```
 
 `lanes.h` lanes, `noise.h` noise.js, `land.cpp` octaves and stripes, `finish.h` finish, dunes, coast and the grid loop, `grid.h` normals, texture, heights. One source for both precisions. `exp` and `hypot` are written as V8 has them; rare `sin`, `cos`, `atan2`, `pow` call JavaScript. Another browser may round `Math.exp` differently in the last bit; that matters only if JavaScript and kernels were mixed on one computer. Only V8 was tried, not Firefox or Safari.

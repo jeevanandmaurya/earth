@@ -1,12 +1,12 @@
 // Each kernel against the JavaScript it replaces, on what real pieces ask for (captured from Terrain.chunk). For Node, never loaded by the page.
-//   node web/src/fast/bench.mjs [threads]      ms a piece, best of several rounds, the mean of all threads
+//   node pipeline/fast/bench.mjs [threads]      ms a piece, best of several rounds, the mean of all threads
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'; import { readFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { fileURLToPath } from 'node:url';
-const root = new URL('../../', import.meta.url), threads = +(isMainThread ? process.argv[2] || 1 : 1), asset = p => new Uint8Array(readFileSync(new URL('assets/' + p, root)));
+const root = new URL('../../web/', import.meta.url), threads = +(isMainThread ? process.argv[2] || 1 : 1), asset = p => new Uint8Array(readFileSync(new URL('assets/' + p, root)));
 if (isMainThread) {
   const gate = new Int32Array(new SharedArrayBuffer(8)), all = await Promise.all([...Array(threads)].map(() => new Promise((ok, no) => new Worker(fileURLToPath(import.meta.url), { workerData: { gate, threads } }).on('message', ok).on('error', no))));
   console.log(`${threads} thread${threads > 1 ? 's' : ''}, ms a piece`.padEnd(34) + 'JavaScript    double    single'); for (const k in all[0]) { const m = [0, 1, 2].map(i => all.reduce((s, r) => s + r[k][i], 0) / threads); console.log(k.padEnd(34) + m.map((v, i) => (v ? v.toFixed(2) : '-').padStart(10) + (i && v ? ` x${(m[0] / v).toFixed(1)}` : '')).join('')); }
 } else {
-  const { Terrain } = await import('../terrain.js'), { Base, Tile, unpack } = await import('../raster.js'), { normal, dirFace, A } = await import('../math.js'), { value, noise } = await import('../noise.js'), { OCT, L0, L1 } = await import('../landform.js'), { open } = await import('./fast.js');
+  const { Terrain } = await import('../../web/src/terrain.js'), { Base, Tile, unpack } = await import('../../web/src/raster.js'), { normal, dirFace, A } = await import('../../web/src/math.js'), { value, noise } = await import('../../web/src/noise.js'), { OCT, L0, L1 } = await import('../../web/src/landform.js'), { open } = await import('../../web/src/fast/fast.js');
   const z = p => new Uint8Array(gunzipSync(asset(p))), T = new Terrain(JSON.parse(readFileSync(new URL('../build/earth.json', root))), new Base(z('base.bin')), JSON.parse(readFileSync(new URL('../data/index.json', root))).places, z('countries.bin')), L = T.land, GB = 131, NN = GB * GB; T.people = z('people.bin');
   const tiles = new Map(), load = (tx, ty) => { const k = tx + '_' + ty; if (!tiles.has(k)) { let e; try { e = unpack(asset(`packs/${tx / 3 | 0}_${ty / 3 | 0}.bin`)).find(e => e.tx === tx && e.ty === ty); } catch { /* sea */ } tiles.set(k, e ? new Tile(tx, ty, e.wave, new Uint8Array(gunzipSync(e.rest)), T.base, e.fine) : null); } return tiles.get(k); };
   // ---- what a piece asks for
