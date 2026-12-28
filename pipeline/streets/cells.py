@@ -1,0 +1,6 @@
+"""Draws cells by street lines from stats.tsv. STREETS=folder python cells.py -> learn.txt (130 cells to learn the starting chances from, on every second line) and test.txt (220 cells drawn by street length, for the checks, with their neighbours to the east and south in around.txt)"""
+import numpy as np, os
+S = os.environ['STREETS']; a = np.loadtxt(S + '/stats.tsv'); lines, km = a[:, 10], a[:, 11]; there = {(int(r[0]), int(r[1])) for r in a}
+rng = np.random.default_rng(77); b = a[(lines < 40000) & (lines > 30)]; i = rng.choice(len(b), 130, False, p=b[:, 10] / b[:, 10].sum()); learn = {(int(b[k, 0]), int(b[k, 1])) for k in i}; open(S + '/learn.txt', 'w').writelines(f'0 383\n{int(b[k, 0])} {int(b[k, 1])}\n' for k in i)
+rng = np.random.default_rng(2026); i = rng.choice(len(a), 400, False, p=km / km.sum()); t = [(int(a[k, 0]), int(a[k, 1])) for k in i]; t = [c for c in t if c not in learn][:220]; open(S + '/test.txt', 'w').writelines(f'{x} {y}\n' for x, y in t)
+n = {q for x, y in t for q in ((x, y), (x + 1, y), (x, y + 1)) if q in there}; open(S + '/around.txt', 'w').writelines(f'{x} {y}\n' for x, y in sorted(n)); print(len(t), 'cells to check,', len(n), 'with neighbours,', round(sum(km[k] for k in i[:220])), 'km')
