@@ -109,7 +109,7 @@ export class Solid {
   }
   forget(n) { for (const k of [n.id, n.id + 'h', n.id + 'f', n.id + 'g']) this.drop(k); }
   /** key: any name; data: { basis, floors, walls }; c: middle of the piece (metres from the centre of the Earth). The same key replaces */
-  add(key, data, c) { const B = data.basis, piece = new Piece(data); if (!piece.nx) return this.drop(key); this.pieces.set(key, { piece, c, e: [B[0], B[1], B[2]], n: [B[3], B[4], B[5]], u: [B[6], B[7], B[8]] }); }
+  add(key, data, c) { this.count = (this.count || 0) + 1; const B = data.basis, piece = new Piece(data); if (!piece.nx) return this.drop(key); this.pieces.set(key, { piece, c, e: [B[0], B[1], B[2]], n: [B[3], B[4], B[5]], u: [B[6], B[7], B[8]] }); }
   drop(key) { this.pieces.delete(key); }
 
   /** the pieces that can matter within `reach` metres, each with where the walker stands in its axes */
@@ -173,6 +173,15 @@ export class Solid {
       if (a < b) I.push([a, b]);
     } }
     I.sort((p, q) => p[0] - q[0]); let t = from; for (const [a, b] of I) { if (a > t && !(b <= was + .02)) break; if (b > t) t = b + .01; } return t;
+  }
+  /** is a point at height h inside a house, or closer than gap metres to its walls? */
+  indoors(lat, lon, h, gap = .35) {
+    this.look(lat, lon, h, 1 + gap); for (const s of this.near) { const V = s.piece.vols; if (V) for (let o = 0; o < V.length; o += 10) { const x = s.x - V[o], y = s.y - V[o + 1], a = x * V[o + 2] + y * V[o + 3], b = x * V[o + 5] + y * V[o + 6]; if (a > -gap && a < V[o + 4] + gap && b > -gap && b < V[o + 7] + gap && s.z > V[o + 8] - gap && s.z < V[o + 9]) return true; } } return false;
+  }
+  /** the nearest place out of doors, for someone who would stand in a house: [lat, lon], or null within 60 m. first: places to try before, [[lat, lon]] */
+  outdoors(lat, lon, h, first = []) {
+    const free = (a, b) => !this.indoors(a, b, h + 1, .6); for (const [a, b] of first) if (free(a, b)) return [a, b]; const c = M * Math.max(.05, Math.cos(lat * RAD));
+    for (let r = 1; r <= 60; r++) for (let i = 0, n = 8 + r; i < n; i++) { const w = i / n * 2 * Math.PI, a = lat + Math.sin(w) * r / M, b = lon + Math.cos(w) * r / c; if (free(a, b)) return [a, b]; } return null;
   }
   /** height of the feet at a place, coming from height h; ground: of the land there */
   stand(lat, lon, h, ground) {

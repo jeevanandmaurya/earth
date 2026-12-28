@@ -40,6 +40,12 @@ export class Controls {
   grab(x, y) { const g = this.earth.pick(x, y); return g && g.dist < this.reach * 8 ? { lat: g.lat, lon: g.lon, h: g.h, x, y } : null; }
   /** move by metres to the right and forward of the view */
   go(right, ahead) { const V = this.V, h = V.heading * RAD, c = Math.cos(h), s = Math.sin(h); V.lat = clamp(V.lat + (ahead * c - right * s) / M_DEG, -89.5, 89.5); V.lon += (ahead * s + right * c) / (M_DEG * Math.max(.05, Math.cos(V.lat * RAD))); }
+  /** Nobody starts inside a house, nor does one grow around a walker while the town is still loading: then one stands on the pavement of the nearest street, looking along it, or else at the nearest free spot. Walls let nobody in, so this is only asked when houses have come or one was set down here */
+  settle() {
+    const e = this.earth, V = this.V, S = e.solid; if (!S || this.settled === S.count) return; this.settled = S.count; const h = e.feet ?? e.landHeight(V.lat, V.lon); if (h === null || h === undefined || !S.indoors(V.lat, V.lon, h + 1, .1)) return;
+    const s = e.plants?.street?.spot(e.carPoint({ lat: V.lat, lon: V.lon, h })), first = []; if (s && s.dist < 90) { const g = toGeo(s.p), a = s.heading * RAD, c = Math.max(.05, Math.cos(g.lat * RAD)); for (const w of [s.hw + 1, -s.hw - 1, 0]) first.push([g.lat - Math.sin(a) * w / M_DEG, g.lon + Math.cos(a) * w / (M_DEG * c)]); }
+    const to = S.outdoors(V.lat, V.lon, h, first); if (!to) return; if (first.includes(to)) { const d = wrap(s.heading - V.heading); V.heading += Math.abs(d) > 90 ? d - Math.sign(d) * 180 : d; } V.lat = to[0]; V.lon = to[1]; e.feet = e.landHeight(to[0], to[1]) ?? h; this.speed = [0, 0];
+  }
   /** on foot: as go(), but the solid world says how far one gets and at what height one then stands */
   walk(right, ahead) {
     const e = this.earth, V = this.V, h = V.heading * RAD, c = Math.cos(h), s = Math.sin(h), land = (lat, lon) => e.landHeight(lat, lon) ?? e.feet ?? 0; e.touch.near(e.carPoint({ lat: V.lat, lon: V.lon, h: e.feet ?? land(V.lat, V.lon) }), V.lat, V.lon, 25);
@@ -73,7 +79,7 @@ export class Controls {
   wheel(f, x, y) { const e = this.earth; if (this.car) { this.away = clamp(this.away * f, 5, 45); return; } if (this.V.walk) { e.fov = clamp(e.fov * f, this.fov * .3, this.fov * 1.35); return; } e.fly = null; this.glide = null; this.goal = clamp((this.goal || this.V.range) * f, CLOSE, 4e7); if (!this.aim || Math.hypot(this.aim.sx - x, this.aim.sy - y) > 3) this.aim = { ...(this.grab(x, y) || { none: 1 }), sx: x, sy: y }; }
 
   step(dt) {
-    const e = this.earth, V = this.V, K = c => this.keys.has(c) ? 1 : 0; if (!e.cam || dt <= 0 || this.off) return; dt = Math.min(dt, .1); if (this.car) return this.steer(dt, K); this.traffic(); const ease = 1 - Math.exp(-dt * 11), fast = K('ShiftLeft') || K('ShiftRight');
+    const e = this.earth, V = this.V, K = c => this.keys.has(c) ? 1 : 0; if (!e.cam || dt <= 0 || this.off) return; dt = Math.min(dt, .1); if (this.car) return this.steer(dt, K); this.traffic(); if (V.walk) this.settle(); else this.settled = -1; const ease = 1 - Math.exp(-dt * 11), fast = K('ShiftLeft') || K('ShiftRight');
     let x = K('KeyD') - K('KeyA') + this.stick[0], y = K('KeyW') + K('ArrowUp') - K('KeyS') - K('ArrowDown') + this.stick[1], turn = K('KeyE') - K('KeyQ'); const side = K('ArrowRight') - K('ArrowLeft'); if (V.walk) turn += side; else x += side; const l = Math.max(1, Math.hypot(x, y)), top = V.walk ? (fast ? RUN : WALK) : this.reach * (fast ? 2.4 : .8);
     if (x || y) { this.glide = null; this.aim = null; } // speed is kept in units of the top speed, so it stays even while zooming
     this.speed[0] += (x / l * top - this.speed[0]) * ease; this.speed[1] += (y / l * top - this.speed[1]) * ease; if (!x && !y && Math.hypot(...this.speed) < top * .002) this.speed = [0, 0]; if (this.speed[0] || this.speed[1]) (V.walk && e.solid ? this.walk : this.go).call(this, this.speed[0] * dt, this.speed[1] * dt);
