@@ -22,7 +22,7 @@ export function plots(T, lived, lat, lon, reach) {
 /** their outlines in the plane of a piece, m metres wider: no street runs through */
 export const outlines = (T, lived, F, reach, m = 3) => plots(T, lived, F.lat, F.lon, reach).map(s => { const [e, n] = F.fromLL(s.lat, s.lon); return rect(e, n, s.yaw, s.w, s.d, m); });
 /** the same for painting the ground: (lat, lon) -> is it closed? null where there is none */
-export function shut(T, lived, lat, lon, size) { const c = Math.cos(lat * RAD) * M, L = plots(T, lived, lat, lon, size).map(s => ({ s, R: rect(0, 0, s.yaw, s.w, s.d, 3) })); return L.length ? (la, lo) => L.some(({ s, R }) => Math.abs(la - s.lat) < .001 && within(R, (lo - s.lon) * c, (la - s.lat) * M)) : null; }
+export function shut(T, lived, lat, lon, size) { const c = Math.cos(lat * RAD) * M, L = plots(T, lived, lat, lon, size).map(s => { const R = rect(0, 0, s.yaw, s.w, s.d, 3); return { la: s.lat, lo: s.lon, R, r: Math.max(...R.map(p => Math.hypot(p[0], p[1]))) + .01 }; }), n = L.length; return n ? (la, lo) => { for (let i = 0; i < n; i++) { const q = L[i], y = la - q.la, x = (lo - q.lo) * c; if (y < .001 && y > -.001 && x < q.r && x > -q.r && within(q.R, x, y * M)) return true; } return false; } : null; }
 const post = (m, x, y, z0, z1, r, col, mat = 0) => m.box(x - r, x + r, y - r, y + r, z0, z1, col, mat, true);
 /** shapes that no kind names itself, and the kind they belong to */
 export const kinds = { pad: 'ground_thing', slide: 'playground', climber: 'playground', steeltank: 'industrial_estate', stack: 'industrial_estate', cbox: 'industrial_estate', storesign: 'store_grounds', pipes: 'industrial_estate', towercrane: 'building_site' };

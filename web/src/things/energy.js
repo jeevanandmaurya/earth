@@ -43,7 +43,10 @@ export function lines(e, pad) { const o = []; cells(e.lat, e.lon, pad + 30, GRID
 
 /** e: what a piece knows { T, tree, F, lat, lon, size, cities, main }. own(lat, lon) -> [east, north] if the point is this piece's, else null */
 export const own = (e, lat, lon) => { const p = e.F.fromLL(lat, lon); return Math.abs(p[0]) < e.size && Math.abs(p[1]) < e.size && e.F.own(p[0], p[1]) ? p : null; };
-const nearRoad = (e, E, N, r) => { for (const R of e.main) for (let i = 1; i < R.P.length; i++) { const a = R.P[i - 1], b = R.P[i], dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((E - a[0]) * dx + (N - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1); if (Math.hypot(a[0] + dx * t - E, a[1] + dy * t - N) < R.hw + r) return true; } return false; };
+const STRETCH = new WeakMap(); // the main roads of a piece as one row of numbers: start, step, half width, box. Nearly all of them are ruled out by the box
+const nearRoad = (e, E, N, r) => {
+  let S = STRETCH.get(e.main); if (!S) { const o = []; for (const R of e.main) for (let i = 1; i < R.P.length; i++) { const a = R.P[i - 1], b = R.P[i]; o.push(a[0], a[1], b[0] - a[0], b[1] - a[1], R.hw, Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])); } STRETCH.set(e.main, S = Float64Array.from(o)); }
+  for (let i = 0; i < S.length; i += 9) { const w = S[i + 4] + r; if (E < S[i + 5] - w || N < S[i + 6] - w || E > S[i + 7] + w || N > S[i + 8] + w) continue; const dx = S[i + 2], dy = S[i + 3], t = clamp(((E - S[i]) * dx + (N - S[i + 1]) * dy) / (dx * dx + dy * dy || 1), 0, 1); if (Math.hypot(S[i] + dx * t - E, S[i + 1] + dy * t - N) < w) return true; } return false; };
 /** the pylons of this piece and the spans that start at them: [{ L, p: [e, n], q: [e, n] of the next or null, yaw }] */
 export function pylons(e) {
   const o = [], reach = e.size / 1000; for (const L of lines(e, reach)) {
