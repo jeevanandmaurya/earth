@@ -68,6 +68,7 @@ gaps:
   - 'Bicycles: only the share of households with one, from DHS surveys; no open source for Europe, North America, China or Japan.'
   - 'Air conditioners: the table by country is of the International Energy Agency, which does not allow it to be passed on. Left out.'
   - 'Satellite dishes, solar water heaters and roof tanks: no open source by country found.'
+  - 'Roof material of homes: the DHS interface has walls only in part and roofs not at all; the census tables of the UN have no roofs. For shapes and materials seen from outside see roof_material in things.json.'
   - 'Fishing fleet: 42 countries report to the OECD; most of Africa, South Asia and the Pacific is missing, and so are boats without a register.'
   - 'Stray dogs: only the count of India (2019). Other numbers in circulation are guesses and were left out.'
   - 'Vehicle-kilometres by type: Europe, Great Britain and the highways of Thailand only. Nothing open for the United States (the table of the FHWA could not be loaded), China, India, Africa, Latin America.'
