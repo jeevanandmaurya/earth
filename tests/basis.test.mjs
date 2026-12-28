@@ -1,0 +1,10 @@
+// Every object says where its density, look and variety come from (data/facts/basis.yaml), and the number of guesses only goes down.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync, readdirSync, existsSync } from 'node:fs'; import { load } from 'js-yaml'; import { basis, guesses, named } from '../tools/basis.mjs';
+const MOST_GUESSES = 963; // lower it when guesses have been replaced; never raise it for a kind that is new: find its numbers first
+const R = new URL('../', import.meta.url), text = f => readFileSync(new URL(f, R), 'utf8'), r = basis();
+test('every kind says where its numbers come from', () => assert.deepEqual(r.problems, []));
+test('there are no more guesses than before', () => { const n = guesses(r); console.log(`  ${n} of ${r.kinds.length * 3} are guesses`); assert.ok(n <= MOST_GUESSES, `${n} guesses, ${MOST_GUESSES} allowed`); });
+test('the sources named exist, and what is called measured or observed is so in its source', () => {
+  const B = load(text('data/facts/basis.yaml')), N = named(B), sure = {}, tables = new Set(); for (const f of readdirSync(new URL('docs/features/', R))) if (f.endsWith('.yaml')) { const t = text('docs/features/' + f); for (const m of t.matchAll(/^ {2}- id: (\w+)[\s\S]*?^ {4}sure: (\w+)/gm)) sure[m[1]] = m[2][0]; const cut = t.slice(t.search(/^tables:/m)); for (const m of cut.matchAll(/^ {2}(\w+):/gm)) tables.add(f.slice(0, -5) + '.' + m[1]); }
+  for (const n of N.F) assert.ok(sure[n], `feature ${n}`); for (const n of N.T) assert.ok(tables.has(n), `table ${n}`); for (const n of N.facts) assert.ok(existsSync(new URL('data/facts/' + n.split('#')[0], R)), n);
+  const bad = []; for (const id in B) for (const a in B[id]) { const m = /^([mo]) F (\w+)/.exec(B[id][a]); if (m && (sure[m[2]] === 'e' || m[1] === 'm' && sure[m[2]] !== 'm')) bad.push(`${id}.${a}: ${B[id][a]}, but the feature is ${sure[m[2]]}`); if (/^[mo]$/.test(B[id][a]) && id !== 'road_part' && !/^o$/.test(B[id][a])) bad.push(`${id}.${a} names no source`); } assert.deepEqual(bad, []); });

@@ -149,14 +149,13 @@ export function layout(S, emit) {
   }
   // alongside the quays of the great ports
   if (near.some(p => /[cbon]/.test(p.what))) lattice(F, 400, 403, (e, n, h) => {
-    const p = port(e, n, ['c', 'b', 'o', 'n'], 1500); if (!p || W(e, n) >= 0 || R(h, 1) > .2 + p.size * .12) return; const a = around(e, n, 300); if (a.near > 120) return; let i = 0; while (a.d[i] !== a.near) i++; const yaw = i * Math.PI / 4 + Math.PI / 2, o = one(p.what.includes('n') && R(h, 2) < .6 ? 'naval_ship' : p.what.includes('c') && R(h, 3) < .6 ? 'container_ship' : 'merchant', h); if (!o) return;
+    const p = port(e, n, ['c', 'b', 'o', 'n'], 1500); if (!p || W(e, n) >= 0 || R(h, 1) > G.berths_taken[0] + p.size * G.berths_taken[1]) return; const a = around(e, n, 300); if (a.near > 120) return; let i = 0; while (a.d[i] !== a.near) i++; const yaw = i * Math.PI / 4 + Math.PI / 2, o = one(p.what.includes('n') && R(h, 2) < G.navy_at_navy_quay ? 'naval_ship' : p.what.includes('c') && R(h, 3) < G.boxes_at_box_quay ? 'container_ship' : 'merchant', h); if (!o) return;
     const move = a.near - o.B / 2 - 6, x = DIRS[i][0] * move, y = DIRS[i][1] * move; if (floats(e + x, n + y, yaw, o.L, o.B, o.deep)) put(o, e + x, n + y, yaw, { seed: h });
   });
   // cranes, boxes and sheds behind the quays of container and freight ports
   if (l >= 11 && near.some(p => /[cb]/.test(p.what))) shoreline(S, W, 45, 405, (e, n, nx, ny, h) => {
     const p = port(e, n, ['c', 'b'], 1100); if (!p) return; const yaw = Math.atan2(ny, nx), land = (d, o, back = 0) => { const x = e - nx * d, y = n - ny * d, w = W(x - nx * back, y - ny * back); if (o && w > .5 && w < 12) put(o, x, y, yaw, { dry: true, seed: h }); };
-    const often = .5; // a point each 45 m of quay: cranes and boxes at about every second one
-    if (p.what.includes('c')) { land(2, R(h, 1) < .6 * often ? one('gantry_crane', h) : null, 14); land(70, R(h, 2) < .75 * often ? one('container_stack', hash(h, 2)) : null); land(120, R(h, 3) < .6 * often ? one('container_stack', hash(h, 3)) : null); land(210, R(h, 4) < .25 * often ? one('warehouse_row', hash(h, 4)) : null); } else land(45, R(h, 2) < .35 * often ? one('warehouse_row', h) : null);
+    if (p.what.includes('c')) { land(2, R(h, 1) < 45 / G.crane_every_m ? one('gantry_crane', h) : null, 14); land(70, R(h, 2) < 45 / G.stack_every_m[0] ? one('container_stack', hash(h, 2)) : null); land(120, R(h, 3) < 45 / G.stack_every_m[1] ? one('container_stack', hash(h, 3)) : null); land(210, R(h, 4) < 45 / G.shed_every_m[0] ? one('warehouse_row', hash(h, 4)) : null); } else land(45, R(h, 2) < 45 / G.shed_every_m[1] ? one('warehouse_row', h) : null);
     put(one('quay_wall', h), e, n, yaw, { seed: h });
   });
   if (l < 13) return;
@@ -168,16 +167,16 @@ export function layout(S, emit) {
     const edge = (id, d = 0, turn = 0, dry) => { const x = e + nx * d, y = n + ny * d, o = one(id, hash(h, id.length, 3)); if (o && (!dry || W(x, y) > .1 && W(x, y) < 4)) put(o, x, y, yaw + turn, { dry, seed: h }); return o; };
     const moored = (id, d, turn, k = 0) => afloat(id, hash(h, 11, k), e + nx * d, n + ny * d, turn, { seed: hash(h, k) });
     if (wide && (marina ? R(h, 1) < .8 : u > .06 && !fresh && R(h, 1) < say(G.marina) * .12)) { // a pontoon with its boats side by side
-      if (W(e + nx * 45, n + ny * 45) >= -.8) return; edge('pontoon'); for (let k = 0; k < 8; k++) { const d = 8 + (k >> 1) * 9 + 4, s = k & 1 ? 1 : -1; if (R(h, 20 + k) < .8) moored(R(h, 30 + k) < .65 ? 'sail_yacht' : 'motor_boat', d, along + (s > 0 ? Math.PI : 0), k + 1); if (R(h, 50 + k) < .5) afloat(R(h, 60 + k) < .6 ? 'sail_yacht' : 'motor_boat', hash(h, 70 + k), e + nx * (d - 4) - ny * s * 6, n + ny * (d - 4) + nx * s * 6, yaw, {}); }
+      if (W(e + nx * 45, n + ny * 45) >= -.8) return; edge('pontoon'); for (let k = 0; k < 8; k++) { const d = 8 + (k >> 1) * 9 + 4, s = k & 1 ? 1 : -1; if (R(h, 20 + k) < G.berth_filled) moored(R(h, 30 + k) < G.sail ? 'sail_yacht' : 'motor_boat', d, along + (s > 0 ? Math.PI : 0), k + 1); if (R(h, 50 + k) < .5) afloat(R(h, 60 + k) < G.sail ? 'sail_yacht' : 'motor_boat', hash(h, 70 + k), e + nx * (d - 4) - ny * s * 6, n + ny * (d - 4) + nx * s * 6, yaw, {}); }
     } else if (u > .13) { // built edge of a town
-      const ghat = fresh && a.width > 60 && say(G.ghats); if (ghat) { if (R(h, 2) < ghat) edge('ghat_steps'); if (R(h, 3) < .5) moored('small_boat', 7, along); return; }
-      if (R(h, 2) < say(G.walled)) edge('quay_wall'); else if (R(h, 4) < .12) edge('jetty');
-      if (a.width > 25 && R(h, 3) < say(G.moored)) moored(fishing ? 'trawler' : R(h, 5) < say(G.pleasure) ? 'leisure' : R(h, 6) < .3 ? 'working' : 'small_boat', 5 + 3 * R(h, 7), along + (R(h, 8) < .5 ? Math.PI : 0));
+      const ghat = fresh && a.width > 60 && say(G.ghats); if (ghat) { if (R(h, 2) < ghat) edge('ghat_steps'); if (R(h, 3) < G.ghat_boats) moored('small_boat', 7, along); return; }
+      if (R(h, 2) < say(G.walled)) edge('quay_wall'); else if (R(h, 4) < G.town_jetty) edge('jetty');
+      if (a.width > 25 && R(h, 3) < say(G.moored)) moored(fishing ? 'trawler' : R(h, 5) < say(G.pleasure) ? 'leisure' : R(h, 6) < G.working ? 'working' : 'small_boat', 5 + 3 * R(h, 7), along + (R(h, 8) < .5 ? Math.PI : 0));
     } else if (v > .1 || fishing) { // a village or the edge of a town: boats drawn up and lying off
       const many = say(G.beach_boats) * .042 * (.4 + v) * (fresh ? .35 : 1); for (let k = 0; k < Math.floor(many + R(h, 9)) && k < 4; k++) { const o = one('small_boat', hash(h, 80 + k)); if (!o) break; const d = -(o.L / 2 + 1 + R(h, 90 + k) * 5), s = (k - 1.2) * (o.B + 1.6) + R(h, 95 + k), x = e + nx * d - ny * s, y = n + ny * d + nx * s, w = W(x, y); if (w > .05 && w < 3.5) put(o, x, y, yaw + Math.PI + (R(h, 99 + k) - .5) * .4, { dry: true, seed: hash(h, k) }); }
-      if (R(h, 10) < .25 * v) moored('small_boat', 9 + 14 * R(h, 11), R(h, 12) * TAU); if (R(h, 13) < .05) edge('jetty'); if (R(h, 14) < .05) edge('mooring_post'); if (R(h, 15) < say(G.stilt_nets)) edge('stilt_net'); if (R(h, 16) < .015) edge('slipway');
-      if (fishing) { if (R(h, 17) < .5) moored('trawler', 8, along); if (R(h, 18) < .3) edge('quay_wall'); }
-    } else if (R(h, 19) < .006 * say(G.moored) && wide) moored('small_boat', 6, along);
+      if (R(h, 10) < G.village.boat * v) moored('small_boat', 9 + 14 * R(h, 11), R(h, 12) * TAU); if (R(h, 13) < G.village.jetty) edge('jetty'); if (R(h, 14) < G.village.post) edge('mooring_post'); if (R(h, 15) < say(G.stilt_nets)) edge('stilt_net'); if (R(h, 16) < G.village.slipway) edge('slipway');
+      if (fishing) { if (R(h, 17) < G.fishing_port.trawler) moored('trawler', 8, along); if (R(h, 18) < G.fishing_port.quay) edge('quay_wall'); }
+    } else if (R(h, 19) < G.lonely_boat * say(G.moored) && wide) moored('small_boat', 6, along);
     if (marina && R(h, 24) < .3) edge('breakwater', 85);
   });
   // under way and lying off: rivers, lakes and the sea close to land
@@ -185,14 +184,14 @@ export function layout(S, emit) {
     const x = e + (R(h, 1) - .5) * 130, y = n + (R(h, 2) - .5) * 130, w = W(x, y); if (w >= -.3) return; const r = R(h, 3); if (r > .4) return;
     const a = around(x, y, 1500), [lat, lon] = ll(x, y), v = settled(lat, lon), fresh = F.height(F.at(x, y)) - w > 6, yaw = R(h, 4) < .5 ? a.axis : a.axis + Math.PI;
     if (a.width < 40 || a.near < 12) return;
-    if (a.width < 900 && r < say(G.river_traffic)) { afloat(fresh || R(h, 5) < .5 ? 'river_craft' : 'ferry', h, x, y, yaw, { under: true, seed: h }) || afloat('small_boat', h, x, y, yaw, { under: true, seed: h }); return; }
-    const cove = port(x, y, ['f', 'm', 'k'], 2000); if ((a.near < 700 || v > 0 || cove) && R(h, 6) < (.04 + .28 * v + (cove ? .2 : 0)) * say(G.busy_water)) afloat(R(h, 7) < say(G.pleasure) ? 'leisure' : 'small_boat', h, x, y, R(h, 8) * TAU, { under: R(h, 9) < .6, seed: h });
-    else if (!fresh && r < .004) afloat('trawler', h, x, y, R(h, 8) * TAU, { under: true, seed: h });
+    if (a.width < 900 && r < say(G.river_traffic)) { afloat(fresh || R(h, 5) >= G.river_ferry ? 'river_craft' : 'ferry', h, x, y, yaw, { under: true, seed: h }) || afloat('small_boat', h, x, y, yaw, { under: true, seed: h }); return; }
+    const cove = port(x, y, ['f', 'm', 'k'], 2000); if ((a.near < 700 || v > 0 || cove) && R(h, 6) < (G.craft_afloat[0] + G.craft_afloat[1] * v + (cove ? G.craft_afloat[2] : 0)) * say(G.busy_water)) afloat(R(h, 7) < say(G.pleasure) ? 'leisure' : 'small_boat', h, x, y, R(h, 8) * TAU, { under: R(h, 9) < .6, seed: h });
+    else if (!fresh && r < G.trawler_at_sea) afloat('trawler', h, x, y, R(h, 8) * TAU, { under: true, seed: h });
   });
   // fish farms in sheltered water, buoys at the ways into ports
   const farms = say(G.fish_farms);
   if (farms > 0) lattice(F, 900, 411, (e, n, h) => { if (R(h, 1) > farms) return; const a = around(e, n, 500); if (W(e, n) > -4 || a.near < 80 || a.near > 400) return; const c = Math.cos(a.axis), s = Math.sin(a.axis); for (let k = 0; k < 8; k++) { const u = (k % 4 - 1.5) * 42, v = ((k >> 2) - .5) * 42, x = e + c * u - s * v, y = n + s * u + c * v; if (floats(x, y, 0, 32, 32, 3)) put(one('fish_farm_ring', hash(h, 5)), x, y, 0, { seed: h }); } });
-  if (near.length) lattice(F, 450, 413, (e, n, h) => { const p = port(e, n, ['c', 'b', 'o', 'f', 'k'], 2200); if (p && R(h, 1) < .25 && W(e, n) < -2.5 && around(e, n, 200).near > 45) put(one('buoy', h), e, n, 0, { seed: h }); });
+  if (near.length) lattice(F, 450, 413, (e, n, h) => { const p = port(e, n, ['c', 'b', 'o', 'f', 'k'], 2200); if (p && R(h, 1) < G.port_buoy && W(e, n) < -2.5 && around(e, n, 200).near > 45) put(one('buoy', h), e, n, 0, { seed: h }); });
 }
 /** points of the shore, about one for each `step` metres of it: f(e, n, x and y of the way to the water, random number) */
 function shoreline(S, W, step, salt, f) {

@@ -319,25 +319,27 @@ function mix(f, rank, town, dirt) {
 /** one kind out of the groups with those weights; never a group `not` */
 function choose(tree, p, w, h, not = '') { let t = 0; for (const k in w) if (k !== not) t += w[k]; let v = U(h, 3) * t; for (const k in w) { if (k === not) continue; v -= w[k]; if (v <= 0 && w[k] > 0) return tree.pick(k, p, hash(h, 5)); } return null; }
 const rgbOf = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), DUST = rgbOf('#a8906a'), dusty = (c, k) => pack(rgbOf(c).map((v, i) => v + (DUST[i] - v) * k));
+/** one key of { choice: weight } for a number from 0 to 1 */
+const weigh = (o, u) => { let t = 0; for (const k in o) t += o[k]; u *= t; for (const k in o) if ((u -= o[k]) < 0) return k; return Object.keys(o)[0]; };
 /** what a thing of kind k looks like: { id, colour (packed), long, size }. h: its own random number; q: { moving, town, taxi } */
 function dress(tree, p, f, kit, k, h, q) {
-  const R = n => U(h, n), P = k.parts, g = k.extends, v = tree.differ(k, p, hash(h, 9)), ex = [], look = Math.floor(R(11) * 6); let name = P.form === 'two' ? q.moving ? 'ride' : 'moto' : q.moving ? NAME[P.form] || 'drive' : 'car', paint = v.paint, plate = f.plate, long = v.long || 1;
+  const R = n => U(h, n), P = k.parts, g = k.extends, { laden, fitted, van_paint } = tree.raw.vehicle.parts, v = tree.differ(k, p, hash(h, 9)), ex = [], look = Math.floor(R(11) * 6); let name = P.form === 'two' ? q.moving ? 'ride' : 'moto' : q.moving ? NAME[P.form] || 'drive' : 'car', paint = v.paint, plate = f.plate, long = v.long || 1;
   if (P.form === 'two') {
-    const cycle = P.style === 'bicycle' || P.style === 'sport' || P.style === 'cargo'; plate = null; if (q.moving) { const two = f.pillion, n = cycle ? 1 : R(12) < two[1] ? 3 : R(12) < two[0] + two[1] ? 2 : 1; const lid = n > 1 ? f.helmet > .5 : R(13) < (cycle ? f.helmet * f.helmet * f.helmet * .6 : f.helmet), load = n === 1 && R(14) < (cycle ? .08 : f.discipline < .9 ? .12 : .04), own = k.id.length; /* few different meshes: clothes differ by kind and by how many ride */ ex.push('n' + n, 'l' + (own + n * 3)); if (lid) ex.push('h'); if (load) ex.push(!cycle && f.discipline < .75 && k.id === 'commuter' ? 'sacks' : 'box'); }
-    else if (cycle && R(14) < .4) ex.push('rear');
+    const cycle = P.style === 'bicycle' || P.style === 'sport' || P.style === 'cargo'; plate = null; if (q.moving) { const two = f.pillion, n = cycle ? 1 : R(12) < two[1] ? 3 : R(12) < two[0] + two[1] ? 2 : 1; const lid = n > 1 ? f.helmet > .5 : R(13) < (cycle ? f.helmet * f.helmet * f.helmet * .6 : f.helmet), load = n === 1 && R(14) < (cycle ? laden.bicycle : f.discipline < .9 ? laden.motorbike : laden.motorbike_orderly), own = k.id.length; /* few different meshes: clothes differ by kind and by how many ride */ ex.push('n' + n, 'l' + (own + n * 3)); if (lid) ex.push('h'); if (load) ex.push(!cycle && f.discipline < .75 && k.id === 'commuter' ? 'sacks' : 'box'); }
+    else if (cycle && R(14) < fitted.bicycle_rack) ex.push('rear');
   } else if (P.form === 'three') {
-    const tc = f.three_color; paint ||= tc[Math.floor(R(12) * tc.length)]; if (g === 'three_wheeler') { if (P.style === 'cargo') { if (R(13) < .55) ex.push('load'); paint = ['#b3261e', '#23407c', '#2f7a3f'][Math.floor(R(12) * 3)]; } else ex.push('hood:' + (p.iso === 'IND' || p.iso === 'BGD' ? '#e2b52b' : '#1d1d1f')); if (kit.cars.tuktuk && (p.iso === 'IND' || P.style === 'auto' && R(15) < .7)) { paint = kit.cars.tuktuk[Math.floor(R(12) * kit.cars.tuktuk.length)]; } } else { ex.push('hood:' + (R(14) < .5 ? '#c22a6a' : '#2f8f5a')); plate = null; }
+    const tc = f.three_color; paint ||= tc[Math.floor(R(12) * tc.length)]; if (g === 'three_wheeler') { if (P.style === 'cargo') { if (R(13) < laden.cargo_tricycle) ex.push('load'); paint = ['#b3261e', '#23407c', '#2f7a3f'][Math.floor(R(12) * 3)]; } else ex.push('hood:' + (p.iso === 'IND' || p.iso === 'BGD' ? '#e2b52b' : '#1d1d1f')); if (kit.cars.tuktuk && (p.iso === 'IND' || P.style === 'auto' && R(15) < .7)) { paint = kit.cars.tuktuk[Math.floor(R(12) * kit.cars.tuktuk.length)]; } } else { ex.push('hood:' + (R(14) < .5 ? '#c22a6a' : '#2f8f5a')); plate = null; }
     ex.push('n' + (q.moving ? R(16) < .45 ? 1 : 3 : 0)); if (q.moving) ex.push('l0');
-  } else if (P.form === 'cart') { plate = null; ex.push('n' + (q.moving ? 1 : 0), 'l0'); if (R(12) < .65) ex.push('load'); }
+  } else if (P.form === 'cart') { plate = null; ex.push('n' + (q.moving ? 1 : 0), 'l0'); if (R(12) < laden.cart) ex.push('load'); }
   else if (P.form === 'four') {
     if (g === 'car') { paint = kit.cars.paint[Math.floor(R(12) * kit.cars.paint.length)]; if (k.id === 'classic_car') paint = ['#4f9fa8', '#b0302a', '#e8e4d8', '#3f6a94', '#d8a83a', '#8fae8a'][Math.floor(R(12) * 6)];
       if (q.taxi && (k.id === 'sedan' || k.id === 'hatchback' || k.id === 'estate_car' || k.id === 'old_sedan' || k.id === 'mpv' || k.id === 'classic_car')) { const t = f.taxi; if (t[0] === 'wings') ex.push('taxi:wings'); else if (t.length) { paint = t[0]; ex.push('taxi:' + (t[1] !== t[0] ? t[1] : '')); } else ex.push('taxi:'); }
-      else if (k.id === 'suv' && R(13) < .1) { ex.push('rack'); if (f.pillion[0] > .3) ex.push('load'); } else if (k.id === 'suv' && R(13) < .2) ex.push('spare'); }
-    else if (k.id === 'minibus') { const [bodies, stripes, roof] = f.minibus; paint = bodies[Math.floor(R(12) * bodies.length)]; const s = stripes[Math.floor(R(13) * Math.min(2, stripes.length))]; if (s && s !== paint) ex.push('stripe:' + s); if (roof) ex.push('top:' + roof); if (f.pillion[0] > .35 && R(14) < .35) ex.push('rack', 'load'); }
-    else if (g === 'light_commercial') { paint = R(12) < .72 ? '#eeeeec' : ['#24488a', '#a32624', '#8b9096', '#d8a31f'][Math.floor(R(13) * 4)]; if (P.bed && R(14) < .5) ex.push('load'); }
-    if (P.bed && g === 'car' && f.pillion[0] > .3 && R(14) < .6) ex.push('load');
+      else if (k.id === 'suv' && R(13) < laden.car_roof) { ex.push('rack'); if (f.pillion[0] > .3) ex.push('load'); } else if (k.id === 'suv' && R(13) < laden.car_roof + fitted.spare_wheel) ex.push('spare'); }
+    else if (k.id === 'minibus') { const [bodies, stripes, roof] = f.minibus; paint = bodies[Math.floor(R(12) * bodies.length)]; const s = stripes[Math.floor(R(13) * Math.min(2, stripes.length))]; if (s && s !== paint) ex.push('stripe:' + s); if (roof) ex.push('top:' + roof); if (f.pillion[0] > .35 && R(14) < laden.bus_roof) ex.push('rack', 'load'); }
+    else if (g === 'light_commercial') { paint = weigh(van_paint, R(12)); if (P.bed && R(14) < laden.van) ex.push('load'); }
+    if (P.bed && g === 'car' && f.pillion[0] > .3 && R(14) < laden.pickup) ex.push('load');
   } else if (P.form === 'truck') ex.push('cargo:' + v.cargo);
-  else if (k.id === 'ordinary_bus' || k.id === 'coach') { if (R(13) < .5) ex.push('stripe:' + ['#eeeeec', '#c22a1e'][Math.floor(R(14) * 2)]); }
+  else if (k.id === 'ordinary_bus' || k.id === 'coach') { if (R(13) < fitted.bus_stripe) ex.push('stripe:' + ['#eeeeec', '#c22a1e'][Math.floor(R(14) * 2)]); }
   paint ||= kit.cars.paint[Math.floor(R(12) * kit.cars.paint.length)];
   return { id: recipeOf(name, k, ex, plate), paint: dusty(paint, clamp(f.dirt * (R(17) * 1.4 - .1), 0, .65)), long: P.form === 'four' || P.form === 'two' ? long : 1, k };
 }

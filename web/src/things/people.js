@@ -112,8 +112,8 @@ const SCARF = ['#1b1b1d', '#e8e2d6', '#8a5a66', '#4a6480', '#b08a5a', '#2f5a4a']
 const one = (L, h) => pack(L[h % L.length]);
 /** one person: [recipe, colour, scale across, scale up, [[recipe, colour], ...]] from a number of their own */
 export function person(tree, p, f, h, pose, child = false) {
-  const R = k => U(h, k); let kind, sex = R(1) < f.men ? 'man' : 'woman';
-  kind = child || R(2) < f.children * .6 ? tree.kind(R(3) < .45 ? 'school_child' : 'child') : R(2) > 1 - f.old ? tree.kind('elder') : tree.pick(sex, p, hash(h, 5));
+  const R = k => U(h, k), has = tree.raw.person.parts; let kind, sex = R(1) < f.men ? 'man' : 'woman';
+  kind = child || R(2) < f.children * .6 ? tree.kind(R(3) < has.pupils ? 'school_child' : 'child') : R(2) > 1 - f.old ? tree.kind('elder') : tree.pick(sex, p, hash(h, 5));
   let form = kind.parts.form; const W = WOMEN.has(form), young = form === 'child'; form = f.fold[form] || form; const colour = tree.differ(kind, p, hash(h, 9)).cloth, bell = (R(6) + R(7) + R(8) - 1.5) * 2;
   const H = young ? kind.size_m[2] * (.82 + R(6) * .36) : f.height[sex === 'man' ? 0 : 1] * (form === 'old' ? .95 : 1) + bell * (sex === 'man' ? .066 : .061), up = H / 1.7, across = up * (.93 + R(10) * .16) * (young ? 1.04 : 1), worn = [], put = (what, L, low = pose === 'sit') => worn.push([`${f.wear}|${what}${low ? '|low' : ''}`, one(L, hash(h, 31))]);
   if (pose === 'walk2' && !STRIDES.has(form)) pose = 'walk'; else if (pose === 'sit' && !young && form !== f.man && form !== f.woman) pose = 'stand'; // the second stride and the sitting pose for the usual outlines alone
@@ -121,10 +121,10 @@ export function person(tree, p, f, h, pose, child = false) {
   if (W && R(11) < f.covered) put('scarf', SCARF);
   else if (!young && walk && R(12) < f.cone) put('cone', ['#d9c48f', '#c9b078']);
   else if (!W && !young) { if (form === 'robe' && R(13) < f.cloth) put('cloth', CLOTHS); else if (R(14) < f.turban) put('turban', TURBAN); else if (R(15) < f.brim) put('brim', ['#d9c48f', '#2a211c', '#6a5038']); else if (R(16) < f.hat) put('cap', CAPS); }
-  if (form === 'old' && !sit && R(17) < .35) put('stick', ['#6a4a30'], false);
+  if (form === 'old' && !sit && R(17) < has.stick) put('stick', ['#6a4a30'], false);
   if (walk && !young && R(18) < f.loads * (W ? 1.6 : .5) && !worn.length) put('load', LOADS, false);
   else if (walk && R(19) < f.sunshade * (W ? 1 : .2) && !worn.some(w => w[0].includes('cone'))) put('umbrella', UMBRELLA, false);
-  else if (R(20) < f.bags * .5 && !sit) { if (R(21) < .4 || young) put('backpack', PACKS, false); else if (walk || R(22) < .5) put('bag', BAGS, false); }
+  else if (R(20) < f.bags * .5 && !sit) { if (R(21) < has.backpack || young) put('backpack', PACKS, false); else if (walk || R(22) < has.handbag) put('bag', BAGS, false); }
   return [`${f.name}|${form}|${pose}|${f.tone}`, pack(colour), across, up, worn];
 }
 /** how large a group is: 1..4, so that half of the people are alone, a third in pairs (life.yaml people_groups) */

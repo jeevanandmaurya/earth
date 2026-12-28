@@ -28,7 +28,7 @@ export function things(e) {
       const q = F.toLL(c[0], c[1]), h = hash(Math.round(q.lat * 500), Math.round(q.lon * 500), 841) /* the same farm for every piece that asks */, y_ = R.yard, v = k => tree.value(y_[k], place), r = P.hr > 40 ? 52 : 36;
       if (U(h, 1) < v('barn')) add(tree.kind('machine_shed'), from_(c, -r, 6), turn);
       if (U(h, 2) < v('bins')) { const n = 1 + (hash(h, 3) % 4); for (let k = 0; k < n; k++) add(tree.kind('grain_bin'), from_(c, r + k * 12, -14), turn, { scale: .75 + .5 * U(h, 4) - .06 * k }); }
-      if (U(h, 5) < v('silo')) add(tree.kind('tower_silo'), from_(c, r + 4, 12), turn, { scale: .8 + .4 * U(h, 6), blue: U(h, 7) < .3 });
+      if (U(h, 5) < v('silo')) add(tree.kind('tower_silo'), from_(c, r + 4, 12), turn, { scale: .8 + .4 * U(h, 6), blue: U(h, 7) < y_.blue_silo });
       if (U(h, 8) < v('clamp')) add(tree.kind('silage_clamp'), from_(c, -6, r + 14), turn);
       continue;
     }

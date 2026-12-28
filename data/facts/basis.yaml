@@ -1,0 +1,75 @@
+# Where the numbers of every object come from. Checked by tests/basis.test.mjs, printed by `node tools/basis.mjs`.
+# A line is a kind or a group of data/objects; what a kind does not say itself, the group above it says.
+#   amount   how many there are, and its share among its brothers and sisters
+#   look     size and shape
+#   variety  colours and forms, and how often each
+# m: measured (a published count or our own from open data)   o: observed (many pictures, guides of players)   e: estimated (a guess: to be replaced)
+# After the letter: the source. F name = feature of docs/features, T name = table there, facts/x = file in data/facts.
+animal:            { amount: e, look: e F farm_cattle, variety: e }
+cattle:            { amount: m T farms.cattle_thousand }
+buffalo:           { amount: m F water_buffalo_herd }
+wild_animal:       { amount: e F savanna_game }
+plant:             { amount: e, look: e, variety: e }
+pylon:             { look: m F hv_power_line }
+pylon_high:        { look: m F hv_power_line }
+turbine_any:       { look: m F mast_and_wind_turbine }
+turbine_sea:       { look: m F mast_and_wind_turbine }
+radio:             { look: m F mast_and_wind_turbine }
+station_part:      { look: m F factory_power_plant }
+farm_thing:        { amount: e, look: e, variety: e }
+bale:              { amount: m F bales, look: m F bales }
+grain_bin:         { look: m F silo_and_grain_bin }
+tower_silo:        { look: m F silo_and_grain_bin }
+pivot_arm:         { amount: m F centre_pivot, look: m F centre_pivot }
+glass_house:       { amount: m F greenhouse_and_tunnel, look: m F greenhouse_and_tunnel }
+plastic_house:     { amount: m F greenhouse_and_tunnel, look: m F greenhouse_and_tunnel }
+building_part:     { amount: e, look: e, variety: e }
+roof_tank:         { look: m F roof_water_tank }
+road_part:         { amount: o, look: o, variety: o }
+wire_pole:         { amount: o F utility_pole, look: o F utility_pole, variety: o T roads.pole }
+street_lamp:       { amount: e F street_lamp, look: e, variety: e }
+plot_fence:        { amount: e, look: e, variety: e }
+plot_gate:         { amount: e, look: e, variety: e }
+guard_rail:        { amount: m F road_guard_rail, look: m F road_guard_rail }
+marker_post:       { amount: o F road_delineator, look: o T roads.bollard, variety: o T roads.bollard }
+wall_stuff:        { amount: e, look: e, variety: e }
+roof_stuff:        { amount: e, look: e, variety: e }
+ground_thing:      { amount: e, look: e, variety: e }
+yard_shed:         { amount: e, look: e, variety: e }
+landmark:          { amount: e, look: e, variety: e }
+faith:             { amount: e T buildings.worship, look: o T buildings.worship_types, variety: o T buildings.worship_types }
+hindu:             { look: m F hindu_temple }
+east_asian:        { look: m F east_asian_shrine_pagoda }
+water_tower:       { look: m F water_tower }
+water_tank_legs:   { look: m F water_tower }
+person:            { amount: e T life.country, look: e F person_body, variety: e T life.dress }
+track:             { amount: m F railway_track, look: m F railway_track, variety: m T roads.track_gauge }
+platform:          { amount: e, look: e, variety: e }
+catenary:          { amount: e, look: m F railway_catenary, variety: e }
+rail_barrier:      { amount: o F level_crossing, look: o F level_crossing, variety: o F level_crossing }
+rail_cross:        { amount: o F level_crossing, look: o F level_crossing, variety: o F level_crossing }
+tunnel_mouth:      { amount: e, look: e, variety: e }
+tramway:           { amount: e F tram_track, look: e, variety: e }
+street_thing:      { amount: e, look: e, variety: e }
+signal:            { amount: m F road_traffic_signal, look: m F road_traffic_signal, variety: e }
+hydrant:           { amount: o F fire_hydrant, look: o F fire_hydrant, variety: o F fire_hydrant }
+speed_hump:        { amount: m F road_speed_hump, look: m F road_speed_hump }
+tower:             { amount: e, look: e F cbd_towers, variety: e F cbd_towers }
+estate:            { amount: e, look: m F high_rise_estate, variety: o F high_rise_estate }
+vehicle:           { amount: e T life.traffic, look: e, variety: e }
+auto_rickshaw:     { look: m F auto_rickshaw_cabin, variety: o T life.autorickshaw_india }
+e_rickshaw:        { look: m F e_rickshaw }
+light_box_car:     { look: m F kei_vehicles }
+kei_truck:         { look: m F kei_vehicles }
+sidecar_tricycle:  { amount: o F moto_taxi_bench, variety: o T life.trikes_philippines }
+bench_mototaxi:    { amount: o F moto_taxi_bench, look: o F moto_taxi_bench }
+painted_lorry_india:    { amount: o F lorry_painted_india, look: o F lorry_painted_india, variety: o F lorry_painted_india }
+painted_lorry_pakistan: { amount: o F lorry_painted_pakistan, look: o F lorry_painted_pakistan, variety: o F lorry_painted_pakistan }
+shared:            { amount: o F shared_minibus, look: o F shared_minibus, variety: o T life.minibus }
+craft:             { amount: e F small_boats, look: e, variety: e }
+waterside:         { amount: e, look: e, variety: e }
+stand:             { amount: m F forest_layers_sizes, look: o F forest_layers_sizes, variety: o T plants.tree_kinds }
+street_trees:      { amount: e T plants.roadside_trees, look: o F plant_road_rows, variety: e T plants.roadside_trees }
+field_tree:        { amount: e, look: o, variety: e }
+hedge:             { amount: e F field_hedge, look: o, variety: e }
+cycle_way:         { amount: e F cycle_lane, look: e, variety: e }

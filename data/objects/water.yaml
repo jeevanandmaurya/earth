@@ -20,6 +20,25 @@ craft:
     busy_water: { default: 0.5, 'IDN VNM PHL BGD IND CHN HKG THA': 1.0, 'SEN GHA TZA KEN NGA': 0.8, 'ISL CAN RUS': 0.2 }
     ghats: { default: 0, 'IND NPL': 0.7, BGD: 0.35 }   # part of a holy or town river bank that is steps
     stilt_nets: { default: 0, VNM: 0.03, IDN: 0.015, 'IND': 0.012, 'KHM BGD MMR': 0.01 }
+    # what a harbour and a shore hold. *_every_m: metres of quay for one of them
+    berths_taken: [0.2, 0.12]    # part of the berths of a port with a ship: this much, and as much more for each step of its size
+    navy_at_navy_quay: 0.6
+    boxes_at_box_quay: 0.6       # part of the ships there that carry containers; the others are any merchant ship
+    crane_every_m: 150
+    stack_every_m: [120, 150]    # container stacks, first and second row
+    shed_every_m: [360, 260]     # sheds behind a container quay, behind any other
+    berth_filled: 0.8            # boats at the pontoons of a marina
+    sail: 0.65                   # part of them that are sailing boats
+    ghat_boats: 0.5
+    town_jetty: 0.12
+    working: 0.3                 # part of the boats at a town's edge that work, of those not for pleasure
+    village: { boat: 0.25, jetty: 0.05, post: 0.05, slipway: 0.015 }   # each 45 m of shore at a village
+    fishing_port: { trawler: 0.5, quay: 0.3 }
+    lonely_boat: 0.006
+    river_ferry: 0.5             # part of the traffic in tidal rivers that crosses
+    craft_afloat: [0.04, 0.28, 0.2]   # small craft on open water near the shore: anywhere, more with people, more near a small harbour
+    trawler_at_sea: 0.004
+    port_buoy: 0.25
     fish_farms: { default: 0.01, 'NOR CHL FRO': 0.2, 'GRC TUR CHN VNM': 0.12, 'GBR ISL JPN': 0.06 }
 small_boat:
   extends: craft

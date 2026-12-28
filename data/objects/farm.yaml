@@ -49,6 +49,7 @@ farm_facts:
       barn: { default: 0.45, 'IND BGD NPL PAK': 0, africa: 0.05 }
       bins: { default: 0.05, 'USA CAN': 0.6, 'ARG BRA AUS': 0.35, 'DEU FRA GBR DNK POL HUN ROU UKR RUS KAZ': 0.2 }
       silo: { default: 0, 'USA CAN': 0.25, 'NLD DEU AUT CHE BEL': 0.15, 'DNK SWE NOR FIN POL': 0.1 }
+      blue_silo: 0.3   # part of the silos that are blue steel, the others concrete
       clamp: { default: 0, 'DEU NLD DNK BEL GBR IRL FRA CHE AUT POL NZL': 0.3, 'USA CAN': 0.15 }
     # [south, west, north, east, share of the fields covered, kind]
     greenhouses:
