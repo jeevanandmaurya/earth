@@ -93,8 +93,11 @@ export class Piece {
     const wb = i => { const o = i * WALL, t = Math.max(0, -walls[o + 8]); return [Math.min(walls[o], walls[o + 2]) - t, Math.min(walls[o + 1], walls[o + 3]) - t, Math.max(walls[o], walls[o + 2]) + t, Math.max(walls[o + 1], walls[o + 3]) + t]; };
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const take = b => { x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); }; for (let i = 0; i < nf; i++) take(fb(i)); for (let i = 0; i < nw; i++) take(wb(i));
     this.box = [x0, y0, x1, y1]; this.x0 = x0; this.y0 = y0; this.nx = nf || nw ? Math.floor((x1 - x0) / CELL) + 1 : 0; this.ny = nf || nw ? Math.floor((y1 - y0) / CELL) + 1 : 0;
-    this.F = grid(nf, fb, x0, y0, this.nx, this.ny); this.W = grid(nw, wb, x0, y0, this.nx, this.ny);
+    this.make = [() => grid(nf, fb, x0, y0, this.nx, this.ny), () => grid(nw, wb, x0, y0, this.nx, this.ny)];
   }
+  /** which floors, and which walls, touch each square. Worked out when somebody comes near: of hundreds of pieces around a city hardly one is ever walked on */
+  get F() { return this.floorsAt ||= this.make[0](); }
+  get W() { return this.wallsAt ||= this.make[1](); }
 }
 
 /** all pieces that are loaded */
