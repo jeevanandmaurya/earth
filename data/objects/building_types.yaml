@@ -683,6 +683,7 @@ point_tower:
   storeys: [10, 12, 17]
   storey_m: 2.95
   roofs: { flat: 0.98, hip: 0.02 }
+  pitch_deg: [0, 0, 0]
   short_to_street: 0.66
   road_line_m: [4.6, 9.4, 17.4]
   front_garden_m: [3, 7, 20]
@@ -707,6 +708,7 @@ high_tower:
   storeys: [20, 26, 40]
   storey_m: 3.05
   roofs: { flat: 1 }
+  pitch_deg: [0, 0, 0]
   short_to_street: 0.53
   road_line_m: [3.5, 10.1, 33.9]
   front_garden_m: [4, 10, 30]
@@ -1110,6 +1112,7 @@ office_tower:
   storeys: [15, 22, 40]
   storey_m: 3.95
   roofs: { flat: 0.98, shed: 0.02 }
+  pitch_deg: [0, 0, 0]
   short_to_street: 0.53
   road_line_m: [3.9, 8.6, 22.8]
   front_garden_m: [0, 5, 25]
