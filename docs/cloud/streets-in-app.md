@@ -19,7 +19,7 @@ Branch `cloud/streets-in-app`, from `light`. Where the optional extra "Real stre
 
 Everything is unpacked in the workers, nothing on the page's main thread. One-way, bridge, tunnel and unpaved are carried over. Tunnels are not drawn. Bridges get a deck where they cross water or a valley.
 
-`web/` has {WEB} bytes, under the 100,000,000. To make room, the C++ source of the kernels (`web/src/fast/*.cpp`, `*.h`, build script, bench) moved to `pipeline/fast/`. No data was removed.
+`web/` has 99,981,075 bytes, under the 100,000,000. To make room, the C++ source of the kernels (`web/src/fast/*.cpp`, `*.h`, build script, bench) moved to `pipeline/fast/`. No data was removed.
 
 ## Decisions, and why
 
@@ -29,7 +29,7 @@ Everything is unpacked in the workers, nothing on the page's main thread. One-wa
 
 **Far view.** A level 12 piece shows real tertiary roads and, for smaller streets, how much street there is per ground and which way it runs. For cells above 32 KB this comes from an overview made while packing (2,252 files, 27 MB, 7 % more). Smaller cells are unpacked on the spot. The painted share of roofs at level 12 against level 13 was within 0.04 at 11 places.
 
-**Houses.** The first try had 20 % fewer houses and 16 % less roof than before. The general cause: the map has no service lanes and footpaths, so its blocks are deeper than those of the pattern and stayed empty inside, though people live there. So the streets that the pattern grows there are kept as *hidden paths*: never drawn, but houses stand along them on the ground that the real streets leave free. As many are kept as the real streets are shorter than the pattern's, square by square. No town was tuned.
+**Houses.** The first try had 20 % fewer houses and 16 % less roof than before. The general cause: the map has no service lanes and footpaths, so its blocks are deeper than those of the pattern and stayed empty inside, though people live there. So the streets that the pattern grows there are kept as *hidden paths*: never drawn, but houses stand along them on the ground that the real streets leave free. As many are kept as the real streets are shorter than the pattern's, square by square. No town was tuned. Villages whose ground has no building type in the pattern get the farm houses that their invented lanes had.
 
 **Where the map knows no street within 150 m, but the settlement facts say that people live there, the invented streets are drawn as before.** This was so at 17 of 240 random places, several of them in China and India. Without this rule houses stood there with no street at all.
 
@@ -41,12 +41,12 @@ Everything is unpacked in the workers, nothing on the page's main thread. One-wa
 
 | | invented | real | |
 |---|---|---|---|
-| Houses | 259,509 | 265,447 | +2 % |
-| Ground under roofs, ha | 3,061 | 3,259 | +6 % |
+| Houses | 259,509 | 265,484 | +2 % |
+| Ground under roofs, ha | 3,061 | 3,260 | +6 % |
 | Streets with hidden paths, km | 2,728 | 2,732 | 0 % |
-| Mean difference of a town, houses / roofs | | | 12 % / 13 % |
+| Mean difference of a town, houses / roofs | | | 10 % / 12 % |
 
-So the aim of about 15 % is met on average. Single towns are further off: Saratov, Inhambane, Kiel and some very small places. In very small places (Halls Creek, Belomorsk, Kangersuatsiaq) there are fewer houses than before.
+So the aim of about 15 % is met on average. Single towns are further off: Saratov, Inhambane and Kiel have a quarter to a half more houses. Halls Creek (0.40) and Belomorsk (0.69) have fewer; in Halls Creek most real streets lie outside the ground that the settlement facts call town, and no houses are put there.
 
 <details><summary>All 60 towns</summary>
 
@@ -85,7 +85,7 @@ So the aim of about 15 % is met on average. Single towns are further off: Sarato
 | Rzhev | 63 | 861 | 922 | 1.07 | 28.3 | 29.0 | 1.02 | 32 | 32 |
 | Moca | 62 | 4944 | 5537 | 1.12 | 47.1 | 52.9 | 1.12 | 47 | 54 |
 | Winneba | 44 | 5614 | 6811 | 1.21 | 52.7 | 66.1 | 1.25 | 41 | 46 |
-| Minas | 41 | 7204 | 6914 | 0.96 | 66.5 | 66.4 | 1.00 | 55 | 50 |
+| Minas | 41 | 7204 | 6935 | 0.96 | 66.5 | 66.7 | 1.00 | 55 | 50 |
 | Cape Girardeau | 40 | 2728 | 2741 | 1.00 | 44.5 | 49.8 | 1.12 | 49 | 49 |
 | St.-Benoit | 35 | 6276 | 6545 | 1.04 | 59.8 | 64.5 | 1.08 | 57 | 55 |
 | Jaguarão | 30 | 7184 | 6872 | 0.96 | 58.7 | 57.7 | 0.98 | 49 | 47 |
@@ -101,7 +101,7 @@ So the aim of about 15 % is met on average. Single towns are further off: Sarato
 | Belomorsk | 12 | 525 | 362 | 0.69 | 5.4 | 4.2 | 0.79 | 5 | 4 |
 | Caldera | 10 | 8020 | 7312 | 0.91 | 55.7 | 52.1 | 0.93 | 64 | 56 |
 | Ulladulla | 9 | 2519 | 2890 | 1.15 | 42.2 | 49.9 | 1.18 | 32 | 31 |
-| Awjilah | 7 | 671 | 688 | 1.03 | 11.5 | 12.6 | 1.10 | 11 | 9 |
+| Awjilah | 7 | 671 | 692 | 1.03 | 11.5 | 12.7 | 1.10 | 11 | 9 |
 | Kitty Hawk | 3 | 537 | 720 | 1.34 | 11.0 | 13.4 | 1.23 | 12 | 19 |
 | Yuscarán | 2 | 1293 | 1067 | 0.83 | 11.0 | 9.1 | 0.83 | 14 | 15 |
 | Trancas | 2 | 556 | 426 | 0.77 | 6.2 | 4.4 | 0.71 | 4 | 4 |
@@ -110,7 +110,7 @@ So the aim of about 15 % is met on average. Single towns are further off: Sarato
 | Vatican City | 1 | 4509 | 4220 | 0.94 | 96.8 | 101.2 | 1.05 | 94 | 89 |
 | Togiak | 0 | 0 | 0 | - | 0.0 | 0.0 | - | 0 | 0 |
 | Hughes | 0 | 18 | 18 | 1.00 | 0.2 | 0.2 | 1.00 | 0 | 0 |
-| Kangersuatsiaq | 0 | 15 | 0 | 0.00 | 0.2 | 0.0 | 0.00 | 0 | 0 |
+| Kangersuatsiaq | 0 | 15 | 12 | 0.80 | 0.2 | 0.1 | 0.90 | 0 | 0 |
 | Lemsid | 0 | 0 | 0 | - | 0.0 | 0.0 | - | 0 | 0 |
 
 </details>
@@ -121,34 +121,34 @@ So the aim of about 15 % is met on average. Single towns are further off: Sarato
 
 | Town | Level | first: `light` | first: branch, extra off | first: extra on | later: `light` | later: off | later: on | on / `light` |
 |---|---|---|---|---|---|---|---|---|
-| Cologne | 14 | 291 | 289 | 586 | 131 | 140 | 142 | 1.08 |
-| Cologne | 15 | 174 | 134 | 365 | 79 | 74 | 71 | 0.90 |
-| Cologne | 16 | 98 | 102 | 315 | 37 | 48 | 56 | 1.51 |
-| Cologne | 17 | 115 | 99 | 265 | 28 | 29 | 29 | 1.04 |
-| Delhi | 14 | 322 | 286 | 493 | 134 | 150 | 150 | 1.12 |
-| Delhi | 15 | 288 | 198 | 444 | 90 | 91 | 61 | 0.68 |
-| Delhi | 16 | 153 | 159 | 362 | 53 | 52 | 41 | 0.77 |
-| Delhi | 17 | 115 | 151 | 384 | 36 | 40 | 30 | 0.83 |
-| Osaka | 14 | 270 | 262 | 797 | 118 | 112 | 123 | 1.04 |
-| Osaka | 15 | 334 | 279 | 726 | 54 | 47 | 58 | 1.07 |
-| Osaka | 16 | 201 | 189 | 758 | 42 | 37 | 39 | 0.93 |
-| Osaka | 17 | 217 | 185 | 719 | 33 | 31 | 35 | 1.06 |
-| Phoenix | 14 | 146 | 181 | 536 | 71 | 72 | 71 | 1.00 |
-| Phoenix | 15 | 96 | 109 | 382 | 52 | 57 | 53 | 1.02 |
-| Phoenix | 16 | 108 | 108 | 405 | 35 | 39 | 36 | 1.03 |
-| Phoenix | 17 | 63 | 78 | 320 | 33 | 36 | 32 | 0.97 |
-| Jakarta | 14 | 488 | 484 | 973 | 127 | 126 | 114 | 0.90 |
-| Jakarta | 15 | 327 | 265 | 823 | 76 | 72 | 68 | 0.89 |
-| Jakarta | 16 | 154 | 146 | 642 | 49 | 47 | 52 | 1.06 |
-| Jakarta | 17 | 133 | 132 | 512 | 36 | 34 | 32 | 0.89 |
-| Cairo | 14 | 333 | 322 | 937 | 121 | 125 | 117 | 0.97 |
-| Cairo | 15 | 253 | 238 | 697 | 92 | 92 | 78 | 0.85 |
-| Cairo | 16 | 196 | 201 | 631 | 46 | 47 | 42 | 0.91 |
-| Cairo | 17 | 133 | 141 | 549 | 41 | 40 | 36 | 0.88 |
+| Cologne | 14 | 278 | 316 | 427 | 135 | 128 | 138 | 1.02 |
+| Cologne | 15 | 170 | 160 | 368 | 73 | 71 | 67 | 0.92 |
+| Cologne | 16 | 95 | 100 | 259 | 35 | 44 | 47 | 1.34 |
+| Cologne | 17 | 92 | 92 | 244 | 28 | 27 | 27 | 0.96 |
+| Delhi | 14 | 248 | 211 | 406 | 111 | 134 | 132 | 1.19 |
+| Delhi | 15 | 199 | 177 | 390 | 80 | 76 | 57 | 0.71 |
+| Delhi | 16 | 134 | 130 | 572 | 47 | 44 | 38 | 0.81 |
+| Delhi | 17 | 117 | 113 | 360 | 31 | 35 | 30 | 0.97 |
+| Osaka | 14 | 312 | 250 | 634 | 90 | 95 | 101 | 1.12 |
+| Osaka | 15 | 223 | 242 | 746 | 47 | 49 | 49 | 1.04 |
+| Osaka | 16 | 170 | 168 | 538 | 35 | 36 | 37 | 1.06 |
+| Osaka | 17 | 161 | 155 | 633 | 28 | 31 | 29 | 1.04 |
+| Phoenix | 14 | 125 | 153 | 462 | 66 | 64 | 70 | 1.06 |
+| Phoenix | 15 | 107 | 90 | 364 | 49 | 51 | 51 | 1.04 |
+| Phoenix | 16 | 82 | 98 | 338 | 32 | 33 | 34 | 1.06 |
+| Phoenix | 17 | 61 | 61 | 328 | 30 | 30 | 31 | 1.03 |
+| Jakarta | 14 | 378 | 380 | 840 | 100 | 107 | 110 | 1.10 |
+| Jakarta | 15 | 198 | 198 | 638 | 65 | 62 | 64 | 0.98 |
+| Jakarta | 16 | 131 | 125 | 492 | 46 | 47 | 44 | 0.96 |
+| Jakarta | 17 | 126 | 120 | 504 | 37 | 32 | 30 | 0.81 |
+| Cairo | 14 | 320 | 305 | 682 | 93 | 107 | 105 | 1.13 |
+| Cairo | 15 | 196 | 191 | 654 | 80 | 79 | 71 | 0.89 |
+| Cairo | 16 | 185 | 176 | 690 | 46 | 43 | 39 | 0.85 |
+| Cairo | 17 | 157 | 128 | 479 | 37 | 36 | 35 | 0.95 |
 
-- Extra off: no loss that can be told from noise (later pieces 68 against 67 ms, first 197 against 209 ms).
-- Extra on, later pieces: 0.97 times as long on average, and at most 1.12, **but for Cologne at level 16 with 1.51**. There one of the ten pieces enters new squares of streets and takes about 130 ms; the others take as long as before. So the aim of 1.2 is met in 23 of 24 rows.
-- Extra on, first piece of a cell: 0.57 s instead of 0.21 s on average, at most 1 s (Jakarta).
+- Extra off: no clear loss. Later pieces took 61 against 59 ms in this run, first pieces 172 against 178 ms. In three runs of the whole table later pieces were 1 % quicker, 1 % slower and 3 % slower, which is within what one run differs from the next.
+- Extra on, later pieces: 1.01 times as long on average, and at most 1.19, **but for Cologne at level 16 with 1.34** (1.51 and 1.66 in two earlier runs). There one or two of the ten pieces enter new squares of streets and houses and take about 130 ms; no cell is unpacked in them. So the aim of 1.2 is met in 23 of 24 rows; in the first of the three runs Osaka at level 14 was also over it, with 1.24.
+- Extra on, first piece of a cell: 0.50 s instead of 0.18 s on average, at most 0.84 s (1.0 s in an earlier run).
 
 ## 240 places drawn at random by people
 
@@ -158,23 +158,23 @@ So the aim of about 15 % is met on average. Single towns are further off: Sarato
 |---|---|
 | Errors, or numbers that are none | 0 |
 | Places without a cell, or with one that failed | 0 |
-| Places with houses before and none now | 0 (2 had almost none before, 1 has now) |
+| Places with houses before and none now | 0 |
 | Places with houses and no street within 300 m | 0 |
 | No real street within 300 m, invented ones drawn | 17 |
-| Houses within 300 m, all places | 125,597 against 118,594 (+6 %) |
-| Mean difference of one place | 20 % (this is a circle of 600 m, much smaller than the fields above) |
-| Median time of a first piece, level 12 / 14 / 15 / 16, while other work ran | 637 / 630 / 381 / 295 ms |
+| Houses within 300 m, all places | 125,712 against 118,594 (+6 %) |
+| Mean difference of one place | 20 % (this is a square of 600 m, much smaller than the fields above) |
+| Median time of a first piece, level 12 / 14 / 15 / 16, four programs at once | 436 / 455 / 268 / 213 ms |
 
-The slowest. Other work ran on the machine at the time, so these times are too long; in an earlier, quieter run the slowest piece took 3.7 s.
+The slowest, with four of these programs at once on four cores:
 
 | Place | People, class | L12 ms | L14 ms | L15 ms | L16 ms | houses |
 |---|---|---|---|---|---|---|
-| -6.1964, 106.8073 | 17,000 | 3808 | 8857 | 4002 | 3582 | 1171 |
-| -6.9004, 107.5622 | 5,500 | 3284 | 5211 | 2193 | 1684 | 1849 |
-| -7.0189, 110.4680 | 5,500 | 3727 | 3871 | 3304 | 1106 | 945 |
-| 24.9242, 67.1447 | 220,000 | 2331 | 3776 | 2660 | 2839 | 1089 |
-| 32.4737, 74.5187 | 55,000 | 2310 | 3396 | 1474 | 1368 | 623 |
-| -7.5470, 110.8242 | 1,000,000 | 2908 | 3364 | 751 | 744 | 1014 |
+| -6.9004, 107.5622 | 5,500 | 1421 | 2860 | 1702 | 1348 | 1849 |
+| 33.7413, -84.4086 | 1,000,000 | 2602 | 2469 | 1469 | 1020 | 259 |
+| -6.1964, 106.8073 | 17,000 | 1027 | 2420 | 1437 | 935 | 1171 |
+| -6.1563, 106.9034 | 17,000 | 357 | 2376 | 825 | 719 | 1047 |
+| -6.3000, 106.7140 | 1,000,000 | 417 | 1865 | 955 | 998 | 870 |
+| 40.7257, -73.8583 | 55,000 | 612 | 1529 | 673 | 482 | 1237 |
 
 ## In the browser
 
@@ -182,7 +182,7 @@ The page was opened in headless Chromium with the sample, at Cologne. Only the c
 
 ## Tests
 
-{SUITE}
+All 63 files of the suite: 403 tests, 402 pass, none fails, 1 is skipped, as it was before. None was weakened. The new ones check: the same lines and houses whichever piece asks; joined junctions, also at borders of cells and squares; no road twice, and streets that end on their main road; no house on a street; missing, late and damaged cells; no change without the extra; the overview against the streets themselves.
 
 ## Not reached, and known limits
 
@@ -190,7 +190,7 @@ The page was opened in headless Chromium with the sample, at Cologne. Only the c
 - Small streets that pass over or under a main road on a bridge without water or a valley meet it at the same height.
 - Where invented streets fill a gap of the map they end 150 to 300 m before the first real one, unconnected.
 - Hidden paths are nobody's street: houses behind the front row may face ground without any way.
-- A first piece in a very large city takes 1 s and more here, longer on a slow machine.
+- A first piece in a very large city takes 1 s here, and up to 3 s when all cores are busy, longer on a slow machine.
 - The names of the streets are not in the data.
 - `pipeline/fast/bench.mjs` stops with "n is not iterable". It seems to have been so before it was moved; it was not looked into.
 - Firefox and Safari were not tried.
