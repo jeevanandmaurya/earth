@@ -168,9 +168,16 @@ def traffic():
         if ok: t, p = max(ok); x = g[(g.time == t) & (g.p == p)]; v = dict(zip(x.vehicle, x.v)); R[c] = [*(num(v.get(k)) for k in K), ['national vehicles only', 'all vehicles'][p], int(t)]
     add('vehicle_km_europe', 'Vehicle-kilometres on the roads of a country by type', 'Eurostat: road_tf_vehmov', 'https://ec.europa.eu/eurostat/databrowser/view/road_tf_vehmov', CC, 2024, [*K.values(), 'counted', 'year'], R, 'million vehicle-km a year', 'lorries include vans in most countries (goods vehicles of any weight).')
     d = oecd('DSD_INDICATORS@DF_TRAFFIC', 'oecd_traffic.csv'); d = d[d.MEASURE == 'DISTANCE'].sort_values('TIME_PERIOD').drop_duplicates('REF_AREA', keep='last'); add('km_per_vehicle', 'Average km a road motor vehicle drives a year, all types together', 'OECD / International Transport Forum: Transport traffic indicators', 'https://data-explorer.oecd.org/?df[id]=DSD_INDICATORS%40DF_TRAFFIC', CC, 2024, ['km', 'year'], {A3.get(r.REF_AREA): [num(r.OBS_VALUE), int(r.TIME_PERIOD)] for r in d.itertuples()}, 'km a year')
+def fishing():
+    d = pd.read_csv(io.BytesIO(get('https://sdmx.oecd.org/public/rest/data/OECD.TAD.ARP,DSD_FISH_FLEET@DF_FISH_FLEET,1.0/all?startPeriod=2017&format=csvfile', 'oecd_fishing.csv')), low_memory=False).dropna(subset=['OBS_VALUE']); G = [('under_12m', ['LOA_0_6', 'LOA_6_12']), ('12_to_24m', ['LOA_12_18', 'LOA_18_24']), ('24_to_45m', ['LOA_24_30', 'LOA_30_36', 'LOA_36_45']), ('over_45m', ['LOA_45_60', 'LOA_60_75', 'LOA_75']), ('length_unknown', ['LOA_UNK'])]; R = {}
+    for c, g in d.groupby('REF_AREA'):
+        v = g[g.UNIT_MEASURE == 'VS']; ys = v[(v.FLEET_SIZE == '_T') & (v.OBS_VALUE > 0)].TIME_PERIOD
+        if not len(ys): continue
+        y = ys.max(); n = dict(zip(v[v.TIME_PERIOD == y].FLEET_SIZE, v[v.TIME_PERIOD == y].OBS_VALUE)); n = {'_T': n['_T'], 'LOA_UNK': n['_T']} if n.get('LOA_UNK') == n['_T'] else n; t = g[(g.UNIT_MEASURE == 'GT') & (g.FLEET_SIZE == '_T') & (g.TIME_PERIOD == y)].OBS_VALUE; R[A3.get(c)] = [num(n['_T']), *[num(sum(n[k] for k in ks if k in n)) if any(k in n for k in ks) else None for _, ks in G], num(t.iloc[0]) if len(t) else None, int(y)]
+    add('fishing_fleet', 'Fishing vessels by length', 'OECD: Fishing fleet', 'https://data-explorer.oecd.org/?df[id]=DSD_FISH_FLEET%40DF_FISH_FLEET', CC, 2022, ['vessels', *[k for k, _ in G], 'gross_tonnage', 'year'], R, 'vessels', 'Registered vessels as each country reports them. Small boats without an engine or register are missing in many countries.')
 if __name__ == '__main__':
     os.makedirs(ST, exist_ok=True); A3, M49, FIPS, NAME = countries(); DROPPED = []
-    for f in (fao, vehicles, dhs, worldbank, factbook, undata, traffic, uk, cars):
+    for f in (fao, vehicles, dhs, worldbank, factbook, undata, traffic, uk, cars, fishing):
         try: f()
         except Exception as e: print('FAILED', f.__name__, repr(e)[:300]); import traceback; traceback.print_exc()
     h = f'{HERE}/by_hand.yaml'

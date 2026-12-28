@@ -1,0 +1,77 @@
+# Tables read by hand from reports and open data sets, and what no open source gives. published.py puts them into data/facts/statistics.json.
+tables:
+  vehicle_km_thailand:
+    title: Vehicle-kilometres by type on the national highways of Thailand
+    source: 'Ministry of Transport of Thailand, Transport Statistics 2018, table 1.3.1 (Department of Highways, Bureau of Traffic Safety)'
+    url: https://datagov.mot.go.th/dataset/7c3d8945-fcb5-4f74-a69f-e757dd981bc1
+    licence: Open Data Common
+    year: 2018
+    unit: million vehicle-km a year
+    fields: [cars_and_taxis, light_buses, medium_buses, heavy_buses, light_lorries_and_pickups, medium_lorries, heavy_lorries, full_trailers, semi_trailers, motorcycles, total, year]
+    note: National and inter-city highways only; town streets and local roads, where motorcycles are more common, are not in it.
+    values: {THA: [119850, 5148, 3361, 4031, 63674, 12770, 9904, 8479, 7156, 42543, 276917, 2018]}
+  traffic_counts:
+    title: Classified traffic counts, share of each type of vehicle
+    source: see each row
+    url: see each row
+    licence: see each row
+    year: see each row
+    unit: '%'
+    fields: [country, place, town or rural, year of the count, vehicles counted, shares, 'source, address, licence', what to know]
+    note: Single places, not countries. Bicycles and carts appear only where they were counted.
+    values:
+      UGA-Mbarara: [UGA, 'Mbarara, Buremba Road', town, 'not given; paper of 2026', 17421, {motorcycles: 78.0, cars: 17.1, lorries_and_other: 4.9}, 'Preprint, Research Square, https://www.researchsquare.com/article/rs-11132863/v1, CC BY 4.0', One road in a town of the southwest]
+      IND-Nashik: [IND, 'Nashik, Dwarka junction', town, 'not given; paper of 2019', 86790, {two_wheelers: 40.4, cars_jeeps_vans_taxis: 30.11, auto_rickshaws: 12.36, light_goods_vehicles: 6.94, buses: 4.85, two_axle_lorries: 1.57, minibuses: 0.99, three_axle_lorries: 0.98, larger_lorries: 0.85, slow_vehicles_bicycles_and_carts: 0.77, tractors: 0.17}, 'Bedmutha et al. 2019, IJERT 8(9), https://www.ijert.org/experimental-alternatives-to-traffic-congestion-at-dwarka, CC BY 4.0', Crossing of two national highways inside the town]
+      USA-New York: [USA, 'New York, 308 street sections', town, 2025, 9017684, {"cars": 85.02, "vans_and_commercial": 4.38, "taxis": 4.19, "medium_lorries": 2.99, "buses": 1.89, "school_buses": 1.04, "heavy_lorries": 0.49}, 'New York City DOT, Vehicle Classification Counts, https://data.cityofnewyork.us/d/96ay-ea4r, NYC Open Data terms of use (free to use)', '921 counts of 24 hours a direction; motorcycles and bicycles are not a class']
+  parking_occupancy:
+    title: Share of on-street parking places in use
+    source: 'City of Seattle, Paid Parking Occupancy (Last 30 Days)'
+    url: https://cos-data.seattle.gov/d/rke9-rsvs
+    licence: Public Domain
+    year: 2026
+    unit: '% of the paid places with a paid session, by hour'
+    fields: [country, city, Monday to Friday, Saturday and Sunday]
+    note: From payments, not from looking. Cars that did not pay (permits, disabled drivers, unpaid) are missing, so more places are really taken.
+    values:
+      USA-Seattle: [USA, Seattle, {"8:00": 15, "9:00": 24, "10:00": 30, "11:00": 33, "12:00": 34, "13:00": 33, "14:00": 29, "15:00": 27, "16:00": 26, "17:00": 27, "18:00": 35, "19:00": 36, "20:00": 32, "21:00": 23}, {"8:00": 11, "9:00": 22, "10:00": 30, "11:00": 35, "12:00": 38, "13:00": 39, "14:00": 38, "15:00": 36, "16:00": 34, "17:00": 34, "18:00": 39, "19:00": 39, "20:00": 36, "21:00": 29}]
+  own_parking:
+    title: Households or car users with a garage or an own parking place
+    source: see each row
+    url: see each row
+    licence: see each row
+    year: see each row
+    unit: '%'
+    fields: [share, of what, year, 'source, address, licence']
+    values:
+      TWN: [69.5, users of private cars who have their own parking place near home, 2024, 'Ministry of Transportation and Communications of Taiwan, survey on the use of private cars, https://www.motc.gov.tw, Open Government Data License']
+      USA: [66.7, 'housing units with a garage or carport; the source says two thirds. Pacific states 80, Middle Atlantic 53', 2021, 'US Department of Energy, Fact of the Week 1268, https://www.energy.gov/cmei/vehicles/articles/fotw-1268-december-12-2022-2021-two-thirds-us-housing-units-had-garage-or, public domain']
+  use_of_own_vehicles:
+    title: How much a private car or motorcycle is used
+    source: 'Ministry of Transportation and Communications of Taiwan, survey on the use of private cars and motorcycles'
+    url: https://www.motc.gov.tw
+    licence: Open Government Data License
+    year: 2024
+    fields: [car days a week, car hours a day of use, motorcycle days a week, motorcycle minutes a day of use, year]
+    values: {TWN: [3.9, 1.8, 4.8, 46.6, 2024]}
+  stray_animals:
+    title: Animals without an owner on the streets
+    source: 'Government of India, Department of Animal Husbandry and Dairying: 20th Livestock Census, by the Press Information Bureau'
+    url: https://pib.gov.in/PressReleasePage.aspx?PRID=1813802
+    licence: Free to reproduce with credit (Press Information Bureau)
+    year: 2019
+    unit: animals, rounded by the source
+    fields: [stray_dogs, stray_cattle, year]
+    values: {IND: [15300000, 5000000, 2019]}
+gaps:
+  - 'Registered vehicles by type for Africa, Latin America, the Middle East and North America: the only collection for the world is of the WHO, whose data may not be used commercially. Only vehicles per 1000 people is given where the OECD, Eurostat or the Asian Transport Outlook has it.'
+  - 'Cars by colour and body: only five open registers (Netherlands, Finland, New Zealand, South Australia, New York State). They are samples of rich countries; nothing for Asia, Africa, Latin America.'
+  - 'Bicycles: only the share of households with one, from DHS surveys; no open source for Europe, North America, China or Japan.'
+  - 'Air conditioners: the table by country is of the International Energy Agency, which does not allow it to be passed on. Left out.'
+  - 'Satellite dishes, solar water heaters and roof tanks: no open source by country found.'
+  - 'Fishing fleet: 42 countries report to the OECD; most of Africa, South Asia and the Pacific is missing, and so are boats without a register.'
+  - 'Stray dogs: only the count of India (2019). Other numbers in circulation are guesses and were left out.'
+  - 'Vehicle-kilometres by type: Europe, Great Britain and the highways of Thailand only. Nothing open for the United States (the table of the FHWA could not be loaded), China, India, Africa, Latin America.'
+  - 'Classified traffic counts: three open ones (Mbarara, Nashik, New York). No open count of a rural road, and none with bicycles, cycle rickshaws and animal carts each apart. Counts of JICA, the World Bank and the African Development Bank exist in reports that do not state an open licence (Ouagadougou, Yaounde, Kigali, Kampala, Dhaka, Phnom Penh).'
+  - 'Average km a year: the OECD number is for all motor vehicles together. No open number by type of vehicle by country; it can be worked out only where both vehicle-km and vehicles by type are given.'
+  - 'Occupancy of on-street parking: Seattle only, and from payments.'
+  - 'Households with a garage or own parking place: United States and Taiwan only.'

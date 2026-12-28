@@ -1,4 +1,4 @@
-{"about": "Published statistics by country. Country codes as in data/anthroposphere/countries.yaml. Report: docs/cloud/thing-facts.md", "gaps": [],
+{"about": "Published statistics by country. Country codes as in data/anthroposphere/countries.yaml. Report: docs/cloud/thing-facts.md", "gaps": ["Registered vehicles by type for Africa, Latin America, the Middle East and North America: the only collection for the world is of the WHO, whose data may not be used commercially. Only vehicles per 1000 people is given where the OECD, Eurostat or the Asian Transport Outlook has it.", "Cars by colour and body: only five open registers (Netherlands, Finland, New Zealand, South Australia, New York State). They are samples of rich countries; nothing for Asia, Africa, Latin America.", "Bicycles: only the share of households with one, from DHS surveys; no open source for Europe, North America, China or Japan.", "Air conditioners: the table by country is of the International Energy Agency, which does not allow it to be passed on. Left out.", "Satellite dishes, solar water heaters and roof tanks: no open source by country found.", "Fishing fleet: 42 countries report to the OECD; most of Africa, South Asia and the Pacific is missing, and so are boats without a register.", "Stray dogs: only the count of India (2019). Other numbers in circulation are guesses and were left out.", "Vehicle-kilometres by type: Europe, Great Britain and the highways of Thailand only. Nothing open for the United States (the table of the FHWA could not be loaded), China, India, Africa, Latin America.", "Classified traffic counts: three open ones (Mbarara, Nashik, New York). No open count of a rural road, and none with bicycles, cycle rickshaws and animal carts each apart. Counts of JICA, the World Bank and the African Development Bank exist in reports that do not state an open licence (Ouagadougou, Yaounde, Kigali, Kampala, Dhaka, Phnom Penh).", "Average km a year: the OECD number is for all motor vehicles together. No open number by type of vehicle by country; it can be worked out only where both vehicle-km and vehicles by type are given.", "Occupancy of on-street parking: Seattle only, and from payments.", "Households with a garage or own parking place: United States and Taiwan only."],
 "tables": {
 "livestock": {"title": "Live animals, beehives, and the land they have", "source": "FAO, FAOSTAT: Crops and livestock products; Land use", "url": "https://www.fao.org/faostat/en/#data/QCL", "licence": "CC BY 4.0", "year": 2024, "unit": "heads; poultry in 1000 heads; hives", "fields": ["cattle","buffalo","sheep","goats","pigs","horses","donkeys","mules","camels","other_camelids","chickens_1000","ducks_1000","geese_1000","turkeys_1000","beehives","land_1000ha","cropland_1000ha","pasture_1000ha","forest_1000ha","flags","year"], "note": "flags, one letter an animal: A official, E estimated by FAO, I imputed, X from an international organisation, M missing, - no row. Pasture is permanent meadows and pastures.",
 "values": {
@@ -1896,5 +1896,93 @@
 "vehicle_miles_gb": {"title": "Vehicle-miles by type, Great Britain", "source": "Department for Transport, Road traffic statistics", "url": "https://roadtraffic.dft.gov.uk/downloads", "licence": "Open Government Licence v3.0", "year": 2025, "unit": "million vehicle-miles a year", "fields": ["pedal_cycles","two_wheeled_motor_vehicles","cars_and_taxis","LGVs","all_HGVs","buses_and_coaches","all_motor_vehicles","year"],
 "values": {
 "GBR": [3673,3019,262411,58800,16334,1986,342551,2025]
+}},
+"car_colours": {"title": "Passenger cars by colour", "source": "Vehicle registers: RDW (NLD, CC0), Traficom (FIN, CC BY 4.0), NZ Transport Agency (NZL, CC BY 4.0), South Australia (AUS, CC BY 4.0), New York State DMV (USA, Open NY terms of use)", "url": "https://opendata.rdw.nl/d/m9d7-ebf2 ; https://tieto.traficom.fi/fi/tietotraficom/avoin-data ; https://opendata-nzta.opendata.arcgis.com ; https://data.sa.gov.au/data/dataset/registered-vehicles-by-colour ; https://data.ny.gov/d/w4pv-hbkt", "licence": "see source", "year": 2026, "unit": "%", "fields": ["cars","shares","year","covers"], "note": "silver is counted with grey in NLD and USA",
+"values": {
+"AUS": [1499848,{"white":36.3,"silver":15.9,"grey":14.2,"blue":9.5,"black":9.5,"red":7.5,"green":1.9,"gold":1.4,"orange":0.8,"yellow":0.7,"brown":0.5,"bronze":0.4,"beige":0.4,"maroon":0.3},2026,"South Australia, with utilities and vans"],
+"FIN": [2741630,{"grey":22.1,"white":17.4,"black":16.6,"blue":12.6,"red":12.2,"silver":7.2,"brown_or_beige":6.3,"green":3.3,"yellow":0.9,"orange":0.6,"violet":0.4},2026,"all"],
+"NLD": [10873391,{"grey":33.3,"black":24.5,"white":15.3,"blue":12.7,"red":6.0,"green":3.2,"brown":2.2,"yellow":0.9,"orange":0.7,"beige":0.7,"purple":0.4},2026,"all"],
+"NZL": [3708452,{"white":21.1,"silver":18.7,"blue":13.6,"black":13.4,"grey":12.2,"red":10.7,"green":3.5,"gold":1.7,"brown":1.5,"orange":1.2,"yellow":1.0,"purple":0.9,"cream":0.3},2026,"all"],
+"USA": [9269102,{"grey_or_silver":31.6,"black":20.7,"white":20.2,"blue":11.9,"red":8.2,"green":3.0,"beige":1.4,"brown":1.2,"gold":0.5,"orange":0.5,"maroon":0.4,"yellow":0.2},2026,"State of New York"]
+}},
+"car_bodies": {"title": "Passenger cars by body", "source": "Vehicle registers: RDW (NLD, CC0), Traficom (FIN, CC BY 4.0), NZ Transport Agency (NZL, CC BY 4.0), South Australia (AUS, CC BY 4.0), New York State DMV (USA, Open NY terms of use)", "url": "https://opendata.rdw.nl/d/m9d7-ebf2 ; https://tieto.traficom.fi/fi/tietotraficom/avoin-data ; https://opendata-nzta.opendata.arcgis.com ; https://data.sa.gov.au/data/dataset/registered-vehicles-by-colour ; https://data.ny.gov/d/w4pv-hbkt", "licence": "see source", "year": 2026, "unit": "%", "fields": ["cars","shares","year","covers"], "note": "Registers put SUVs under mpv (EU code AF), estate or station wagon; they cannot be told apart.",
+"values": {
+"AUS": [1499848,{"estate_or_suv":41.1,"saloon_or_hatchback":39.5,"pickup":16.6,"van":2.4,"convertible":0.5},2026,"South Australia, with utilities and vans"],
+"FIN": [2616054,{"estate":41.3,"hatchback":20.5,"mpv_or_suv":20.0,"saloon":15.9,"coupe":1.0,"other":0.9,"convertible":0.5},2026,"all"],
+"NLD": [10876442,{"hatchback":36.1,"estate":30.2,"mpv_or_suv":20.9,"saloon":5.7,"convertible":2.4,"camper":1.8,"other":1.6,"coupe":1.3},2026,"all"],
+"NZL": [3708457,{"estate_or_suv":46.3,"hatchback":33.2,"saloon":16.7,"coupe":1.8,"convertible":0.9,"van":0.9,"other":0.2},2026,"all"],
+"USA": [9270704,{"estate_or_suv":61.4,"saloon":23.9,"pickup":10.0,"two_door":2.8,"convertible":1.4,"other":0.3,"van":0.3},2026,"State of New York"]
+}},
+"fishing_fleet": {"title": "Fishing vessels by length", "source": "OECD: Fishing fleet", "url": "https://data-explorer.oecd.org/?df[id]=DSD_FISH_FLEET%40DF_FISH_FLEET", "licence": "CC BY 4.0", "year": 2022, "unit": "vessels", "fields": ["vessels","under_12m","12_to_24m","24_to_45m","over_45m","length_unknown","gross_tonnage","year"], "note": "Registered vessels as each country reports them. Small boats without an engine or register are missing in many countries.",
+"values": {
+"ARG": [885,326,207,209,143,0,192517,2022],
+"AUS": [232,9,176,39,8,0,41075,2022],
+"AUT": [180,null,null,null,null,180,null,2017],
+"BEL": [65,0,29,36,0,0,14128,2022],
+"BGR": [1778,1675,90,13,0,0,5869,2022],
+"BRA": [24783,21132,3423,197,18,13,212610,2022],
+"CAN": [16703,7786,8486,280,0,151,null,2022],
+"CHL": [8602,7591,944,26,39,2,166901,2022],
+"CHN": [520845,null,null,null,null,520845,10015814,2021],
+"COL": [109,24,13,26,46,0,14123,2022],
+"CRI": [2901,2543,347,7,4,0,19013,2022],
+"DEU": [1181,933,202,35,11,0,55262,2022],
+"DNK": [1882,1551,271,39,21,0,71585,2022],
+"ESP": [8650,6354,1628,594,74,0,317920,2022],
+"EST": [2002,1968,11,18,5,0,16070,2022],
+"FIN": [3198,3141,39,18,0,0,14692,2022],
+"FRA": [6076,5204,671,172,29,0,175236,2022],
+"GBR": [5532,4713,602,188,29,0,202253,2022],
+"GRC": [12932,12136,625,171,0,0,65527,2022],
+"HRV": [7487,6955,427,105,0,0,42996,2022],
+"IDN": [719769,null,null,null,null,719769,null,2018],
+"IRL": [2034,1751,161,100,22,0,69891,2022],
+"ISL": [1148,879,132,71,66,0,150216,2018],
+"ITA": [12231,8802,3115,307,7,0,146825,2022],
+"JPN": [207165,null,null,null,null,207165,876055,2022],
+"KOR": [64385,53174,9251,958,286,716,533702,2022],
+"LTU": [125,100,4,14,7,0,35029,2022],
+"LVA": [643,576,13,43,11,0,33267,2022],
+"MEX": [77461,75734,1506,167,54,0,227027,2022],
+"NLD": [821,344,233,232,12,0,116806,2022],
+"NOR": [5503,4430,754,160,159,0,463070,2022],
+"NZL": [846,417,370,33,26,0,110454,2022],
+"PER": [18163,14142,3327,588,106,0,498559,2022],
+"POL": [824,658,118,46,2,0,35180,2022],
+"PRT": [7686,6970,542,161,13,0,86311,2022],
+"ROU": [172,146,24,2,0,0,1622,2022],
+"SVN": [137,120,17,0,0,0,673,2022],
+"SWE": [1011,871,110,24,6,0,25937,2022],
+"TUR": [15236,13613,1120,453,50,0,176316,2022],
+"TWN": [21708,14519,6114,480,320,275,563019,2022],
+"USA": [75231,null,null,null,null,75231,null,2022],
+"VNM": [109586,64126,18899,0,0,26561,null,2017]
+}},
+"vehicle_km_thailand": {"title": "Vehicle-kilometres by type on the national highways of Thailand", "source": "Ministry of Transport of Thailand, Transport Statistics 2018, table 1.3.1 (Department of Highways, Bureau of Traffic Safety)", "url": "https://datagov.mot.go.th/dataset/7c3d8945-fcb5-4f74-a69f-e757dd981bc1", "licence": "Open Data Common", "year": 2018, "unit": "million vehicle-km a year", "fields": ["cars_and_taxis","light_buses","medium_buses","heavy_buses","light_lorries_and_pickups","medium_lorries","heavy_lorries","full_trailers","semi_trailers","motorcycles","total","year"], "note": "National and inter-city highways only; town streets and local roads, where motorcycles are more common, are not in it.",
+"values": {
+"THA": [119850,5148,3361,4031,63674,12770,9904,8479,7156,42543,276917,2018]
+}},
+"traffic_counts": {"title": "Classified traffic counts, share of each type of vehicle", "source": "see each row", "url": "see each row", "licence": "see each row", "year": "see each row", "unit": "%", "fields": ["country","place","town or rural","year of the count","vehicles counted","shares","source, address, licence","what to know"], "note": "Single places, not countries. Bicycles and carts appear only where they were counted.",
+"values": {
+"UGA-Mbarara": ["UGA","Mbarara, Buremba Road","town","not given; paper of 2026",17421,{"motorcycles":78.0,"cars":17.1,"lorries_and_other":4.9},"Preprint, Research Square, https://www.researchsquare.com/article/rs-11132863/v1, CC BY 4.0","One road in a town of the southwest"],
+"IND-Nashik": ["IND","Nashik, Dwarka junction","town","not given; paper of 2019",86790,{"two_wheelers":40.4,"cars_jeeps_vans_taxis":30.11,"auto_rickshaws":12.36,"light_goods_vehicles":6.94,"buses":4.85,"two_axle_lorries":1.57,"minibuses":0.99,"three_axle_lorries":0.98,"larger_lorries":0.85,"slow_vehicles_bicycles_and_carts":0.77,"tractors":0.17},"Bedmutha et al. 2019, IJERT 8(9), https://www.ijert.org/experimental-alternatives-to-traffic-congestion-at-dwarka, CC BY 4.0","Crossing of two national highways inside the town"],
+"USA-New York": ["USA","New York, 308 street sections","town",2025,9017684,{"cars":85.02,"vans_and_commercial":4.38,"taxis":4.19,"medium_lorries":2.99,"buses":1.89,"school_buses":1.04,"heavy_lorries":0.49},"New York City DOT, Vehicle Classification Counts, https://data.cityofnewyork.us/d/96ay-ea4r, NYC Open Data terms of use (free to use)","921 counts of 24 hours a direction; motorcycles and bicycles are not a class"]
+}},
+"parking_occupancy": {"title": "Share of on-street parking places in use", "source": "City of Seattle, Paid Parking Occupancy (Last 30 Days)", "url": "https://cos-data.seattle.gov/d/rke9-rsvs", "licence": "Public Domain", "year": 2026, "unit": "% of the paid places with a paid session, by hour", "fields": ["country","city","Monday to Friday","Saturday and Sunday"], "note": "From payments, not from looking. Cars that did not pay (permits, disabled drivers, unpaid) are missing, so more places are really taken.",
+"values": {
+"USA-Seattle": ["USA","Seattle",{"8:00":15,"9:00":24,"10:00":30,"11:00":33,"12:00":34,"13:00":33,"14:00":29,"15:00":27,"16:00":26,"17:00":27,"18:00":35,"19:00":36,"20:00":32,"21:00":23},{"8:00":11,"9:00":22,"10:00":30,"11:00":35,"12:00":38,"13:00":39,"14:00":38,"15:00":36,"16:00":34,"17:00":34,"18:00":39,"19:00":39,"20:00":36,"21:00":29}]
+}},
+"own_parking": {"title": "Households or car users with a garage or an own parking place", "source": "see each row", "url": "see each row", "licence": "see each row", "year": "see each row", "unit": "%", "fields": ["share","of what","year","source, address, licence"],
+"values": {
+"TWN": [69.5,"users of private cars who have their own parking place near home",2024,"Ministry of Transportation and Communications of Taiwan, survey on the use of private cars, https://www.motc.gov.tw, Open Government Data License"],
+"USA": [66.7,"housing units with a garage or carport; the source says two thirds. Pacific states 80, Middle Atlantic 53",2021,"US Department of Energy, Fact of the Week 1268, https://www.energy.gov/cmei/vehicles/articles/fotw-1268-december-12-2022-2021-two-thirds-us-housing-units-had-garage-or, public domain"]
+}},
+"use_of_own_vehicles": {"title": "How much a private car or motorcycle is used", "source": "Ministry of Transportation and Communications of Taiwan, survey on the use of private cars and motorcycles", "url": "https://www.motc.gov.tw", "licence": "Open Government Data License", "year": 2024, "fields": ["car days a week","car hours a day of use","motorcycle days a week","motorcycle minutes a day of use","year"],
+"values": {
+"TWN": [3.9,1.8,4.8,46.6,2024]
+}},
+"stray_animals": {"title": "Animals without an owner on the streets", "source": "Government of India, Department of Animal Husbandry and Dairying: 20th Livestock Census, by the Press Information Bureau", "url": "https://pib.gov.in/PressReleasePage.aspx?PRID=1813802", "licence": "Free to reproduce with credit (Press Information Bureau)", "year": 2019, "unit": "animals, rounded by the source", "fields": ["stray_dogs","stray_cattle","year"],
+"values": {
+"IND": [15300000,5000000,2019]
 }}
 }}
