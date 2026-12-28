@@ -57,3 +57,50 @@ if __name__ == '__main__':
         with ProcessPoolExecutor(3) as ex:
             for n, r in ex.map(place, [(W, p) for p in PLACES if not os.path.exists(f'{W}/{p[0]}.pkl') and os.path.exists(f'{W}/{p[0]}.parquet')]):
                 if r: pickle.dump(r, open(f'{W}/{n}.pkl', 'wb')); print(n, len(r), flush=True)
+    if sys.argv[1] == 'sum':
+        import pickle
+        ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..'); reg = {c: r for r, l in json.load(open(ROOT + '/data/facts/dwelling_shares.json'))['relation']['region_of'].items() for c in l.split()}; ALL = collections.defaultdict(list); done = []
+        for n, iso, la, lo in PLACES:
+            if not os.path.exists(f'{W}/{n}.pkl'): continue
+            R = pickle.load(open(f'{W}/{n}.pkl', 'rb')); done.append((n, iso, la, lo)); by = collections.defaultdict(list)
+            for r in R: by[r[0] or 'unknown'].append(r)
+            for k, l in by.items():
+                w = min(len(l), 1500) / len(l)      # no place counts for more than 1500 buildings of a class
+                for r in l: ALL[k].append((w, reg[iso], n, r))
+        def q(v, w, d=1):
+            if len(v) < 30: return None
+            v, w = np.array(v, float), np.array(w); o = np.argsort(v); c = np.cumsum(w[o]) - w[o] / 2; return [round(float(np.interp(p * w.sum(), c, v[o])), d) for p in (.1, .5, .9)]
+        def facts(l):
+            col = lambda i, d=1: q([r[i] for w, _, _, r in l if r[i] is not None], [w for w, _, _, r in l if r[i] is not None], d); W0 = sum(w for w, *_ in l); part = lambda f: round(sum(w for w, _, _, r in l if f(r)) / W0, 3)
+            o = {'buildings': len(l), 'places': len({n for _, _, n, _ in l}), 'short_m': col(1), 'long_m': col(2), 'area_m2': col(3, 0), 'fills_its_box': col(5, 2)}
+            if col(7): o['storeys'] = col(7, 0); o['storeys_known'] = sum(r[7] is not None for *_, r in l)
+            hs = [(r[6] / r[7], w) for w, _, _, r in l if r[6] and r[7] and r[7] < 90 and 1.8 < r[6] / r[7] < 9]
+            if col(6): o['height_m'] = col(6)
+            if len(hs) > 60: o['height_a_storey_m'] = q([a for a, _ in hs], [b for _, b in hs], 2)
+            rf = collections.Counter()
+            for w, _, _, r in l:
+                if r[8]: rf[r[8]] += w
+            m = sum(r[8] is not None for *_, r in l)
+            if m >= 60: o['roof'] = {k: round(v / sum(rf.values()), 2) for k, v in rf.most_common(6) if v / sum(rf.values()) > .015}; o['roof_known'] = m
+            for i, name in ((9, 'roof_cover'), (10, 'wall')):
+                ct = collections.Counter()
+                for w, _, _, r in l:
+                    if r[i]: ct[r[i]] += w
+                if sum(r[i] is not None for *_, r in l) >= 60: o[name] = {k: round(v / sum(ct.values()), 2) for k, v in ct.most_common(6) if v / sum(ct.values()) > .02}
+            o['court'] = {'share': part(lambda r: r[4] > .02), 'of_ground': (q([r[4] for _, _, _, r in l if r[4] > .02], [w for w, _, _, r in l if r[4] > .02], 2) or [0, 0, 0])[1]}
+            o['joined'] = {'free': part(lambda r: r[11] < .03), 'one_side': part(lambda r: .03 <= r[11] < .3), 'two_or_more': part(lambda r: r[11] >= .3)}
+            return o
+        res = {}
+        for k, l in sorted(ALL.items(), key=lambda x: -sum(r[13] for r in {r[2]: r[3] for r in x[1]}.values())):
+            if len(l) < 60: continue
+            res[k] = facts(l); g = collections.defaultdict(list)
+            for r in l: g[r[1]].append(r)
+            b = {a: facts(m) for a, m in g.items() if len(m) >= 150}
+            if len(b) > 1: res[k]['in'] = {a: {x: v for x, v in f.items() if x in ('buildings', 'short_m', 'long_m', 'area_m2', 'storeys', 'roof', 'joined', 'court')} for a, f in sorted(b.items())}
+        out = {'what': 'Sizes of real buildings by class, measured from Overture Maps buildings, release 2026-12-16.0, in squares of 0.1 degree of latitude. Three numbers: 10 %, half, 90 % of the buildings are smaller. Made by pipeline/building_facts/overture.py',
+          'licence': 'ODbL 1.0, (c) OpenStreetMap contributors, Overture Maps Foundation; other sources of the release: Microsoft, Google Open Buildings, Esri Community Maps',
+          'keys': {'short_m, long_m': 'sides of the smallest box around the outline', 'storeys, height_m, roof': 'only of the buildings that say so: storeys_known, roof_known of them; towns with careful mappers count more', 'height_a_storey_m': 'whole height over storeys, roof included', 'court': 'share of buildings with a hole in the outline, and the part of the ground it takes', 'joined': 'share of buildings by how much of the wall touches another building: under 3 %, 3 to 30 %, more', 'in': 'the same by region (regions as in dwelling_shares.json)', 'unknown': 'no class given', 'sub:x': 'only the broad kind is given'},
+          'places': ' '.join(f'{n}:{c}:{la}:{lo}' for n, c, la, lo in done), 'classes': res}
+        s = json.dumps(out, indent=1); import re
+        s = re.sub(r'\[[^\[\]{}]*\]', lambda m: re.sub(r'\s+', ' ', m[0]), s); s = re.sub(r'\{[^{}]*\}', lambda m: re.sub(r'\s+', ' ', m[0]), s); s = re.sub(r'\{[^{}]*(\{[^{}]*\}[^{}]*)*\}', lambda m: re.sub(r'\s+', ' ', m[0]) if len(m[0]) < 900 else m[0], s)
+        json.loads(s); open(ROOT + '/data/facts/building_sizes.json', 'w').write(s + '\n'); print(len(res), 'classes', len(done), 'places', len(s))
