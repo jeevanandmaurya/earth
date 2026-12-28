@@ -138,5 +138,7 @@ What held the picture up, and what was done:
 - **Too many pictures under way:** no new one is begun while three are open.
 - **Memory.** On a computer with 8 GB less than .4 GB stayed free, and Windows moved memory to the disk (127,000 pages a second) while the picture stood still. Each ground worker now lets the opened land go (79 MB) when it has nothing to draw.
 
-Open: memory is still short after several cities (page and workers up to 2.9 GB, graphics process 3.4 GB). Each of the four workers holds its own copy of the world's base map (57 MB) and much that waits to be cleared away. This is the next thing to do.
+Three ground workers instead of four where the browser reports 8 GB or less: a jump into a city takes about 1 s longer (20 and 19 s instead of 19 and 18), and the workers together hold a fourth less.
+
+Open: the memory in all has not become less than before this work. After three jumps between cities the page and its workers hold 2.1 to 2.6 GB, the graphics process 2.7 to 2.9 GB; on 7.5 GB Windows still moves some to the disk (longest wait then 252 ms, before 945 ms, one run each). 1 MB of texture costs about 1.3 MB of real memory, whichever way it is filled. The Alps use 735 of the 832 pieces of ground at once, so that room is needed.
 Measuring: close every other page with the Earth in it first. Runs differ a lot, for the card changes its clock between 210 and 1780 MHz; only old and new in turns can be compared.
