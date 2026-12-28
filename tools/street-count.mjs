@@ -1,0 +1,13 @@
+// What stands on a kilometre of town street in the app, country by country, to compare with data/facts/things.json:  node tools/street-count.mjs [places a country] [ISO ...]
+// Places are drawn at random, by people, where at least 1200 live on a square kilometre. Prints JSON: { ISO: { km of street, people, km of main roads, junctions of main streets, len: { 'street 1 middle': metres }, put: { kind: number }, props: { lamp: number, ... } } }
+import { terrain as T, piece } from './dev/town-piece.mjs'; import { tally, hash } from '../web/src/math.js';
+export function places(iso, n) { // the box of a country is not known: points of the whole earth are sorted into countries once
+  if (!places.by) { const by = places.by = {}; let i = 0; for (let y = -56; y < 72; y += 2) for (let x = -180; x < 180; x += 2) /* block by block: the map of people is unpacked in blocks */ for (let k = 0; k < 90 * Math.cos(y / 57.3); k++) { const la = y + hash(++i, 1) / 2147483648, lo = x + hash(i, 2) / 2147483648; const d = T.world.get('people', la, lo, 0); if (d < 1200) continue; const c = T.kits.iso(la, lo); (by[c] ||= []).push([la, lo, d]); } }
+  const l = places.by[iso] || [], sum = l.reduce((a, p) => a + Math.min(p[2], 2e4), 0), o = []; for (let k = 0; k < n && l.length; k++) { let r = (hash(k, 7) / 4294967296) * sum; o.push(l.find(p => (r -= Math.min(p[2], 2e4)) < 0) || l[0]); } return o;
+}
+export async function count(iso, n) {
+  const o = { km: 0, places: 0, people: 0, main_km: 0, junctions: 0, len: {}, put: {}, props: {} }; for (const [la, lo, dens] of places(iso, n)) { tally.of = {}; const p = await piece(la, lo, 15), t = tally.of, w = (3000 / dens) ** .6; /* drawn by people, but counted by streets */ tally.of = null; o.places++; for (const k in t) { t[k][0] *= w; t[k][1] *= w; } o.people += w * dens * .305 ** 2; o.main_km += (t.main?.[1] || 0) / 1000; o.junctions += t.junction?.[0] || 0;
+    for (const k in t) if (k.startsWith('street ')) { o.len[k] = (o.len[k] || 0) + t[k][1]; o.km += t[k][1] / 1000; } else if (k.startsWith('put ')) o.put[k.slice(4)] = (o.put[k.slice(4)] || 0) + t[k][1];
+    for (const id in p.street?.props || {}) { const a = p.street.props[id].a || p.street.props[id], w = id.split('|')[0]; o.props[w] = (o.props[w] || 0) + w * a.length / 8; } } return o;
+}
+if (process.argv[1]?.endsWith('street-count.mjs')) { const n = +(process.argv[2] || 12), out = {}, l = process.argv.slice(3); places('', 0); for (const c of l.length ? l : Object.keys(places.by).filter(c => c && places.by[c].length > 3)) out[c] = await count(c, n); console.log(JSON.stringify(out)); process.exit(0); }

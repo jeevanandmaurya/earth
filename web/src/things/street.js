@@ -124,6 +124,8 @@ function facts(tree, p) {
 /** how often a thing looks for room, and how many metres away at most */
 const TRIES = 14, FAR = 30;
 const ORDER = { road: 0, kerb: 1, front: 2, strip: 3, wall: 4, across: 5 };
+/** the data give the mean of all town streets and say that the fullest twentieth of the squares has 4 to 5 times as much; where people live 5 times as dense as usual, so do these. parts.crowd: how much a kind follows (1 fully, 0 the same everywhere); CROWD: people per km2 along the usual street */
+const CROWD = 5200, crowd = (c, by) => { if (!by) return 1; const T = c.o?.T, d = T?.lived && T.around(c.F.lat, c.F.lon)?.dens; return d ? clamp((d / CROWD) ** by, .25, 5) : 1; };
 export const recipeOf = (k, h) => `${k.shape}|${k.parts.form}|${hash(h, 3) % (k.parts.variants || 1)}`;
 const colour = (tree, p, k, h) => { const d = tree.differ(k, p, h); return { paint: d.paint ? parseInt(d.paint.slice(1), 16) : 0xffffff, long: d.long || 1 }; };
 
@@ -155,14 +157,15 @@ function fits(c, T, q, d, u, w, b) {
 export function road(c) {
   const { tree, where: p, r, k: kit, sd, props } = c; if (!tree || !p || r.rank < 0 || c.deck || r.rank >= 5 && !c.townAt({ e: 0, n: 0 })) return;
   const f = facts(tree, p), hw = c.hw, T = taken(c), left = c.left, pave = c.pw > 0 && r.rank >= 1 && !r.dirt, shoulder = kit.road?.shoulder_m ?? .5;
-  const set = (k, h, pos, yaw, sx = 1, sy = 1) => { const g = c.at(pos[0], pos[1]); if (!c.ford(g)) return; const v = colour(tree, p, k, h); props.put(recipeOf(k, h), g, yaw, sx * v.long, sy, 1, v.paint); };
+  const set = (k, h, pos, yaw, sx = 1, sy = 1) => { const g = c.at(pos[0], pos[1]); if (!c.ford(g)) return; const v = colour(tree, p, k, h); props.put(recipeOf(k, h), g, yaw, sx * v.long, sy, 1, v.paint); if (tally.of) tally.add('put ' + k.id, 0, 1); };
+  if (tally.of) c.walk(10, q => { if (c.townAt(q) && c.mine(r, [q.e, q.n], q)) tally.add(`street ${r.rank < 1 ? 0 : r.rank < 2 ? 1 : 2} ${dense(c, q) ? 'middle' : 'edge'}`, 10, 10); if (r.rank >= 3 && r.rank < 5 && c.mine(r, [q.e, q.n], q)) tally.add('main', 10, 10); }); // metres of street, for tools/street-count.mjs
   // ---- signals at the junctions of main streets, then everything else by the metre
   const sig = f.signalAt;
-  if (sig && r.rank >= 2) for (const j of r.J) { if (j.rank < 2) continue; const q0 = c.on(r, j.s); if (!q0 || !c.townAt(q0)) continue; const ll = c.F.toLL ? c.F.toLL(q0.e, q0.n) : [q0.e, q0.n], hj = hash(Math.round(ll[0] * 3000), Math.round(ll[1] * 3000), 71); if (U(hj, 1) >= sig) continue;
+  if (sig && r.rank >= 2) for (const j of r.J) { if (j.rank < 2) continue; const q0 = c.on(r, j.s); if (!q0 || !c.townAt(q0)) continue; if (tally.of && c.mine(r, [q0.e, q0.n], q0)) tally.add('junction', .5, 0); /* seen from both its streets */ const ll = c.F.toLL ? c.F.toLL(q0.e, q0.n) : { lat: q0.e, lon: q0.n }, hj = hash(Math.round(ll.lat * 3000), Math.round(ll.lon * 3000), 71); if (U(hj, 1) >= sig) continue;
     for (const t of [-1, 1]) { if (r.oneway * t < 0) continue; const s = j.s - t * (j.half + 1.4), q = c.on(r, s); if (!q) continue; const u = t * left * (hw + .55), pos = c.side(q, u); if (c.grid.get(pos[0], pos[1]) & 7 || !T.free(pos[0], pos[1], .2)) continue; T.add(pos[0], pos[1], .2); if (!c.mine(r, pos, q)) continue; const k = tree.pick('signal', p, hj); if (k) set(k, hj, pos, c.ang(q) + (t > 0 ? 0 : Math.PI), 1, left); } }
   for (const e of f.list) {
     const { k, spot } = e, P = k.parts, [w, b] = k.size_m, rank = r.rank < 1 ? 0 : r.rank < 2 ? 1 : 2, road = P.roads[rank]; if (!road && !(P.rural && r.rank >= 3)) continue;
-    const lambda = e.n / 20; /* on 10 m of one side */
+    const lambda = e.n / 20 * crowd(c, P.crowd); /* on 10 m of one side */
     c.walk(10, (q0, s0, i) => {
       const town = !!c.townAt(q0), many = town ? road * (dense(c, q0) ? 1 : P.edge) : P.rural * (r.rank >= 2 ? 1 : .3); if (!many) return;
       if (spot === 'road') { const h = hash(sd, i, e.i); if (U(h, 1) >= e.n * many / 10) return; const s = s0 + U(h, 2) * 8, q = c.on(r, s); if (!q || c.mouth(r, s) < 6 || !T.free(q.e, q.n, .6)) return; T.add(q.e, q.n, .6); if (c.mine(r, [q.e, q.n], q)) set(k, h, [q.e, q.n], c.ang(q), 1, 2 * hw); return; }

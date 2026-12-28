@@ -7,7 +7,7 @@
 # After the letter: the source. F name = feature of docs/features, T name = table there, facts/x = file in data/facts.
 animal:            { amount: e, look: e F farm_cattle, variety: e }
 cattle:            { amount: m T farms.cattle_thousand }
-buffalo:           { amount: m F water_buffalo_herd }
+buffalo:           { amount: m facts/statistics.json#livestock }
 wild_animal:       { amount: e F savanna_game }
 plant:             { amount: e, look: e, variety: e }
 pylon:             { look: m F hv_power_line }
@@ -28,7 +28,7 @@ roof_tank:         { look: m F roof_water_tank }
 road_part:         { amount: o, look: o, variety: o }
 wire_pole:         { amount: o F utility_pole, look: o F utility_pole, variety: o T roads.pole }
 street_lamp:       { amount: e F street_lamp, look: e, variety: e }
-plot_fence:        { amount: e, look: e, variety: e }
+plot_fence:        { amount: e, look: e, variety: m facts/things.json#kinds_within }
 plot_gate:         { amount: e, look: e, variety: e }
 guard_rail:        { amount: m F road_guard_rail, look: m F road_guard_rail }
 marker_post:       { amount: o F road_delineator, look: o T roads.bollard, variety: o T roads.bollard }
@@ -43,17 +43,17 @@ east_asian:        { look: m F east_asian_shrine_pagoda }
 water_tower:       { look: m F water_tower }
 water_tank_legs:   { look: m F water_tower }
 person:            { amount: e T life.country, look: e F person_body, variety: e T life.dress }
-track:             { amount: m F railway_track, look: m F railway_track, variety: m T roads.track_gauge }
+track:             { amount: m facts/statistics.json#railways, look: m F railway_track, variety: m T roads.track_gauge }
 platform:          { amount: e, look: e, variety: e }
-catenary:          { amount: e, look: m F railway_catenary, variety: e }
+catenary:          { amount: m facts/statistics.json#railways, look: m F railway_catenary, variety: e }
 rail_barrier:      { amount: o F level_crossing, look: o F level_crossing, variety: o F level_crossing }
 rail_cross:        { amount: o F level_crossing, look: o F level_crossing, variety: o F level_crossing }
 tunnel_mouth:      { amount: e, look: e, variety: e }
 tramway:           { amount: e F tram_track, look: e, variety: e }
 street_thing:      { amount: e, look: e, variety: e }
-signal:            { amount: m F road_traffic_signal, look: m F road_traffic_signal, variety: e }
-hydrant:           { amount: o F fire_hydrant, look: o F fire_hydrant, variety: o F fire_hydrant }
-speed_hump:        { amount: m F road_speed_hump, look: m F road_speed_hump }
+signal:            { amount: m facts/things.json#junctions, look: m F road_traffic_signal, variety: e }
+hydrant:           { amount: m facts/things.json#along_streets, look: o F fire_hydrant, variety: m facts/things.json#kinds_within }
+speed_hump:        { amount: m facts/things.json#along_streets, look: m F road_speed_hump }
 tower:             { amount: e, look: e F cbd_towers, variety: e F cbd_towers }
 estate:            { amount: e, look: m F high_rise_estate, variety: o F high_rise_estate }
 vehicle:           { amount: e T life.traffic, look: e, variety: e }
@@ -73,3 +73,44 @@ street_trees:      { amount: e T plants.roadside_trees, look: o F plant_road_row
 field_tree:        { amount: e, look: o, variety: e }
 hedge:             { amount: e F field_hedge, look: o, variety: e }
 cycle_way:         { amount: e F cycle_lane, look: e, variety: e }
+# counted by tools/connect.mjs: it says for each how the count is read
+street_bench: { amount: m facts/things.json#along_streets }
+litter_bin: { amount: m facts/things.json#along_streets }
+twin_bins: { amount: m facts/things.json#along_streets }
+bike_stand: { amount: m facts/things.json#along_streets }
+cabinet: { amount: m facts/things.json#along_streets }
+bus_shelter: { amount: m facts/things.json#along_streets }
+bus_sign: { amount: m facts/things.json#along_streets }
+kiosk: { amount: m facts/things.json#along_streets }
+vending_machine: { amount: m facts/things.json#along_streets }
+phone_box: { amount: m facts/things.json#along_streets }
+flag_pole: { amount: m facts/things.json#along_streets }
+churchyard: { amount: m facts/things.json#by_people }
+muslim_graves: { amount: m facts/things.json#by_people }
+playground: { amount: m facts/things.json#by_people }
+pitch: { amount: m facts/things.json#by_people }
+store_grounds: { amount: m facts/things.json#by_people }
+building_site: { amount: m facts/things.json#by_people }
+petrol_station: { amount: m facts/things.json#by_people }
+sheep: { amount: m facts/statistics.json#livestock }
+goat: { amount: m facts/statistics.json#livestock }
+horse: { amount: m facts/statistics.json#livestock }
+donkey: { amount: m facts/statistics.json#livestock }
+dromedary: { amount: m facts/statistics.json#livestock }
+bactrian: { amount: m facts/statistics.json#livestock }
+llama: { amount: m facts/statistics.json#livestock }
+beehives: { amount: m facts/statistics.json#livestock }
+turbine_old: { amount: m facts/things.json#wind_turbines }
+turbine_mid: { amount: m facts/things.json#wind_turbines }
+turbine_large: { amount: m facts/things.json#wind_turbines }
+pylon_donau: { amount: m facts/things.json#kinds_within }
+pylon_flat: { amount: m facts/things.json#kinds_within }
+pylon_barrel: { amount: m facts/things.json#kinds_within }
+pylon_delta: { amount: m facts/things.json#kinds_within }
+pylon_wood: { amount: m facts/things.json#kinds_within }
+pylon_mono: { amount: m facts/things.json#kinds_within }
+pylon_ryumka: { amount: m facts/things.json#kinds_within }
+pylon_narrow: { amount: m facts/things.json#kinds_within }
+mast_lattice: { amount: m facts/things.json#kinds_within }
+mast_pole: { amount: m facts/things.json#kinds_within }
+mast_guyed: { amount: m facts/things.json#kinds_within }

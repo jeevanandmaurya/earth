@@ -75,7 +75,7 @@ kiosk:
   size_m: [2.0, 1.6, 2.5]
   shape: stkiosk
   far: { as: box, until_m: 900 }
-  parts: { form: kiosk, roads: [0, .4, 1] }
+  parts: { form: kiosk, roads: [0, .4, 1], crowd: 1 }
   vary: { paint: { '#e6e2d6': 3, '#2f5fa8': 2, '#2f6a45': 2, '#c9372c': 1, '#d9791f': 1 } }
   amount: { per_100m: { default: 0.15, 'europe_east balkans baltic central_asia': 0.6, 'west_africa central_africa east_africa': 0.5, 'europe_west latin_america': 0.2, 'north_america oceania': 0.02, 'british_isles europe_north': 0.05 } }
 vending_machine:
@@ -83,7 +83,7 @@ vending_machine:
   what: Drink machines on the pavement
   size_m: [2.0, .8, 1.9]
   shape: stkiosk
-  parts: { form: vend, spot: front, roads: [1, 1, 1], edge: .8, rural: .08 }
+  parts: { form: vend, spot: front, roads: [1, 1, 1], edge: .8, rural: .08, crowd: 1 }
   vary: { paint: { '#e6e6e2': 3, '#c9372c': 3, '#24488a': 3 } }
   amount: { per_100m: { default: 0, 'JPN': 3.5, 'KOR TWN': 0.6, 'USA': 0.08 } }
 shop_goods:
@@ -151,7 +151,7 @@ public:
   extends: street_thing
   group: true
   what: Things put there by the town
-  parts: { spot: kerb, roads: [.3, .8, 1], edge: .5, rural: 0 }
+  parts: { spot: kerb, roads: [.3, .8, 1], edge: .5, rural: 0, crowd: 1 }
 signal:
   extends: public
   group: true
@@ -187,7 +187,7 @@ bus_shelter:
   size_m: [4.0, 1.5, 2.6]
   shape: stfur
   far: { as: box, until_m: 900 }
-  parts: { form: shelter, roads: [0, .2, 1], rural: .12 }
+  parts: { form: shelter, roads: [0, .2, 1], rural: .12, crowd: .5 }
   vary: { paint: { '#565a5c': 3, '#2f5fa8': 2, '#2f6a45': 1, '#a8a49b': 2 } }
   amount: { per_100m: { default: 0.15, 'europe_west british_isles europe_north north_america oceania JPN KOR SGP': 0.26, 'africa south_asia KHM LAO MMR': 0.03 } }
 bus_sign:
@@ -195,7 +195,7 @@ bus_sign:
   what: Bus stop flag on a post
   size_m: [.5, .3, 2.8]
   shape: stfur
-  parts: { form: flagstop, roads: [0, .2, 1], rural: .12 }
+  parts: { form: flagstop, roads: [0, .2, 1], rural: .12, crowd: .5 }
   vary: { paint: { default: { '#24488a': 3, '#e8e6de': 1 }, DEU: { '#1f7a45': 1 }, 'GBR IRL': { '#c9372c': 1 } } }
   amount: { per_100m: { default: 0.25, 'europe_west british_isles europe_north north_america oceania JPN KOR SGP': 0.17, 'africa south_asia KHM LAO MMR': 0.15 } }
 street_bench:
@@ -228,7 +228,7 @@ hydrant:
   what: Fire hydrant of the pillar kind
   size_m: [.45, .45, .85]
   shape: stfur
-  parts: { form: hydrant, roads: [.8, 1, 1] }
+  parts: { form: hydrant, roads: [.8, 1, 1], crowd: 0 }
   where: { in: [USA, CAN, MEX, FRA, ITA, PRT, CHN, TWN, KOR, SGP, HKG, IND, POL, CZE, AUT, DEU, BRA, CHL, COL, PER, ISR, SAU, ARE, TUR, SWE, PHL, MYS, THA] }
   vary: { paint: { default: { '#c22a1e': 1 }, USA: { '#c22a1e': 5, '#e0b51c': 4, '#f0eee6': 1 }, CAN: { '#c22a1e': 3, '#e0b51c': 2 } } }
   amount: { per_100m: { default: 0.33, 'USA': 0.8, 'FRA': 0.5, 'CHN': 0.8, 'IND': 0.02 } }
@@ -244,7 +244,7 @@ cabinet:
   what: Telephone or power cabinet
   size_m: [1.0, .4, 1.25]
   shape: stkiosk
-  parts: { form: cabinet, edge: .8 }
+  parts: { form: cabinet, edge: .8, crowd: 0 }
   vary: { paint: { default: { '#9a9d98': 3, '#565a5c': 1 }, GBR: { '#2c4a36': 1 } } }
   amount: { per_100m: { default: 0.4, 'africa south_asia': 0.15 } }
 phone_box:
@@ -260,7 +260,7 @@ speed_hump:
   what: Speed hump across the road
   size_m: [.9, 6, .1]
   shape: sthump
-  parts: { form: hump, spot: road, roads: [1, 1, .15], edge: 1, rural: .03 }
+  parts: { form: hump, spot: road, roads: [1, 1, .15], edge: 1, rural: .03, crowd: 0 }
   vary: { paint: { '#e0b51c': 2, '#d8d6ce': 1 } }
   amount: { per_100m: { default: 0.08, 'MEX': 1, 'IND': 0.6, 'KEN TZA UGA': 0.7, 'BRA andes': 0.5, 'ETH PHL': 0.4, 'africa latin_america south_asia': 0.3, 'GBR': 0.08, 'DEU': 0.02, 'USA': 0.04, 'JPN': 0.01 } }
 household:
@@ -427,7 +427,7 @@ flag_pole:
   size_m: [1.5, .4, 8]
   shape: stflag
   far: { as: line, until_m: 700 }
-  parts: { form: pole, spot: front, edge: 1.2 }
+  parts: { form: pole, spot: front, edge: 1.2, crowd: 0 }
   vary: { paint: { default: { '#c9372c': 2, '#2f5fa8': 2 }, DNK: { '#c4161c': 1 }, NOR: { '#b01c2a': 1 }, 'SWE FIN ISL': { '#2a5fa0': 1 }, CHE: { '#c4161c': 1 }, TUR: { '#c4161c': 1 } } }
   amount: { per_100m: { default: 0.02, 'NOR SWE FIN ISL': 0.4, 'DNK': 0.5, 'TUR CHE': 0.15, 'USA': 0.15, 'AZE ARE JOR': 0.1 } }
 bunting:

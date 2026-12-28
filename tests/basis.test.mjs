@@ -1,6 +1,6 @@
 // Every object says where its density, look and variety come from (data/facts/basis.yaml), and the number of guesses only goes down.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync, readdirSync, existsSync } from 'node:fs'; import { load } from 'js-yaml'; import { basis, guesses, named } from '../tools/basis.mjs';
-const MOST_GUESSES = 963; // lower it when guesses have been replaced; never raise it for a kind that is new: find its numbers first
+const MOST_GUESSES = 921; // lower it when guesses have been replaced; never raise it for a kind that is new: find its numbers first
 const R = new URL('../', import.meta.url), text = f => readFileSync(new URL(f, R), 'utf8'), r = basis();
 test('every kind says where its numbers come from', () => assert.deepEqual(r.problems, []));
 test('there are no more guesses than before', () => { const n = guesses(r); console.log(`  ${n} of ${r.kinds.length * 3} are guesses`); assert.ok(n <= MOST_GUESSES, `${n} guesses, ${MOST_GUESSES} allowed`); });

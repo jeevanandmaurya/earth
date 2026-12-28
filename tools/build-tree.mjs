@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'; import { readFileSync, writeFileSync, 
 import yaml from 'js-yaml'; import { createHash } from 'node:crypto';
 import { checkFlora } from './check-flora.mjs'; import { checkObjects } from './check-objects.mjs';
 const D = fileURLToPath(new URL('../data/', import.meta.url)), OUT = fileURLToPath(new URL('../build/', import.meta.url));
-const read = f => yaml.load(readFileSync(f, 'utf8'));import { merge, WALLS, FACADES } from '../web/src/kit.js';
+const read = f => yaml.load(readFileSync(f, 'utf8'));import { merge, WALLS, FACADES, Kits } from '../web/src/kit.js'; import { connect } from './connect.mjs';
 
 const errors = [], need = (ok, msg) => { if (!ok) errors.push(msg); return !!ok; };
 function branch(sphere, name) {
@@ -86,6 +86,7 @@ checkObjects(tree.spheres.objects, rawKits, KG, biomes, need);
   const S = soc.society; soc.society = { columns: S.columns, countries: Object.fromEntries(Object.entries(S.countries).map(([k, v]) => [k, v.v])) };
 }
 soc.countries = rawKits; // shipped as differences; web/src/kit.js resolves them
+{ const K = new Kits(soc, new Uint8Array(gunzipSync(readFileSync(fileURLToPath(new URL('../web/assets/countries.bin', import.meta.url)))))); connect(soc, tree.spheres.objects, (la, lo) => K.iso(la, lo)); checkObjects(tree.spheres.objects, rawKits, KG, biomes, need); } // what was counted takes the place of what was estimated
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 const as = fileURLToPath(new URL('../web/assets/', import.meta.url)); tree.build = createHash('sha1').update(['base.bin', 'people.bin', 'countries.bin', 'places.bin', 'patterns.bin', 'world.bin', 'tree.bin', '../../data/index.json', 'night.webp', 'light.bin', 'facts.bin', 'rules.json', 'cover.bin', 'globe_0.webp', 'globe_1.webp', 'globe_2.webp', 'globe_3.webp', ...readdirSync(as + 'packs').sort().map(f => 'packs/' + f), ...readdirSync(as + 'roads').sort().map(f => 'roads/' + f)].map(f => createHash('sha1').update(readFileSync(as + f)).digest('hex')).join()).digest('hex').slice(0, 10);
 // what the streets and houses of towns follow from: the files above, the numbers of the countries, and the program that grows them. Squares that are kept on the device (plans.js) stay good as long as this does not change

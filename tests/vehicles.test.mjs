@@ -35,11 +35,15 @@ const byNums = new Map(LEAVES.map(id => [recipeOf('car', tree.kind(id)).split('|
 const kindsOn = (iso, o) => new Set(street(iso, o).map(t => byNums.get(t.id.split('|')[2])));
 
 const PROFILE = { two_wheeler: ['moto', 'cycle'], three_wheeler: ['three'], car: ['car'], light_commercial: ['van'], lorry: ['lorry'], bus: ['bus', 'minibus'], slow: ['cycle_rickshaw', 'cart'] };
+const STAT = JSON.parse(readFileSync(new URL('../data/facts/statistics.json', import.meta.url))).tables;
+/** motorbikes for a car on the road by the registers of statistics.json and the km each is driven (tools/connect.mjs), or null */
+const register = c => { const a = STAT.vehicles_asia.values[c], m = STAT.vehicles_per_1000.values[c], e = STAT.vehicles_europe.values[c]; return a && a[0] && a[1] && a[3] ? a[1] / a[0] * .25 : m?.[0] && m[1] !== null ? m[1] / m[0] * .17 : e?.[0] ? (e[1] + e[2]) / e[0] * .17 : null; };
 const COUNTRIES = ['IND', 'BGD', 'VNM', 'NGA', 'NLD', 'JPN', 'MEX', 'USA', 'PHL', 'DEU', 'ETH', 'CUB'];
 test('shares by country follow the tables within a fifth', () => {
-  for (const iso of COUNTRIES) { const p = placeOf(iso), T = life.traffic[life.country[iso].traffic], count = {}, N = 40000; for (let i = 0; i < N; i++) { const k = tree.pick('vehicle', p, hash(i, 5)); let g = k.id; while (tree.raw[g].extends !== 'vehicle') g = tree.raw[g].extends; count[g] = (count[g] || 0) + 1; }
-    const total = Object.values(T).reduce((a, b) => a + b, 0);
-    for (const g in PROFILE) { const want = PROFILE[g].reduce((a, k) => a + T[k], 0) / total, got = (count[g] || 0) / N; if (want >= .03) assert.ok(Math.abs(got - want) < want * .2, `${iso} ${g}: ${got.toFixed(3)} for ${want.toFixed(3)}`); else assert.ok(got < want + .015, `${iso} ${g}: ${got.toFixed(3)} for ${want.toFixed(3)}`); }
+  for (const iso of COUNTRIES) { const p = placeOf(iso), T = life.traffic[life.country[iso].traffic], count = {}, N = 40000; for (let i = 0; i < N; i++) { const k = tree.pick('vehicle', p, hash(i, 5)); let g = k.id; while (tree.raw[g].extends !== 'vehicle') { g = tree.raw[g].extends; if (g === 'motorbike') count[g] = (count[g] || 0) + 1; } count[g] = (count[g] || 0) + 1; }
+    const total = Object.values(T).reduce((a, b) => a + b, 0), reg = register(iso);
+    if (reg) { const got = (count.motorbike || 0) / count.car; assert.ok(Math.abs(got - reg) < reg * .25 + .02, `${iso} motorbikes for a car: ${got.toFixed(3)} for ${reg.toFixed(3)}`); } // the register of the country goes before the table
+    else for (const g in PROFILE) { const want = PROFILE[g].reduce((a, k) => a + T[k], 0) / total, got = (count[g] || 0) / N; if (want >= .03) assert.ok(Math.abs(got - want) < want * .2, `${iso} ${g}: ${got.toFixed(3)} for ${want.toFixed(3)}`); else assert.ok(got < want + .015, `${iso} ${g}: ${got.toFixed(3)} for ${want.toFixed(3)}`); }
     const shp = life.car_shapes[life.country[iso].cars], cars = {}; let n = 0; for (let i = 0; i < N; i++) { const k = tree.pick('car', p, hash(i, 9)); cars[k.id] = (cars[k.id] || 0) + 1; n++; }
     for (const [id, s] of [['hatchback', 'hatch'], ['sedan', 'sedan'], ['suv', 'suv'], ['pickup', 'pickup'], ['estate_car', 'estate'], ['mpv', 'mpv'], ['light_box_car', 'light_box_car']]) { const want = shp[s] / Object.values(shp).reduce((a, b) => a + b, 0); if (want > .08) assert.ok(Math.abs((cars[id] || 0) / n - want) < want * .2, `${iso} ${id}: ${((cars[id] || 0) / n).toFixed(3)} for ${want.toFixed(3)}`); }
   }

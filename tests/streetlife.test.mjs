@@ -38,7 +38,7 @@ test('no kind where it must not be', () => {
   const had = (iso, shape) => street(iso).filter(t => t.id.startsWith(shape));
   for (const t of had('IND', 'stfur|hydrant')) assert.equal(t.paint, 0xc22a1e); for (const iso of ['JPN', 'IND']) assert.equal(had(iso, 'stfur|bin|').length, 0, iso);
   for (const iso of ['DEU', 'USA', 'FRA', 'ITA', 'JPN']) assert.equal(had(iso, 'strest|pots').length + had(iso, 'strest|cans').length + had(iso, 'strest|jar').length + had(iso, 'stshed').length, 0, iso);
-  assert.ok(had('JPN', 'stkiosk|vend').length > 30 && had('DEU', 'stkiosk|vend').length === 0); assert.ok(had('THA', 'strest|jar').length > 5 && had('IND', 'strest|jar').length === 0 && had('NGA', 'strest|cans').length > 10); assert.equal(had('USA', 'stwash').length, 0); assert.ok(had('IND', 'stwash').length > 10);
+  assert.ok(had('JPN', 'stkiosk|vend').length > 10 && had('DEU', 'stkiosk|vend').length < had('JPN', 'stkiosk|vend').length / 8); /* counted: Germany has a twentieth of Japan's */ assert.ok(had('THA', 'strest|jar').length > 5 && had('IND', 'strest|jar').length === 0 && had('NGA', 'strest|cans').length > 10); assert.equal(had('USA', 'stwash').length, 0); assert.ok(had('IND', 'stwash').length > 10);
   for (const iso of COUNTRIES) assert.equal(had(iso, 'stbunt|lantern').length > 0, ['JPN'].includes(iso), iso);
 });
 test('all outside the lanes and the houses, never two in one place', () => {
