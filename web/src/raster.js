@@ -1,6 +1,6 @@
 // Decodes and samples the real-world base maps (byte layout: docs/DATA.md).
 import { clamp, normal, A, enu } from './math.js';
-import { decode, quant } from './wavelet.js'; import { open } from './basefile.js';
+import { decode, quant } from './wavelet.js'; import { open } from './basefile.js'; import { Sheet } from './sheet.js';
 export const BW = 3600, BH = 1800, T = 450, TB = 454, TH = 227, DRY = -32000;
 export const gunzip = async b => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 let serial = 0; // numbers the maps and tiles
@@ -13,7 +13,7 @@ const rnd = x => { const f = Math.floor(x), d = x - f; return d > .5 || (d === .
 
 export class Base {
   constructor(b) {
-    this.id = -1 - serial++; const { end, ...maps } = open(b); Object.assign(this, maps); /* heights stay as they are stored, v, see expand(): as metres they would take 26 MB more in every worker */ this.atlas(b, end);
+    this.id = -1 - serial++; const { end, ...maps } = open(b, (k, a) => k === 'v' ? a : new Sheet(a, BW, BH)) /* 57 -> 19 MB in every worker */; Object.assign(this, maps); /* heights stay as they are stored, v, see expand(): as metres they would take 26 MB more in every worker */ this.atlas(b, end);
   }
   /** volcanoes and reefs. The maps rock (class + 16 where the last ice age left ice), zone (number) and glacier (share) belong to them (pipeline/build_forms.py) */
   atlas(b, o) {
@@ -27,7 +27,7 @@ export class Base {
     }
   }
   /** share of the ground under permanent ice, 0..1 */
-  iceAt(lat, lon) { return this.glacier ? bilin(this.glacier, BW, BH, (lon + 180) * 10 - .5, (90 - lat) * 10 - .5, true) / 248 : 0; }
+  iceAt(lat, lon) { return this.glacier ? spread(this.glacier, (lon + 180) * 10 - .5, (90 - lat) * 10 - .5) / 248 : 0; }
   /** warmest monthly mean at height h: trees need about 10 C (Koppen's treeline) */
   warmest(lat, lon, h) { if (!this.warm) { const w = this.warm = new Int8Array(64800).fill(-127); for (let i = 0; i < this.temp.length; i++) { const k = i % 64800; if (this.temp[i] > w[k]) w[k] = this.temp[i]; } } return bilin(this.warm, 360, 180, lon + 179.5, 89.5 - lat, true) / 2 - .0062 * Math.max(0, h); }
   /** warmest() at sea level for points i0..i1 of a grid */
@@ -39,7 +39,7 @@ export class Base {
   cell(s, i, j) { CK[s * 3] = i; CK[s * 3 + 1] = j; CK[s * 3 + 2] = this.id; for (let b = 0, o = s * 16; b < 4; b++) { const r = clamp(j - 1 + b, 0, BH - 1) * BW; for (let a = 0; a < 4; a++, o++) CV[o] = expand(this.v[r + ((i - 1 + a) % BW + BW) % BW]); } }
   /** height() for points i0..i1 of a grid */
   heights(LA, LO, i0, i1, out) { for (let i = i0; i < i1; i++) out[i] = this.height(LA[i], LO[i]); }
-  reliefAt(lat, lon) { const x = bilin(this.relief, BW, BH, (lon + 180) * 10 - .5, (90 - lat) * 10 - .5, true) / 6; return x * x; }
+  reliefAt(lat, lon) { const x = spread(this.relief, (lon + 180) * 10 - .5, (90 - lat) * 10 - .5) / 6; return x * x; }
   /** monthly mean at sea level, C. month is 0..12, continuous, month middles at .5 */
   temperature(lat, lon, month) {
     const m = (month + 11.5) % 12, a = m | 0, f = m - a, s = k => bilin(this.temp, 360, 180, lon + 179.5, 89.5 - lat, true, k * 64800) / 2; return s(a) * (1 - f) + s((a + 1) % 12) * f;
@@ -50,6 +50,8 @@ export function bilin(a, w, h, x, y, wrap, off = 0) {
   if (wrap) { i = (i % w + w) % w; j = (j % w + w) % w; } else { i = clamp(i, 0, w - 1); j = clamp(j, 0, w - 1); }
   const r = off + y0 * w, s = r + (y0 + 1 < h ? w : 0); return (a[r + i] * (1 - fx) + a[r + j] * fx) * (1 - fy) + (a[s + i] * (1 - fx) + a[s + j] * fx) * fy;
 }
+/** bilin() with wrap for a Sheet */
+function spread(m, x, y) { const { w, h } = m; y = clamp(y, 0, h - 1.001); const x0 = Math.floor(x), y0 = y | 0, fx = x - x0, fy = y - y0, i = (x0 % w + w) % w, j = ((x0 + 1) % w + w) % w, s = y0 + 1 < h ? y0 + 1 : y0; return (m.cell(i, y0) * (1 - fx) + m.cell(j, y0) * fx) * (1 - fy) + (m.cell(i, s) * (1 - fx) + m.cell(j, s) * fx) * fy; }
 export function cubic(a, w, h, x, y, wrap) { // Catmull-Rom: passes through the data, continuous slope
   const x0 = Math.floor(x), y0 = Math.floor(y), t = x - x0, s = y - y0;
   const w0 = t * (-.5 + t * (1 - .5 * t)), w1 = 1 + t * t * (1.5 * t - 2.5), w2 = t * (.5 + t * (2 - 1.5 * t)), w3 = t * t * (.5 * t - .5);
@@ -66,11 +68,11 @@ function surface(o, t, s) {
   return (CV[o] * w0 + CV[o + 1] * w1 + CV[o + 2] * w2 + CV[o + 3] * w3) * s * (-.5 + s * (1 - .5 * s)) + (CV[o + 4] * w0 + CV[o + 5] * w1 + CV[o + 6] * w2 + CV[o + 7] * w3) * (1 + s * s * (1.5 * s - 2.5))
     + (CV[o + 8] * w0 + CV[o + 9] * w1 + CV[o + 10] * w2 + CV[o + 11] * w3) * s * (.5 + s * (2 - 1.5 * s)) + (CV[o + 12] * w0 + CV[o + 13] * w1 + CV[o + 14] * w2 + CV[o + 15] * w3) * s * s * (.5 * s - .5);
 }
-/** bilin() with wrap for points i0..i1 of a grid at LA, LO, for a map of the whole Earth with `per` cells a degree: out[i - i0] */
+/** bilin() with wrap for points i0..i1 of a grid at LA, LO, for a map (an array or a Sheet) of the whole Earth with `per` cells a degree: out[i - i0] */
 export function bilinRow(a, w, h, per, off, LA, LO, i0, i1, out) {
-  let cx = 1e9, cy = 1e9, p = 0, q = 0, r = 0, s = 0; for (let i = i0; i < i1; i++) {
+  const S = a instanceof Sheet; let cx = 1e9, cy = 1e9, p = 0, q = 0, r = 0, s = 0; for (let i = i0; i < i1; i++) {
     const x = (LO[i] + 180) * per - .5, Y = (90 - LA[i]) * per - .5, y = Y < 0 ? 0 : Y > h - 1.001 ? h - 1.001 : Y, x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
-    if (x0 !== cx || y0 !== cy) { cx = x0; cy = y0; const u = off + y0 * w, l = (x0 % w + w) % w, m = (l + 1) % w; p = a[u + l]; q = a[u + m]; r = a[u + w + l]; s = a[u + w + m]; } out[i - i0] = (p * (1 - fx) + q * fx) * (1 - fy) + (r * (1 - fx) + s * fx) * fy; }
+    if (x0 !== cx || y0 !== cy) { cx = x0; cy = y0; const u = off + y0 * w, l = (x0 % w + w) % w, m = (l + 1) % w; if (S) { p = a.cell(l, y0); q = a.cell(m, y0); r = a.cell(l, y0 + 1); s = a.cell(m, y0 + 1); } else { p = a[u + l]; q = a[u + m]; r = a[u + w + l]; s = a[u + w + m]; } } out[i - i0] = (p * (1 - fx) + q * fx) * (1 - fy) + (r * (1 - fx) + s * fx) * fy; }
 }
 // ---- the fine level: heights every 15 arc seconds (460 m), 1800 x 1800 a tile, kept as 4 x 4 blocks that are decoded when somebody first asks.
 // A block is the cubic prediction from the one-minute heights plus a coded difference, all in whole half metres.

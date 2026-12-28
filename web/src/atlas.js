@@ -45,7 +45,7 @@ export function value(T, W, key, lat, lon, month, lived, far = 0) {
   const b = T.base;
   switch (key) {
     case 'height': return b.height(lat, lon); case 'relief': return b.reliefAt(lat, lon); case 'temp': return b.temperature(lat, lon, month); case 'swing': { let a = 99, c = -99; for (let m = .5; m < 12; m += 1) { const t = b.temperature(lat, lon, m); a = Math.min(a, t); c = Math.max(c, t); } return c - a; }
-    case 'climate': return b.kg[b.idx(lat, lon)] || NaN; case 'trees': return T.cover[b.kg[b.idx(lat, lon)]] * 100;
+    case 'climate': return b.kg.get(b.idx(lat, lon)) || NaN; case 'trees': return T.cover[b.kg.get(b.idx(lat, lon))] * 100;
     case 'built': return lived ? lived.roofs(lat, lon) * 100 : NaN;
     case 'people': return W ? T.known('people', lat, lon, far) : NaN; case 'high': return W ? T.known('height', lat, lon, far) || NaN : NaN; case 'work': return W && W.get('height', lat, lon, far) ? W.get('work', lat, lon, far) * 100 : NaN; case 'built_when': return W ? W.get('decade', lat, lon, far) || NaN : NaN;
     case 'joined': case 'storeys': { const p = W && T.folk(lat, lon, lived ? lived.roofs(lat, lon) : 0); return p && p.dens >= 1 ? key === 'joined' ? p.mix.joined * 100 : p.high ? p.high / 3.05 : p.mix.storeys : NaN; }

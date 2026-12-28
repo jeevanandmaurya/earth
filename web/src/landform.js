@@ -192,7 +192,7 @@ export class Landforms {
     const b = this.base, F = this.F, n = k.n, rw = this.rw; let w1 = k.w1, w2 = k.w2; if (w1 !== w1) { w1 = value(n[0] * 230, n[1] * 230, n[2] * 230) * 5.5 + value(n[0] * 900, n[1] * 900, n[2] * 900) * 1.6; w2 = value(n[0] * 230 + 7, n[1] * 230, n[2] * 230) * 5.5 + value(n[0] * 900, n[1] * 900 + 7, n[2] * 900) * 1.6; } // forms() has them for a whole row
     rw.fill(0); let iced = 0, here = 0, z0 = 0; const ZI = this.zi, ZW = this.zw; // here: one bit for every rock found
     if (b.rock) for (let pass = 0; pass < 2; pass++) { const s = pass ? .16 : 1, x = (k.lon + 180) * 10 - .5 + w1 * s, y = clamp((90 - k.lat) * 10 - .5 + w2 * s, 0, 1798.99), x0 = Math.floor(x), y0 = y | 0, fx = x - x0, fy = y - y0;
-      for (let c = 0; c < 4; c++) { const wt = (c & 1 ? fx : 1 - fx) * (c >> 1 ? fy : 1 - fy), i = (y0 + (c >> 1)) * 3600 + ((x0 + (c & 1)) % 3600 + 3600) % 3600; if (pass) { ZI[c] = b.zone[i]; ZW[c] = wt; } else { const r = b.rock[i]; rw[r & 15] += wt; here |= 1 << (r & 15); if (r & 16) iced += wt; } } }
+      for (let c = 0; c < 4; c++) { const wt = (c & 1 ? fx : 1 - fx) * (c >> 1 ? fy : 1 - fy), i = ((x0 + (c & 1)) % 3600 + 3600) % 3600, j = y0 + (c >> 1); if (pass) { ZI[c] = b.zone.cell(i, j); ZW[c] = wt; } else { const r = b.rock.cell(i, j); rw[r & 15] += wt; here |= 1 << (r & 15); if (r & 16) iced += wt; } } }
     else { rw[0] = 1; here = 1; ZI.fill(0); }
     let sum = 0; const W = at + P.W, slope = Math.sqrt(k.gx * k.gx + k.gy * k.gy + k.gz * k.gz), relief = k.relief0; for (let i = 0; i < F.length; i++) o[W + i] = 0;
     for (const f of this.plain) { let v = f.weight; // forms that go by rock, relief and climate, and volcanoes

@@ -29,9 +29,9 @@ export function runs(b, o, out) {
   for (let k = 0, i = 0; k < n; k++, q++) { let c = 0, s = 0, x; do { x = b[p++]; c += (x & 127) * 2 ** s; s += 7; } while (x > 127); const w = wide ? (b[q] | b[q + n] << 8) << 16 >> 16 : b[q]; if (w) out.fill(w, i, i + c); i += c; }
   return o + 8 + m + n * (wide ? 2 : 1);
 }
-/** everything but the list of volcanoes and reefs, whose start is `end` */
-export function open(b) {
-  if (new DataView(b.buffer, b.byteOffset).getUint32(0, true) !== MAGIC) throw Error('base.bin: old or broken'); const r = { v: new Int16Array(N), relief: new Uint8Array(N), kg: new Uint8Array(N), level: new Int16Array(N), rock: new Uint8Array(N), zone: new Uint8Array(N), glacier: new Uint8Array(N) }; let o = 4;
-  o = smooth(b, o, CUTS[0], r.v); o = smooth(b, o, CUTS[1], r.relief); o = smooth(b, o, CUTS[2], r.kg); for (const k of ['level', 'rock', 'zone', 'glacier']) o = runs(b, o, r[k]);
+/** everything but the list of volcanoes and reefs, whose start is `end`. put(name, map): hears of each whole map in turn and may take it into another form; the array is then used again for the next one */
+export function open(b, put = null) {
+  if (new DataView(b.buffer, b.byteOffset).getUint32(0, true) !== MAGIC) throw Error('base.bin: old or broken'); const r = {}, old = {}, room = k => { const A = k === 'v' || k === 'level' ? Int16Array : Uint8Array; return r[k] = put && old[A.name]?.fill(0) || new A(N); }, had = k => { if (!put) return; const a = r[k], q = put(k, a); if (q !== a) { r[k] = q; old[a.constructor.name] = a; } }; let o = 4;
+  ['v', 'relief', 'kg'].forEach((k, i) => { o = smooth(b, o, CUTS[i], room(k)); had(k); }); for (const k of ['level', 'rock', 'zone', 'glacier']) { o = runs(b, o, room(k)); had(k); }
   const t = r.temp = new Int8Array(MONTHS); for (let i = 0; i < MONTHS; i++) t[i] = b[o + i] + (i % 360 ? t[i - 1] : 0) + (i >= 64800 ? t[i - 64800] - (i % 360 ? t[i - 64801] : 0) : 0); r.end = o + MONTHS; return r;
 }

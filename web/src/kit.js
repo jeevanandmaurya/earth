@@ -1,5 +1,5 @@
 // Street kits: which country a point is in, and what its streets are made of. Pure: used by workers, page, build tool and tests.
-import { clamp } from './math.js';
+import { clamp } from './math.js'; import { Sheet } from './sheet.js';
 const WHOLE = new Set(['mix', 'when', 'ground', 'understory', 'species', 'edge', 'field', 'street', 'planted', 'roofs']); // a child replaces these tables whole instead of extending its parent's
 export const merge = (a, b) => { const o = structuredClone(a); for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && o[k] && typeof o[k] === 'object' && !WHOLE.has(k) ? merge(o[k], b[k]) : b[k]; return o; };
 /** follow `extends` up to the root */
@@ -17,14 +17,14 @@ export class Kits {
     this.raw = { ...soc.countries }; this.clues = {}; this.text = soc.writing || null; this.tongues = new Map(); this.isoOf = {}; this.facades = Object.keys(soc.facades); this.styles = Object.values(soc.facades); this.bays = this.styles.map(f => f.bay); this.things = null; /* the object tree, see objects.js */ this.towns = soc.settlement.city.styles; this.cache = new Map(); this.byIso = {};
     for (const [id, n] of Object.entries(this.raw)) [].concat(n.iso || []).forEach((c, i) => { const own = i ? id + '_' + c : id; if (i) this.raw[own] = { extends: id, iso: c }; this.byIso[c] = own; this.isoOf[own] = c; }); // islands that share an entry still get clues of their own
     for (const [path, rows] of Object.entries(soc.clues || {})) for (const [v, list] of rows) for (const c of list.split(' ')) (this.clues[c] ||= []).push([path.split('.'), v]);
-    if (grid) { const v = new DataView(grid.buffer, grid.byteOffset), w = this.w = v.getUint16(0, true), h = this.h = v.getUint16(2, true), n = grid[4], t = new TextDecoder(); this.isos = [...Array(n)].map((_, i) => t.decode(grid.subarray(5 + i * 3, 8 + i * 3))); this.codes = this.isos.map(c => this.byIso[c] || 'world'); const g = this.g = grid.slice(5 + n * 3, 5 + n * 3 + w * h); for (let i = w; i < g.length; i++) g[i] += g[i - w]; }
+    if (grid) { const v = new DataView(grid.buffer, grid.byteOffset), w = this.w = v.getUint16(0, true), h = this.h = v.getUint16(2, true), n = grid[4], t = new TextDecoder(); this.isos = [...Array(n)].map((_, i) => t.decode(grid.subarray(5 + i * 3, 8 + i * 3))); this.codes = this.isos.map(c => this.byIso[c] || 'world'); const g = grid.slice(5 + n * 3, 5 + n * 3 + w * h); for (let i = w; i < g.length; i++) g[i] += g[i - w]; this.g = new Sheet(g, w, h); }
   }
   /** node name of the country at a point */
-  country(lat, lon) { if (!this.g) return 'world'; const x = ((Math.floor((lon + 180) / 360 * this.w) % this.w) + this.w) % this.w, y = clamp(Math.floor((90 - lat) / 180 * this.h), 0, this.h - 1); return this.codes[this.g[y * this.w + x]]; }
+  country(lat, lon) { if (!this.g) return 'world'; const x = ((Math.floor((lon + 180) / 360 * this.w) % this.w) + this.w) % this.w, y = clamp(Math.floor((90 - lat) / 180 * this.h), 0, this.h - 1); return this.codes[this.g.cell(x, y)]; }
   /** three letters of the country at a point, '' at sea */
-  iso(lat, lon) { if (!this.g) return ''; const x = ((Math.floor((lon + 180) / 360 * this.w) % this.w) + this.w) % this.w, y = clamp(Math.floor((90 - lat) / 180 * this.h), 0, this.h - 1); return this.isos[this.g[y * this.w + x]] || ''; }
+  iso(lat, lon) { if (!this.g) return ''; const x = ((Math.floor((lon + 180) / 360 * this.w) % this.w) + this.w) % this.w, y = clamp(Math.floor((90 - lat) / 180 * this.h), 0, this.h - 1); return this.isos[this.g.cell(x, y)] || ''; }
   /** number of the country in the grid */
-  spot(lat, lon) { if (!this.g) return 0; return this.g[clamp(Math.floor((90 - lat) / 180 * this.h), 0, this.h - 1) * this.w + ((Math.floor((lon + 180) / 360 * this.w) % this.w) + this.w) % this.w]; }
+  spot(lat, lon) { if (!this.g) return 0; return this.g.cell(((Math.floor((lon + 180) / 360 * this.w) % this.w) + this.w) % this.w, clamp(Math.floor((90 - lat) / 180 * this.h), 0, this.h - 1)); }
   /** full kit at a point; `zones` inside a large country refine it */
   at(lat, lon) { const c = this.country(lat, lon), k = this.get(c); for (const z in k.zones || {}) { const b = k.zones[z].box; if (lon > b[0] && lon < b[2] && lat > b[1] && lat < b[3]) return this.get(c, z); } return k; }
   get(id, zone = '') { const key = id + '/' + zone; let k = this.cache.get(key); if (k) return k; k = resolve(this.raw, id); for (const [p, v] of this.clues[this.isoOf[id]] || []) { let o = k; for (const q of p.slice(0, -1)) o = o[q] ||= {}; o[p[p.length - 1]] = v; } /* clues.yaml has the last word on a country, its zones on a part of it */ if (zone) { const { box, ...own } = k.zones[zone]; k = { ...merge(k, own), zones: null }; if (own.house?.walls || own.house?.facades) k.house.skins = null; if (own.house?.roof_tones || own.house?.roof) k.house.lids = null; if (own.plot) k.plot.mix = null; } k.id = id; k.key = key; Object.defineProperty(k, 'kits', { value: this, enumerable: false, configurable: true }); k.bays = this.bays; k.left = k.side === 'left'; k.town = this.towns[k.house.town] || this.towns.elsewhere;
