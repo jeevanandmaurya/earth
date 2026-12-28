@@ -98,9 +98,9 @@ export class Net {
   /** get(name) -> bytes of a file of the extra, null if it has none; roads: Roads of roads.js; turn: lets messages in; came: something that ground was built without has arrived */
   constructor(get, roads, turn = async () => {}, came = () => {}) { this.get = get; this.roads = roads; this.turn = turn; this.came = came; this.cells = new Map(); this.bad = new Map(); this.short = new Set(); this.sets = new Map(); this.used = 0; this.unpacked = 0; }
   /** S of realstreets.js, null if the extra has no streets */
-  index() { return this.ix ||= this.ask('index.bin', async () => { const b = await this.get('streets/index.bin'); return b ? open(b) : null; }).catch(e => { this.ix = null; throw e; }); }
+  index() { return this.ix ||= this.ask('index.bin', async () => { const b = await this.get('streets/index.bin'); return b ? open(b) : null; }).then(S => { this.S = S; if (this.short.delete('index.bin')) this.came(); return S; }).catch(e => { this.ix = null; throw e; }); }
   /** f(), unless it failed a moment ago: then it is tried again later, by itself, for as long as somebody waits for it */
-  ask(k, f) { const b = this.bad.get(k); if (b && b.till > performance.now()) return Promise.reject(b.e); return f().then(v => { this.bad.delete(k); return v; }, e => { const ms = Math.min(6e5, (b?.ms || 5000) * 4); this.bad.set(k, { e, ms, till: performance.now() + ms }); console.warn('real streets: ' + k + ': ' + (e.message || e)); setTimeout(() => { if (this.short.has(k)) this.again(k); }, ms + 50)?.unref?.(); throw e; }); }
+  ask(k, f) { const b = this.bad.get(k); if (b && b.till > performance.now()) return Promise.reject(b.e); return f().then(v => { this.bad.delete(k); return v; }, e => { const ms = Math.min(12e4, (b?.ms || 2500) * 2); this.bad.set(k, { e, ms, till: performance.now() + ms }); console.warn('real streets: ' + k + ': ' + (e.message || e)); setTimeout(() => { if (this.short.has(k)) this.again(k); }, ms + 50)?.unref?.(); throw e; }); }
   again(k) { (k === 'index.bin' ? this.index() : this.load(...k.split('_'))).catch(() => { /* later */ }); }
   /** a cell with its bytes; far: with its overview */
   load(x, y, far = '') {
@@ -113,7 +113,7 @@ export class Net {
   part(c, i) { let p = c.P[i]; if (p) return p; try { p = c.P[i] = new Part(this.S.decode(c.b, c.x, c.y, i), c.x, c.y, i, c.n === 4 ? 2 : 1); } catch (e) { this.cells.delete(c.id); this.used -= c.size; this.bad.set(c.id, { e, ms: 6e5, till: Infinity }); throw Object.assign(Error('streets ' + c.id + ' cannot be read'), { cell: c.id, cause: e }); } this.unpacked++; this.weigh(c); return p; }
   /** the real cells within km of a point, or null where there are none. What does not come in time is left out: such ground is shown, not kept, and built anew when it has come */
   async around(lat, lon, km, far = false) {
-    const H = new Here(), late = ms => new Promise(r => setTimeout(r, ms, 0)), miss = k => { H.lacks = true; this.short.add(k); }; this.began ||= performance.now(); if (!this.S) { const S = await Promise.race([this.index().catch(() => 0), late(Math.max(0, this.began + WAIT * 2 - performance.now()))]); if (S === 0) { miss('index.bin'); return H; } if (!S) return null; this.S = S; if (this.short.delete('index.bin')) this.came(); }
+    const H = new Here(), late = ms => new Promise(r => setTimeout(r, ms, 0)), miss = k => { H.lacks = true; this.short.add(k); }; this.began ||= performance.now(); if (!this.S) { const S = await Promise.race([this.index().catch(() => 0), late(Math.max(0, this.began + WAIT * 2 - performance.now()))]); if (S === 0) { miss('index.bin'); return H; } if (!S) return null; }
     await Promise.all(box(lat, lon, km).map(async ([x, y]) => { if (!this.S.has(x, y)) return; const id = x + '_' + y + (far ? '_far' : ''), p = this.load(x, y, far && 'far'), t = this.cells.get(id)?.since || 0, c = await Promise.race([p.catch(() => 0), late(Math.max(50, t + WAIT - performance.now()))]); if (c) H.cells.set(key(x, y), c); else miss(id); })); return H.cells.size || H.lacks ? H : null;
   }
   /** unpacks what a box of a block needs, one stream at a time */

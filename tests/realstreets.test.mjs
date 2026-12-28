@@ -47,6 +47,8 @@ test('a missing or damaged cell: the invented streets, and the ground knows that
   let there = false; const gone = await towns(src, A, T, async n => n === cell && !there ? null : file(n)), v = await view(gone, a); assert.ok(v.C.lacks); assert.deepEqual(lines(v, bx), L); assert.deepEqual(said(houses(v, bx)), H);
   // when it comes after all, the page is told, and the real streets stand
   let told = 0; gone.city.net.came = () => told++; there = true; gone.city.net.bad.clear(); await gone.city.net.load(x, y); assert.equal(told, 1); const u = await view(gone, a); assert.ok(!u.C.lacks); assert.notDeepEqual(lines(u, bx), L);
+  // the same for the index, which nobody may ask for again by himself
+  let line = false; told = 0; const slow = await towns(src, A, T, async n => { if (!line) throw Error('no line'); return file(n); }); slow.city.net.came = () => told++; const s = await view(slow, a); assert.ok(s.C.lacks); assert.deepEqual(lines(s, bx), L); line = true; for (let k = 0; k < 80 && !told; k++) await new Promise(r => setTimeout(r, 100)); assert.equal(told, 1); assert.ok(!(await view(slow, a)).C.lacks);
   // bytes that cannot be unpacked: an error that names the cell, and from then on as if it were missing
   const torn = await towns(src, A, T, async n => { const b = await file(n); if (n === cell) b.fill(0xA5, b.length >> 3); return b; }); let e = null; for (let k = 0; k < 9; k++) try { const t = await view(torn, a); assert.ok(t.C.lacks); assert.deepEqual(lines(t, bx), L); e ||= 'none'; break; } catch (x) { if (!x.cell) throw x; e = x; } assert.equal(e?.cell, x + '_' + y);
 }));
