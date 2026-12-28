@@ -28,7 +28,7 @@ export function unstep(p, i) {
   if (Math.abs(t) < .5 || Math.max(-t * turn(i - 2), -t * turn(i + 2)) < .25) return [x, y]; return [x * .5 + (p[i - 2] + p[i + 2]) * .25, y * .5 + (p[i - 1] + p[i + 3]) * .25];
 }
 /** is there anything under this bridge: water, or a valley that our heights know? Where they do not, the road just runs over the ground */
-function spans(t, r) {
+export function spans(t, r) {
   const n = r.p.length, m = t.kg.length ** .5, D = [0]; for (let i = 2; i < n; i += 2) { const y = 90 - (r.p[i + 1] + t.ty) * 7.5; D.push(D[D.length - 1] + Math.hypot((r.p[i] - r.p[i - 2]) * Math.cos(y / DEG), r.p[i + 1] - r.p[i - 1]) * 7.5 * M); }
   const L = D[D.length - 1], at = s => { let i = 1; while (i < D.length - 1 && D[i] < s) i++; const f = clamp((s - D[i - 1]) / (D[i] - D[i - 1] || 1), 0, 1), lat = 90 - (r.p[i * 2 - 1] + (r.p[i * 2 + 1] - r.p[i * 2 - 1]) * f + t.ty) * 7.5, lon = (r.p[i * 2 - 2] + (r.p[i * 2] - r.p[i * 2 - 2]) * f + t.tx) * 7.5 - 180, x = clamp(t.hx(lon) + .5, 0, m - 1) | 0, y = clamp(t.hy(lat) + .5, 0, m - 1) | 0; return [t.height(lat, lon), t.level[y * m + x], lat, lon]; };
   const a = at(0)[0], b = at(L)[0], N = Math.max(4, Math.min(60, Math.ceil(L / 25))); for (let i = 0; i <= N; i++) { const [h, l, lat, lon] = at(L * i / N); if (l !== DRY && h < l + 1.5 || a + (b - a) * i / N - h > 5) return true; if (i % 3 === 1 && wet(t, lat, lon)) return true; } return false;
@@ -41,7 +41,7 @@ const reach = r => { const b = [9, 9, -9, -9]; for (let i = 0; i < r.p.length; i
 /** a real road stays on its line; in hilly ground it gets a height profile. Bridges and tunnels stay whole,
  *  and so does a road that climbs to a bridge over another road or a railway (r.lift, rules/levels.js) */
 function real(t, r) {
-  const N = r.p.length / 2, same = { rail: false, real: true, w: r.w, ref: r.ref, twin: r.twin, apart: r.apart, bridge: r.bridge, tunnel: r.tunnel, S: 0 }, flat = [{ ...same, p: r.p, Z: null, G: null, s0: r.s || 0, first: true }]; flat[0].lift = r.lift; if (r.tunnel || r.bridge && (r.lift || spans(t, r))) return flat; same.bridge = flat[0].bridge = false; if (r.lift) return flat;
+  const N = r.p.length / 2, same = { rail: false, real: true, w: r.w, ref: r.ref, twin: r.twin, apart: r.apart, one: r.one, dirt: r.dirt, bridge: r.bridge, tunnel: r.tunnel, S: 0 }, flat = [{ ...same, p: r.p, Z: null, G: null, s0: r.s || 0, first: true }]; flat[0].lift = r.lift; if (r.tunnel || r.bridge && (r.lift || spans(t, r))) return flat; same.bridge = flat[0].bridge = false; if (r.lift) return flat;
   let la = 0; for (let i = 0; i < N; i++) la += r.p[i * 2 + 1] / N; const kx = 7.5 * M * Math.cos((90 - (la + t.ty) * 7.5) / DEG), ky = 7.5 * M, X = [r.p[0]], Y = [r.p[1]], D = [0];
   for (let i = 1; i < N; i++) { const x = r.p[i * 2 - 2], y = r.p[i * 2 - 1], u = r.p[i * 2] - x, v = r.p[i * 2 + 1] - y, l = Math.hypot(u * kx, v * ky), n = Math.max(1, Math.ceil(l / STEP)); for (let j = 1; j <= n; j++) { X.push(x + u * j / n); Y.push(y + v * j / n); D.push(D[D.length - 1] + l / n); } }
   const m = X.length; if (m < 4) return flat; const g = Float64Array.from(X, (x, i) => t.height(90 - (Y[i] + t.ty) * 7.5, (x + t.tx) * 7.5 - 180)), a = g.slice(), b = g.slice(); for (let i = 1; i < m; i++) { const k = GRADE * (D[i] - D[i - 1]); a[i] = Math.min(a[i], a[i - 1] + k); b[i] = Math.max(b[i], b[i - 1] - k); } for (let i = m - 2; i >= 0; i--) { const k = GRADE * (D[i + 1] - D[i]); a[i] = Math.min(a[i], a[i + 1] + k); b[i] = Math.max(b[i], b[i + 1] - k); }

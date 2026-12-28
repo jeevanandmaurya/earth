@@ -1,0 +1,11 @@
+// The overviews of the large cells of the extra "Real streets", for the view from 10 to 20 km (web/src/net.js): tertiary roads, and how many smaller streets there are. Unpacking a large cell for them would take the app up to 0.3 s.
+//   node tools/streets-far.mjs FOLDER [THREADS]     FOLDER holds streets/index.bin and streets/X_Y.bin; writes streets/far/X_Y.bin. tools/pack-extras.mjs does it by itself
+import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs'; import { deflateRawSync } from 'node:zlib'; import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'; import { availableParallelism } from 'node:os'; import { fileURLToPath } from 'node:url'; import { join } from 'node:path';
+import { open, parts } from '../web/src/realstreets.js'; import { FAR, Part, overview } from '../web/src/net.js';
+const read = (dir, n) => new Uint8Array(readFileSync(join(dir, n)));
+export async function far(dir, threads = Math.max(1, availableParallelism() - 1)) {
+  const S = open(read(dir, 'streets/index.bin')), all = [...S.cells].filter(([k, n]) => n > FAR && existsSync(join(dir, S.file(k % 768, k / 768 | 0)))).sort((a, b) => b[1] - a[1]).map(e => e[0]), to = join(dir, 'streets/far'); rmSync(to, { recursive: true, force: true }); if (!all.length) return []; mkdirSync(to, { recursive: true });
+  await Promise.all(Array.from({ length: Math.min(threads, all.length) }, (_, i) => new Promise((ok, no) => new Worker(fileURLToPath(import.meta.url), { workerData: { dir, mine: all.filter((_, k) => k % threads === i) } }).on('error', no).on('exit', c => c ? no(Error('a thread ended')) : ok())))); return all.map(k => `streets/far/${k % 768}_${k / 768 | 0}.bin`);
+}
+if (!isMainThread && workerData?.mine) { const { dir, mine } = workerData, S = open(read(dir, 'streets/index.bin')); for (const k of mine) { const x = k % 768, y = k / 768 | 0, b = read(dir, S.file(x, y)), n = parts(b); writeFileSync(join(dir, `streets/far/${x}_${y}.bin`), deflateRawSync(overview(Array.from({ length: n }, (_, i) => new Part(S.decode(b, x, y, i), x, y, i, n === 4 ? 2 : 1))), { level: 9 })); } }
+else if (process.argv[1] === fileURLToPath(import.meta.url)) console.log((await far(process.argv[2], +process.argv[3] || undefined)).length + ' overviews');

@@ -30,8 +30,8 @@ export class Extra {
   async drop(a, b) { const c = await this.box; for (let i = a; i < b; i++) { this.near.delete(i); await c?.delete(this.key(i)).catch(() => false); } }
   /** the bytes of a file in it, null if it has no such file; throws when it cannot be had */
   get(name) {
-    let p = this.busy.get(name); if (p) return p; if (this.off > Date.now()) return Promise.reject(Error('no line a moment ago')); p = (async () => { const h = (await this.head()).get(name); if (!h) return null; const [a, b, crc] = h; for (let k = 0; ; k++) { const u = await this.read(a, b); if (crc32(u) === crc) return u; await this.drop(Math.floor(a / BLOCK), Math.ceil(b / BLOCK)); if (k) throw Error(name + ' is damaged'); } })();
-    this.busy.set(name, p); const end = () => this.busy.delete(name); p.then(end, () => { end(); this.off = Date.now() + 20000; /* do not hold up the ground with one vain try after the other */ }); return p;
+    let p = this.busy.get(name); if (p) return p; if (this.off > Date.now()) return Promise.reject(Error('no line a moment ago')); p = (async () => { const h = (await this.head()).get(name); if (!h) return null; const [a, b, crc] = h; for (let k = 0; ; k++) { const u = await this.read(a, b); if (crc32(u) === crc) return u; await this.drop(Math.floor(a / BLOCK), Math.ceil(b / BLOCK)); if (k) throw Object.assign(Error(name + ' is damaged'), { damaged: true }); } })();
+    this.busy.set(name, p); const end = () => this.busy.delete(name); p.then(end, e => { end(); if (!e.damaged) this.off = Date.now() + 20000; /* do not hold up the ground with one vain try after the other */ }); return p;
   }
   /** numbers of the blocks that are on this device */
   async here() { const c = await this.box, pre = this.key(''), o = new Set(); if (c) for (const k of await c.keys()) if (k.url.startsWith(pre)) o.add(+k.url.slice(pre.length)); return o; }
@@ -56,6 +56,8 @@ export class Extras {
   constructor(on, root) { this.on = on; this.root = root; this.all = on.map(e => new Extra(e, root)); this.missed = 0; }
   /** a few letters that stand for what is switched on: ground built with extras is kept apart from ground built without */
   get sign() { return this.on.length ? 'x' + crc32(new TextEncoder().encode(this.on.map(e => e.id + e.version).join())).toString(36) : ''; }
+  /** the bytes of a file of a new kind, or null if no extra has it; throws when it cannot be had */
+  async find(name) { let no = null; for (const x of this.all) try { const u = await x.get(name); if (u) return u; } catch (e) { no = e; } if (no) throw no; return null; }
   /** a finer version of a map file, or null: then the app's own is used. missed counts what should have come and did not */
   async get(name) { for (const x of this.all) try { const u = await x.get(name); if (u) return u; } catch (e) { this.missed++; if (this.missed < 4) console.warn(`extra ${x.e.id}: ${name}: ${e.message || e}`); } return null; }
 }
