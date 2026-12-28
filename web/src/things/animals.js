@@ -138,7 +138,8 @@ function herds(c, look, roads, most, put) {
       const hc = hash(i, j, 917), count = Math.floor(Math.min(2.999, total) + U(hc, 1));
       for (let g = 0; g < count && made < most; g++) {
         const h = hash(hc, g), R = k => U(h, k); let v = R(1) * total, u = list[0]; for (const q of list) if ((v -= q.per) < 0) { u = q; break; }
-        const ce = ((i + R(2)) * CELL / (M * cos) - m.lon) * M * cos, cn = ((j + R(3)) * CELL / M - m.lat) * M, n = u.lo + Math.floor(R(4) ** 2 * (u.hi - u.lo + 1)), spread = u.gap * Math.sqrt(n) * .65;
+        let z = 0; if (!u.wild && T.farm) for (; z < 6; z++) { const f = T.farm.at((j + U(h, 3 + z * 20)) * CELL / M, (i + U(h, 2 + z * 20)) * CELL / (M * cos)); if (!f || PASTURE.has(f.P.slots[f.slot]?.id)) break; } if (z === 6) z = 0; /* a herd looks for grass in its square before it stands on a field; asked of the plan of the fields, which is the same for near and far */
+        const ce = ((i + R(2 + z * 20)) * CELL / (M * cos) - m.lon) * M * cos, cn = ((j + R(3 + z * 20)) * CELL / M - m.lat) * M, n = u.lo + Math.floor(R(4) ** 2 * (u.hi - u.lo + 1)), spread = u.gap * Math.sqrt(n) * .65;
         if (Math.abs(ce) > F.size / 2 + spread || Math.abs(cn) > F.size / 2 + spread) continue;
         const k = u.group ? tree.pick(u.id, p, hash(h, 5)) : tree.kind(u.id), way = R(6) * 6.283, shore = k.id === 'penguin' || k.id === 'seal';
         for (let a = 0; a < n && made < most; a++) {

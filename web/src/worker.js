@@ -10,7 +10,7 @@ async function tile(tx, ty) {
   t = (async () => {
     const pk = (tx / 3 | 0) + '_' + (ty / 3 | 0); if (!packs.has(pk)) packs.set(pk, loadPack(pk).catch(e => { packs.delete(pk); throw e; })); if (packs.size > 6) packs.delete(packs.keys().next().value);
     const e = (await packs.get(pk)).get(k), o = new Tile(tx, ty, e.wave, await gunzip(e.rest), terrain.base, e.fine);
-    o.color = await colours(k, tx, ty, e.cover);
+    Object.assign(o, await colours(k, tx, ty, e.cover)); // color, grow
     return o;
   })(); tiles.set(k, t); if (tiles.size > 24) tiles.delete(tiles.keys().next().value); t.catch(() => tiles.delete(k)); return t;
 }

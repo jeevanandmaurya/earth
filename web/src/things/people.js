@@ -3,7 +3,7 @@
 // A body is the recipe `folk|form|pose|tone` (folkh: where the day has a hot hour at noon), what is worn or carried `wear|what|low`. The instance colour is the upper
 // garment; trousers, skin and hair are chosen in the shader from the place's mean (shaders/street.js, materials CLOTH, SKIN, HAIR), so they cost no recipe.
 // x forward, y left, feet on z = 0. Every body is 1.7 m: the height of a person is the scale of the instance, so one hat fits all.
-import { hash, part as U, clamp } from '../math.js'; import { pack } from '../house.js';
+import { hash, part as U, clamp, tally } from '../math.js'; import { pack } from '../house.js';
 const PLAIN = 0, TINT = 1, SKIN = 15, CLOTH = 16, HAIR = 17, W3 = '#ffffff', SHOE = '#1c1a19', DARK = '#232530';
 /** sides a round thing of this mesh is given when it is asked to be simpler: 2 all of it, 1 less, 0 the least */
 const detail = m => { const p = new m.constructor(); p.rod([0, 0, 0], [0, 0, 1], .1, .1, 16, W3, PLAIN, false); return p.T.length >= 24 ? 2 : p.T.length >= 10 ? 1 : 0; };
@@ -135,7 +135,7 @@ const STEP = 6;
 export function road(c) {
   const { tree, where: p, r, hw, pw, sd, props, grid: G } = c; if (!tree || !p || r.rank >= 5 || r.rank < -1 || c.deck && r.rank >= 3) return;
   const f = facts(tree, p);
-  const place = (h, q, e, n, yaw, pose, child) => { const g = c.at(e, n); if (!c.dry(g) || G.get(e, n) & 5 || !c.mine(r, [e, n], q)) return; const [id, col, a, u, worn] = person(tree, p, f, h, pose, child); props.put(id, g, yaw, a, a, u, col); for (const [w, wc] of worn) props.put(w, g, yaw, a, a, u, wc); };
+  const place = (h, q, e, n, yaw, pose, child) => { const g = c.at(e, n); if (!c.dry(g) || G.get(e, n) & 5 || tally.of && tally.add('people', 0, 1) || !c.mine(r, [e, n], q)) return; const [id, col, a, u, worn] = person(tree, p, f, h, pose, child); props.put(id, g, yaw, a, a, u, col); for (const [w, wc] of worn) props.put(w, g, yaw, a, a, u, wc); };
   /** a group at a point of the road: u metres right of the middle. what: walk, stand, sit, wait */
   const put = (h, q, u, what, size) => {
     const R = k => U(h, k), side = Math.sign(u) || 1, along = c.ang(q), back = R(1) < .5 ? 0 : Math.PI;
@@ -149,10 +149,14 @@ export function road(c) {
       [e, n] = c.side(q, uk); e += q.x * sk; n += q.y * sk; place(hk, q, e, n, yaw, pose, k > 0 && U(hk, 4) < f.children * 2);
     }
   };
+  // those who wait at the corners are part of the number the data give, not extra: people on 100 m
+  const waits = [0, .12, .35, .7][f.busy], corners = r.rank >= 1 ? r.J.filter(j => j.rank >= 2).length * 4 * waits * (1 + f.busy / 2) / Math.max(60, r.P[r.P.length - 1][2] - r.P[0][2]) * 100 : 0;
   c.walk(STEP, (q, s, i) => {
     if (c.mouth(r, s) < .5) return; const town = !!c.townAt(q), pave = town && pw > 0 && r.rank >= 1 && !r.dirt;
     let per; if (!town) per = PER.rural[f.busy] * (r.rank >= 4 ? .3 : 1);
     else { const t = r.rank >= 3 ? 1 : r.rank === 2 ? .5 : 0; per = PER.home[f.busy] ** (1 - t) * PER.main[f.busy] ** t * (r.rank < 1 ? .6 : 1) * clamp(built(G, q) * 4, .25, 1.6); /* many where the houses are dense, few among gardens */ }
+    if (tally.of) tally.add('people', per * STEP / 100, 0);
+    if (town) per = Math.max(per * .3, per - corners * clamp(built(G, q) * 4, .25, 1.4));
     const lambda = per * STEP / 100 / 1.4; // groups expected on this stretch, both sides together
     const hs = hash(sd, i, 901), many = Math.floor(lambda + U(hs, 1));
     for (let g = 0; g < many; g++) {
@@ -164,7 +168,7 @@ export function road(c) {
     }
   });
   // at the corners of larger streets, people wait to cross
-  if (r.rank >= 1 && f.busy) for (const j of r.J) { if (j.rank < 2) continue; for (const d of [-1, 1]) { const s = j.s + d * (j.half + 1.8), q = c.on(r, s); if (!q || !c.townAt(q)) continue; for (const side of [-1, 1]) { const h = hash(sd, Math.round(s), side, 907); if (U(h, 1) < [0, .12, .35, .7][f.busy] * clamp(built(G, q) * 4, .25, 1.4)) put(h, q, side * (hw + .4), 'wait', 1 + Math.floor(U(h, 2) * (f.busy + 1))); } } }
+  if (r.rank >= 1 && f.busy) for (const j of r.J) { if (j.rank < 2) continue; for (const d of [-1, 1]) { const s = j.s + d * (j.half + 1.8), q = c.on(r, s); if (!q || !c.townAt(q)) continue; for (const side of [-1, 1]) { const h = hash(sd, Math.round(s), side, 907); if (U(h, 1) < waits * clamp(built(G, q) * 4, .25, 1.4)) put(h, q, side * (hw + .4), 'wait', 1 + Math.floor(U(h, 2) * (f.busy + 1))); } } }
 }
 
 /** viewer samples */

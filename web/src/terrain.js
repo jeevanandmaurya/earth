@@ -13,7 +13,9 @@ const G1 = 129, GB = 131, N1 = 257, GG = GB * GB; // samples per chunk edge; wit
 const P = new Float64Array(GG * 3), LA = new Float64Array(GG), LO = new Float64Array(GG), BS = new Float32Array(GG), PK = new Float32Array(GG), CAP = new Float32Array(GG), H = new Float32Array(GG), W = new Float32Array(GG), H0 = new Float32Array(GG); // direction, latitude, longitude, map height, summits and their caps, height, height above water
 const SMEAR = { h: 0x808000, r: 1e6, roof: 0, back: 0, lot: 1, pm: 1 }, STAND = .78, SHADE = .955; /* walls and shadows between the houses, which finer levels really have */ // a spot of town without a street of its own; roofs of the grown towns over those of the map (tests/far.test.mjs)
 const WHO = new Uint8Array(GG), URB = new Uint8Array(GG), STEEP = new Uint8Array(GG), VEG = new Float32Array(GG * 4), TINT = new Float32Array(GG * 3), URBF = new Float64Array(GG), INK = new Float64Array(GG), PCOL = new Float64Array(GG * 3), PMIX = new Float64Array(GG), PSET = new Uint8Array(GG), T1S = new Uint8Array(G1 * G1 * 4), T1W = new Uint32Array(T1S.buffer); // number of the tile, town, farmland that is too steep, cover, tint, then what is painted on: towns, water, colour and how much of it
-const KEPT = new Float64Array(GG * 4), TINTED = new Float64Array(4); const [COV, SND, DRYC, SAND, PN, PN2, NS, NC, REL, WRM, WOOD, WRK, WAT, PAVE, WOODS, TA, WOODY, CROP, MIX, LEV, LAKE] = Array.from({ length: 21 }, () => new Float64Array(ROW)), COL = new Float64Array(ROW * 3), SYS = new Int16Array(ROW), U3 = [0, 0, 0];
+/** where a share of the ground is fields: 0..1 at a point with this noise, so that the mean over the land is the share. SOWN: thresholds for shares of 0, .05 ... 1, from the spread of the noise */
+const SOWN = [.858, .508, .405, .331, .27, .218, .17, .126, .084, .042, .002, -.039, -.08, -.122, -.167, -.215, -.268, -.328, -.404, -.511, -1.011], fieldy = (share, n) => { const x = clamp(share, 0, 1) * 20, i = Math.min(19, x | 0), t = SOWN[i] + (SOWN[i + 1] - SOWN[i]) * (x - i); return smooth(t - .15, t + .15, n); };
+const REAL = new Float64Array(ROW * 3), KEPT = new Float64Array(GG * 4), TINTED = new Float64Array(4); const [COV, SND, DRYC, SAND, PN, PN2, NS, NC, REL, WRM, WOOD, WRK, WAT, PAVE, WOODS, TA, WOODY, CROP, MIX, LEV, LAKE] = Array.from({ length: 21 }, () => new Float64Array(ROW)), COL = new Float64Array(ROW * 3), SYS = new Int16Array(ROW), U3 = [0, 0, 0];
 /** a buffer that grows as needed */
 const pool = {}; const scratch = (name, n, Type = Float64Array) => { const a = pool[name]; return a && a.length >= n ? a : pool[name] = new Type(n); };
 /** distance maps of rivers [0] and roads [1], see carve() */
@@ -211,16 +213,26 @@ export class Terrain {
       const on = way && way.w[i] > 0 && !way.rail[i] && level !== DRY, wet = on && h < level; if (on && h < level + 1.5) h = lift(h, level, roadWidth(way.w[i]) / 2, way.d[i], cell); // where the map has water under a road, the road is right
       H[i] = h; W[i] = level === DRY ? 1000 : wet ? Math.min(h - level, .25) : h - level; /* on a road lifted out of the water nothing grows (flora.js: under .3) */ LEV[k] = level; REL[k] = relief; SAND[k] = s; INK[i] = paint; }
   }
+  /** the real shares of trees, fields and grass at the points of a row (land.js, grown()); REAL -1 where no map is loaded or no people are wanted */
+  growRow(c, j) {
+    const { list } = c, no = c.quiet || this.epoch.people < 1; for (let k = 0, i = j * GB; k < GB; k++, i++) {
+      const t = no ? null : list[WHO[i]], G = t && t.grow; if (!G) { REAL[k * 3] = -1; continue; } const X = clamp(((LO[i] + 180) / 7.5 - t.tx) * T + .5, 0, 450.99), Y = clamp(((90 - LA[i]) / 7.5 - t.ty) * T + .5, 0, 450.99), x = X | 0, y = Y | 0, f = X - x, g = Y - y, a = (y * 452 + x) * 3, b = a + 1356;
+      for (let m = 0; m < 3; m++) REAL[k * 3 + m] = ((G[a + m] * (1 - f) + G[a + 3 + m] * f) * (1 - g) + (G[b + m] * (1 - f) + G[b + 3 + m] * f) * g) / 255; }
+  }
   /** what grows here: COVER (trees), CROP; PN: patches in it; MIX and COL: ground painted by the landform */
   coverRow(c, j) {
     const { form, cell } = c, i0 = j * GB, i1 = i0 + GB, patchy = cell < 2500, tree = this.epoch.people, warm = this.epoch.temperature_c, sys = this.farm?.sys; if (patchy) { valueRow(P, i0, i1, 9000, 0, 0, 0, PN, -i0); valueRow(P, i0, i1, 41000, 0, 0, 0, PN2, -i0); for (let k = 0; k < GB; k++) PN[k] = PN[k] + .5 * PN2[k]; } else PN.fill(0);
     let farmed = false; SYS.fill(0); if (cell < 6000) { this.farm.systems(LA, LO, i0, i1, SYS); for (let k = 0; k < GB; k++) if (SYS[k]) { farmed = true; break; } } peopleRow(this.people, sys, SYS, LA, LO, i0, i1, WRK, WOOD); if (c.quiet || tree === 0) WRK.fill(0); else if (farmed) { let any = false; for (let k = 0; k < GB; k++) if (WRK[k] > 0) { any = true; break; } if (any) valueRow(P, i0, i1, 700, 0, 0, 0, NC, -i0); }
+    this.growRow(c, j);
     this.base.warmestRow(LA, LO, i0, i1, WRM);
     for (let k = 0, i = i0; k < GB; k++, i++) {
       const urb = URBF[i], pn = PN[k], FS = farmed && SYS[k] > 0 && !WAT[k] ? sys[SYS[k] - 1] : null; let crop = 0, cov = COV[k]; STEEP[i] = FS === null ? 6 : FS.slope;
       if (FS !== null && WRK[k] > 0) { const m = 12 * FS.steep, n = 70 * FS.steep; if (REL[k] < n) crop = FS.share * WRK[k] * smooth(n, m, REL[k]) * smooth(-.62, -.10, pn * .8 + NC[k] + (FS.share - .6) * 2.2) * (1 - urb) * (FS.dry || SND[k] < .5 ? 1 : .2) * tree; }
-      if (cov > 0) cov = cov * smooth(8.5, 11.5, WRM[k] - .0062 * Math.max(0, H[i]) + warm) * WOOD[k]; const paint = form ? RQ[k * QS + 3] : 0;
-      let cc = cov * (1 - urb * .8) * (1 - paint); if (patchy) { const v = cov * (1 - cov); if (v > 0) cc += pn * 1.6 * Math.sqrt(v); } cc = clamp(cc, 0, 1); if (crop > .20) cc *= 1 - smooth(.20, .34, crop); COV[k] = cov; WOODY[k] = cc; CROP[k] = crop; MIX[k] = 0; URB[i] = urb * 255; DRYC[k] = clamp(DRYC[k] + pn * .15, 0, 1);
+      const known = REAL[k * 3] >= 0; let bare = 1, among = 0, wooded = 0; if (known) { // the map says how much is wood and how much is sown; the noise says where in it
+        let wood = REAL[k * 3], want = 0; if (crop > 0 || FS !== null && WRK[k] > 0) { const C = REAL[k * 3 + 1], all = Math.min(C + REAL[k * 3 + 2] * WRK[k] + wood * FS.woody, .97); /* a farm also has meadows and orchards */ want = FS.grove || FS.sown < .2 ? Math.min(FS.share * WRK[k], all) : Math.min(C / FS.sown, all); crop = want > .015 && REL[k] < 70 * FS.steep ? fieldy(want, pn) * smooth(70 * FS.steep, 12 * FS.steep, REL[k]) * (1 - urb) : 0; wood = Math.max(0, wood - want * FS.woody); }
+        cov = clamp(wood / Math.max(.12, 1 - want), 0, 1); bare = smooth(4, 7, WRM[k] - .0062 * Math.max(0, H[i]) + warm); cov *= bare; if (want > 0) { among = smooth(0, .12, want); wooded = fieldy(wood, -pn) * bare; } }
+      else if (cov > 0) cov = cov * smooth(8.5, 11.5, WRM[k] - .0062 * Math.max(0, H[i]) + warm) * WOOD[k]; const paint = form ? RQ[k * QS + 3] : 0;
+      let cc = cov * (1 - urb * .8) * (1 - paint); if (patchy) { const v = cov * (1 - cov); if (v > 0) cc += pn * 1.6 * Math.sqrt(v); } cc = clamp(cc, 0, 1); if (among > 0) cc += (wooded * (1 - urb * .8) * (1 - paint) - cc) * among; /* between fields the wood stands in blocks, at the other end of the noise that lays out the fields: never both in one place */ if (crop > .20) cc *= 1 - smooth(.20, .34, crop); COV[k] = cov; WOODY[k] = cc; CROP[k] = crop; MIX[k] = 0; URB[i] = urb * 255; DRYC[k] = clamp(DRYC[k] + pn * .15, 0, 1);
       if (paint > .05) { const z = k * QS, p = k * 3; COL[p] = RQ[z + 4]; COL[p + 1] = RQ[z + 5]; COL[p + 2] = RQ[z + 6]; MIX[k] = paint * .92; WOODY[k] = cc * (1 - paint); PSET[i] = 1; } else PSET[i] = 0; }
   }
   /** read the ground cover off the picture: dark green is canopy, tan is dry */

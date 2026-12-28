@@ -1,7 +1,7 @@
 // The small things that make a street belong to its country: stalls, goods, cafe tables, signals, bus stops, bins, washing, water pots, heaps, flags; and what takes a
 // plot of its own: petrol stations, markets, toll plazas. How many there are where is written in data/objects/street.yaml; see things.js for what a family exports.
 // A recipe is `shape|form|variant`; colour and size are the instance's. In every shape x runs along the street, y away from it (the front looks to -y), z up from the ground.
-import { meets, hash, part as U, clamp, rect } from '../math.js'; import { SHAPE } from '../thin.js';
+import { meets, hash, part as U, clamp, rect, tally } from '../math.js'; import { SHAPE } from '../thin.js';
 const W3 = [255, 255, 255], DARK = '#242527', STEEL = '#8b8e90', WOOD = '#8f7a5e', CONC = '#a8a49b', WHITE = '#e8e6de';
 const GOODS = ['#d9572a', '#3f8a3a', '#e2b52b', '#8a2a3a', '#c98f4a', '#e8e4d8', '#6a4a8a', '#2f5fa8', '#c9372c'];
 
@@ -123,8 +123,6 @@ function facts(tree, p) {
 }
 /** how often a thing looks for room, and how many metres away at most */
 const TRIES = 14, FAR = 30;
-/** for tests: set `of` to {} and it counts, by spot, [asked for by the numbers, found room] */
-export const tally = { of: null };
 const ORDER = { road: 0, kerb: 1, front: 2, strip: 3, wall: 4, across: 5 };
 export const recipeOf = (k, h) => `${k.shape}|${k.parts.form}|${hash(h, 3) % (k.parts.variants || 1)}`;
 const colour = (tree, p, k, h) => { const d = tree.differ(k, p, h); return { paint: d.paint ? parseInt(d.paint.slice(1), 16) : 0xffffff, long: d.long || 1 }; };

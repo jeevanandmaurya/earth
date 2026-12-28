@@ -1,6 +1,6 @@
 // The colour of land, worked out from what is there: plant cover (cover.js), soil, rock, climate and greenness (landcolor.js), then snow. No picture is stored.
 import { decode, N, ONE } from './cover.js'; import { open } from './landcolor.js';
-const K = 11, TREE = 0, GRASS = 2, ICE = 6, WATER = 7, SRGB = new Uint8Array(4097).map((_, i) => { const v = i / 4096; return Math.round(255 * (v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055)); });
+const K = 11, TREE = 0, SHRUB = 1, GRASS = 2, CROP = 3, BUILT = 4, ICE = 6, WATER = 7, WET = 8, SRGB = new Uint8Array(4097).map((_, i) => { const v = i / 4096; return Math.round(255 * (v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055)); });
 export const COARSE = 2, MANGROVE = 9, SEA = [22, 38, 62], ICY = [235, 237, 240];
 /** head: start of every tile, enough for cells of 1/15 degree. u32 count, 816 bytes of start values, count x { u8 tx, u8 ty, u16 step, u32 bytes }, then the bytes */
 export function heads(b) { const d = new DataView(b.buffer, b.byteOffset, b.byteLength), n = d.getUint32(0, true), at = new Map(); let p = 820 + 8 * n; for (let i = 0; i < n; i++) { const o = 820 + 8 * i, m = d.getUint32(o + 4, true); at.set(b[o] + '_' + b[o + 1], { tx: b[o], ty: b[o + 1], step: d.getUint16(o + 2, true), data: b.subarray(p, p + m) }); p += m; } return { start: b.subarray(4, 820), at }; }
@@ -36,8 +36,11 @@ export class Land {
     if (any) spread(C, W, n); else for (let i = 0, m = ((rows >> 1) * cols + (cols >> 1)) * R; i < C.length; i++) C[i] = (S[m + i % 3] + S[m + 6 + i % 3]) / 2; /* islets too small for the map: trees and grass */
     return C; });
   }
-  /** July colour of a tile for the ground close by: 452 x 452 x rgba */
-  tile(tx, ty, rest) { const C = this.colours(tx, ty, this.shares(tx, ty, rest), 6), o = new Uint8ClampedArray(N * N * 4); for (let i = 0, j = 0; i < o.length; i += 4) { for (let k = 0; k < 3; k++) o[i + k] = SRGB[Math.min(4096, C[j++] * 4096 + .5 | 0)]; o[i + 3] = 255; } return o; }
+  /** what grows in every cell: 452 x 452 x [trees, fields, grass], 0..255. Trees: part of the land; fields and grass: part of the land that is not built on */
+  grown({ s }) { const o = new Uint8Array(N * N * 3); for (let i = 0, p = 0; i < o.length; i += 3, p += K) { const land = ONE - s[p + WATER], open = land - s[p + BUILT]; if (land < 200) continue; o[i] = Math.min(255, 255 * (s[p + TREE] + s[p + MANGROVE]) / land + .5); if (open < 200) continue; o[i + 1] = Math.min(255, 255 * s[p + CROP] / open + .5); o[i + 2] = Math.min(255, 255 * (s[p + GRASS] + s[p + WET] + .5 * s[p + SHRUB]) / open + .5); } return o; }
+  /** for the ground close by: what grows there, and its colour in July, 452 x 452 x rgba */
+  tile(tx, ty, rest) { const S = this.shares(tx, ty, rest); return { grow: this.grown(S), color: this.july(tx, ty, S) }; }
+  july(tx, ty, S) { const C = this.colours(tx, ty, S, 6), o = new Uint8ClampedArray(N * N * 4); for (let i = 0, j = 0; i < o.length; i += 4) { for (let k = 0; k < 3; k++) o[i + k] = SRGB[Math.min(4096, C[j++] * 4096 + .5 | 0)]; o[i + 3] = 255; } return o; }
   /** one row of tiles of a picture of the whole world, w x h, in some months: { y: its first line, rows: rgba for each month }. tiles: '1' for every tile with land */
   row(ty, months, w, h, tiles) {
     const y0 = Math.ceil(ty / 24 * h - .5), y1 = Math.ceil((ty + 1) / 24 * h - .5), rows = months.map(() => { const a = new Uint8Array(w * (y1 - y0) * 4), z = ty > 19 ? ICY : SEA; for (let i = 0; i < a.length; i += 4) { a[i] = z[0]; a[i + 1] = z[1]; a[i + 2] = z[2]; a[i + 3] = 255; } return a; });
