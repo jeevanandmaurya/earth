@@ -3,7 +3,7 @@
 // Why the main roads change too: both files hold them, one 4 m off and one up to 50 m. The small streets end exactly on the first, so moving those would bend or cross them; and from level 12 on
 // upwards a step of the ground is 19 m or more, wider than the usual change of 15 m, so nobody sees the road move. Nothing here is asked for as long as the extra is off.
 import { open, parts, CELL, BRIDGE, TUNNEL, UNPAVED, ONEWAY, RAMP } from './realstreets.js'; import { BLOCK, M, SQ, hash, known } from './townplan.js'; import { SIZE, WIDTH } from './roads.js'; import { A, DEG, RAD, normal } from './math.js';
-export const FAR = 32768; const STEP = 120, ROOM = 48e6, WAIT = 6000, KM = M / 1000, G = 64, FINE = 4096;   // metres: the longest piece of a street; bytes: from this size on a cell has an overview of its own, and what the cache may hold; ms before ground is shown without what is late
+export const FAR = 32768; const STEP = 120, ROOM = 48e6, WAIT = 6000, KM = M / 1000, G = 64, FINE = 4096, GAP = 150;   // metres: the longest piece of a street; bytes: from this size on a cell has an overview of its own, and what the cache may hold; ms before ground is shown without what is late
 const KIND = [0, 1, 2, 3, 5, 6, 6, 8, 8];                          // classes of the file -> classes of townplan.js: 5 through the district, 6 street, 8 lane
 const key = (x, y) => y * 768 + x, frame = (x, y) => { const lat0 = 90 - Math.floor(y / 3) * BLOCK, lon0 = Math.floor(x / 3) * BLOCK - 180, cl = Math.cos((lat0 - BLOCK / 2) * Math.PI / 180), W = BLOCK * M * cl, H = BLOCK * M; return { lat0, lon0, cl, W, H, x0: x % 3 * W / 3, y0: y % 3 * H / 3, w: W / 3, h: H / 3 }; };
 let D = new Float64Array(256);
@@ -40,6 +40,13 @@ export class Part {
         const u0 = r ? U[l] + s - s0 : U[l] + s0, u1 = r ? U[l] + s - s1 : U[l] + s1, w = known({ p: o, cl, a: k ? 'f' + id + '_' + l + '_' + k : this.name(E[l * 2]), b: k < m - 1 ? 'f' + id + '_' + l + '_' + (k + 1) : this.name(E[l * 2 + 1]), r: c, u: u0, w: u1, road: cl < 4 ? c : undefined, hw: undefined, t: undefined, id: cl < 4 ? 0 : hash(id, c, 5), bb: null, key: 0, fa: 0, fb: 0, real: true, out: false, one: f[l] & ONEWAY ? r ? -1 : 1 : 0, dirt: !!(f[l] & UNPAVED), rough: this.rough, span: f[l] & BRIDGE ? this.span(l) : null });
         if (!k) w.fa = this.on(E[l * 2]); if (k === m - 1) w.fb = this.on(E[l * 2 + 1]); out.push(w); }
     }
+  }
+  /** is no street or road of the map within 150 m of a spot? Told by squares of 150 m, so up to 300 m in places */
+  bare(x, y) {
+    const { p, first, f } = this, X = Math.floor(this.i0 * SQ / GAP), Y = Math.floor(this.j0 * SQ / GAP), w = Math.ceil(this.cols * SQ / GAP) + 3, h = Math.ceil(this.rows * SQ / GAP) + 3; let S = this.taken;
+    if (!S) { S = this.taken = new Uint8Array(w * h); this.size += S.length; const put = (x, y) => { const u = Math.floor(x / GAP) - X, v = Math.floor(y / GAP) - Y; for (let b = Math.max(0, v); b < Math.min(h, v + 3); b++) for (let a = Math.max(0, u); a < Math.min(w, u + 3); a++) S[b * w + a] = 1; }; /* one square further to each side, both counted from -1 */
+      for (let l = 0; l < this.n; l++) { if (f[l] & TUNNEL) continue; let was = -1; for (let q = first[l] * 2, e = first[l + 1] * 2 - 2; q <= e; q += 2) { const x = p[q], y = p[q + 1], m = q < e ? Math.ceil(Math.max(Math.abs(p[q + 2] - x), Math.abs(p[q + 3] - y)) / GAP) : 1; for (let k = 0; k < m; k++) { const a = x + (k && (p[q + 2] - x) * k / m), b = y + (k && (p[q + 3] - y) * k / m), c = Math.floor(b / GAP) * 65536 + Math.floor(a / GAP); if (c !== was) { was = c; put(a, b); } } } } }
+    return !S[(Math.floor(y / GAP) - Y + 1) * w + Math.floor(x / GAP) - X + 1];
   }
   name(v) { return v < 0 ? 'c' + this.id + '_' + -v : this.edge[v] || 'j' + this.id + '_' + v; }
   /** does a street simply go on here, so that no house has to keep off a corner? */
@@ -113,6 +120,8 @@ export class Net {
   async ready(H, B, x0, y0, x1, y1) { for (const c of new Set([[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => H.under(B, x, y)))) if (c) for (const i of quarters(c, B, x0, y0, x1, y1)) if (!c.P[i]) { await this.turn(); this.part(c, i); } }
   /** the pieces of real streets in a square of a block, null if no real cell touches it */
   square(H, B, i, j) { const x0 = i * SQ, y0 = j * SQ, x1 = Math.min(B.W, x0 + SQ), y1 = Math.min(B.H, y0 + SQ), C = new Set([[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => H.under(B, x, y))), all = !C.delete(undefined); if (!C.size) return null; const L = []; for (const c of C) for (const k of quarters(c, B, x0, y0, x1, y1)) this.part(c, k).pieces(i, j, L); return { L, all }; }
+  /** is the map empty around a spot of a block that lies in a real cell? */
+  bare(H, B, x, y) { const c = H.under(B, x, y); return !!c && this.part(c, quarters(c, B, x, y, x, y)[0]).bare(x, y); }
   /** the main roads around a point: { cells: Map of cells of roads.js -> lines, tile(t): map tile t with these roads in place of its own }. Where no real cell is they are those of roads.js, cut off at its border and drawn to where the real road crosses it */
   async mains(H, lat, lon, km) {
     const P = [], U = new Map(), dy = km / KM, dx = dy / Math.max(.02, Math.cos(lat * RAD)); for (const [x, y] of box(lat, lon, km)) { const c = H.at(x, y), k = (y >> 2) * 192 + (x >> 2); if (!c) { U.has(k) ? U.get(k).push(x, y) : U.set(k, [x, y]); continue; } const n = c.n === 4 ? 2 : 1, s = CELL / n; for (let i = 0; i < c.n; i++) { let w = -180 + x * CELL + (i & 1) * s - lon; if (w > 180) w -= 360; if (w + s < -180) w += 360; const b = 90 - y * CELL - (i >> 1) * s - lat; if (w <= dx && w + s >= -dx && b >= -dy && b - s <= dy) P.push([c, i, k]); } }

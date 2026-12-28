@@ -69,7 +69,7 @@ Rebuild roads and tree (needs the downloads named in `pipeline/pilot/README.md`)
 
 ## Known limits
 
-- Roads are within 50 m of the real line, usually about 14 m. Tertiary and smaller roads are not in the map; streets in towns are invented.
+- Roads are within 50 m of the real line, usually about 14 m. Tertiary and smaller roads are not in the map; streets in towns are invented, unless the extra "Real streets" is on (`docs/EXTRAS.md`).
 
 - Height is real to about 460 m (median error 6.5 m, 95 % within 40.5 m of GMTED2010), in Greenland and Antarctica to about 1.85 km. Anything finer is plausible, not surveyed. That error is against the mended GMTED2010, itself not perfect.
 - Rivers under about 150 m wide are kept only if they carry 60 m3/s or more (25 if the old map had them). About a quarter of the lines come from RiverATLAS; their width is an estimate from the flow. A surface that would run uphill is flattened, so some reaches stand above or below the ground beside them (5 % by more than 12 m below or 20 m above).

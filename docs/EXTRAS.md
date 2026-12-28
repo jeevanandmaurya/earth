@@ -28,8 +28,11 @@ What the app can take today, because the format is the same and only the content
 | `world.bin` | people, height, age for every 1.2 km cell, not only in dense places |
 | `facts.bin` with `rules.json` | soil, rain, greenness |
 | `night.webp`, `globe_N.webp` | larger pictures |
+| `streets/*` (all, with `index.bin`) | a new kind: the real small streets, on which the towns then stand (`web/src/net.js`; making it: `sh tools/pack-streets.sh`; how it works: `docs/cloud/streets-in-app.md`) |
 
-`earth.bin`, `places.bin` and `index.bin` cannot be replaced. `packs/*` work only if the start of the plant cover in `cover.bin` stays the same. Real small streets, heights every 90 m and airports are new kinds: the way they travel is ready, the code that draws them is not written.
+`earth.bin`, `places.bin` and `index.bin` cannot be replaced. `packs/*` work only if the start of the plant cover in `cover.bin` stays the same. Heights every 90 m and airports are new kinds: the way they travel is ready, the code that draws them is not written.
+
+`extras/` in this repository holds a sample of 6 MB, the real streets around seven places. The whole extra has the same `id` and takes its place.
 
 ## Limits
 
