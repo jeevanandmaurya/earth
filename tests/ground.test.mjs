@@ -9,3 +9,5 @@ test('neighbours agree on their common edge, inside a cell, across cells and at 
   assert.ok(bent > 100 && bent < n);
 });
 test('at a blurred cell sharp ground lies on it fully, half a cell away not at all', () => { const p = world([[500, 500]]), b = p.bend(node(0, 10, 501, 500, node(0, 6, 31, 31))); assert.equal(soft(b, 0, 20), 1); assert.equal(soft(b, 40, 20), 0); });
+test('ground that carries houses, streets or trees is never bent: they would hang in the air', () => { const p = world([[500, 500]]), a = node(0, 6, 31, 31); for (const l of [14, 15, 16]) { const k = l - 10; assert.equal(p.bend(node(0, l, 501 << k, 500 << k, a)), null, `level ${l}`); } });
+test('around houses the ground is firm at every level', () => { const p = world([[500, 500]]); p.firm = new Set([(0 * 65536 + 501) * 65536 + 500]); const a = node(0, 6, 31, 31); assert.equal(p.bend(node(0, 10, 501, 500, a)), null); assert.equal(p.bend(node(0, 12, 501 << 2, 500 << 2, a)), null); assert.ok(p.bend(node(0, 10, 499, 500, a))); });

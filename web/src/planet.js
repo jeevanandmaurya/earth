@@ -12,7 +12,7 @@ class Node { constructor(f, l, x, y, up) { this.id = ++NODES; this.f = f; this.l
 export const MOST = 4096, DEEP = 2; // parts drawn at once; chunks a worker is given ahead of time: few, so that the camera's newest wish waits for little
 /** numbers a drawn piece takes */
 export const SIZE = 41;
-const SOFT = 500, STAGES = [[10, 6], [14, 10]] /* sharp, and the blurred level that stands in for it */, SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const SOFT = 500, STAGES = [[10, 6]] /* sharp, and the blurred level that stands in for it */, SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 /** how far a point of a piece is bent, 0..1: 1 at a blurred cell, 0 half a cell away from it. The same sum stands in shaders/terrain.js. Two pieces side by side get the same number on their common edge */
 export function soft({ w, c, x, y }, gx, gy) { const a = x + gx * c, b = y + gy * c, L = d => Math.max(0, 1 - 2 * d), D = Math.hypot; return Math.max(w[0], w[1] * L(a), w[2] * L(1 - a), w[3] * L(b), w[4] * L(1 - b), w[5] * L(D(a, b)), w[6] * L(D(1 - a, b)), w[7] * L(D(a, 1 - b)), w[8] * L(D(1 - a, 1 - b))); }
 export class Planet {
@@ -83,10 +83,10 @@ export class Planet {
     if (peek) { let room = this.free.length - this.jobs.size - this.pending.length - 12; for (const n of this.ready) if (n.l > 0 && n.used < F - 2 && n.soon < F - 7) room++; this.stats.ahead = want.length < 6 ? later.length : 1; this.stats.full = room <= 0; this.spare = room; later.sort((a, b) => a[1] - b[1]); this.later = later; } this.feed();
     if (this.free.length > 40 && this.bias > 1) this.bias = Math.max(1, this.bias * .995); if (F % 240 === 0) this.prune(this.roots); this.stats.waiting = want.length + this.jobs.size; this.stats.missing = want.length; this.stats.chunks = list.length; list.sort((a, b) => a[1] - b[1]); this.hems(list); this.list = list; return list;
   }
-  /** Where sharp ground meets ground that is still blurred (level 6 or 10 standing in for more), the sharp one is bent onto the blurred one, or a cliff of hundreds of metres would stand there until the rest has come.
-   *  Counted in cells of level 10 and 14, the same for every piece in them: 1 = blurred, and it sinks to 0 in half a second when the cell has become sharp, so the ground rises into place and never jumps */
+  /** Where sharp ground meets ground that is still blurred (level 6 standing in for more), the sharp one is bent onto the blurred one, or a cliff of hundreds of metres would stand there until the rest has come.
+   *  Counted in cells of level 10, the same for every piece in them: 1 = blurred, and it sinks to 0 in half a second when the cell has become sharp, so the ground rises into place and never jumps */
   fronts(list, R) {
-    const now = performance.now(); this.softAt = now; this.bends = false; this.soft ||= [new Map(), new Map()];
+    const now = performance.now(); this.firm = new Set(); list.forEach((e, i) => { const [f, l, x, y] = R[i]; if (e[0].l > 13) this.firm.add((f * 65536 + (x >> l - 10)) * 65536 + (y >> l - 10)); }); this.softAt = now; this.bends = false; this.soft ||= [new Map()];
     STAGES.forEach(([M, B], q) => {
       const old = this.soft[q], S = this.soft[q] = new Map(); list.forEach((e, i) => { const [f, l, x, y] = R[i], n = e[0]; if (n.l > B || n.l < 2 || l <= B || M - l > 3) return; const at = (f * 65536 + (l >= M ? x >> l - M : 0)) * 65536; if (l >= M) S.set(at + (y >> l - M), now); else { const k = M - l, w = 1 << k; for (let b = 0; b < w; b++) for (let a = 0; a < w; a++) S.set((f * 65536 + (x << k) + a) * 65536 + (y << k) + b, now); } });
       for (const [c, t] of old) if (now - t < SOFT && !S.has(c)) S.set(c, t); if (S.size) this.bends = true;
@@ -94,9 +94,9 @@ export class Planet {
   }
   /** how a piece is bent, or null: the blurred piece a; w: value of its own cell, of the cells W E S N, of the corners SW SE NW NE. The coarser stage goes first, its faults are larger */
   bend(n) {
-    if (!this.bends || n.l < 10) return null; if (n.bentAt === this.softAt) return n.bent; n.bentAt = this.softAt; n.bent = null;
-    for (let q = 0; q < 2; q++) {
-      const [M, B] = STAGES[q], S = this.soft[q]; if (n.l < M || !S.size) continue; const k = n.l - M, N = 1 << M, X = n.x >> k, Y = n.y >> k, v = (i, j) => { const x = X + i, y = Y + j; if (x < 0 || y < 0 || x >= N || y >= N) return 0; const t = S.get((n.f * 65536 + x) * 65536 + y); return t === undefined ? 0 : clamp(1 - (this.softAt - t) / SOFT, 0, 1); };
+    if (!this.bends || n.l < 10 || n.l > 13) return null; /* from level 14 on houses, streets and trees stand on the ground: it stays where they are, and its hem closes the gap */ if (n.bentAt === this.softAt) return n.bent; n.bentAt = this.softAt; n.bent = null;
+    for (let q = 0; q < STAGES.length; q++) {
+      const [M, B] = STAGES[q], S = this.soft[q]; if (n.l < M || !S.size) continue; const k = n.l - M, N = 1 << M, X = n.x >> k, Y = n.y >> k; if (this.firm?.has((n.f * 65536 + X) * 65536 + Y)) return null; /* houses stand somewhere in this cell already */ const v = (i, j) => { const x = X + i, y = Y + j; if (x < 0 || y < 0 || x >= N || y >= N) return 0; const t = S.get((n.f * 65536 + x) * 65536 + y); return t === undefined ? 0 : clamp(1 - (this.softAt - t) / SOFT, 0, 1); };
       const w = [v(0, 0), v(-1, 0), v(1, 0), v(0, -1), v(0, 1), v(-1, -1), v(1, -1), v(-1, 1), v(1, 1)]; if (!w.some(Boolean)) continue; let a = n.up; while (a && (a.l > B || a.state < 2)) a = a.up; if (!a?.pos) continue;
       return n.bent = { a, w, k: 1 / (1 << n.l - a.l), c: 1 / (64 << k), x: (n.x - (X << k)) / (1 << k), y: (n.y - (Y << k)) / (1 << k) };
     } return null;
