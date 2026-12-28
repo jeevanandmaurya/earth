@@ -2,7 +2,8 @@
 usage: THINGS_RAW=... python pipeline/thing_facts/things.py       about 3 minutes
 Squares: a) towns, 1 km, at least 500 m of street; b) 5 km, at least 5000 people; c) 10 km, at least 25 km2 of land outside towns. A square of a border belongs to each country with its own part.
 A square speaks for a kind if it holds it and at least three OTHER kinds of the same group. That leaves out squares where somebody mapped everything and the thing is simply not there, so rare kinds come out too dense.
-Therefore a second number: over all squares that hold many other kinds (LOTS), with and without the thing, the plain mean and the share that has it."""
+Therefore a second number: over all squares that hold many other kinds (LOTS), with and without the thing, the plain mean and the share that has it.
+Along streets a third: the density that 5 % of the squares pass, close to what stands there where a kind is common and rarely mapped to the last one (see bias.py)."""
 import json, re, colorsys, collections, numpy as np, pandas as pd
 from common import *
 LOTS = dict(a=8, b=8, c=5); MIN = 20; N = len(KINDS); REG = regions(); CODE = np.array(['-'] + CODES); country = npy('country').ravel(); town = npy('town').ravel()
@@ -21,12 +22,12 @@ def group(g, kinds, unit, base, ok, land, cl, wide):
         if k in PROOF[g]: proof += s > 0
     for k in kinds:
         total, s = D[k]; other = proof - ((s > 0) & (k in PROOF[g])); good = ok & (s > 0) & (other >= 3); care = ok & (other >= LOTS[g]); R = {}
-        def row(at, tot): x = at[good[at]]; y = at[care[at]]; n = len(x); return [n, *(quart(s[x] / base[x]) if n else [None] * 3), sig(tot), sig(wide[x].sum()), len(y), *((sig(s[y].sum() / base[y].sum()), sig((s[y] > 0).mean(), 2)) if len(y) >= MIN else (None, None))]
+        def row(at, tot): x = at[good[at]]; y = at[care[at]]; n = len(x); return [n, *(quart(s[x] / base[x]) if n else [None] * 3), sig(tot), sig(wide[x].sum()), len(y), *((sig(s[y].sum() / base[y].sum()), sig((s[y] > 0).mean(), 2)) if len(y) >= MIN else (None, None)), *([sig(np.percentile(s[x] / base[x], 95))] if g == 'a' and n >= 100 else [])]
         for r, cs in REGION.items(): R[r] = row(zone[r], total[cs].sum())
         for i in range(1, len(CODE)):
             if not total[i] or CODE[i] not in REG: continue
             v = row(own(i), total[i])
-            if v[0] < MIN: up = next((r for r in REG[CODE[i]] if R[r][0] >= MIN), None); v += ['thin', up, *(R[up][1:4] if up else [])]
+            if v[0] < MIN: up = next((r for r in REG[CODE[i]] if R[r][0] >= MIN), None); v = v[:9] + ['thin', up, *(R[up][1:4] if up else [])]
             R[CODE[i]] = v
         OUT[g][k] = {r: v for r, v in R.items() if v[4]}
     print(g, 'done', flush=True)
@@ -96,7 +97,7 @@ if __name__ == '__main__':
         if (cls, key) not in have: continue
         s = G[cls].xs(key, level='key'); s = s.groupby([s.index.get_level_values('c'), s.index.get_level_values('val').str.lower().str.strip().str.replace(' ', '_')]).sum(); D[cls + '/' + key] = have_c((c, colours(x.droplevel(0)) if key == 'colour' else shares(x.droplevel(0), 8, 30, .02)) for c, x in s.groupby(level=0))
     for key in ('leaf_type', 'genus', 'species'):
-        s = G['tree'].xs(key, level='key'); s = s.groupby([s.index.get_level_values('c'), s.index.get_level_values('town'), s.index.get_level_values('val').str.strip().str.capitalize() if key in ('genus', 'species') else s.index.get_level_values('val').str.lower()]).sum()
+        s = G['tree'].xs(key, level='key'); s = s.groupby([s.index.get_level_values('c'), s.index.get_level_values('town'), s.index.get_level_values('val').str.replace(r'\s+[xX×]\s*', ' × ', regex=True).str.strip().str.capitalize() if key in ('genus', 'species') else s.index.get_level_values('val').str.lower()]).sum()
         for t in (True, False): x = s[s.index.get_level_values(1) == t].droplevel(1); D[f'tree/{key}/' + ('towns' if t else 'elsewhere')] = have_c((c, shares(y.droplevel(0), 12, 30, .005)) for c, y in x.groupby(level=0))
     # ---- wind turbines
     w = pd.read_pickle(f'{RAW}/turbines.pkl'); w['hub'] = w['height:hub'].map(metres); w['rotor'] = w['rotor:diameter'].map(metres); w['mw'] = w['generator:output:electricity'].map(megawatt); w.loc[~w.hub.between(8, 200), 'hub'] = np.nan; w.loc[~w.rotor.between(2, 320), 'rotor'] = np.nan; w.loc[~w.mw.between(.002, 25), 'mw'] = np.nan; WT = {}
@@ -117,7 +118,7 @@ if __name__ == '__main__':
     for key in ('roof_shape', 'roof_material', 'facade_material', 'roof_color', 'facade_color', 'num_floors'):
         t = {}; x = s[key]
         for (c, use), y in x.groupby(level=['c', 'use']):
-            if CODE[c] not in REG or use not in ('house', 'flats', 'commercial', 'industrial', 'religious', 'farm', 'home'): continue
+            if CODE[c] not in REG or use not in ('house', 'flats', 'commercial', 'industrial', 'religious', 'home'): continue
             y = y.droplevel([0, 1]); v = colours(y) if 'color' in key else None
             if key == 'num_floors': f = pd.to_numeric(pd.Series(y.index), errors='coerce').to_numpy(); y = pd.Series({n: int(y.to_numpy()[(f >= a) & (f <= b)].sum()) for a, b, n in FLOORS})
             if 'color' not in key: v = shares(y, 8, 30, .01 if key == 'num_floors' else .02)

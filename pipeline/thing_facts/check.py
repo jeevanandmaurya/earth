@@ -18,7 +18,7 @@ for g, kinds in (('along_streets', A + ['tree_street']), ('by_people', B), ('out
             w = (k, c); thin = 'thin' in v; n = v[0]; total = v[1] if thin and not n else v[4]; ok(c in REG or c in NAMES, *w, 'is no code of countries.yaml'); ok(total and total > 0, *w, 'total'); ok(c in NAMES or (n < 20) == thin, *w, 'thin mark', n)
             if n: ok(0 < v[1] <= v[2] <= v[3], *w, 'quarters not in order', v[1:4])
             if thin: ok(len(v) == (7 if n else 4) and (v[-1] is None or t[g][k][v[-1]][0] >= 20), *w, 'region', v)
-            elif n or c in REG: ok(len(v) == 9 and v[5] >= 0 and (v[7] is None or v[7] >= 0) and (v[8] is None or 0 <= v[8] <= 100), *w, 'line', v)
+            elif n or c in REG: ok(len(v) == (10 if g == 'along_streets' and n >= 100 else 9) and (len(v) == 9 or v[9] >= v[3]) and v[5] >= 0 and (v[7] is None or v[7] >= 0) and (v[8] is None or 0 <= v[8] <= 100), *w, 'line', v)
 for k in ('bench', 'waste_basket', 'fire_hydrant', 'bus_stop', 'traffic_signals', 'street_lamp', 'tree', 'crossing'): n = sum(c in REG and 'thin' not in v for c, v in t['along_streets'][k].items()); ok(n >= 40, k, 'has an own value in only', n, 'countries')
 for c in BIG:
     for g, k in (('along_streets', 'traffic_signals'), ('along_streets', 'bus_stop'), ('along_streets', 'bench'), ('by_people', 'school'), ('by_people', 'worship'), ('by_people', 'fuel'), ('outside_towns', 'comm_tower'), ('outside_towns', 'power_tower')): ok(c in t[g][k], c, k, 'is missing')

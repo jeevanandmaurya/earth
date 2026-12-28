@@ -3,7 +3,7 @@ usage: python pipeline/thing_facts/summary.py > tables.md"""
 import json
 from common import ROOT, regions
 t = json.load(open(f'{ROOT}/data/facts/things.json')); REG = regions(); N = len(REG)
-print(f'Of {N} countries and territories in `countries.yaml`:\n'); print('| list | kind | own value | thin | only region | no value | things in the world |\n|---|---|--:|--:|--:|--:|--:|')
+print(f'Of {N} countries and territories in `countries.yaml`:\n'); print('| list | kind | own value | thin | only region | no value | things in the world (m for lines, ha for areas) |\n|---|---|--:|--:|--:|--:|--:|')
 for g in ('along_streets', 'by_people', 'outside_towns'):
     for k, r in t[g].items():
         R = {c: v for c, v in r.items() if c in REG}; own = sum('thin' not in v for v in R.values()); thin = sum('thin' in v and v[0] > 0 for v in R.values()); reg = sum('thin' in v and v[0] == 0 and v[3] is not None for v in R.values()); tot = sum(v[4] if v[0] or 'thin' not in v else v[1] for v in R.values())
