@@ -56,5 +56,5 @@ test('among the houses of a built town nobody gets indoors, and it is quick', as
 });
 test('the flying eye stays outside houses, also where two stand wall to wall', () => {
   const box = (x, y, w, d, h) => [x, y, 1, 0, w, 0, 1, d, 0, h], s = new Solid(); s.add('h', { basis: Float32Array.from([0, 1, 0, 0, 0, 1, 1, 0, 0]), floors: new Float32Array(0), walls: Float32Array.from([10, 0, 20, 0, 0, 9, 0, 9, 1]), vols: Float32Array.from([...box(10, -5, 10, 10, 9), ...box(20, -5, 10, 10, 9)]) }, c);
-  const f = from => s.free(0, 0, 2, 1, 0, 0, from); assert.equal(f(5), 5, 'before the wall'); assert.ok(Math.abs(f(12) - 30.36) < .02, `inside: ${f(12)}`); assert.equal(f(40), 40, 'behind both'); assert.equal(s.free(0, 0, 12, 1, 0, 0, 12), 12, 'above the roof');
+  const f = from => s.free(0, 0, 2, 1, 0, 0, from); assert.equal(f(5), 5, 'before the wall'); assert.ok(Math.abs(f(12) - 30.36) < .02, `inside: ${f(12)}`); assert.equal(f(40), 40, 'behind both'); assert.ok(Math.abs(s.free(0, 0, 2, 1, 0, 0, 5, 40) - 30.36) < .02, 'a fast eye does not jump through'); assert.equal(s.free(0, 0, 2, 1, 0, 0, 5, 8), 5, 'already on the near side'); assert.equal(s.free(0, 0, 12, 1, 0, 0, 12), 12, 'above the roof');
 });

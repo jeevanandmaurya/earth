@@ -163,15 +163,16 @@ export class Solid {
     this.each(1, u / 2, v / 2, 0, len / 2 + .5, (i, p, mx, my, pz) => { const W = p.w, o = i * WALL, x = mx - u / 2, y = my - v / 2, ex = W[o + 2] - W[o], ey = W[o + 3] - W[o + 1], D = u * ey - v * ex; if (W[o + 8] < 0 || Math.abs(D) < 1e-9) return; const t = ((W[o] - x) * ey - (W[o + 1] - y) * ex) / D, s = ((W[o] - x) * v - (W[o + 1] - y) * u) / D; if (t < 0 || t >= best || s < 0 || s > 1) return; const q = pz + z * t; if (q < W[o + 5] + (W[o + 7] - W[o + 5]) * s && q > W[o + 4] + (W[o + 6] - W[o + 4]) * s) best = t; });
     return best;
   }
-  /** The least distance t >= from at which a point on the line from (lat, lon, h) along (u east, v north, z up) is outside every house, with `gap` metres to spare: for an eye that flies */
-  free(lat, lon, h, u, v, z, from, gap = .35) {
-    this.look(lat, lon, h, from + 80); const I = [];
+  /** The least distance t >= from at which a point on the line from (lat, lon, h) along (u east, v north, z up) is outside every house, with `gap` metres to spare: for an eye that flies.
+   *  was: where it comes from, farther out; then no house may lie between the two either, however fast it moves */
+  free(lat, lon, h, u, v, z, from, was = 0, gap = .35) {
+    this.look(lat, lon, h, Math.max(from, was) + 80); const I = [];
     for (const s of this.near) { const V = s.piece.vols; if (V) for (let o = 0; o < V.length; o += 10) {
       const x = s.x - V[o], y = s.y - V[o + 1]; let a = from - 1e-3, b = 1e9; // the part of the line between two opposite sides, three times
       for (let k = 0; k < 3 && a < b; k++) { const p = k < 2 ? x * V[o + 2 + k * 3] + y * V[o + 3 + k * 3] : s.z, d = k < 2 ? u * V[o + 2 + k * 3] + v * V[o + 3 + k * 3] : z, lo = (k < 2 ? 0 : V[o + 8]) - gap, hi = (k < 2 ? V[o + 4 + k * 3] : V[o + 9]) + gap; if (Math.abs(d) < 1e-9) { if (p < lo || p > hi) b = -1; continue; } const m = (lo - p) / d, n = (hi - p) / d; a = Math.max(a, Math.min(m, n)); b = Math.min(b, Math.max(m, n)); }
       if (a < b) I.push([a, b]);
     } }
-    I.sort((p, q) => p[0] - q[0]); let t = from; for (const [a, b] of I) { if (a > t) break; if (b > t) t = b + .01; } return t;
+    I.sort((p, q) => p[0] - q[0]); let t = from; for (const [a, b] of I) { if (a > t && !(b <= was + .02)) break; if (b > t) t = b + .01; } return t;
   }
   /** height of the feet at a place, coming from height h; ground: of the land there */
   stand(lat, lon, h, ground) {
