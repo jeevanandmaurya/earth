@@ -71,7 +71,7 @@ function decode(T, Ws, Ks, sets, bytes, X, Y) {
   const step = (L, a) => { const s = Math.trunc((a * 652 + (L >> 1)) / L); return s < 1 ? 1 : s; }, usual = () => Math.min(6, Math.max(0, half(mean >> 4) - 2) >> 1), xy = i => { lon[i] = west + nx[i] / W * S; lat[i] = north - ny[i] / H * S; };
   const roots = []; for (let s = 0; s < 4; s++) { const n = num(KDN, 0), K = s < 2 ? Kv : s === 2 ? Kn : Ksouth, a = []; places(n, 0, K + 1, 0, 1, a); for (let i = 0; i < a.length; i += 2) roots.push(s, a[i], K); }
   for (let r = 0; r < roots.length; r += 3) { const s = roots[r], k = roots[r + 1], K = roots[r + 2]; let d = tree(BDEG, 3); if (d === 7) d = raw(8); const i = node(s === 0 ? 0 : s === 1 ? W : Math.floor(k * W / K + .5), s === 2 ? 0 : s === 3 ? H : Math.floor(k * H / K + .5), s === 0 ? 0 : s === 1 ? 2048 : s === 2 ? 1024 : 3072, d, 6); 
-    lon[i] = s === 0 ? west : s === 1 ? west + S : west + k / K * S; lat[i] = s === 2 ? north : s === 3 ? north - S : north - k / K * S; }   // the same numbers on both sides of the border
+    lon[i] = s === 0 ? west : s === 1 ? west + S : -180 + X * CELL + (k + ox * K) / (K * q) * CELL; lat[i] = s === 2 ? north : s === 3 ? north - S : 90 - Y * CELL - (k + oy * K) / (K * q) * CELL; }   // worked out for the whole cell, so both sides of a border get the very same number
   const borders = N, inner = []; places(num(KDN + NUM, 0), 0, Math.trunc(W / root) + 1, 0, Math.trunc(H / root) + 1, inner);
   const walk = i => { let sp = 0; stack[sp++] = i; while (sp) { const v = stack[sp - 1]; if (!no[v]) { sp--; continue; } no[v]--; const u = draw(v); if (u >= 0) stack[sp++] = u; } };
   const draw = v => {
