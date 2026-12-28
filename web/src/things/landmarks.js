@@ -5,7 +5,7 @@ import { hash, meets, rect } from '../math.js'; import { rgb } from '../kit.js';
 import { mesh, thin, bounds } from './lmparts.js'; import { KINDS } from './lmkinds.js'; import { FAMOUS } from './lmfamous.js';
 const M = 111195, RAD = Math.PI / 180, MECCA = [21.4225 * RAD, 39.826 * RAD];
 /** people of a settlement by its size class (towns.js), and how sure even the smallest is to have a house of faith */
-const PEOPLE = [8, 30, 170, 550, 1700, 5500, 17000, 55000, 220000, 1e6], HAS = [0, .1, .55, .95, 1, 1, 1, 1, 1, 1];
+const M_ = 111195; const PEOPLE = [8, 30, 170, 550, 1700, 5500, 17000, 55000, 220000, 1e6], HAS = [0, .1, .55, .95, 1, 1, 1, 1, 1, 1];
 /** famous ones that enclose or span: houses may stand in them */
 const OPEN = new Set(['fort', 'arch_bridge', 'pylons', 'dam', 'wall_ruin', 'moai', 'henge']);
 // ---------------------------------------------------------------- which buildings a settlement has
@@ -86,6 +86,15 @@ function around(c, size, margin, f, want) {
   if (!c.lived?.list || !c.tree) return; const half = size / 2 + margin;
   for (const s of [...c.lived.list, ...neighbourhoods(c, half + 450)]) { const [e, n] = c.F.fromLL(s.lat, s.lon); if (Math.abs(e) > half + 450 || Math.abs(n) > half + 450) continue; const list = plan(c.tree, s); if (!list.some(want)) continue;
     for (const b of sites(c.l < 13 ? null : c.city /* from ten kilometres off a few metres do not show, and planning the streets round every village takes long */, s, list)) if (want(b) && Math.abs(e + b.e) < half && Math.abs(n + b.n) < half) f(b, e + b.e, n + b.n, b.box.map(([x, y]) => [e + x, n + y])); }
+}
+/** outlines that no street of the grown town may cross: a famous building stands where it stands, m metres clear of it */
+export const closed = (T, F, m = 6) => famedNear({ T, F }).filter(f => !OPEN.has(f.shape)).map(f => rect(f.e, f.n, f.yaw, f.a, f.b, m));
+/** is a point inside an outline that has no dents? */
+export const within = (R, e, n) => { let s = 0; for (let i = 0; i < R.length; i++) { const a = R[i], b = R[(i + 1) % R.length], k = Math.sign((b[0] - a[0]) * (n - a[1]) - (b[1] - a[1]) * (e - a[0])); if (k && s && k !== s) return false; s ||= k; } return true; };
+/** the same outlines for a piece of ground size metres wide: (lat, lon) -> closed? null where none is near */
+export function shutOff(T, lat, lon, size) {
+  const c = Math.cos(lat * RAD) * M_, L = famous(T).filter(f => !OPEN.has(f.shape) && Math.abs(f.lat - lat) * M_ < size + f.a + f.b && Math.abs((f.lon - lon + 540) % 360 - 180) * c < size + f.a + f.b).map(f => ({ f, R: rect(0, 0, f.yaw, f.a, f.b, 6) }));
+  return L.length ? (la, lo) => L.some(({ f, R }) => within(R, ((lo - f.lon + 540) % 360 - 180) * c, (la - f.lat) * M_)) : null;
 }
 /** the ground of the famous ones, near or far */
 export function claim(c) { const l = c.l ?? 14, half = c.size / 2 + 200; if (l > 10 && c.people >= 1) for (const f of famedNear(c)) if (!OPEN.has(f.shape) && Math.abs(f.e) < half && Math.abs(f.n) < half) c.hold(rect(f.e, f.n, f.yaw, f.a, f.b, 3)); }

@@ -12,7 +12,7 @@ float tempAt(vec2 g,vec3 p){vec3 u=normalize(p);float alt=length(p)-6378137.*(1.
 export const FAR_VS = `precision highp usampler2D;` + COMMON + SEASON + TINT + `
 uniform vec4 uCold;uniform float uRise;uniform vec3 uDry;uniform vec3 uBrief;
 layout(location=0)in uvec4 iPage; // page, piece, records on it, -
-uniform highp usampler2D uRec;uniform highp sampler2D uPiece;uniform mat4 uVP;uniform float uLog;uniform float uTreeFar;uniform float uReach;uniform float uLeast;uniform vec3 uEye; // uEye: direction things are looked at from; 0 0 0: the camera. uLeast: lower things are left out
+uniform highp usampler2D uRec;uniform highp sampler2D uPiece;uniform mat4 uVP;uniform float uLog;uniform float uTreeFar;uniform float uReach;uniform float uLeast;uniform float uOnly;uniform vec3 uEye; // uEye: direction things are looked at from; 0 0 0: the camera. uLeast: lower things are left out
 out vec3 vP;out vec3 vN;flat out vec3 fN;flat out vec3 fC;out vec3 vC;out vec2 vQ;flat out vec2 vL;flat out vec4 vK;flat out float vS; // vK: crown, smooth, share of a pixel, number of its own; vS: snow; vL: leaves (bare share, number of the thing); vQ: metres across a crown
 const float FROM[8]=float[8](${FROM.map(v => v.toFixed(1)).join()},0.);
 vec3 c565(uint v){return pow(vec3(float((v>>11)&31u)/31.,float((v>>5)&63u)/63.,float(v&31u)/31.),vec3(2.2));}
@@ -26,7 +26,7 @@ const int NV=9;
 void main(){int v=gl_VertexID%NV,r=gl_VertexID/NV,p=int(iPage.y);gl_Position=vec4(9.,9.,9.,1.);vP=vN=fN=fC=vC=vec3(0);vQ=vL=vec2(0);vK=vec4(0);vS=0.;if(r>=int(iPage.z))return;
  uvec4 R=texelFetch(uRec,ivec2(int(iPage.x&3u)*${PAGE}+r,int(iPage.x>>2)),0);vec4 A=texelFetch(uPiece,ivec2(0,p),0),B=texelFetch(uPiece,ivec2(1,p),0),C=texelFetch(uPiece,ivec2(2,p),0),D=texelFetch(uPiece,ivec2(3,p),0),M=texelFetch(uPiece,ivec2(4,p),0),O=texelFetch(uPiece,ivec2(5,p),0),W=texelFetch(uPiece,ivec2(6,p),0);
  vec2 q=(vec2(R.x&65535u,R.x>>16)/65535.*2.-1.)*A.w;if(W.w>.5){vec2 g=vec2(dot(M.xy,q),dot(M.zw,q))+O.xy;if(any(lessThan(g,W.xy))||any(greaterThanEqual(g,W.xy+W.z)))return;}
- vec3 E=B.xyz,N=C.xyz,U=D.xyz,foot=A.xyz+E*q.x+N*q.y+U*(B.w+float(R.y&65535u)/65535.*C.w);uint s=(R.y>>16)&31u,from=(R.y>>21)&7u;float yaw=float(R.y>>24)/256.*6.2831853,seed=float(R.z>>25)/127.;
+ vec3 E=B.xyz,N=C.xyz,U=D.xyz,foot=A.xyz+E*q.x+N*q.y+U*(B.w+float(R.y&65535u)/65535.*C.w);uint s=(R.y>>16)&31u,from=(R.y>>21)&7u;if(uOnly>.5&&(s>2u&&s<6u)!=(uOnly>1.5))return; /* sim.js asks for buildings (1) and for plants (2) */ float yaw=float(R.y>>24)/256.*6.2831853,seed=float(R.z>>25)/127.;
  vec3 S=vec3(sq(R.z&255u)*${WIDE}.,sq((R.z>>8)&255u)*${WIDE}.,sq((R.z>>16)&255u)*${HIGH}.),ca=c565(R.w&65535u),cb=c565(R.w>>16);float dist=length(foot),px=dist*uPix,go=D.w; // a pixel in metres; how much of it stands already
  float id=fract(float(r)*.7548777+seed*3.17);if(O.w<0.?id<-O.w:id>O.w)return; // one after the other comes or goes
  if(from==7u){float u=mix(.42,1.,fract(float(r)*.5698403+seed*5.3));go*=smoothstep(u-.05,u+.03,dist/(uTreeFar*clamp(.18+S.z*1.2/22.,.25,1.15)));} /* pictures of trees thin out over this stretch: as many crowns take over */

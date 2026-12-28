@@ -79,5 +79,7 @@ for (const k of ['pointerdown', 'pointerup', 'wheel', 'keydown', 'input', 'chang
 document.addEventListener('visibilitychange', () => { earth.last = undefined; earth.wake(); });
 // ---------- the map in the corner, and the large one (G)
 maps = new Maps(earth, { big: db, nearest, store, car: () => ctl.car, go: (lat, lon) => { if (ctl.car) ctl.leave(); stand(false); earth.flyTo({ lat, lon, range: clamp(V.range, 700, 9000), tilt: 55 }, 4200); } }); globalThis.earthMaps = maps;
-if (wanted()) desk = globalThis.earthDesk = new Desk({ earth, V, ctl, maps, movie, db, el, cap, words, nf, nearest, land: c => c && lands.get(c), store, say, stand, wheel, roll, go, bare, help, show, typing, tree: branches, quality, qualities: Object.keys(QUALITY) });
+/** the world as an instrument for films, games and robots (sim.js) */
+const sim = globalThis.earthSim = async () => (await import('./sim.js')).open(earth, ctl);
+if (wanted()) desk = globalThis.earthDesk = new Desk({ earth, V, ctl, maps, movie, db, el, cap, words, nf, nearest, land: c => c && lands.get(c), store, say, stand, wheel, roll, go, bare, help, show, typing, tree: branches, quality, qualities: Object.keys(QUALITY), sim });
 if (par.has('movie')) roll();

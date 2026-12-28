@@ -111,6 +111,7 @@ export class Controls {
   }
   /** one moment at the wheel: the keys, the vehicle, then the camera behind it or in its seat */
   steer(dt, K) {
+    if (this.robot) return; /* sim.js holds the wheel */
     const e = this.earth, V = this.V, c = this.car, now = performance.now(), land = (lat, lon) => e.landHeight(lat, lon) ?? c.h, v0 = Math.abs(c.speed); e.touch.near(e.carPoint(c), c.lat, c.lon, 22 + c.f.L + v0 * 1.2);
     if (now - this.asked > 160) { this.asked = now; const s = e.plants.street.spot(e.carPoint(c)); this.under = c.on === 'floor' || s && s.dist < s.hw + 5 ? UNDER.road : UNDER.land; }
     const go = { gas: clamp(K('KeyW') + K('ArrowUp') - K('KeyS') - K('ArrowDown') + this.stick[1], -1, 1), steer: clamp(K('KeyA') + K('ArrowLeft') - K('KeyD') - K('ArrowRight') - this.stick[0], -1, 1), hand: !!K('Space') };

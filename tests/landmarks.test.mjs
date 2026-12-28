@@ -53,3 +53,8 @@ test('at most 150 kB packed', () => {
   const size = ['web/src/things/landmarks.js', 'web/src/things/lmparts.js', 'web/src/things/lmkinds.js', 'web/src/things/lmfamous.js', 'data/objects/landmarks.yaml', 'data/anthroposphere/famous.yaml'].reduce((s, f) => s + gzipSync(readFileSync(new URL('../' + f, import.meta.url))).length, 0);
   assert.ok(size < 150000, String(size));
 });
+test('no street of a grown town runs through a famous building', async () => {
+  const { closed, shutOff, within } = await import('../web/src/things/landmarks.js'), { enu, normal } = await import('../web/src/math.js'), T = { tree: { spheres: { anthroposphere: { famous: { palace: [48.86, 2.33, 'palace', 30, 200, 80, 30, '#fff'], bridge: [48.861, 2.331, 'arch_bridge', 30, 200, 80, 30, '#fff'] } } } } };
+  const F = { lat: 48.86, lon: 2.33, fromLL: (la, lo) => [(lo - 2.33) * 111195 * Math.cos(48.86 * Math.PI / 180), (la - 48.86) * 111195] }, R = closed(T, F); assert.equal(R.length, 1, 'one may drive over a bridge'); assert.ok(within(R[0], 0, 0) && !within(R[0], 0, 150)); const at = shutOff(T, 48.86, 2.33, 300); assert.ok(at(48.86, 2.33) && !at(48.8615, 2.33)); assert.equal(shutOff(T, 40, 2.33, 300), null);
+  for (const [e, n] of [[60, 40], [-60, 40], [90, -60], [0, 39]]) assert.equal(within(R[0], e, n), at(48.86 + n / 111195, 2.33 + e / 111195 / Math.cos(48.86 * Math.PI / 180)), 'both ask the same: ' + [e, n]);
+});

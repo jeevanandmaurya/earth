@@ -14,7 +14,7 @@ export class Look {
   /** refresh the month's grids; month as 0..12 */
   month(mo) { this.local.fill(mo); this.bytes = this.local.bytes(this.bytes || {}); const gl = this.gl; for (const [t, k] of [[this.la, 'a'], [this.lb, 'b'], [this.ls, 'sea']]) { gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, LW, LH, gl.RGBA, gl.UNSIGNED_BYTE, this.bytes[k]); } this.e.weatherDay = undefined; }
   /** sub-pixel shift of this frame, so edges are sampled at many places over time */
-  jitter(cam) { const i = this.i = this.i % 16 + 1, jx = (halton(i, 2) - .5) * 2 / this.e.hdr.w, jy = (halton(i, 3) - .5) * 2 / this.e.hdr.h; cam.jit = [jx, jy]; cam.vp0 = cam.vp; cam.vp = cam.vp.map((v, k) => k % 4 === 0 ? v + jx * cam.vp0[k + 3] : k % 4 === 1 ? v + jy * cam.vp0[k + 2] : v); const I = cam.inv; cam.inv = I.map((v, k) => k > 11 && k < 15 ? v - jx * I[k - 12] - jy * I[k - 8] : v); }
+  jitter(cam) { if (this.e.exact) { cam.jit = [0, 0]; cam.vp0 = cam.vp; return; } const i = this.i = this.i % 16 + 1, jx = (halton(i, 2) - .5) * 2 / this.e.hdr.w, jy = (halton(i, 3) - .5) * 2 / this.e.hdr.h; cam.jit = [jx, jy]; cam.vp0 = cam.vp; cam.vp = cam.vp.map((v, k) => k % 4 === 0 ? v + jx * cam.vp0[k + 3] : k % 4 === 1 ? v + jy * cam.vp0[k + 2] : v); const I = cam.inv; cam.inv = I.map((v, k) => k > 11 && k < 15 ? v - jx * I[k - 12] - jy * I[k - 8] : v); }
   /** uniforms that make the light local */
   uniforms(cam, sun, moon, lit, day, tm, cyc) {
     const L = this.local, w = this.e.tree.spheres.atmosphere, hk = cam.alt / 1000, gk = (cam.alt - cam.height) / 1000, f = smooth(20, 220, hk), p = this.here = L.at(cam.lat, cam.lon), m = {}; for (const k in FAR) m[k] = lerp(p[k], FAR[k], f);
