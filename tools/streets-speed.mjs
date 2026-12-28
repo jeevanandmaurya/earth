@@ -1,0 +1,10 @@
+// How long ground pieces of towns take from empty stores, with their streets, houses and the unpacking of real cells:   STREETS=folder node tools/streets-speed.mjs [name for the table]
+//   without STREETS the invented streets; CODE=path/to/another/checkout measures that one with its own data. Each place and level: one piece with everything empty, then the ten around it that a viewer would see next; the best of ROUNDS (3)
+import { pathToFileURL } from 'node:url'; import { resolve } from 'node:path';
+const code = process.env.CODE ? resolve(process.env.CODE) : new URL('..', import.meta.url).pathname, { piece, lived } = await import(pathToFileURL(code + '/tools/dev/town-piece.mjs')), only = process.env.ONLY?.split(','), city = lived.city, M = 111195;
+const TOWNS = { Cologne: [50.9384, 6.9400], Delhi: [28.6500, 77.2200], Osaka: [34.6700, 135.5000], Phoenix: [33.4500, -112.0700], Jakarta: [-6.1900, 106.8400], Cairo: [30.0500, 31.2450] }, STEPS = [[0, 0], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1], [2, 0], [2, 1]], N = +(process.env.ROUNDS || 3), out = {};
+const empty = () => { for (const m of [city.streets, city.houses, city.grown, city.small]) m.clear(); const n = city.net; if (n) { n.cells.clear(); n.sets.clear(); n.used = 0; } };
+for (let r = -1; r < N; r++) for (const [name, [la, lo]] of Object.entries(TOWNS)) { if (only && !only.includes(name)) continue; for (const l of [14, 15, 16, 17]) {
+  empty(); const step = 10010e3 / (1 << l) * .8, T = out[name + ' ' + l] ||= STEPS.map(() => 1e9); if (r < 0 && l !== 15) continue;
+  for (const [k, [x, y]] of STEPS.entries()) { const t = performance.now(); await piece(la + y * step / M, lo + x * step / M / Math.cos(la * Math.PI / 180), l); const ms = performance.now() - t; if (r >= 0 && ms < T[k]) T[k] = ms; } } }
+for (const [k, T] of Object.entries(out)) { const rest = T.slice(1); console.log([process.argv[2] || '', ...k.split(' '), T[0].toFixed(0), (rest.reduce((a, b) => a + b) / rest.length).toFixed(0), Math.max(...rest).toFixed(0)].join('\t')); }

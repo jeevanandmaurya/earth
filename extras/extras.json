@@ -1,0 +1,16 @@
+{
+ "extras": [
+  {
+   "id": "streets",
+   "title": "Real streets, a sample",
+   "what": "Only around Cologne, Cairo, Lagos, Phoenix, Lima and Tokyo and for the villages of northern India between Lucknow and Varanasi. The real small streets of the world, usually about 4 m from where they are, in place of invented ones; main roads come as close.",
+   "source": "Overture Maps Foundation, transportation 2026-12-16.0; © OpenStreetMap contributors",
+   "licence": "ODbL 1.0",
+   "version": "c100993a4b",
+   "bytes": 6062833,
+   "adds": [
+    "streets/"
+   ]
+  }
+ ]
+}

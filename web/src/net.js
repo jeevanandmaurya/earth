@@ -97,7 +97,7 @@ export class Net {
   again(k) { (k === 'index.bin' ? this.index() : this.load(...k.split('_'))).catch(() => { /* later */ }); }
   /** a cell with its bytes; far: with its overview */
   load(x, y, far = '') {
-    x = +x; y = +y; const id = x + '_' + y + (far && '_far'); let c = this.cells.get(id); if (c) { this.cells.delete(id); this.cells.set(id, c); return c.wait; } c = { id, x, y, b: null, n: 0, P: [], far: null, size: 0, since: performance.now(), wait: null };
+    x = +x; y = +y; const id = x + '_' + y + (far ? '_far' : ''); let c = this.cells.get(id); if (c) { this.cells.delete(id); this.cells.set(id, c); return c.wait; } c = { id, x, y, b: null, n: 0, P: [], far: null, size: 0, since: performance.now(), wait: null };
     c.wait = this.index().then(S => this.ask(id, async () => { const big = far && S.size(x, y) > FAR, b = await this.get(big ? `streets/far/${x}_${y}.bin` : S.file(x, y)); if (!b) throw Error('is missing'); if (big) c.far = new Overview(new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()), x, y); else { if (b.length !== S.size(x, y)) throw Error('is of another version'); c.b = b; c.n = parts(b); if (far) { await this.turn(); c.far = new Overview(overview([this.part(c, 0)]), x, y); c.b = null; c.P = []; } } this.weigh(c); if (this.short.delete(id)) this.came(); return c; }));
     this.cells.set(id, c); c.wait.catch(() => { if (this.cells.get(id) === c) this.cells.delete(id); }); return c.wait;
   }
