@@ -9,7 +9,9 @@ open geodata --pipeline/--> base.bin, packs/*.bin -+--> worker.js x2-4 --chunks-
 
 - **math.js**: WGS84, cube sphere, hashing. Double precision; only camera-relative floats reach the GPU.
 - **terrain.js**: the terrain function. Pure: `(position, tree, map, epoch) -> height, colour, plants`. Same code in workers, `earth.query()` and tests.
-- **planet.js**: 6 quadtrees, 65x65 vertices and three 129x129 textures per chunk, a fixed GPU pool, one instanced draw call for all terrain. Finest vertex spacing is 1.2 m at high quality. If the pool fills, detail relaxes instead of thrashing.
+- **planet.js**: 6 quadtrees, 65x65 vertices and three 129x129 textures per chunk, a fixed GPU pool, one instanced draw call for all terrain. Finest vertex spacing is 1.2 m at high quality. The pool has room for 448 pieces at first and grows to the full number (832 at high quality) when a place needs more for about a second, as mountains do; computers that report more than 8 GB get the full number at once. If the full pool fills, detail relaxes instead of thrashing.
+- **sheet.js**: a map of the whole world cut into blocks of 8 x 8 cells; blocks of one value are stored once. Rock, water level, climate, relief, ice and countries are kept so in every worker.
+- **lay.js**: draws the ground and works out each pixel once, in five programs. Their steps are kept in five full pictures; two of them serve twice, as the last picture's shape and look are free again once `KEEP_FS` is done.
 - **gpuground.js, gpukit.js**: the same terrain function on the graphics card for levels 5 to 13, only with `?gpu=1`. See research/gpu-ground.md; a changed formula must be changed there too.
 - **objects.js, things.js, things/\*.js**: every single thing on Earth (house, tower, tree, car, animal, pylon ...) from one tree of kinds, `data/objects/*.yaml`. See OBJECTS.md.
 - **thin.js, far.js**: things too far away for their own shape, 16 bytes each, to the horizon, in one draw call.

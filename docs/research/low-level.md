@@ -50,3 +50,13 @@ Ground pieces a place really needs (on the screen + soon), of the 832 there is a
 | C | seven full-screen pictures of the ground -> five: two of them can live in last frame's pictures, which nobody reads any more at that point | 66 MB |
 | D | tree pictures: room for 8 kinds, more when needed | cities 50 MB |
 | E | roads as few large arrays instead of 140 000 tiny ones | 20 MB, four times |
+
+## Result
+
+A to E are built; the table is in `SPEED.md` ("Less memory"). Besides: workers let go of places left behind, the page keeps neither the pictures of the ground materials nor collision grids nobody asked for, and roads and plots are ruled out by their boxes first.
+
+Tried and dropped: all pieces of ground in one large flat picture instead of layers. Alone it was fast, in the running app it held the picture up for as long as 4.8 s.
+
+A trap: a `Sheet` is not a list. `map[i]` gives undefined without a word. `local.js` still read the climate so, and the haze over land was gone; `tests/sky.test.mjs` found it. Use `get(i)` or `cell(x, y)`.
+
+Open: the long waits after a jump, there before this work too; giving room back after mountains; the towns' plans as flat arrays once `cloud/streets-in-app` is in; `kernels.wasm` (103 KB), which the app does not use.

@@ -30,6 +30,7 @@ A place needs 440 to 770 pieces. In the app a piece takes about three times as l
 
 - `node tools/perf-cpu.mjs [profile]`: building time and a **fingerprint** of all that was built. Needs no graphics card. Base fingerprint on Windows, Node 22 or later: `a4583c6864dbac76` (since the real roads came in, 26 December 2026; before that `f7e201392821fa15`). Another system may round `Math.pow` and the like differently: take its own base first, from commit e55d212's `web/src`.
 - `node tools/perf-app.mjs [start,load,frame]`: the real app on a real graphics card. One at a time on a computer; it waits for its turn.
+- `node tools/perf-mem.mjs [cities|alps|one|two|wild|mixed|all]`: memory of every process and worker, textures, long waits; SRC= measures another copy of the program, OUT= takes pictures.
 
 ## Rules
 
@@ -142,3 +143,32 @@ Three ground workers instead of four where the browser reports 8 GB or less: a j
 
 Open: the memory in all has not become less than before this work. After three jumps between cities the page and its workers hold 2.1 to 2.6 GB, the graphics process 2.7 to 2.9 GB; on 7.5 GB Windows still moves some to the disk (longest wait then 252 ms, before 945 ms, one run each). 1 MB of texture costs about 1.3 MB of real memory, whichever way it is filled. The Alps use 735 of the 832 pieces of ground at once, so that room is needed.
 Measuring: close every other page with the Earth in it first. Runs differ a lot, for the card changes its clock between 210 and 1780 MHz; only old and new in turns can be compared.
+
+## Less memory (29 December 2026)
+
+Paris, then Tokyo, then New York; High, 1920 x 1080, a computer with 7.5 GB. Old is commit c159e19. Three rounds in turns, means; `GC=1 STAY=8 node tools/perf-mem.mjs cities high`. How it was found and what was left alone: `research/low-level.md`.
+
+| | before | after |
+|---|---|---|
+| in use by the page after clearing away, MB | 328 | 161 |
+| in use by each of the three ground workers, MB | 341 | 220 |
+| **page and ground workers together, MB** | **1351** | **822** |
+| textures at the start, MB | 1146 | 851 |
+| textures after three cities, MB | 1072 | 802 |
+| most the graphics process asked for, MB | 3358 | 2773 |
+| most the page process asked for, with rubbish, MB | 2982 | 2710 |
+| complete in Paris / Tokyo / New York, s | 17.4 / 15.2 / 15.0 | 17.1 / 14.1 / 13.0 |
+| 99 of 100 pictures below, Tokyo, ms | 76 | 63 |
+| 99 of 100 pictures below, New York, ms | 106 | 72 |
+| one piece of ground, mean of `perf-cpu.mjs` / Tokyo, ms | 38.6 / 97.5 | 37.5 / 90.2 |
+
+The least memory left free on the computer did not change clearly (40 to 178 MB before, 149 to 277 after): other programs take part in it.
+
+What it costs:
+
+- In high mountains the room for ground grows once, from 448 to 832 pieces: about four waits of .2 s. It does not shrink again, so after mountains the textures take as much as before.
+- With 8 GB or less a city left behind is no longer kept whole on the card; going back reads it from the device again. Browsers that report more than 8 GB get the full room at once, and so save less.
+
+**Not mended: long waits after a jump.** Before and after, the first city holds the picture up for 1 to 4 s in most runs. All waits over .15 s in Paris and Tokyo together: 3.2 s a run before (7 runs), 2.9 s after (9 runs). After, one of 1.2 to 2 s fell on Tokyo in 3 of 9 runs, before in none of 7; the cause is not known. Neither the full room for ground nor the full room for tree pictures was shown to be it.
+
+Pictures of Tokyo, the Alps and the Amazon, clouds off, clock stopped: .18, .76 to .96 and .05 % of the points differ by more than 24 of 255. Two runs of the old program differ by up to .36, 1.28 and .04 %.
