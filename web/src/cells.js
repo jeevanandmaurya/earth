@@ -1,6 +1,6 @@
 // Which records of the houses (form.js) a picture needs: tiles of 75 m, each with its bounds, are left out when they lie outside the view or behind nearer walls;
 // of the others every class is drawn as finely as its size on the screen asks for, or not at all. Pure functions; homes.js does the drawing.
-import { LISTS, CLASSES } from './form.js';
+import { LISTS, CLASSES } from './form.js'; import { SAMP, sent, give } from './gl.js';
 /** shapes the records are drawn with: tris each, and how many records one instance takes at most (few where most tiles hold few) */
 export const MESH = [['house', 'boxes', 26, 16], ['plain house', 'boxes', 14, 16], ['lidded', 'boxes', 10, 16], ['sheet', 'sheets', 2, 32], ['face', 'faces', 2, 16], ['yard', 'grounds', 8, 16], ['strip', 'grounds', 4, 16], ['crown', 'crowns', 64, 8], ['crown, simpler', 'crowns', 24, 16], ['crown, far', 'crowns', 8, 32]].map(([name, list, tris, most]) => ({ name, list, tris, most }));
 const NAMES = Object.keys(LISTS), NO = -1;
@@ -25,11 +25,10 @@ function costs(m, what) {
   for (let t = 0; t < nt; t++) for (let s = 0; s < STEPS; s++) { let n = C[t * STEPS + s]; what.forEach((g, i) => { const at = m.at[g.k], q = what.shape[i * STEPS + s]; if (q >= 0) n += (at[g.c * nt + t + 1] - at[g.c * nt + t]) * MESH[q].tris; }); C[(t + 1) * STEPS + s] = n; }
   m.costs.set(what, C); return C;
 }
-const SAMP = new Set([0x8B5E, 0x8B5F, 0x8DC1, 0x8B62, 0x8DD2]);
 /** set only these uniforms of the program in use; its textures keep the units that program.use gave them */
 export function more(gl, p, v) {
   const U = p.done(); if (!p.unit) { p.unit = {}; let u = 0; for (const k in U) if (SAMP.has(U[k].t)) p.unit[k] = u++; }
-  for (const k in v) { const q = U[k], x = v[k]; if (!q || x === undefined || x === null) continue; const { l, t } = q; if (t === 0x1406) x.length ? gl.uniform1fv(l, x) : gl.uniform1f(l, x); else if (t === 0x8B50) gl.uniform2fv(l, x); else if (t === 0x8B51) gl.uniform3fv(l, x); else if (t === 0x8B52) gl.uniform4fv(l, x); else if (t === 0x1404) gl.uniform1i(l, x); else if (t === 0x8B5C) gl.uniformMatrix4fv(l, false, x); else { gl.activeTexture(gl.TEXTURE0 + p.unit[k]); gl.bindTexture(x.target, x.tex); } }
+  for (const k in v) { const q = U[k], x = v[k]; if (!q || x === undefined || x === null) continue; const { l, t } = q; if (SAMP.has(t)) { gl.activeTexture(gl.TEXTURE0 + p.unit[k]); gl.bindTexture(x.target, x.tex); } else if (!sent(q, x)) give(gl, l, t, x); }
 }
 /** Runs of records in a row, by shape. A house here is { m: records, pages: list -> where they lie in the textures, slot: its row in the table of pieces } */
 export class Runs {

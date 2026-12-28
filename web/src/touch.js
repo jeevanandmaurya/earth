@@ -1,10 +1,10 @@
 // What stands near the eye becomes solid: poles, signs, benches, parked cars, tree trunks. Their walls are taken from the very meshes that are drawn (solid.js outline), so
 // a new kind of thing is solid without a word about it. Only what lies within reach is kept, and made anew after some steps. Also finds the vehicle one stands beside.
-import { sub, enu, dot, clamp } from './math.js'; import { Build, outline, stamp } from './solid.js'; import { FOUR, MOVING, headingOf } from './drive.js';
+import { sub, enu, dot, clamp } from './math.js'; import { Build, outline, stamp } from './solid.js'; import { Shapes } from './props.js'; import { FOUR, MOVING, headingOf } from './drive.js';
 const SOFT = /^(folk|folkh|wear|wearh|pet|beast|fowl|herd|fence|rail)\|/; // people and animals step aside; fences are walls already (solid.js fenceWalls)
 export class Touch {
   constructor(earth) { this.earth = earth; this.shape = new Map(); this.at = null; this.when = 0; this.reach = 0; }
-  outline(id) { let o = this.shape.get(id); if (o !== undefined) return o; const st = this.earth.plants.street; if (!st.lib.has(id)) return null; /* not drawn yet, so not near */ if (this.shape.size > 900) this.shape.clear(); this.shape.set(id, o = outline(new Float32Array(st.mesh(id).v), FOUR.test(id) || MOVING.test(id))); return o; }
+  outline(id) { let o = this.shape.get(id); if (o !== undefined) return o; const st = this.earth.plants.street; if (!st.lib.has(id)) return null; /* not drawn yet, so not near */ if (this.shape.size > 900) this.shape.clear(); this.shape.set(id, o = outline(new Float32Array((this.own ||= new Shapes()).mesh(id).v), FOUR.test(id) || MOVING.test(id))); return o; }
   *lists() { for (const n of this.earth.planet.ready) { if (n.road?.props) yield [n.road.props, n.c]; if (n.fit) yield [n.fit, n.c]; } }
   /** call f(id, list, index, offset from C) for every thing within r of C that is there at this hour. only: a pattern for the id */
   each(C, r, only, f) {

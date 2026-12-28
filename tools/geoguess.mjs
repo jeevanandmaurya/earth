@@ -33,7 +33,7 @@ async function make() {
     await call('Page.navigate', { url: `http://localhost:${port}/?still=1&scale=1&rate=0&q=${quality}` }, S);
     let up = false; for (let i = 0; i < 200 && !up; i++) { await sleep(300); up = await ev("!!(window.earth&&earth.epoch&&earth.planet&&earth.planet.workers.length&&document.getElementById('load').style.opacity==='0')").catch(() => false); } if (!up) throw Error('the app did not start: ' + errors.join(' | '));
     await ev(`(()=>{window.zz=ms=>new Promise(r=>setTimeout(r,ms));
-      window.settle=async(max=25000)=>{const e=earth,t0=performance.now();let idle=0,n=0;while(performance.now()-t0<max&&idle<12){e.render(performance.now());n++;await zz(12);idle=n>6&&e.planet.stats.waiting===0&&!e.planet.pending.length?idle+1:0;}const done=idle>=12;for(let i=0;i<24;i++){e.render(performance.now());await zz(8);}return done;};
+      window.settle=async(max=25000)=>{const e=earth,t0=performance.now();let idle=0,n=0;while(performance.now()-t0<max&&idle<12){e.render(performance.now());n++;await zz(12);idle=n>6&&e.planet.stats.waiting===0&&!e.planet.pending.length&&!e.plants.queue.length&&!e.plants.street.waits?idle+1:0;}const done=idle>=12;for(let i=0;i<24;i++){e.render(performance.now());await zz(8);}return done;};
       window.shot=()=>{earth.render(performance.now());const c=document.createElement('canvas');c.width=960;c.height=540;c.getContext('2d').drawImage(earth.canvas,0,0,960,540);return c;};})()`);
     const answers = {}, used = {}; let k = 0, tries = 0;
     while (k < N && tries++ < N * 400) {

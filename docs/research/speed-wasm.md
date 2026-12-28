@@ -80,7 +80,7 @@ Outside `terrain.js`:
 
 ```
 apt-get install clang lld      # version 18 was used; no other library
-sh web/src/fast/build.sh       # -> web/src/fast/kernels.wasm, the same bytes every time
+sh pipeline/fast/build.sh       # -> web/src/fast/kernels.wasm, the same bytes every time
 ```
 
 `lanes.h` lanes, `noise.h` noise.js, `land.cpp` octaves and stripes, `finish.h` finish, dunes, coast and the grid loop, `grid.h` normals, texture, heights. One source for both precisions. `exp` and `hypot` are written as V8 has them; rare `sin`, `cos`, `atan2`, `pow` call JavaScript. Another browser may round `Math.exp` differently in the last bit; that matters only if JavaScript and kernels were mixed on one computer. Only V8 was tried, not Firefox or Safari.

@@ -3,10 +3,10 @@ import { COMMON } from './common.js';
 import { AIR } from './air.js';
 // weather map, two layers. A: cover, top/16 km, rain, high ice cloud. B: base/8 km, layered, streets, morning fog.
 export const WEATHER_FS = COMMON + `
-in vec2 vUV;out uvec4 oo;uniform float uDay;uniform vec3 uWind;uniform vec4 uCyc[18];uniform vec4 uCyc2[18];uniform float uTwist;uniform float uCycTop;uniform sampler2D uDry;uniform sampler2D uLocA;uniform sampler2D uLocB;
+in vec2 vUV;out uvec4 oo;uniform float uDay;uniform vec3 uWind;uniform vec4 uCyc[18];uniform vec4 uCyc2[18];uniform float uTwist;uniform float uCycTop;uniform int uNone;/* 0: a loop to n+uNone is not written out n times by the compiler. Written out, this shader took it many seconds, and the picture stood still for as long */uniform sampler2D uDry;uniform sampler2D uLocA;uniform sampler2D uLocB;
 float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
-float fbm(vec3 p,int n){float a=.5,s=0.,t=0.;for(int i=0;i<n;i++){s+=a*vn(p);t+=a;p=p.yzx*2.07+7.3;a*=.55;}return s/t;}
+float fbm(vec3 p,int n){float a=.5,s=0.,t=0.;for(int i=0;i<n+uNone;i++){s+=a*vn(p);t+=a;p=p.yzx*2.07+7.3;a*=.55;}return s/t;}
 vec3 rot(vec3 d,float a){float c=cos(a),s=sin(a);return vec3(d.x*c-d.y*s,d.x*s+d.y*c,d.z);}
 vec3 rotAx(vec3 v,vec3 k,float a){float c=cos(a),s=sin(a);return v*c+cross(k,v)*s+k*dot(k,v)*(1.-c);}
 vec2 field(vec3 d,float seed){ // x cover, y streaks. Zonally stretched and warped twice, with thin ridges: weather lies in bands and filaments, not in round blobs
@@ -18,7 +18,7 @@ void main(){
  float al=abs(lat),u=mix(uWind.x,uWind.y,smoothstep(22.,42.,al));u=mix(u,uWind.z,smoothstep(62.,74.,al)); // m/s, eastward
  vec4 A=texture(uLocA,vUV),B=texture(uLocB,vUV);float cover=A.x*2.-1.,lay=A.y,base=A.z*8.,top=A.w*16.;
  vec3 e=d;float storm=0.,arms=0.,dry=0.;
- for(int i=0;i<18;i++){vec4 c=uCyc[i];float x=acos(clamp(dot(d,c.xyz),-1.,1.))/c.w;if(x<1.5){float s=uCyc2[i].x,k=max(0.,1.-x*x*.6);k*=k;e=rotAx(e,c.xyz,-uCyc2[i].y*uTwist*1.5*k*s*smoothstep(1.5,.8,x));
+ for(int i=0;i<18+uNone;i++){vec4 c=uCyc[i];float x=acos(clamp(dot(d,c.xyz),-1.,1.))/c.w;if(x<1.5){float s=uCyc2[i].x,k=max(0.,1.-x*x*.6);k*=k;e=rotAx(e,c.xyz,-uCyc2[i].y*uTwist*1.5*k*s*smoothstep(1.5,.8,x));
    vec3 t=normalize(cross(vec3(0,0,1),c.xyz)),b=cross(c.xyz,t);float an=atan(dot(d,b),dot(d,t))*uCyc2[i].y,wob=fbm(d*23.+float(i),3)-.5,sp=an+log(x+.06)*2.6+uCyc2[i].z+wob*1.3;
    float cs=.5+.5*cos(sp),env=smoothstep(1.5,.7,x)*smoothstep(.03,.2,x);float arm=(pow(cs,6.)+pow(.5+.5*cos(sp*2.+an+2.1),5.)*.45*smoothstep(.8,.3,x))*env;arms=max(arms,arm*s);/* the cold front: one long tail sweeping toward the equator */ arms=max(arms,pow(.5+.5*cos(an+log(x+.06)*1.15+uCyc2[i].z+wob),22.)*smoothstep(1.5,1.,x)*smoothstep(.15,.4,x)*s*.9);dry=max(dry,pow(.5+.5*cos(sp+1.25),4.)*smoothstep(1.2,.5,x)*smoothstep(.08,.2,x)*s);
    storm=max(storm,s*smoothstep(.26,.02,x+wob*.25)*.85);}}

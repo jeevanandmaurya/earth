@@ -101,10 +101,10 @@ export class Piece {
 export class Solid {
   constructor() { this.pieces = new Map(); this.near = []; this.out = { de: 0, dn: 0, h: 0, on: 'ground', touched: false }; }
   /** everything of a piece of ground that came with houses, streets or things on it. n: a node of planet.js, before its lists are handed on */
-  take(n) {
-    if (n.build?.small) this.add(n.id + 'h', homeWalls(n.build.small), n.c);
-    if (n.street?.solid) this.add(n.id, n.street.solid, n.c);
-    const fences = n.street?.props && fenceWalls(n.street.props, axes(n.dir)); if (fences) this.add(n.id + 'f', fences, n.c);
+  *take(n) {
+    if (n.build?.small) { this.add(n.id + 'h', homeWalls(n.build.small), n.c); yield; }
+    if (n.street?.solid) { this.add(n.id, n.street.solid, n.c); yield; }
+    const fences = n.street?.props && fenceWalls(n.street.props, axes(n.dir)); if (fences) { this.add(n.id + 'f', fences, n.c); yield; }
     const yards = n.fit && fenceWalls(n.fit, axes(n.dir)); if (yards) this.add(n.id + 'g', yards, n.c);
   }
   forget(n) { for (const k of [n.id, n.id + 'h', n.id + 'f', n.id + 'g']) this.drop(k); }

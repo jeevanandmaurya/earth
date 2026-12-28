@@ -24,8 +24,11 @@ function colours(k, tx, ty, cover) {
   const c = spare.get(k); if (c) { spare.delete(k); return c; } let w = wants.get(k); if (w) return w.p;
   w = { tx, ty, cover }; w.p = new Promise((a, b) => { w.done = a; w.fail = b; }); wants.set(k, w); draw(); return w.p;
 }
+/** The opened land takes 79 MB, in each worker, and is needed for new tiles only: let go when none was wanted for some seconds. To open it again takes this worker half a second.
+ *  On a computer with 8 GB the memory ran out, and while Windows moved it to the disk the picture stood still for seconds */
+let idle = 0; const REST = 4000;
 async function draw() {
-  if (drawing) return; drawing = true;
+  if (drawing) return; drawing = true; clearTimeout(idle);
   try {
     const L = await (land ||= files(store, root, build).then(f => new Land(...f)));
     while (wants.size) {
@@ -34,7 +37,7 @@ async function draw() {
       const k = free[me % free.length], w = wants.get(k); talk?.postMessage([k]); let c; try { c = L.tile(w.tx, w.ty, w.cover); } catch (e) { wants.delete(k); w.fail(e); continue; } wants.delete(k); w.done(c); talk?.postMessage([k, c]);
     }
   } catch (e) { land = null; for (const w of wants.values()) w.fail(e); wants.clear(); }
-  drawing = false; if (wants.size) draw();
+  drawing = false; if (wants.size) draw(); else idle = setTimeout(() => { if (!drawing) land = null; }, REST);
 }
 /** the settlements under a piece also learn their streets and houses, where these can be seen */
 async function town(g, { f, l, x, y }) { if (l < 11 || !(terrain.epoch.people > 0)) return g; const S = 2 / (1 << l), n = faceDir(f, -1 + (x + .5) * S, -1 + (y + .5) * S); g.city = await city.view(g, Math.asin(n[2]) * DEG, Math.atan2(n[1], n[0]) * DEG, 10010 / (1 << l) * .75 + .15); return g; }

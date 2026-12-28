@@ -54,9 +54,15 @@ void main(){float dist=length(vP),fade=uDeck>.5?1.:smoothstep(860.,560.,dist);if
  if(nt>0.&&lit>.5&&uLamp.x>1.){float st=uLamp.x*(rank<1.5?uLamp.z:1.),ph=mod(v,st),d0=min(ph,st-ph);float uo=abs(u)-hw*.55,h2=uLamp.y*uLamp.y,e=0.;for(int k=0;k<2;k++){float d=k==0?d0:st-d0;float r2=d*d+uo*uo*.6+h2;e+=h2*uLamp.y/(r2*sqrt(r2));}res+=c*uLampC*e*.13*nt;}
  o=vec4(res,A*fade);}`;
 export const PROP_VS = COMMON + `
-layout(location=0)in vec3 aPos;layout(location=1)in vec3 aNor;layout(location=2)in vec4 aCol;layout(location=3)in vec2 aUV;layout(location=4)in vec4 iP;layout(location=5)in vec4 iS; // position, yaw; scale, packed colour
-uniform mat4 uVP;uniform float uLog;uniform vec3 uUp;uniform vec3 uEast;uniform vec3 uNorth;uniform vec3 uBase;uniform float uNear;out vec3 vP;out vec3 vN;out vec4 vC;out vec2 vUV;out vec3 vL;flat out vec3 vT;flat out float vR;
-void main(){float yaw=iP.w;vec2 tip=vec2(0);if(yaw>500.){float w=yaw-1000.,k=floor((w+.5)/512.),kb=floor((k+.5)/481.);yaw=(w-512.*k)*.012271846;tip=vec2((k-481.*kb-240.)*.002,(kb-30.)*.012);} /* a vehicle on a slope: lean() of things/vehicles.js */float c=cos(yaw),s=sin(yaw);vec3 q=aPos*iS.xyz,m=aNor/iS.xyz;q.z+=dot(q.xy,tip);vec3 p=vec3(q.x*c-q.y*s,q.x*s+q.y*c,q.z),n=vec3(m.x*c-m.y*s,m.x*s+m.y*c,m.z);vP=uBase+iP.xyz+uEast*p.x+uNorth*p.y+uUp*p.z;vN=normalize(uEast*n.x+uNorth*n.y+uUp*n.z);vC=aCol;vUV=aUV;vL=q;float k=iS.w;vT=lin(vec3(floor(k/65536.),mod(floor(k/256.),256.),mod(k,256.))/255.);vR=hash1(iP.xy*.37+yaw);gl_Position=uVP*vec4(vP,1.);if(uLog>.5)gl_Position=logz(gl_Position);if(length(uBase+iP.xyz)<uNear)gl_Position=vec4(9.,9.,9.,1.);}`; // nobody stands inside a car
+layout(location=0)in vec3 aPos;layout(location=1)in vec3 aNor;layout(location=2)in vec4 aCol;layout(location=3)in vec2 aUV;uniform highp usampler2D uPick;uniform highp sampler2D uThings;uniform uvec4 uAt[128];uniform vec4 uOwn;
+#ifdef DRAWS
+#define DRAW gl_DrawID
+#else
+uniform int uDraw;
+#define DRAW uDraw
+#endif
+uniform mat4 uVP;uniform float uLog;uniform vec3 uUp;uniform vec3 uEast;uniform vec3 uNorth;uniform vec3 uBase;out vec3 vP;out vec3 vN;out vec4 vC;out vec2 vUV;out vec3 vL;flat out vec3 vT;flat out float vR;
+void main(){vec4 iP=vec4(0),iS=uOwn;/* position, yaw; scale, packed colour */float near=0.;if(uOwn.x==0.){uint w=uAt[DRAW>>2][DRAW&3];int g=int(w&0xffffffu)+gl_InstanceID,k=int(texelFetch(uPick,ivec2(g&2047,g>>11),0).r)*2;ivec2 q=ivec2(k&2047,k>>11);iP=texelFetch(uThings,q,0);iS=texelFetch(uThings,q+ivec2(1,0),0);near=float(w>>24)*.05;}float yaw=iP.w;vec2 tip=vec2(0);if(yaw>500.){float w=yaw-1000.,k=floor((w+.5)/512.),kb=floor((k+.5)/481.);yaw=(w-512.*k)*.012271846;tip=vec2((k-481.*kb-240.)*.002,(kb-30.)*.012);} /* a vehicle on a slope: lean() of things/vehicles.js */float c=cos(yaw),s=sin(yaw);vec3 q=aPos*iS.xyz,m=aNor/iS.xyz;q.z+=dot(q.xy,tip);vec3 p=vec3(q.x*c-q.y*s,q.x*s+q.y*c,q.z),n=vec3(m.x*c-m.y*s,m.x*s+m.y*c,m.z);vP=uBase+iP.xyz+uEast*p.x+uNorth*p.y+uUp*p.z;vN=normalize(uEast*n.x+uNorth*n.y+uUp*n.z);vC=aCol;vUV=aUV;vL=q;float k=iS.w;vT=lin(vec3(floor(k/65536.),mod(floor(k/256.),256.),mod(k,256.))/255.);vR=hash1(iP.xy*.37+yaw);gl_Position=uVP*vec4(vP,1.);if(uLog>.5)gl_Position=logz(gl_Position);if(length(uBase+iP.xyz)<near)gl_Position=vec4(9.,9.,9.,1.);}`; // nobody stands inside a car
 export const PROP_FS = COMMON + LIGHT + `
 in vec3 vP;in vec3 vN;in vec4 vC;in vec2 vUV;in vec3 vL;flat in vec3 vT;flat in float vR;out vec4 o;uniform float uDepthOnly;uniform float uLampsHere;uniform vec3 uUp;uniform float uSnowT;uniform sampler2D uNoise;uniform sampler2D uAtlas;
 void main(){int m=int(vC.a*255./10.+.5);vec4 tx=vec4(1);if(m==9||m==13||m==14)tx=texture(uAtlas,vUV);if(m==9&&tx.a<.5)discard;

@@ -115,7 +115,7 @@ export class Movie {
     if (this.state === 'play') { const D = p.stats.due, d = D?.slice(this.own), n = d?.join(); p.stats.lack = p.stats.full || !D ? p.stats.missing : D[0]; /* with no room left there is nothing to wait for but what is in view */ if (d && n !== this.due) { this.due = n; this.idle = 0; } this.sure = d?.length && d.every(k => !k) && this.high.get(this.scenes[this.goal]) !== undefined ? this.sure + 1 : 0; return; }
     if (this.fresh) { this.fresh = false; return; } // the first picture after a cut has not asked for anything yet
     if (p.stats.made !== this.made) { this.made = p.stats.made; this.idle = 0; }
-    this.still = p.stats.waiting === 0 && !p.pending.length && (p.stats.ahead === 0 || p.stats.full) && !e.plants?.queue?.length && this.high.get(this.scenes[this.i]) !== undefined ? this.still + 1 : 0;
+    this.still = p.stats.waiting === 0 && !p.pending.length && (p.stats.ahead === 0 || p.stats.full) && !e.plants?.queue?.length && !e.plants?.street?.waits && this.high.get(this.scenes[this.i]) !== undefined ? this.still + 1 : 0;
     if (this.still >= QUIET) { this.state = 'play'; this.shown++; this.aim(this.i + 1); this.ui.reveal(this.scenes[this.i], this.i, this.scenes.length, false); } else if (this.idle > STALL || this.wait > LIMIT) { this.ui.loading(this.scenes[this.i], true); this.to = this.i + 1; }
   }
 }

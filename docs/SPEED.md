@@ -114,3 +114,29 @@ The bracketed Paris round is not comparable: the browser drew only 16 pictures a
 - Tried and dropped: all fine levels of one place to the same worker. The same squares were still planned about as often.
 
 Open: Tokyo gains least. What is left there is planning the plots and streets (`plots`, `rivals`, `streets`), the thin far houses, and the trees and things of level 14.
+
+## Even pictures, no hangs (29 December 2026)
+
+Same flights, old and new in turns, two rounds, High, 1920 x 1080, no limit on pictures a second. Milliseconds between two pictures: 99 of 100 are below / the longest.
+
+| Flight | before | after |
+|---|---|---|
+| Paris | 178 / 224, 181 / 671 | 52 / 502, 86 / 293 |
+| From 60 km down to New York | 110 / 1420, 175 / 924 | 74 / 124, 75 / 140 |
+| Tokyo | 51 / 227, 230 / 437 | 42 / 57, 74 / 122 |
+| London street | 36 / 194, 57 / 247 | 33 / 93, 64 / 112 |
+| Alps | 160 / 473, 101 / 388 | 23 / 102, 65 / 119 |
+
+The usual time between two pictures is about the same as before (9 to 25 ms); the card then draws a moving picture at .6 to .9 of the size. The long waits in Paris were at least partly a read-back (below), which was mended after this table was made. After that, a trip with three jumps between big cities: longest pictures 450, 288 and 277 ms, before 1806, 1763 and 1528 ms.
+
+What held the picture up, and what was done:
+
+- **Asking the graphics card for numbers.** getBufferSubData waits until the browser has worked off all that was ordered, however long the numbers have been ready: up to 5.6 s. The light of the sky now comes bit by bit through occlusion queries, which never wait (`probe.js`). Rule: no readPixels, getBufferSubData, getError or checkFramebufferStatus in a running picture.
+- **Big pieces of work.** All new things (ground, houses, shapes, plants) share one budget a picture (`spare` in budget.js) and come in steps. Plants and street shapes are made in a worker (`maker.js`).
+- **Many calls.** The browser's graphics process was the narrowest place. Street things lie in one pair of buffers (`pool.js`), values are sent only when they change (`sent` in gl.js): 4200 -> 1900 calls a picture in Paris.
+- **First use of a shader.** Each is drawn with once, unseen, before the start is over (`warm.js`). The weather shader takes .8 instead of 3.6 s to prepare: its loops are no longer written out by the compiler.
+- **Too many pictures under way:** no new one is begun while three are open.
+- **Memory.** On a computer with 8 GB less than .4 GB stayed free, and Windows moved memory to the disk (127,000 pages a second) while the picture stood still. Each ground worker now lets the opened land go (79 MB) when it has nothing to draw.
+
+Open: memory is still short after several cities (page and workers up to 2.9 GB, graphics process 3.4 GB). Each of the four workers holds its own copy of the world's base map (57 MB) and much that waits to be cleared away. This is the next thing to do.
+Measuring: close every other page with the Earth in it first. Runs differ a lot, for the card changes its clock between 210 and 1780 MHz; only old and new in turns can be compared.

@@ -1,5 +1,5 @@
 // WebAssembly kernels for the terrain function: whole grids per call, two points at a time in double precision (the same bits as the
-// JavaScript) or four in single precision. Source: land.cpp, made by build.sh. Without SIMD open() gives null and the caller stays in JavaScript.
+// JavaScript) or four in single precision. Source: pipeline/fast/land.cpp, made by build.sh there. Without SIMD open() gives null and the caller stays in JavaScript.
 
 import { P, L0, L1, OCT, LAM } from '../landform.js';
 const GB = 131, NN = GB * GB, OUT = ['h', 'relief', 'sand', 'paint', 'r', 'g', 'b', 'tr', 'tg', 'tb', 'lake'];
