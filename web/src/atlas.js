@@ -1,5 +1,5 @@
 // The flat map: its pieces are worked out by the chunk workers from the same facts that the world grows from, so map and world always agree. draw() runs in a worker, LAYERS serves the page too.
-import { clamp, RAD, DEG } from './math.js';
+import { clamp, RAD, DEG } from './math.js'; import { Society } from './society.js';
 const M = 111320;
 /** What the map can show over the land. key: [group, title, unit, from, to, how: lin | log | cat, colours, where from]. value() below gives the numbers */
 export const LAYERS = {
@@ -8,18 +8,23 @@ export const LAYERS = {
   high: ['People', 'Mean height of buildings', 'm', 3, 40, 'log', 'heat', 'GHSL 2020'],
   work: ['People', 'Workplaces, share of buildings', '%', 0, 80, 'lin', 'heat', 'GHSL 2020'],
   built_when: ['People', 'Built around', 'year', 1970, 2020, 'lin', 'cool', 'GHSL 2025'],
-  gdp: ['Economy', 'Income per person', '$ a year', 1000, 100000, 'log', 'green', 'World Bank'],
-  agri: ['Economy', 'Jobs in farming', '%', 0, 80, 'lin', 'green', 'World Bank'],
+  income: ['Economy', 'Income per person', '$ a year', 1000, 100000, 'log', 'green', 'World Bank'],
+  farm: ['Economy', 'Jobs in farming', '%', 0, 80, 'lin', 'green', 'World Bank'],
   industry: ['Economy', 'Jobs in industry', '%', 5, 45, 'lin', 'heat', 'World Bank'],
-  service: ['Economy', 'Jobs in services', '%', 10, 85, 'lin', 'cool', 'World Bank'],
-  unemployed: ['Economy', 'Without work', '%', 0, 25, 'lin', 'heat', 'World Bank'],
+  services: ['Economy', 'Jobs in services', '%', 10, 85, 'lin', 'cool', 'World Bank'],
+  jobless: ['Economy', 'Without work', '%', 0, 25, 'lin', 'heat', 'World Bank'],
   kwh: ['Economy', 'Electricity per person', 'kWh a year', 50, 20000, 'log', 'heat', 'World Bank'],
+  cars: ['Economy', 'Cars per 1000 people', '', 2, 900, 'log', 'cool', 'Eurostat, Wikipedia; partly estimated'],
+  two: ['Economy', 'Motorcycles per 1000 people', '', 1, 700, 'log', 'heat', 'Eurostat, DHS; partly estimated'],
+  joined: ['Homes', 'Houses wall to wall', '%', 0, 90, 'lin', 'heat', 'worked out from people, height, age and country'],
+  storeys: ['Homes', 'Floors of the usual building', '', 1, 12, 'log', 'heat', 'worked out from people, height, age and country'],
+  home: ['Homes', 'People in a household', '', 1.8, 8, 'lin', 'green', 'United Nations, DHS, Eurostat'],
+  slum: ['Homes', 'Townspeople in slums', '%', 0, 80, 'lin', 'heat', 'World Bank'],
   urban: ['Society', 'Living in towns', '%', 10, 100, 'lin', 'cool', 'World Bank'],
   young: ['Society', 'Younger than 15', '%', 10, 50, 'lin', 'green', 'World Bank'],
   old: ['Society', 'Older than 64', '%', 1, 30, 'lin', 'cool', 'World Bank'],
-  fertility: ['Society', 'Children per woman', '', .8, 6.5, 'lin', 'heat', 'World Bank'],
-  slum: ['Society', 'Townspeople in slums', '%', 0, 80, 'lin', 'heat', 'World Bank'],
-  growth: ['Society', 'Growth of towns', '% a year', -1, 5, 'lin', 'cool', 'World Bank'],
+  births: ['Society', 'Children per woman', '', .8, 6.5, 'lin', 'heat', 'World Bank'],
+  faith: ['Society', 'Largest belief', '', 0, 10, 'cat', 'faith', 'World Factbook'],
   height: ['Nature', 'Height of the land', 'm', 0, 6000, 'lin', 'land', 'the ground of this world'],
   relief: ['Nature', 'Steepness of the land', 'm', 10, 2500, 'log', 'land', 'the ground of this world'],
   temp: ['Nature', 'Temperature this month', '°C', -40, 40, 'lin', 'temp', 'ERA-Interim 2005, ECMWF'],
@@ -29,18 +34,22 @@ export const LAYERS = {
 const RAMP = { heat: [[13, 8, 60], [96, 14, 126], [190, 45, 104], [243, 107, 60], [253, 186, 68], [252, 253, 191]], cool: [[24, 28, 84], [36, 84, 144], [32, 140, 141], [74, 190, 120], [180, 222, 60], [253, 240, 120]], green: [[120, 60, 26], [196, 140, 66], [238, 222, 160], [150, 200, 130], [44, 140, 90], [6, 80, 60]], land: [[34, 94, 72], [118, 150, 88], [206, 190, 122], [168, 118, 78], [130, 104, 96], [250, 250, 250]], temp: [[104, 60, 160], [48, 96, 200], [120, 196, 226], [240, 240, 190], [244, 160, 70], [178, 24, 36]] };
 /** 0..1 on the scale of a layer, NaN: nothing known */
 export const place = ([, , , lo, hi, how], v) => v === v ? how === 'log' ? clamp(Math.log(Math.max(v, 1e-9) / lo) / Math.log(hi / lo), 0, 1) : clamp((v - lo) / (hi - lo), 0, 1) : NaN;
+/** the beliefs of society.yaml with their colours */
+export const FAITH = [['Christian', [74, 128, 196]], ['Muslim', [52, 148, 92]], ['Hindu', [232, 146, 48]], ['Buddhist', [214, 178, 60]], ['Jewish', [120, 180, 214]], ['Sikh', [196, 98, 52]], ['Folk', [168, 104, 160]], ['No religion', [140, 146, 152]]];
+const belief = s => { const v = [s.cath + s.prot + s.orth + s.chri, s.musl, s.hind, s.budd, s.jewi, s.sikh, s.folk, s.none]; return v.indexOf(Math.max(...v)) + 1; };
 const GROUPS = { A: [36, 120, 70], B: [222, 184, 104], C: [120, 176, 84], D: [96, 134, 190], E: [214, 226, 236] };
-export function colour(L, v, codes) { if (L[5] === 'cat') { const c = codes?.[Math.round(v) - 1] || 'E', g = GROUPS[c[0]] || GROUPS.E, k = 1 - ((c.charCodeAt(1) || 0) % 5) * .05 - ((c.charCodeAt(2) || 0) % 4) * .05; return g.map(x => x * k); } const t = place(L, v), R = RAMP[L[6]], u = t * (R.length - 1), i = Math.min(R.length - 2, Math.floor(u)), f = u - i; return R[i].map((c, k) => c + (R[i + 1][k] - c) * f); }
+export function colour(L, v, codes) { if (L[6] === 'faith') return FAITH[Math.round(v) - 1]?.[1] || [90, 90, 90]; if (L[5] === 'cat') { const c = codes?.[Math.round(v) - 1] || 'E', g = GROUPS[c[0]] || GROUPS.E, k = 1 - ((c.charCodeAt(1) || 0) % 5) * .05 - ((c.charCodeAt(2) || 0) % 4) * .05; return g.map(x => x * k); } const t = place(L, v), R = RAMP[L[6]], u = t * (R.length - 1), i = Math.min(R.length - 2, Math.floor(u)), f = u - i; return R[i].map((c, k) => c + (R[i + 1][k] - c) * f); }
 
 /** facts of a point that need no map tile. T: Terrain, W: World (world.js) or null */
-export function value(T, W, key, lat, lon, month, lived) {
-  const b = T.base, s = T.tree.spheres.anthroposphere.society;
+export function value(T, W, key, lat, lon, month, lived, far = 0) {
+  const b = T.base;
   switch (key) {
     case 'height': return b.height(lat, lon); case 'relief': return b.reliefAt(lat, lon); case 'temp': return b.temperature(lat, lon, month); case 'swing': { let a = 99, c = -99; for (let m = .5; m < 12; m += 1) { const t = b.temperature(lat, lon, m); a = Math.min(a, t); c = Math.max(c, t); } return c - a; }
     case 'climate': return b.kg[b.idx(lat, lon)] || NaN; case 'trees': return T.cover[b.kg[b.idx(lat, lon)]] * 100;
-    case 'built': return lived ? lived.roofs(lat, lon) * 100 : W ? W.at(lat, lon).built * 100 : NaN;
-    case 'people': return W ? W.at(lat, lon).people : NaN; case 'high': return W ? W.at(lat, lon).height || NaN : NaN; case 'work': return W ? W.at(lat, lon).work * 100 : NaN; case 'built_when': return W ? W.at(lat, lon).decade || NaN : NaN;
-    default: { const k = s.keys.indexOf(key), v = s.countries[T.kits.iso(lat, lon)]?.[k]; return v ?? NaN; }
+    case 'built': return lived ? lived.roofs(lat, lon) * 100 : NaN;
+    case 'people': return W ? W.get('people', lat, lon, far) : NaN; case 'high': return W ? W.get('height', lat, lon, far) || NaN : NaN; case 'work': return W && W.get('height', lat, lon, far) ? W.get('work', lat, lon, far) * 100 : NaN; case 'built_when': return W ? W.get('decade', lat, lon, far) || NaN : NaN;
+    case 'joined': case 'storeys': { const p = W && T.folk(lat, lon, lived ? lived.roofs(lat, lon) : 0); return p && p.dens >= 1 ? key === 'joined' ? p.mix.joined * 100 : p.high ? p.high / 3.05 : p.mix.storeys : NaN; }
+    default: { const S = T.society ||= new Society(T.tree.spheres.anthroposphere), o = S.of[S.code(T.kits.iso(lat, lon))]; return !o ? NaN : key === 'faith' ? belief(o) : o[key]; }
   }
 }
 /** the point of the map at x, y of piece z/X/Y (Mercator, 0..1 across a piece) */
@@ -51,7 +60,7 @@ const N = 256, HEAT = 128;
 export async function warm(q, e) {
   const { z, x, y, layer } = q, { T, W } = e, o = new Float32Array(HEAT * HEAT), [la0, lo0] = geo(z, x, y), [la1, lo1] = geo(z, x + 1, y + 1), lat = (la0 + la1) / 2, lon = (lo0 + lo1) / 2, km = Math.hypot(la0 - la1, (lo1 - lo0) * Math.cos(lat * RAD)) * M / 2000; let lived = null;
   if (layer === 'built' && e.towns && T.epoch.people > 0 && z > 5) lived = await e.towns.around(lat, lon, km + .3, false).catch(() => null);
-  for (let j = 0, p = 0; j < HEAT; j++) { if (j % 16 === 15) await e.turn(); for (let i = 0; i < HEAT; i++, p++) { const [la, lo] = geo(z, x + (i + .5) / HEAT, y + (j + .5) / HEAT), h = T.base.height(la, lo), s = T.sampleAt(la, lo, null), l = s.level === 0 ? T.epoch.sea_level_m : s.level; o[p] = l > -30000 && h < l - 2 ? NaN : value(T, W, layer, la, lo, q.month, lived); } }
+  const far = W ? Math.min(9, Math.max(0, Math.floor(Math.log2(Math.abs(lo1 - lo0) / HEAT * 32768 / 360) + .01))) : 0; /* the grid of world.bin that fits */ for (let j = 0, p = 0; j < HEAT; j++) { if (j % 16 === 15) await e.turn(); for (let i = 0; i < HEAT; i++, p++) { const [la, lo] = geo(z, x + (i + .5) / HEAT, y + (j + .5) / HEAT), h = T.base.height(la, lo), s = T.sampleAt(la, lo, null), l = s.level === 0 ? T.epoch.sea_level_m : s.level; o[p] = l > -30000 && h < l - 2 ? NaN : value(T, W, layer, la, lo, q.month, lived, far); } }
   return { heat: o };
 }
 /** one piece. q: { z, x, y }. e: what the worker has: { T, W, tile(tx, ty), roads, towns, city, turn } -> { px: land and water, 256 x 256, lines: [[kind, width in metres, x, y, ...]], homes: [x, y, ...] four corners each } in 1/8 of a pixel */
