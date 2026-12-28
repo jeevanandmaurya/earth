@@ -10,7 +10,7 @@ async function load(url, ms, more) {
 export class Store {
   constructor() { this.box = typeof caches === 'undefined' ? Promise.resolve(null) : caches.open(NAME).catch(() => null); }
   /** cache-first fetch of a file on this site; throws when it is missing. fresh: what was kept proved to be unreadable, throw it away and fetch again */
-  async get(url, ms = 60000, fresh = false) { const r = await this.find(url, Math.min(ms, 30000), fresh); seen(url, 1); return r; }
+  async get(url, ms = 60000, fresh = false) { if (this.extras) { const u = await this.extras.get(url.replace(/^.*\/assets\/|\?.*$/g, '').replace(/^assets\//, '')); if (u) { seen(url, 1); return new Response(u); } } const r = await this.find(url, Math.min(ms, 30000), fresh); seen(url, 1); return r; }
   async find(url, ms, fresh) {
     const c = await this.box; if (c && fresh) await c.delete(url).catch(() => false); else if (c) { const r = await c.match(url).catch(() => null); if (r) return r; }
     const r = await load(url, ms, fresh ? { cache: 'reload' } : {});

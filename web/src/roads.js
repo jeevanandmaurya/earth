@@ -105,8 +105,9 @@ export async function open(b) {
 }
 /** Loads roads where they are needed and hangs them on the map tiles. get(name) -> bytes of a file in assets/roads */
 export class Roads {
-  constructor(get) { this.get = get; this.files = new Map(); this.done = new Map(); }
-  async index() { return this.ix ||= this.get('index.bin').then(async b => { const d = await gunzip(b), v = new DataView(d.buffer, d.byteOffset), start = new Uint32Array(8192), size = []; for (let i = 0; i < 8192; i++) start[i] = v.getUint16(i * 2, true) * 65536 + d[16384 + i]; for (let i = 0; i < 96; i++) size.push([v.getUint32(24576 + i * 8, true), v.getUint32(24580 + i * 8, true)]); return { start, size, have: d.subarray(25344, 25472) }; }).catch(e => { this.ix = null; throw e; }); }
+  /** rough: other Roads, for the cells that cannot be had here */
+  constructor(get, rough = null) { this.get = get; this.rough = rough; this.files = new Map(); this.done = new Map(); }
+  async index() { return this.ix ||= this.get('index.bin').catch(e => { this.ix = null; throw e; }).then(async b => { const d = await gunzip(b), v = new DataView(d.buffer, d.byteOffset), start = new Uint32Array(8192), size = []; for (let i = 0; i < 8192; i++) start[i] = v.getUint16(i * 2, true) * 65536 + d[16384 + i]; for (let i = 0; i < 96; i++) size.push([v.getUint32(24576 + i * 8, true), v.getUint32(24580 + i * 8, true)]); return { start, size, have: d.subarray(25344, 25472) }; }).catch(e => { this.ix = null; throw e; }); }
   file(x, y) { const k = x + '_' + y; let f = this.files.get(k); if (f) return f; f = this.get(k + '.bin').then(open); this.files.set(k, f); f.catch(() => this.files.delete(k)); if (this.files.size > 6) this.files.delete(this.files.keys().next().value); return f; }
   /** lines of one cell (column from 180 W, row from the north pole), in parts of its map tile: [{ p, w, cl, ref, id, twin, bridge, tunnel, s, n, r }] */
   cell(cx, cy) {
@@ -114,7 +115,7 @@ export class Roads {
     c = (async () => { const ix = await this.index(), fx = cx / 12 | 0, fy = cy / 12 | 0; if (!ix.have[fy * 16 + fx]) return []; const f = (await this.file(fx, fy))[(cy % 12) * 12 + cx % 12]; if (!f) return []; const [W, H] = ix.size[cy], X = (cx & 3) / 4, Y = (cy & 3) / 4, m = H / (SIZE * METRE), kx = SIZE * METRE * Math.cos((90 - (cy + .5) * SIZE) * Math.PI / 180) / W;
       return finish(decode(f.main, ix.start, W, H), W, H, 90 - cy * SIZE, f).map(l => { l.p = arcs(l.p, kx, 1 / m); const p = new Float64Array(l.p.length); let a = 9, b = 9, c = -9, d = -9; for (let i = 0; i < p.length; i += 2) { const x = p[i] = X + l.p[i] / W / 4, y = p[i + 1] = Y + (1 - l.p[i + 1] / H) / 4; a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); }
         const at = (x, y) => normal(90 - ((cy >> 2) + y) * 7.5, ((cx >> 2) + x) * 7.5 - 180), n = at((a + c) / 2, (b + d) / 2); let r = 0; for (const [x, y] of [[a, b], [c, b], [a, d], [c, d]]) { const e = at(x, y); r = Math.max(r, Math.hypot(e[0] - n[0], e[1] - n[1], e[2] - n[2]) * A); }
-        return { p, w: l.twin && !l.cl ? 14 : WIDTH[l.cl], cl: l.cl, ref: l.ref ? f.refs[l.ref - 1] : '', id: k * 65536 + l.i, twin: l.twin, apart: l.apart, bridge: l.bridge, tunnel: l.tunnel, s: l.s / m, n, r, real: true, rail: false }; }); })();
+        return { p, w: l.twin && !l.cl ? 14 : WIDTH[l.cl], cl: l.cl, ref: l.ref ? f.refs[l.ref - 1] : '', id: k * 65536 + l.i, twin: l.twin, apart: l.apart, bridge: l.bridge, tunnel: l.tunnel, s: l.s / m, n, r, real: true, rail: false }; }); })(); if (this.rough) c = c.catch(() => this.rough.cell(cx, cy));
     this.done.set(k, c); c.catch(() => this.done.delete(k)); if (this.done.size > 40) this.done.delete(this.done.keys().next().value); return c;
   }
   /** makes sure tile t knows its roads within `pad` degrees of a point; always in the same order, whatever was loaded before */
