@@ -22,17 +22,18 @@ export class Link {
   async around(lat, lon, km, blobs = true, names = false, soon = false) {
     const info = await this.info(), r = km + (blobs ? MARGIN : 6), c = Math.max(.02, Math.cos(lat * RAD)), dx = r / KM / c, dy = r / KM, tiles = new Map(), jobs = [];
     for (let b = Math.max(0, Math.floor((90 - lat - dy) / CELL) >> 8), b1 = Math.min(31, Math.floor((90 - lat + dy) / CELL) >> 8); b <= b1; b++) for (let a = Math.floor((lon - dx + 180) / CELL) >> 8, a1 = Math.floor((lon + dx + 180) / CELL) >> 8; a <= a1; a++) { const k = b * 64 + (a & 63); if (info.has[k] && !tiles.has(k)) { tiles.set(k, null); jobs.push(this.keep('t' + k, { tile: k }).then(t => tiles.set(k, t))); } }
-    const list = []; if (blobs) jobs.push(this.areas(lat, lon, r).then(async ids => { for (const a of await Promise.all(ids.map(i => this.area(i, names)))) list.push(a); if (soon) ids.forEach(i => this.warm(i)); })); await Promise.all(jobs); return new Ground(info.share, tiles, list, lat, lon, r);
+    const list = []; if (blobs) jobs.push(this.areas(lat, lon, r).then(async ids => { for (const a of await Promise.all(ids.map(i => this.area(i, names)))) list.push(a); if (soon) ids.forEach(i => this.warm(i)); })); await Promise.all(jobs); return new Ground(info.share, tiles, list, lat, lon, r, this.more);
   }
 }
 export class Ground {
-  constructor(share, tiles, areas, lat, lon, km) {
-    this.share = share; this.tiles = tiles; this.list = []; const c = Math.cos(lat * RAD), sum = new Map(), key = (x, y) => (y >> 4) * 16384 + (x >> 4); this.c = c; this.lon = lon;
+  /** more: after a change of the facts, the factor of the ground under roofs at a point (model.js) */
+  constructor(share, tiles, areas, lat, lon, km, more = null) {
+    this.more = more; this.share = share; this.tiles = tiles; this.list = []; const c = Math.cos(lat * RAD), sum = new Map(), key = (x, y) => (y >> 4) * 16384 + (x >> 4); this.c = c; this.lon = lon;
     for (const a of areas) for (let i = 0; i < a.x.length; i++) { const la = Places.lat(a.y[i]), lo = Places.lon(a.x[i]); let e = lo - lon; if (e > 180) e -= 360; if (e < -180) e += 360; if (Math.abs(la - lat) * KM > km || Math.abs(e) * KM * c > km) continue; const s = a.size[i], k = key(a.x[i], a.y[i]); sum.set(k, (sum.get(k) || 0) + MID[s] * EACH); this.list.push({ lat: la, lon: lo, x: a.x[i] >> 4, y: a.y[i] >> 4, size: s, kind: a.kind[i], name: a.names?.[i], r: 0 }); }
     for (const p of this.list) { // the settlements of 3 x 3 cells share the ground that is really built on there
       let want = 0, have = 0; for (let b = -1; b <= 1; b++) for (let d = -1; d <= 1; d++) { want += sum.get((p.y + b) * 16384 + ((p.x + d) & 16383)) || 0; have += Math.min(1, this.cell(p.x + d, p.y + b) / ROOF); } have *= (CELL * KM * 1000) ** 2 * Math.cos(p.lat * RAD); p.r = clamp(Math.sqrt(MID[p.size] * EACH * clamp(have / want, .3, 2.5) / Math.PI), 50, WIDEST); }
   }
-  cell(x, y) { x &= 16383; if (y < 0 || y > 8191) return 0; const t = this.tiles.get((y >> 8) * 64 + (x >> 8)); return t ? this.share[t.g[(y & 255) * 256 + (x & 255)]] : 0; }
+  cell(x, y) { x &= 16383; if (y < 0 || y > 8191) return 0; const t = this.tiles.get((y >> 8) * 64 + (x >> 8)); if (!t) return 0; const v = this.share[t.g[(y & 255) * 256 + (x & 255)]]; return v && this.more ? Math.min(.75, v * this.more(90 - (y + .5) * CELL, (x + .5) * CELL - 180)) : v; }
   /** share of the ground under buildings, smoothly from cell to cell */
   roofs(lat, lon) { const u = (lon + 180) / CELL - .5, v = (90 - lat) / CELL - .5, a = Math.floor(u), b = Math.floor(v), fx = u - a, fy = v - b; return (this.cell(a, b) * (1 - fx) + this.cell(a + 1, b) * fx) * (1 - fy) + (this.cell(a, b + 1) * (1 - fx) + this.cell(a + 1, b + 1) * fx) * fy; }
   /** where one town runs into the next there is no village edge left to draw */

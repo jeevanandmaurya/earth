@@ -62,3 +62,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;ba
 #toolbar .find { flex: 0 1 285px; min-width: 150px; }
 @media (max-width: 1640px) { #toolbar #north span, #toolbar #tilt span { display: none; } }
 @media (max-width: 1240px) { #toolbar button span { display: none; } }
+/* what if */
+.dock .slide{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:5px 12px}.dock .slide input{grid-column:1/-1;width:100%;margin:2px 0;accent-color:var(--hot)}.dock .slide output{font-variant-numeric:tabular-nums}
+.dock .then{display:grid;grid-template-columns:1fr 64px 64px;gap:6px;padding:2px 12px;font-variant-numeric:tabular-nums}.dock .then span{color:var(--dim)}.dock .then b{font-weight:500;text-align:right}.dock .then.head{padding:8px 12px 3px;border-bottom:1px solid var(--edge)}.dock .then.up b:last-child::before{content:"\25b4 ";color:#7fd08a}.dock .then.down b:last-child::before{content:"\25be ";color:#e8a06a}
+#whatif{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9;display:flex;gap:10px;align-items:center;padding:5px 6px 5px 12px;border-radius:4px;background:#5a3d12;color:#fff;font-size:13px;white-space:nowrap;max-width:94vw}#whatif span{overflow:hidden;text-overflow:ellipsis}#whatif button{height:24px;padding:0 9px;border-radius:3px;background:#fff;color:#3a2708;flex:none}.desk #whatif{top:calc(var(--bar) + var(--row) + 8px)}
