@@ -121,6 +121,10 @@ function facts(tree, p) {
   f = { list: [], signals: [], signalAt: 0 }; for (const id of tree.leaves('street_thing')) { const k = tree.kind(id), spot = k.parts.spot; if (spot === 'plot') continue; if (spot === 'junction') { if (chain(tree, k)(p)) f.signalAt = tree.value(k.parts.at_junction, p); continue; } const n = per100(tree, p, k); if (n > 0) f.list.push({ k, n, spot, i: hash(id.length, id.charCodeAt(0), id.charCodeAt(id.length - 1), id.charCodeAt(id.length >> 1)) }); }
   f.list.sort((a, b) => ORDER[a.spot] - ORDER[b.spot] || (b.k.size_m[0] * b.k.size_m[1]) - (a.k.size_m[0] * a.k.size_m[1])); /* the big find room first */ m.set(key, f); return f;
 }
+/** how often a thing looks for room, and how many metres away at most */
+const TRIES = 14, FAR = 30;
+/** for tests: set `of` to {} and it counts, by spot, [asked for by the numbers, found room] */
+export const tally = { of: null };
 const ORDER = { road: 0, kerb: 1, front: 2, strip: 3, wall: 4, across: 5 };
 export const recipeOf = (k, h) => `${k.shape}|${k.parts.form}|${hash(h, 3) % (k.parts.variants || 1)}`;
 const colour = (tree, p, k, h) => { const d = tree.differ(k, p, h); return { paint: d.paint ? parseInt(d.paint.slice(1), 16) : 0xffffff, long: d.long || 1 }; };
@@ -164,23 +168,23 @@ export function road(c) {
     c.walk(10, (q0, s0, i) => {
       const town = !!c.townAt(q0), many = town ? road * (dense(c, q0) ? 1 : P.edge) : P.rural * (r.rank >= 2 ? 1 : .3); if (!many) return;
       if (spot === 'road') { const h = hash(sd, i, e.i); if (U(h, 1) >= e.n * many / 10) return; const s = s0 + U(h, 2) * 8, q = c.on(r, s); if (!q || c.mouth(r, s) < 6 || !T.free(q.e, q.n, .6)) return; T.add(q.e, q.n, .6); if (c.mine(r, [q.e, q.n], q)) set(k, h, [q.e, q.n], c.ang(q), 1, 2 * hw); return; }
-      for (const d of [-1, 1]) {
+      for (const own of [-1, 1]) { let d = own;
         if (d === -r.twin) continue; // between two carriageways stands nothing
         if (spot === 'across' && d < 0) continue;
         let h = hash(sd, i, e.i + d); const per = lambda * many * (spot === 'across' ? 2 : 1), count = Math.floor(per * (i + 1) + U(hash(sd, e.i + d), 1)) - Math.floor(per * i + U(hash(sd, e.i + d), 1)); /* evenly shared out along the road, so that a short street has its number too */
-        for (let j = 0; j < count; j++) for (let go = 0; go < 4; go++) {
-          h = hash(h, j, go); const s = s0 + (U(h, 2) - .5) * 10, q = c.on(r, s); if (!q || c.mouth(r, s) < (spot === 'kerb' ? 3 + w / 2 : 1.5 + w / 2)) continue;
+        for (let j = 0; j < count; j++) for (let go = 0; go < TRIES; go++) { // where there is no room it moves on along the street or across it: what the numbers ask for must stand somewhere
+          h = hash(h, j, go); if (go > 3 && !r.twin && spot !== 'across') d = go & 1 ? own : -own; const sum = tally.of && (tally.of[spot] ||= [0, 0]); if (sum && !go) sum[0]++; const s = s0 + (U(h, 2) - .5) * (go < 4 ? 10 : 2 * FAR), q = c.on(r, s); if (!q || c.mouth(r, s) < (spot === 'kerb' ? 3 + w / 2 : 1.5 + w / 2)) continue;
           const edge = town && pave ? hw + c.pw : hw + shoulder, turn = c.ang(q) + (d > 0 ? Math.PI : 0); let u, found;
           if (spot === 'kerb') u = town && pave ? hw + b / 2 + .15 : hw + shoulder + b / 2 + .4;
           else if (spot === 'strip') u = hw + b / 2 + .2 + U(h, 3) * Math.max(.4, edge - hw + .8 - b);
           else { const shop = P.level_stalls !== undefined, W = wall(c, q, d, edge + (shop ? 3.5 : spot === 'front' ? 9 : 6)); if (!W) continue;
-            if (spot === 'wall') { const pos = c.side(q, d * (W - .05)); if (c.mine(r, pos, q)) set(k, h, pos, turn); break; }
-            if (spot === 'across') { const V = wall(c, q, -d, edge + 5); if (!V || W > edge + 5) continue; const pos = c.side(q, d * (W - V) / 2); if (c.mine(r, pos, q)) set(k, h, pos, c.ang(q), 1, W + V - .4); break; }
+            if (spot === 'wall') { const pos = c.side(q, d * (W - .05)); if (sum) sum[1]++; if (c.mine(r, pos, q)) set(k, h, pos, turn); break; }
+            if (spot === 'across') { const V = wall(c, q, -d, edge + 5); if (!V || W > edge + 5) continue; const pos = c.side(q, d * (W - V) / 2); if (sum) sum[1]++; if (c.mine(r, pos, q)) set(k, h, pos, c.ang(q), 1, W + V - .4); break; }
             u = W - b / 2 - .3 - (go & 1) * .5; }
-          if (!(found = fits(c, T, q, d, u, w, b))) continue; for (const o of found.C) T.add(...o); if (c.mine(r, found.p, q)) set(k, h, found.p, turn); break;
+          if (!(found = fits(c, T, q, d, u, w, b))) continue; for (const o of found.C) T.add(...o); if (sum) sum[1]++; if (c.mine(r, found.p, q)) set(k, h, found.p, turn); break;
         }
       }
-    }, hw + c.pw + 22);
+    }, hw + c.pw + 12 + FAR);
   }
 }
 
