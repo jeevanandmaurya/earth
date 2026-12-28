@@ -6,15 +6,22 @@ import { FARM } from './farm.js';
 import { GROUND } from './ground.js';
 import { SLOT0, SLOTN, M } from '../farm.js';
 const CHART = `vec3 chart(vec3 p,vec4 a){float lat=(a.z+a.w)/${M}.*PI/180.,lon=(a.x+a.y)/${M}.*PI/180.,sl=sin(lat),cl=cos(lat),so=sin(lon),co=cos(lon),h=p.x*co+p.y*so,e=-p.x*so+p.y*co,n=-h*sl+p.z*cl,u=h*cl+p.z*sl,w=1./sqrt(1.-.00669438*sl*sl),Rn=6378137.*w,Rm=6335439.3*w*w*w,rho=Rn*cl+u*cl-n*sl,dr=e*e/(length(vec2(rho,e))+rho),n2=n-dr*sl,u2=u+dr*cl;return vec3(atan(e/rho)*180./PI*${M}.,atan(n2/(Rm+u2))*180./PI*${M}.,u2+n2*n2/(2.*Rm));}`;
+/* sharp ground is bent onto blurred ground beside it: fronts() and soft() in planet.js */
+const BENT = `
+layout(location=7)in vec4 iT;layout(location=8)in vec4 iT1;layout(location=9)in vec4 iT2;layout(location=10)in vec4 iT3;layout(location=11)in vec4 iT4;
+`, BEND = `vec4 bent(vec4 p,vec2 G){if(iT.w==0.)return p;vec2 a=iT2.xy+G*iT2.z,b=1.-a;vec4 e=iT3*max(vec4(0),1.-2.*vec4(a.x,b.x,a.y,b.y)),c=iT4*max(vec4(0),1.-2.*vec4(length(a),length(vec2(b.x,a.y)),length(vec2(a.x,b.y)),length(b)));float z=max(iT1.w,max(max(max(e.x,e.y),max(e.z,e.w)),max(max(c.x,c.y),max(c.z,c.w))));if(z<=0.)return p;vec2 q=iT.yz+G*iT.w;ivec2 g=ivec2(clamp(q,vec2(0),vec2(63)));vec2 f=q-vec2(g);int L=int(iT.x+.5);vec4 h=mix(mix(texelFetch(uPos,ivec3(g,L),0),texelFetch(uPos,ivec3(g+ivec2(1,0),L),0),f.x),mix(texelFetch(uPos,ivec3(g+ivec2(0,1),L),0),texelFetch(uPos,ivec3(g+1,L),0),f.x),f.y);h.xyz+=iT1.xyz;return mix(p,h,z);}
+`;
 export const TERRAIN_VS = COMMON + `
-layout(location=0)in vec3 aGrid;layout(location=1)in vec4 iC;layout(location=2)in vec4 iI;layout(location=3)in vec3 iO;layout(location=4)in vec3 iB;layout(location=5)in vec4 iA;layout(location=6)in vec3 iW; // iW: the part of the piece that is drawn, corner and size. centre+layer, cell/morph/axis/hi, origin mod 1024, origin mod 262144, map anchor (farm.js)
+layout(location=0)in vec3 aGrid;layout(location=1)in vec4 iC;layout(location=2)in vec4 iI;layout(location=3)in vec3 iO;layout(location=4)in vec3 iB;layout(location=5)in vec4 iA;layout(location=6)in vec3 iW;${BENT} // iW: the part of the piece that is drawn, corner and size. centre+layer, cell/morph/axis/hi, origin mod 1024, origin mod 262144, map anchor (farm.js)
 uniform sampler2DArray uPos;uniform mat4 uVP;uniform float uLog;uniform float uSea;uniform sampler2D uWave;uniform float uWaveH;uniform sampler2D uSoil;uniform highp sampler2DArray uT1;out vec4 vS; // vS: colour of the bare dry ground, share of it without plants
 out vec3 vP;out vec3 vO;out vec3 vB;out vec3 vT;out float vW;out vec3 vF;flat out vec4 vI;flat out vec4 vA;
 ${CHART}
+${BEND}
 void main(){vec2 G=iW.xy+aGrid.xy*iW.z;ivec2 g=ivec2(min(G,63.));int L=int(iC.w+.5);vec4 p;
  if(iW.z<1.){vec2 f=G-vec2(g);p=mix(mix(texelFetch(uPos,ivec3(g,L),0),texelFetch(uPos,ivec3(g+ivec2(1,0),L),0),f.x),mix(texelFetch(uPos,ivec3(g+ivec2(0,1),L),0),texelFetch(uPos,ivec3(g+1,L),0),f.x),f.y);}
  else{g=ivec2(aGrid.xy);p=texelFetch(uPos,ivec3(g,L),0);}
  if(iW.z==1.&&iI.y<1.){ivec2 o=g&1;if(o.x+o.y>0){vec4 q=.5*(texelFetch(uPos,ivec3(g-o,L),0)+texelFetch(uPos,ivec3(g+o,L),0));p=mix(q,p,iI.y);}}
+ p=bent(p,G);
  vec3 r=iC.xyz+p.xyz,up=normalize(uCam+r);vW=p.w;vA=iA;vF=chart(p.xyz,iA);r-=up*(uSea>.5?p.w:0.);
  vO=iO+p.xyz-up*(uSea>.5?p.w:0.);vB=iB+p.xyz;int ax=int(iI.z);
  if(uSea>.5&&uWaveH>0.){float dd=length(r),k=smoothstep(900.,60.,dd)*smoothstep(.2,4.,-p.w);if(k>0.){vec2 q=ax==0?vO.yz:ax==1?vO.xz:vO.xy;float l=max(1.,log2(iI.x*8.));float h=textureLod(uWave,q/128.+uTime*vec2(.016,.011),l).b+.6*textureLod(uWave,q.yx/64.-uTime*vec2(.021,.017),l+1.).b-.8;r+=up*h*uWaveH*2.2*k;}}
@@ -23,13 +30,15 @@ void main(){vec2 G=iW.xy+aGrid.xy*iW.z;ivec2 g=ivec2(min(G,63.));int L=int(iC.w+
  vS=textureLod(uSoil,geoUV(up),0.);vS.rgb*=vS.rgb;vP=r;vT=vec3((G*2.+.5)/129.,float(L));vI=iI;gl_Position=uVP*vec4(r,1.);if(uLog>.5)gl_Position=logz(gl_Position);}`;
 /* the same land with nothing but its shape, for the picture of shapes and for shadows */
 export const SHAPE_VS = COMMON + `
-layout(location=0)in vec3 aGrid;layout(location=1)in vec4 iC;layout(location=2)in vec4 iI;layout(location=6)in vec3 iW;
+layout(location=0)in vec3 aGrid;layout(location=1)in vec4 iC;layout(location=2)in vec4 iI;layout(location=6)in vec3 iW;${BENT}
 uniform sampler2DArray uPos;uniform mat4 uVP;uniform float uLog;uniform highp sampler2DArray uT1;
 out vec3 vP;out vec3 vT;out float vW;
+${BEND}
 void main(){vec2 G=iW.xy+aGrid.xy*iW.z;ivec2 g=ivec2(min(G,63.));int L=int(iC.w+.5);vec4 p;
  if(iW.z<1.){vec2 f=G-vec2(g);p=mix(mix(texelFetch(uPos,ivec3(g,L),0),texelFetch(uPos,ivec3(g+ivec2(1,0),L),0),f.x),mix(texelFetch(uPos,ivec3(g+ivec2(0,1),L),0),texelFetch(uPos,ivec3(g+1,L),0),f.x),f.y);}
  else{g=ivec2(aGrid.xy);p=texelFetch(uPos,ivec3(g,L),0);}
  if(iW.z==1.&&iI.y<1.){ivec2 o=g&1;if(o.x+o.y>0){vec4 q=.5*(texelFetch(uPos,ivec3(g-o,L),0)+texelFetch(uPos,ivec3(g+o,L),0));p=mix(q,p,iI.y);}}
+ p=bent(p,G);
  vec3 r=iC.xyz+p.xyz,up=normalize(uCam+r);vW=p.w;
  if(iI.x<5.){float a=textureLod(uT1,vec3((G*4.+.5)/257.,iC.w),0.).a;r-=up*smoothstep(.40,.58,a)*(1.-smoothstep(.72,.88,a))*(.08+.11*iI.x)*smoothstep(800.,600.,length(r));} // land lies a little under the road drawn on it, or its corners poke through
  r-=up*aGrid.z*max(iI.x*7.,fract(iI.z)*1e6);
