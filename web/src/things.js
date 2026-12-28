@@ -11,7 +11,7 @@ import * as people from './things/people.js'; import * as animals from './things
  *  shapes     { name: (MADE, face, ...arguments) => Mesh } for props.js; reach: { name: metres at which it is a pixel or two wide }; hours: { name: 24 numbers 0..1, the part that is there at each hour }
  *  when       { name: (recipe, month) => is it there now? }: things of one season
  *  check(raw, need)  its own rules for data/objects/<family>.yaml. c.tree: Objects of objects.js, c.where: the Place of the piece */
-export const FAMILIES = { landmarks, towers, houses, woods, vehicles, people, animals, water, energy, farm, street, rail, grounds };
+export const FAMILIES = { landmarks, towers, houses, woods, vehicles, people, animals, water, energy, farm, grounds /* before street: petrol stations and markets keep off them */, street, rail };
 const each = (what, c) => { for (const k in FAMILIES) FAMILIES[k][what]?.(c); };
 const GB = 131, LIN = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2);
 /** one piece of ground as the families see it. grid: the arrays of terrain.js, 131 x 131 with a border of one: LA, LO, H height, W height above water, URBF 0..1 town, VEG 4 numbers (trees, dry, sand, crop), T1S colour of the ground (129 x 129, gamma) */

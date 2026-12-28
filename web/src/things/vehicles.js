@@ -384,7 +384,7 @@ export function road(c) {
   if (path || r.rank < 0 || c.deck || r.rank > 3) return;
   // ---- standing: cars along the kerb, two-wheelers in rows at the edge of the pavement
   const room = hw > 3.3 ? hw - 1.15 : hw + .25, standing = { car: f.w.car, light_commercial: f.w.light_commercial, lorry: (f.w.lorry || 0) * .25, three_wheeler: (f.w.three_wheeler || 0) * .5, slow: (f.w.slow || 0) * .4 };
-  const parkedAt = (i, d) => { const h = hash(sd, i, d + 50); return U(h, 1) < f.parked * (r.rank >= 2 ? .75 : 1) * (r.rank >= 3 ? .35 : 1) ? h : 0; };
+  const parkedAt = (i, d) => { const h = hash(sd, i, d + 50); return r.cycle?.on === 1 || r.tram ? 0 : U(h, 1) < f.parked * (r.rank >= 2 ? .75 : 1) * (r.rank >= 3 ? .35 : 1) ? h : 0; };
   c.walk(6.4, (q, s, i) => { if (!c.townAt(q) || c.mouth(r, s) < 7) return; for (const d of [-1, 1]) {
     if (r.oneway && d !== left && U(hash(sd, d), 4) < .5) continue; // a one-way street is often kept free on one side
     const h = parkedAt(i, d);

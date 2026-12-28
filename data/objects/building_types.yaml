@@ -38,6 +38,9 @@ sources:
 density_tilt: { detached: 0, semi_row: 0.37, flat_small: 0.56, flat_large: 0.9, informal: 0.4, other: 0, usual_dens: { urban: 5000, rural: 80 }, clamp: [20, 60000] }
 # How worn a building looks, 0 to 1: its age over the years after which plaster and paint are gone, times how little is spent on upkeep (poorest to richest), times the weather. est: all of it.
 wear: { now: 2025, years: 55, upkeep: [1.05, 0.22], rich: 60000, wet: 1.15, dry: 0.75 }
+# Houses nobody lives in any more and nobody looks after, as a share of all buildings: always some (least), more where few children are born (births: from none more to all of it) and many are old
+# (old: % over 64), most of it in the countryside (town: what a dense town keeps of it). most: where all of that comes together. est from vacancy counts: Japan's countryside 6 %, Bulgaria, Italy's hills
+empty: { least: 0.004, most: 0.075, births: [2, 1.2], old: [12, 26], dens: [300, 5000], town: 0.14 }
 
 building: { group: true, what: any building }
 

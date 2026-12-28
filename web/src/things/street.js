@@ -1,7 +1,7 @@
 // The small things that make a street belong to its country: stalls, goods, cafe tables, signals, bus stops, bins, washing, water pots, heaps, flags; and what takes a
 // plot of its own: petrol stations, markets, toll plazas. How many there are where is written in data/objects/street.yaml; see things.js for what a family exports.
 // A recipe is `shape|form|variant`; colour and size are the instance's. In every shape x runs along the street, y away from it (the front looks to -y), z up from the ground.
-import { hash, part as U, clamp, rect } from '../math.js'; import { SHAPE } from '../thin.js';
+import { meets, hash, part as U, clamp, rect } from '../math.js'; import { SHAPE } from '../thin.js';
 const W3 = [255, 255, 255], DARK = '#242527', STEEL = '#8b8e90', WOOD = '#8f7a5e', CONC = '#a8a49b', WHITE = '#e8e6de';
 const GOODS = ['#d9572a', '#3f8a3a', '#e2b52b', '#8a2a3a', '#c98f4a', '#e8e4d8', '#6a4a8a', '#2f5fa8', '#c9372c'];
 
@@ -221,24 +221,26 @@ export function stalls(tree, p, h, [e, n], yaw, w, b, f) {
 const dryAt = (F, R) => R.every(q => F.at(q[0], q[1])[3] >= .5), flatAt = (F, R) => { const H = R.map(q => { const g = F.at(q[0], q[1]); return g[0] * F.up[0] + g[1] * F.up[1] + g[2] * F.up[2]; }); return Math.max(...H) - Math.min(...H) < 1.6; };
 /** the ground of a petrol station, or null where it cannot stand */
 const court = (F, k, e, n, yaw) => { const R = rect(e, n, yaw, k.size_m[0], k.size_m[1], 1); return dryAt(F, R) && flatAt(F, R) ? R : null; };
+/** does something else stand there already? held: outlines */
+const stood = (held, R) => held?.length > 0 && meets(held, R);
 /** the ground of a market, or null */
 const square = (F, roads, m, yaw, w, b) => { if (onRoad(roads, null, m[0], m[1], Math.min(w, b) / 2)) return null; const R = rect(m[0], m[1], yaw, w, b, 1); return dryAt(F, R) ? R : null; };
 /** no house stands on what far() shows; close by piece() looks at the small streets too and does this itself */
 export function claim(c) {
-  if (c.l !== 12 && c.l !== 13 || !(c.people >= 1) || !c.tree || !c.land) return; const { F, tree, where: p } = c, roads = c.mainRoads(), S = c.street_ = { by: [], markets: [] }; /* what stands, for far() */
-  byRoads(tree, p, roads, c.lived, F, c.kit.left ? -1 : 1, (...a) => { const [k, , , [e, n], yaw] = a, toll = k.id === 'toll_gate', R = !toll && court(F, k, e, n, yaw); if (R) c.hold(R); if (R || toll) S.by.push(a); });
-  if (c.l === 13) markets(tree, p, c.lived, F, c.size, (...a) => { const R = square(F, roads, ...a.slice(1)); if (R) { c.hold(R); S.markets.push(a); } });
+  if (c.l !== 12 && c.l !== 13 || !(c.people >= 1) || !c.tree || !c.land) return; const { F, tree, where: p } = c, roads = c.mainRoads(), had = c.held?.slice(), S = c.street_ = { by: [], markets: [] }; /* what stands, for far() */
+  byRoads(tree, p, roads, c.lived, F, c.kit.left ? -1 : 1, (...a) => { const [k, , , [e, n], yaw] = a, toll = k.id === 'toll_gate', R = !toll && court(F, k, e, n, yaw); if (R && stood(had, R)) return; if (R) c.hold(R); if (R || toll) S.by.push(a); });
+  if (c.l === 13) markets(tree, p, c.lived, F, c.size, (...a) => { const R = square(F, roads, ...a.slice(1)); if (R && !stood(had, R)) { c.hold(R); S.markets.push(a); } });
 }
 export function piece(c) {
-  if (!(c.people >= 1) || !c.tree || !c.where) return; const { tree, where: p, F } = c, left = c.kit.left ? -1 : 1;
+  if (!(c.people >= 1) || !c.tree || !c.where) return; const { tree, where: p, F } = c, left = c.kit.left ? -1 : 1, had = c.held?.slice();
   let clear = null; const free = R => { clear ||= c.city ? c.city.clear(c.city.roads(F, c.size / 2, 250, (e, n) => F.at(e, n)[3] < .2)) : () => true; return clear(R); };
   byRoads(tree, p, c.main, c.lived, F, left, (k, r, h, [e, n], yaw) => {
     const v = colour(tree, p, k, h);
     if (k.id === 'toll_gate') { const wide = 2 * r.hw + 3, x = Math.cos(yaw), y = Math.sin(yaw); c.put('sttoll|roof|0', e, n, yaw, 1, wide, 1, v.paint); const lanes = Math.max(1, Math.round(2 * r.hw / 3.4)); for (let i = 0; i <= lanes; i++) { const u = i === 0 ? r.hw + .7 : i === lanes ? -r.hw - .7 : r.hw - i * 2 * r.hw / lanes; c.put('sttoll|booth|0', e - y * u, n + x * u, yaw, 1, 1, 1, v.paint); } return; }
-    const R = court(F, k, e, n, yaw); if (!R || !free(R)) return; c.hold(R); c.put('stfuel|station|' + h % 3, e, n, yaw, 1, 1, 1, v.paint);
+    const R = court(F, k, e, n, yaw); if (!R || stood(had, R) || !free(R)) return; c.hold(R); c.put('stfuel|station|' + h % 3, e, n, yaw, 1, 1, 1, v.paint);
   });
   markets(tree, p, c.lived, F, c.size, (h, m, yaw, w, b) => {
-    const R = square(F, c.main, m, yaw, w, b); if (!R) return; c.hold(R);
+    const R = square(F, c.main, m, yaw, w, b); if (!R || stood(had, R)) return; c.hold(R);
     stalls(tree, p, h, m, yaw, w, b, (k, g, e, n, a) => { const S = rect(e, n, a, k.size_m[0], k.size_m[1]); if (!free(S) || !flatAt(F, S)) return; const v = colour(tree, p, k, g); c.put(recipeOf(k, g), e, n, a, 1, 1, 1, v.paint); });
   });
 }
@@ -251,4 +253,6 @@ export function far(c) {
 }
 
 export const samples = 'stall|canopy|0 stall|parasol|1 stall|tarp|2 stcart|push|1 stcart|food|0 stshed|tea|1 stkiosk|kiosk|0 stkiosk|vend|0 stkiosk|phone|0 stkiosk|cabinet|1 stgoods|crates|0 stgoods|sacks|1 stgoods|rail|0 stgoods|tyres|1 stgoods|chairs|2 stcafe|set|0 stcafe|shade|1 stsig|post|0 stsig|arm|0 stsig|flat|0 stfur|shelter|1 stfur|flagstop|0 stfur|bench|0 stfur|bin|1 stfur|twin|0 stfur|hydrant|0 stfur|stands|0 sthump|hump|0 stwash|line|1 strest|pots|2 strest|jar|1 strest|cans|0 strest|drum|1 strest|gas|2 strest|flowers|1 stbin|wheelie|0 stbin|big|1 stbin|bags|0 stheap|sand|1 stheap|bricks|0 stheap|pipes|0 stheap|rubbish|2 stlitter|litter|0 stflag|porch|0 stflag|pole|1 stbunt|bunting|0 stbunt|lantern|1 stfuel|station|0 sttoll|roof|0 sttoll|booth|0'.split(' ');
+/** the way for bicycles of a main street: null or { on: 1 a lane at the edge of the road, 2 a path on the pavement; paint: 0 none, 1 red, 2 green, 3 blue } */
+export function cycle(tree, p, r, pw) { if (r.rail || r.dirt || r.deck || r.high || r.rank < 2 || r.rank > 3) return null; const k = tree.kind('cycle_way'), P = k.parts, h = hash(r.id, 921); if (U(h, 1) >= tree.value(P.share, p)) return null; const on = pw > .8 && U(h, 2) < tree.value(P.path, p) ? 2 : r.hw >= 3.4 ? 1 : 0; return on ? { on, paint: Math.max(0, ['none', 'red', 'green', 'blue'].indexOf(tree.differ(k, p, h).paint)) } : null; }
 export function check(raw, need) { if (raw.street_thing) for (const id in raw) { const n = raw[id]; if (n.group || n.parts?.spacing_km || n.parts?.share) continue; const form = n.parts?.form; let shape = null; for (let i = id; i && !shape; i = raw[i].extends) shape = raw[i].shape; need(SHAPES_[shape]?.[form], `objects/street: ${id}: no shape ${shape} with form ${form}`); } }

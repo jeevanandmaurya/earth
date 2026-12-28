@@ -34,8 +34,8 @@ function spans(t, r) {
   const a = at(0)[0], b = at(L)[0], N = Math.max(4, Math.min(60, Math.ceil(L / 25))); for (let i = 0; i <= N; i++) { const [h, l, lat, lon] = at(L * i / N); if (l !== DRY && h < l + 1.5 || a + (b - a) * i / N - h > 5) return true; if (i % 3 === 1 && wet(t, lat, lon)) return true; } return false;
 }
 /** does a river of the map run here? */
-function wet(t, lat, lon) {
-  const k = Math.cos(lat / DEG), X = (lon + 180) / 7.5 - t.tx, Y = (90 - lat) / 7.5 - t.ty; for (const r of t.rivers) { const b = r.span || (r.span = reach(r)); if (X < b[0] - .003 || X > b[2] + .003 || Y < b[1] - .003 || Y > b[3] + .003) continue; let px = NaN, py = 0; for (let i = 0; i < r.p.length; i += 2) { const [x, y] = r.W ? unstep(r.p, i) : [r.p[i], r.p[i + 1]], w = r.W ? r.W[i / 2] : r.w; if (px === px) { const ex = (x - px) * k, ey = y - py, ux = (X - px) * k, uy = Y - py, s = clamp((ux * ex + uy * ey) / (ex * ex + ey * ey || 1e-18), 0, 1); if (Math.hypot(ux - ex * s, uy - ey * s) * 7.5 * M < w / 2 + 40) return true; } px = x; py = y; } } return false;
+export function wet(t, lat, lon, more = 40) {
+  const k = Math.cos(lat / DEG), X = (lon + 180) / 7.5 - t.tx, Y = (90 - lat) / 7.5 - t.ty; for (const r of t.rivers) { const b = r.span || (r.span = reach(r)); if (X < b[0] - .003 || X > b[2] + .003 || Y < b[1] - .003 || Y > b[3] + .003) continue; let px = NaN, py = 0; for (let i = 0; i < r.p.length; i += 2) { const [x, y] = r.W ? unstep(r.p, i) : [r.p[i], r.p[i + 1]], w = r.W ? r.W[i / 2] : r.w; if (px === px) { const ex = (x - px) * k, ey = y - py, ux = (X - px) * k, uy = Y - py, s = clamp((ux * ex + uy * ey) / (ex * ex + ey * ey || 1e-18), 0, 1); if (Math.hypot(ux - ex * s, uy - ey * s) * 7.5 * M < w / 2 + more) return true; } px = x; py = y; } } return false;
 }
 const reach = r => { const b = [9, 9, -9, -9]; for (let i = 0; i < r.p.length; i += 2) { const [x, y] = r.W ? unstep(r.p, i) : [r.p[i], r.p[i + 1]]; b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); } return b; };
 /** a real road stays on its line; in hilly ground it gets a height profile. Bridges and tunnels stay whole,

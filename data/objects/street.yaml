@@ -475,3 +475,11 @@ market_place:
   shape: stall
   parts: { form: canopy, spacing_km: 1 }
   vary: { paint: { default: { '#2f5fa8': 5, '#d9791f': 3, '#c9372c': 3, '#2f8a4a': 2, '#e2b52b': 2, '#8f8a80': 3 }, europe: { '#c9372c': 3, '#f2f2ee': 3, '#2f6a45': 2, '#24488a': 2, '#e2b52b': 1 } } }
+# Ways for bicycles on main streets of towns. share: part of the main streets that have one; path: part of these that lie on the pavement, the others are lanes at the edge of the road; paint: colour of the surface
+street_paint: { group: true, what: What is part of the surface of a street, far: { as: paint, until_m: 700 }, priority: 3, sure: estimated }
+cycle_way:
+  extends: street_paint
+  what: Cycle lane or cycle path along a main street
+  size_m: [1, 1.4, .02]
+  parts: { share: { default: 0.03, 'NLD DNK': 0.9, 'DEU FIN SWE': 0.55, 'BEL CHE AUT NOR': 0.4, 'CHN JPN TWN KOR': 0.35, 'FRA GBR ITA ESP CZE POL HUN IRL': 0.2, 'USA CAN AUS NZL COL CHL ARG BRA MEX': 0.12, 'africa south_asia': 0.01 }, path: { default: 0.3, 'DEU FIN SWE NOR DNK': 0.8, NLD: 0.6, 'CHN JPN KOR POL': 0.7, 'USA GBR FRA': 0.1 } }
+  vary: { paint: { default: { none: 5, green: 1 }, 'NLD DEU BEL POL CZE HUN AUT': { red: 5, none: 2 }, 'GBR USA CAN NZL AUS': { green: 3, none: 4 }, 'CHE FRA SWE CHN': { none: 3, red: 1 }, 'DNK ESP COL': { blue: 1, none: 2, red: 1 } } }
