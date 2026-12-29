@@ -122,8 +122,8 @@ export function chart(p, a) { const lat = (a[2] + a[3]) / M * RAD, lon = (a[0] +
 /** The map of the world, opened: heights, climate, rock, and the farm maps that follow from it. That takes half a second, so one worker does it and answers the others over a port
  *  (give() below) with a finished copy. Without a port, or when no answer comes, it is opened here */
 export async function maps(blob, tree, port = null) {
-  if (port) { const o = await new Promise(ok => { const t = setTimeout(ok, 8000, null); port.onmessage = e => { clearTimeout(t); ok(e.data.base); }; port.postMessage(1); }); port.close(); if (o) return Base.wake(o); console.warn('no copy of the world map came, opening it here'); }
+  if (port) { const o = await new Promise(ok => { let t = setTimeout(ok, 1500, null); port.onmessage = e => { clearTimeout(t); if (e.data.wait) t = setTimeout(ok, 10000, null); else ok(e.data.base); }; port.postMessage(1); }); port.close(); if (o) return Base.wake(o); console.warn('no copy of the world map came, opening it here'); }
   const b = new Base(await gunzip(blob)); b.farmed = farmed(tree, b); return b;
 }
 /** answers one question of maps(): open() gives a promise of the opened map */
-export const give = (port, open) => { port.onmessage = async () => { let base = null; try { base = { ...await open() }; } catch { /* whoever asked opens it alone */ } port.postMessage({ base }); }; };
+export const give = (port, open) => { port.onmessage = async () => { port.postMessage({ wait: 1 }); /* I am there: one that has died says nothing */ let base = null; try { base = { ...await open() }; } catch { /* whoever asked opens it alone */ } port.postMessage({ base }); }; };

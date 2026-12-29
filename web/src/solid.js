@@ -172,7 +172,7 @@ export class Solid {
     this.look(lat, lon, h, Math.max(from, was) + 80); const I = [];
     for (const s of this.near) { const V = s.piece.vols; if (V) for (let o = 0; o < V.length; o += 10) {
       const x = s.x - V[o], y = s.y - V[o + 1]; let a = from - 1e-3, b = 1e9; // the part of the line between two opposite sides, three times
-      for (let k = 0; k < 3 && a < b; k++) { const p = k < 2 ? x * V[o + 2 + k * 3] + y * V[o + 3 + k * 3] : s.z, d = k < 2 ? u * V[o + 2 + k * 3] + v * V[o + 3 + k * 3] : z, lo = (k < 2 ? 0 : V[o + 8]) - gap, hi = (k < 2 ? V[o + 4 + k * 3] : V[o + 9]) + gap; if (Math.abs(d) < 1e-9) { if (p < lo || p > hi) b = -1; continue; } const m = (lo - p) / d, n = (hi - p) / d; a = Math.max(a, Math.min(m, n)); b = Math.min(b, Math.max(m, n)); }
+      for (let k = 2; k >= 0 && a < b; k--) { /* the height first: it rules out nearly all of them */ const p = k < 2 ? x * V[o + 2 + k * 3] + y * V[o + 3 + k * 3] : s.z, d = k < 2 ? u * V[o + 2 + k * 3] + v * V[o + 3 + k * 3] : z, lo = (k < 2 ? 0 : V[o + 8]) - gap, hi = (k < 2 ? V[o + 4 + k * 3] : V[o + 9]) + gap; if (Math.abs(d) < 1e-9) { if (p < lo || p > hi) b = -1; continue; } const m = (lo - p) / d, n = (hi - p) / d; a = Math.max(a, Math.min(m, n)); b = Math.min(b, Math.max(m, n)); }
       if (a < b) I.push([a, b]);
     } }
     I.sort((p, q) => p[0] - q[0]); let t = from; for (const [a, b] of I) { if (a > t && !(b <= was + .02)) break; if (b > t) t = b + .01; } return t;
