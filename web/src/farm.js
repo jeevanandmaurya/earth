@@ -2,7 +2,7 @@
 // The same field plan is computed here (trees, houses, tests) and in shaders/farm.js (paint). Both use whole-number
 // hashes and the same quantised parameters, so a hedge oak stands on the painted hedge.
 import { clamp, lerp, hash, part as U, RAD, DEG, toGeo } from './math.js';
-import { BW, BH } from './raster.js';
+import { BW, BH, Base, gunzip } from './raster.js';
 export const MAPW = 720, MAPH = 360, ROW0 = 316, SLOT0 = 16, SLOTS = 16, SLOTN = 5, WIDE = SLOT0 + SLOTS * SLOTN; // half-degree map; parameters live in its Antarctic rows
 export const M = 111320, TRACT = 38624, TOWN = 9656; // metres per degree; a survey tract is 24 miles, a township 6
 const b8 = v => clamp(Math.round(v), 0, 255), lg = (v, k) => v > 0 ? b8(Math.log2(v) * k) : 0, q2 = v => b8(Math.sqrt(clamp(v, 0, 1)) * 255);
@@ -42,17 +42,25 @@ export function wooded(people, lat, lon) {
   return ((people[o + x0] * (1 - u) + people[o + x1] * u) * (1 - v) + (people[o + W + x0] * (1 - u) + people[o + W + x1] * u) * v) / 255;
 }
 const PC = new Float64Array(27), PK = new Float64Array(4).fill(NaN); // Farm.at: the nine parishes around the last point (x, y, id), and which they were
+const NONE = [];
+/** the two half-degree maps, the farm system of every place and the soil under it: worked out once, by the worker that opens the world map (worker.js), and handed to the others with it */
+export function farmed(tree, base) {
+  const A = tree.spheres.anthroposphere, G = tree.spheres.geosphere, codes = tree.climate_index.codes, n = MAPW * MAPH, map = new Uint8Array(n), sc = new Uint8Array(n * 4), land = new Uint8Array(n), soils = Object.values(G.soils).map(s => ({ ...s, c: munsell(s.munsell).map(q2) })), bare = tree.climate_index.biome.map(id => { const g = tree.spheres.biosphere.biomes[id].ground; return 255 * clamp((g.sand || 0) + (g.soil || 0) + (g.gravel || 0), 0, 1); }); // soil: root of rgb of dry ground, share of it without plants
+  const rule = (s, j) => ({ j: j + 1, c: s.c, where: s.where, climate: s.climate, lo: s.relief_m ? s.relief_m[0] : 0, hi: s.relief_m ? s.relief_m[1] : 1e9, w: null }), S = Object.values(A.farmland).map(rule), D = soils.map(rule), last = D[D.length - 1], here = (s, code) => !s.climate || s.climate.includes(code), sysOf = codes.map(q => S.filter(s => here(s, q))), soilOf = codes.map(q => D.filter(s => here(s, q) && s.lo <= 0 && s.hi >= 0)); // the rules that a climate can meet at all: asked for each of 260,000 cells
+  const at = (w, lon) => { for (let i = 0; i < w.length; i += 2) if (lon >= w[i] && lon <= w[i + 1]) return true; return false; }, N = new Uint8Array(256), OX = [2, 1, 3, 1, 3], OY = [2, 1, 1, 3, 3], { v, level, kg, relief } = base; // w: the stretches of longitude where a rule holds on this row
+  for (let y = 0, i = 0; y < MAPH; y++) { const lat = 89.75 - y / 2; for (const L of [S, D]) for (const s of L) if (s.where) s.w = s.where.filter(b => lat >= b[1] && lat <= b[3]).flatMap(b => [b[0], b[2]]); for (let x = 0; x < MAPW; x++, i++) {
+    let best = -1, bn = 0, rel = 0, rn = 0; N.fill(0); for (let q = 0; q < 5; q++) { const X = x * 5 + OX[q], Y = y * 5 + OY[q]; if (v[Y * BW + X] <= 0 && level.cell(X, Y) === 0) continue; const c = kg.cell(X, Y), k = ++N[c]; if (k > bn) { bn = k; best = c; } rel += (relief.cell(X, Y) / 6) ** 2; rn++; }
+    if (!rn) { sc[i * 4] = 120; sc[i * 4 + 1] = 100; sc[i * 4 + 2] = 74; sc[i * 4 + 3] = 60; continue; } const lon = x / 2 - 179.75, r = rel / rn; let k = 0; if (y < ROW0) for (const s of sysOf[best - 1] || NONE) if (r >= s.lo && r <= s.hi && (!s.w || at(s.w, lon))) { k = s.j; break; } map[i] = k;
+    let so = last; for (const s of soilOf[best - 1] || NONE) if (!s.w || at(s.w, lon)) { so = s; break; } land[i] = 1; sc.set(so.c, i * 4); sc[i * 4 + 3] = bare[best - 1]; } }
+  { const src = map.slice(); for (let y = 1; y < ROW0; y++) for (let x = 0; x < MAPW; x++) { const i = y * MAPW + x; if (!src[i]) map[i] = src[i - 1] || src[i + 1] || src[i - MAPW] || src[i + MAPW] || 0; } } // one cell out to sea, so coasts keep their fields
+  for (let p = 0; p < 2; p++) { const s = sc.slice(), G = land.slice(); for (let y = 1; y < MAPH - 1; y++) for (let x = 0; x < MAPW; x++) { const r = y * MAPW, i = r + x, l = r + (x + MAPW - 1) % MAPW, e = r + (x + 1) % MAPW, u = i - MAPW, d = i + MAPW, w = G[i] * 2, t = w + G[l] + G[e] + G[u] + G[d]; if (!t) continue; land[i] = 1; for (let k = 0; k < 4; k++) sc[i * 4 + k] = (s[i * 4 + k] * w + s[l * 4 + k] * G[l] + s[e * 4 + k] * G[e] + s[u * 4 + k] * G[u] + s[d * 4 + k] * G[d]) / t + .5; } } // soft borders; the sea has no soil and takes its coast's
+  return { map, soil: sc };
+}
 export class Farm {
   /** base: the bundled climate map (needs kg, h, relief) */
   constructor(tree, base) {
     const A = tree.spheres.anthroposphere, G = tree.spheres.geosphere; this.crops = A.crops; this.plants = tree.spheres.biosphere.plants; this.codes = tree.climate_index.codes; this.sys = Object.entries(A.farmland).map(([id, s]) => this.encode(id, s)); this.towns = new Map();
-    const n = MAPW * MAPH, map = this.map = new Uint8Array(n), sc = this.soil = new Uint8Array(n * 4), land = new Uint8Array(n), soils = Object.values(G.soils).map(s => ({ ...s, c: munsell(s.munsell).map(q2) })), bare = tree.climate_index.biome.map(id => { const g = tree.spheres.biosphere.biomes[id].ground; return 255 * clamp((g.sand || 0) + (g.soil || 0) + (g.gravel || 0), 0, 1); }); // soil: root of rgb of dry ground, share of it without plants
-    const fits = (s, lon, lat, code, rel) => (!s.where || s.where.some(b => lon >= b[0] && lon <= b[2] && lat >= b[1] && lat <= b[3])) && (!s.climate || s.climate.includes(code)) && (!s.relief_m || (rel >= s.relief_m[0] && rel <= s.relief_m[1]));
-    const S = Object.values(A.farmland); for (let y = 0, i = 0; y < MAPH; y++) for (let x = 0; x < MAPW; x++, i++) {
-      const lat = 89.75 - y / 2, lon = x / 2 - 179.75, N = {}; let best = -1, bn = 0, rel = 0, rn = 0; for (const [a, b] of [[2, 2], [1, 1], [3, 1], [1, 3], [3, 3]]) { const k = (y * 5 + b) * BW + x * 5 + a; if (base.v[k] <= 0 && base.level.get(k) === 0) continue; const c = base.kg.get(k); N[c] = (N[c] || 0) + 1; if (N[c] > bn) { bn = N[c]; best = c; } rel += (base.relief.get(k) / 6) ** 2; rn++; }
-      if (!rn) { sc.set([120, 100, 74, 60], i * 4); continue; } const code = this.codes[best - 1]; let k = 0; if (y < ROW0) for (let j = 0; j < S.length; j++) if (fits(S[j], lon, lat, code, rel / rn)) { k = j + 1; break; } map[i] = k; const so = soils.find(s => fits(s, lon, lat, code, 0)) || soils[soils.length - 1]; land[i] = 1; sc.set(so.c, i * 4); sc[i * 4 + 3] = bare[best - 1]; }
-    { const src = map.slice(); for (let y = 1; y < ROW0; y++) for (let x = 0; x < MAPW; x++) { const i = y * MAPW + x; if (!src[i]) map[i] = src[i - 1] || src[i + 1] || src[i - MAPW] || src[i + MAPW] || 0; } } // one cell out to sea, so coasts keep their fields
-    for (let p = 0; p < 2; p++) { const s = sc.slice(), G = land.slice(); for (let y = 1; y < MAPH - 1; y++) for (let x = 0; x < MAPW; x++) { const r = y * MAPW, i = r + x, l = r + (x + MAPW - 1) % MAPW, e = r + (x + 1) % MAPW, u = i - MAPW, d = i + MAPW, w = G[i] * 2, t = w + G[l] + G[e] + G[u] + G[d]; if (!t) continue; land[i] = 1; for (let k = 0; k < 4; k++) sc[i * 4 + k] = (s[i * 4 + k] * w + s[l * 4 + k] * G[l] + s[e * 4 + k] * G[e] + s[u * 4 + k] * G[u] + s[d * 4 + k] * G[d]) / t + .5; } } // soft borders; the sea has no soil and takes its coast's
+    const m = base.farmed ||= farmed(tree, base); this.map = m.map; this.soil = m.soil;
   }
   encode(id, s) { // one system -> bytes, and the numbers those bytes really stand for
     const b = new Uint8Array(48), e = s.edge, t = s.track, h = s.homes, set = (i, v) => b[i] = v, x2 = v => 2 ** (v / 16);
@@ -111,3 +119,11 @@ export class Farm {
 export function anchor(c) { const g = toGeo(c), L = g.lon * M, N = g.lat * M, a = Math.floor(L / 1024) * 1024, b = Math.floor(N / 1024) * 1024; return [a, L - a, b, N - b]; }
 /** offset p from a chunk centre -> [d lon metres, d lat metres, height]. Mirrored in TERRAIN_VS. */
 export function chart(p, a) { const lat = (a[2] + a[3]) / M * RAD, lon = (a[0] + a[1]) / M * RAD, sl = Math.sin(lat), cl = Math.cos(lat), so = Math.sin(lon), co = Math.cos(lon), e = -p[0] * so + p[1] * co, n = -(p[0] * co + p[1] * so) * sl + p[2] * cl, u = (p[0] * co + p[1] * so) * cl + p[2] * sl, w = 1 / Math.sqrt(1 - .00669438 * sl * sl), Rn = 6378137 * w, Rm = 6335439.3 * w * w * w, rho = Rn * cl + u * cl - n * sl, dr = e * e / (Math.hypot(rho, e) + rho), n2 = n - dr * sl, u2 = u + dr * cl, t = Math.atan(n2 / (Rm + u2)); return [Math.atan(e / rho) * DEG * M, t * DEG * M, u2 + n2 * n2 / (2 * Rm)]; }
+/** The map of the world, opened: heights, climate, rock, and the farm maps that follow from it. That takes half a second, so one worker does it and answers the others over a port
+ *  (give() below) with a finished copy. Without a port, or when no answer comes, it is opened here */
+export async function maps(blob, tree, port = null) {
+  if (port) { const o = await new Promise(ok => { const t = setTimeout(ok, 8000, null); port.onmessage = e => { clearTimeout(t); ok(e.data.base); }; port.postMessage(1); }); port.close(); if (o) return Base.wake(o); console.warn('no copy of the world map came, opening it here'); }
+  const b = new Base(await gunzip(blob)); b.farmed = farmed(tree, b); return b;
+}
+/** answers one question of maps(): open() gives a promise of the opened map */
+export const give = (port, open) => { port.onmessage = async () => { let base = null; try { base = { ...await open() }; } catch { /* whoever asked opens it alone */ } port.postMessage({ base }); }; };

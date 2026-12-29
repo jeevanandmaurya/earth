@@ -15,6 +15,8 @@ export class Base {
   constructor(b) {
     this.id = -1 - serial++; const { end, ...maps } = open(b, (k, a) => k === 'v' ? a : new Sheet(a, BW, BH)) /* 57 -> 19 MB in every worker */; Object.assign(this, maps); /* heights stay as they are stored, v, see expand(): as metres they would take 26 MB more in every worker */ this.atlas(b, end);
   }
+  /** the same maps, opened by another worker: a copy of its Base, as a message brings it */
+  static wake(o) { const b = Object.assign(Object.create(Base.prototype), o, { id: -1 - serial++ }); for (const k of ['relief', 'kg', 'level', 'rock', 'zone', 'glacier']) b[k] = Sheet.wake(o[k]); return b; }
   /** volcanoes and reefs. The maps rock (class + 16 where the last ice age left ice), zone (number) and glacier (share) belong to them (pipeline/build_forms.py) */
   atlas(b, o) {
     const d = new DataView(b.buffer, b.byteOffset), nv = d.getUint32(o, true), nr = d.getUint32(o + 4, true); o += 8; this.volcanoes = []; this.reefs = [];
