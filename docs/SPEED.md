@@ -274,6 +274,6 @@ What limits the rest:
 
 Not done, with the reason: planning towns or choosing things in C++ (at most a tenth of a jump, much risk); softer shadows on houses (8 %, seen); a split of the shader for things (no gain).
 
-Still open: the tab can freeze when the page is left or loaded again right after a first start. The old version does it too.
+The tab froze once that morning when the page was left right after a first start. It could not be brought back: about 160 exits of old and new, also with a busy processor, none frozen, so the cause is not known. Neither growing nor writing a file freezes a tab when the page goes (a small page did nothing else, 60 exits). Mended on the way: workers went on opening files after the goodbye (`Ground.gone`). For tests: after the storage of a site was wiped the browser may hold its files locked, then nothing is kept until it is started anew.
 
 **How the waits were found**: `Tracing.start` of the browser with the categories `gpu` and `toplevel`, and a `performance.mark` with `gl.flush()` after each command. Match both sides by `put_offset` and time; matched by order alone it names the wrong command.
