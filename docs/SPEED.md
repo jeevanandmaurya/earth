@@ -166,7 +166,7 @@ The least memory left free on the computer did not change clearly (40 to 178 MB 
 
 What it costs:
 
-- In high mountains the room for ground grows once, from 448 to 832 pieces: about four waits of .2 s. It does not shrink again, so after mountains the textures take as much as before.
+- (Until the job "The whole app" below.) In high mountains the room for ground grows once, from 448 to 832 pieces: about four waits of .2 s. It does not shrink again, so after mountains the textures take as much as before.
 - With 8 GB or less a city left behind is no longer kept whole on the card; going back reads it from the device again. Browsers that report more than 8 GB get the full room at once, and so save less.
 
 **Long waits after a jump, as they were.** Before and after, the first city holds the picture up for 1 to 4 s in most runs. All waits over .15 s in Paris and Tokyo together: 3.2 s a run before (7 runs), 2.9 s after (9 runs). After, one of 1.2 to 2 s fell on Tokyo in 3 of 9 runs, before in none of 7; mended since, see "The first jump to the ground".
@@ -240,3 +240,40 @@ Space to Paris, 1920x1080, old and new in turns, 9 s after the jump:
 | everyday, new (6) | 255 (373) ms | 431 ms | 14.1 s |
 
 The start takes 1.5 to 2 s longer for it. (The everyday runs of the new version were partly made with a limit of 8 s for the loading screen instead of 4.) The worst old run, 1938 ms, came while the computer had 0 MB of memory free; that is not mended here and can still happen with 8 GB and other programs open. **A new program, or an old one with a new state, belongs into the list in `warm.js`.**
+
+## The whole app (29 December 2026)
+
+Old (4de0614) and new in turns, 1920x1080, High, three rounds each, medians. Sharpness is free, so a gain shows as more pictures, more lines, or both. Flight, drive and street were measured one commit before the last (which changes only how sharp a place is while it fills).
+
+| | old | new |
+|---|---|---|
+| jump space to Paris: pictures a second | 49 (821 lines) | 61 (648 lines) |
+| the same: all waits over .1 s together; longest in each round | 660 ms; 229, 224, 429 | 198 ms; 88, 638, 198 |
+| the same: everything there, finest ground too | 18.4 s | 15.8 s |
+| flight over Paris at 350 m | 49 at 648 lines | 55 at 648 lines |
+| the same: longest wait in each round | 256, 216, 70 ms | 186, 540, 185 ms |
+| standing after the flight | 58 at 907 lines | 81 at 1080 lines |
+| driving | 77 at 648 lines, longest wait 105 ms | 70 at 1080 lines, longest wait 39 ms |
+| start, Paris / space | 12.2 / 8.7 s | 12.1 / 8.6 s |
+| page memory after the jump, workers | 198, 1024 MB | 220, 1057 MB |
+
+What was done:
+
+- **Ground workers**: tests that cost much come last, rivers and roads keep what they worked out. 520 real pieces 67.0 -> 64.6 ms each.
+- **The world map is opened once** and handed from worker to worker: farm map 340 -> 130 ms, land sheets 104 -> 32 ms.
+- **Card**: haze in fewer steps close by (5.0 -> 2.9 ms), depth of all houses first (whole picture 12.1 -> 10.6 ms), standing shadows kept while only trees and cars move.
+- **A start waits neither for the disk nor for one silent worker**: 2 of 13 starts used to hang for good, none of 34 since.
+- **A change of sharpness** makes its 19 pictures ahead (`Stock` in `gl.js`): 36-66 -> 20-28 ms. The control waits until a step is done before it judges it. Full sharpness only once a place is filled.
+- **The ground store** is made whole behind the loading screen where the card has its own memory (`ownMemory`): to make its large textures held the driver up four times for 80 to 140 ms, in the middle of the first jump. This takes 178 MB more on the card from the start, which every jump into a city took before too. Cards that share the main memory still grow, earlier and in portions.
+
+What limits the rest:
+
+- **60 a second in flight** is just missed. The driver keeps this card at 780 to 1000 of 1800 MHz and about 20 of 70 W while it is fully used. When it changes its clock, single pictures take 200 ms and more; the old version has the same waits. A page cannot change that; the setting "prefer maximum performance" for the browser in the driver can.
+- **The first start** is the driver compiling 42 programs, 15 s of work, two at a time.
+- **Memory** did not go down: nothing left gives 5 % without costing quality.
+
+Not done, with the reason: planning towns or choosing things in C++ (at most a tenth of a jump, much risk); softer shadows on houses (8 %, seen); a split of the shader for things (no gain).
+
+Still open: the tab can freeze when the page is left or loaded again right after a first start. The old version does it too.
+
+**How the waits were found**: `Tracing.start` of the browser with the categories `gpu` and `toplevel`, and a `performance.mark` with `gl.flush()` after each command. Match both sides by `put_offset` and time; matched by order alone it names the wrong command.
