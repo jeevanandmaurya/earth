@@ -58,5 +58,21 @@ export function clock(gl) {
 const GOOD = new Set();
 export function target(gl, colors, depth) { const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); colors.forEach((c, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, c.tex, 0)); if (depth) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depth.tex, 0); gl.drawBuffers(colors.length ? colors.map((_, i) => gl.COLOR_ATTACHMENT0 + i) : [gl.NONE]);
   const kind = [...colors, depth].map(c => c ? [c.fmt, c.type] : 0).join(); if (!GOOD.has(kind)) { /* asked once for each kind: the page has to wait for the graphics card until it answers */ const s = gl.checkFramebufferStatus(gl.FRAMEBUFFER); if (s !== gl.FRAMEBUFFER_COMPLETE) throw Error('framebuffer 0x' + s.toString(16)); GOOD.add(kind); } const o = colors[0] || depth; return { fb, w: o.w, h: o.h, colors, depth, free() { gl.deleteFramebuffer(fb); colors.forEach(c => gl.deleteTexture(c.tex)); if (depth) gl.deleteTexture(depth.tex); } }; }
+/** The pictures that are as large as the screen, some fifteen, 100 to 250 MB. To make them all at once holds everything up for a tenth of a second. So those of the next size are made ahead, one a picture, and
+ *  cleared, for only then does the graphics card find room for them; take() gives them out, and makes what was not foreseen */
+export class Stock {
+  constructor(gl) { this.gl = gl; this.has = new Map(); this.left = null; this.fb = null; }
+  static key(w, h, fmt, o) { return [Math.max(1, w | 0), Math.max(1, h | 0), fmt, o?.filter || ''].join(); }
+  take(w, h, fmt, o = {}) { return this.has.get(Stock.key(w, h, fmt, o))?.pop() || this.make(w, h, fmt, o); }
+  make(w, h, fmt, o) { return texture(this.gl, { w: Math.max(1, w | 0), h: Math.max(1, h | 0), fmt, ...o }); }
+  /** list: [w, h, fmt, options] of all of them. Makes one; true once all are there */
+  ready(name, list) {
+    if (this.name !== name) { this.drop(); this.name = name; this.left = list(); } const q = this.left.shift(); if (!q) return true; const gl = this.gl, [w, h, fmt, o] = q, t = this.make(w, h, fmt, o), k = Stock.key(w, h, fmt, o), deep = fmt.startsWith('depth'); (this.has.get(k) || this.has.set(k, []).get(k)).unshift(t);
+    this.fb ||= gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); const at = deep ? gl.DEPTH_ATTACHMENT : gl.COLOR_ATTACHMENT0; gl.framebufferTexture2D(gl.FRAMEBUFFER, at, gl.TEXTURE_2D, t.tex, 0); gl.drawBuffers([deep ? gl.NONE : gl.COLOR_ATTACHMENT0]); if (deep) gl.clearBufferfv(gl.DEPTH, 0, [0]); else if (fmt.endsWith('ui')) gl.clearBufferuiv(gl.COLOR, 0, [0, 0, 0, 0]); else gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]); gl.framebufferTexture2D(gl.FRAMEBUFFER, at, gl.TEXTURE_2D, null, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return false;
+  }
+  /** what nobody took */
+  drop() { for (const L of this.has.values()) for (const t of L) this.gl.deleteTexture(t.tex); this.has.clear(); this.name = null; this.left = null; }
+}
 export const bindTarget = (gl, t, w, h) => { gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.fb : null); gl.viewport(0, 0, t ? t.w : w, t ? t.h : h); };
 export const buffer = (gl, data, type = gl.ARRAY_BUFFER, usage = gl.STATIC_DRAW) => { const b = gl.createBuffer(); gl.bindBuffer(type, b); gl.bufferData(type, data, usage); return b; };

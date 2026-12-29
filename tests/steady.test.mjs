@@ -27,3 +27,7 @@ test('right after a jump the picture keeps its sharpness, and only then is it ju
   const s = new Sharpness(.5); let now = 1000; s.jumped(now); for (let i = 0; i < 40; i++) s.step(33, 16.7, 25, 5, now += 33); assert.equal(s.k, 1, 'held while everything is new');
   for (let i = 0; i < 40; i++) s.step(33, 16.7, 25, 5, now += 33); assert.ok(s.k < 1, 'and coarser if it stays slow');
 });
+test('with much room to spare the picture gets sharp in one step, not in four', () => {
+  const up = card => { const s = new Sharpness(.6); s.k = .6; let now = 1e5; for (let i = 0; i < 60 && s.k === .6; i++) s.step(16, 25, card, 4, now += 16); return s.k; };
+  assert.equal(up(5), 1); assert.equal(up(20), .68, 'and step by step when the card has enough to do');
+});

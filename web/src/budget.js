@@ -19,7 +19,7 @@ export class Sharpness {
     if (gap > 250 || now < this.calm) return this.k; const { steps, k } = this, at = steps.indexOf(k); this.n++; this.gap += (Math.min(gap, goal * 1.7) /* a single long one says nothing */ - this.gap) * Math.max(.06, 1 / this.n); if (this.n < 12) return k; const over = this.gap / goal;
     if (this.from && this.n > 24) { const [was, g] = this.from; this.from = null; if (this.gap > g * .92 && over > 1.12) { this.vain = now + this.rest; this.rest = Math.min(6e4, this.rest * 2); return this.set(was); } this.rest = 8000; }
     if (over > 1.12 && card > cpu * 1.1 && now > this.vain && at < steps.length - 1) { this.from ||= [k, this.gap]; this.wait = now - this.rose < 5000 ? Math.min(6e4, this.wait * 2) : 1500; this.till = now + this.wait; return this.set(steps[Math.min(steps.length - 1, at + (over > 1.5 ? 2 : 1))]); }
-    if (over < .97 && at > 0 && now > this.till && this.n > 30) { this.rose = now; return this.set(steps[at - 1]); } return k;
+    if (over < .97 && at > 0 && now > this.till && this.n > 30) { this.rose = now; let up = at - 1; while (up > 0 && card > 0 && card * (steps[up - 1] / k) ** 2 < goal * .7) up--; /* with much room to spare not step by step: each one is a small stall */ return this.set(steps[up]); } return k;
   }
   set(k) { if (k !== this.k) { this.k = k; this.n = this.gap = 0; } return k; }
 }

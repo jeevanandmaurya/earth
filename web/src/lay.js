@@ -1,5 +1,5 @@
 // Draws the ground with no more triangles than the screen can show. A piece has 65x65 points whatever it shows; where leaving out every second, fourth ... point moves nothing by a visible amount, it is left out.
-import { sub, clamp } from './math.js'; import { buffer, texture, target, bindTarget } from './gl.js'; import { anchor } from './farm.js'; import { MOST, SIZE } from './planet.js';
+import { sub, clamp } from './math.js'; import { buffer, texture, target, bindTarget, Stock } from './gl.js'; import { anchor } from './farm.js'; import { MOST, SIZE } from './planet.js';
 const NONE = new Uint32Array(4), NONE3 = [0, 0, 0], N = 64, STEP = [1, 2, 4, 8, 16, 32];
 /** how far (m) the ground may move when only every 2nd, 4th ... point is kept: [0, e2, e4, ...]. pos: 65x65 (x, y, z, height above the water). Near a waterline a small change of height moves the shore a long way, so there it counts more */
 export function errors(pos, wet) {
@@ -11,14 +11,14 @@ export function grid() {
   for (const s of STEP) { const x = []; for (let j = 0; j < N; j += s) for (let i = 0; i < N; i += s) { const a = id(i, j), b = id(i + s, j), c = id(i, j + s), d = id(i + s, j + s); (i / s + j / s) & 1 ? x.push(a, b, c, b, d, c) : x.push(a, b, d, a, d, c); } E0.forEach((f, q) => { for (let i = s; i <= N; i += s) { const [a, b] = f(i - s), [c, d] = f(i), k = 4225 + q * 65 + i; x.push(id(a, b), id(c, d), k - s, id(c, d), k, k - s); } }); L.push(x); } return { v: new Float32Array(v), L };
 }
 export class Lay {
-  constructor(gl, planet, least = 1) {
-    this.gl = gl; this.p = planet; this.min = STEP.indexOf(least); const { v, L } = grid(); this.vb = buffer(gl, v); let o = 0; this.at = L.map(x => { const r = [o * 2, x.length]; o += x.length; return r; }); const all = new Uint16Array(o); o = 0; for (const x of L) { all.set(x, o); o += x.length; }
+  constructor(gl, planet, least = 1, stock = new Stock(gl)) {
+    this.gl = gl; this.stock = stock; this.p = planet; this.min = STEP.indexOf(least); const { v, L } = grid(); this.vb = buffer(gl, v); let o = 0; this.at = L.map(x => { const r = [o * 2, x.length]; o += x.length; return r; }); const all = new Uint16Array(o); o = 0; for (const x of L) { all.set(x, o); o += x.length; }
     this.inst = new Float32Array(MOST * SIZE); this.va = gl.createVertexArray(); gl.bindVertexArray(this.va); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); this.eb = buffer(gl, all, gl.ELEMENT_ARRAY_BUFFER); this.ib = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.ib); gl.bufferData(gl.ARRAY_BUFFER, this.inst.byteLength, gl.DYNAMIC_DRAW); for (let i = 1; i < 12; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribDivisor(i, 1); } gl.bindVertexArray(null); this.G = STEP.map(() => []);
     this.piece = texture(gl, { w: 5, h: planet.layers, fmt: 'rgba32f', filter: 'nearest' }); this.rows = new Float32Array(planet.layers * 20);
   }
   /** the picture of shapes, beside the depth of the frame it belongs to */
   size(hdr) {
-    if (this.shape?.depth === hdr.depth) return; const gl = this.gl; for (const s of this.shapes || []) { gl.deleteFramebuffer(s.fb); gl.deleteTexture(s.colors[0].tex); } const T = gl.TEXTURE_2D, near = f => { const tex = gl.createTexture(); gl.bindTexture(T, tex); gl.texStorage2D(T, 1, f, hdr.w, hdr.h); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(T, k, gl.NEAREST); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(T, k, gl.CLAMP_TO_EDGE); return { target: T, tex, w: hdr.w, h: hdr.h }; }; this.shapes = [0, 1].map(() => target(gl, [near(gl.RGBA32UI)], hdr.depth)); this.shape = this.shapes[0]; for (const l of this.looks || []) l.free(); this.looks = [0, 1].map(() => target(gl, [near(gl.RGBA32UI)])); this.rock?.free(); this.rock = target(gl, [near(gl.RGBA32UI)]); this.was = null;
+    if (this.shape?.depth === hdr.depth) return; const gl = this.gl; for (const s of this.shapes || []) { gl.deleteFramebuffer(s.fb); gl.deleteTexture(s.colors[0].tex); } const near = () => this.stock.take(hdr.w, hdr.h, 'rgba32ui', { filter: 'nearest' }); this.shapes = [0, 1].map(() => target(gl, [near()], hdr.depth)); this.shape = this.shapes[0]; for (const l of this.looks || []) l.free(); this.looks = [0, 1].map(() => target(gl, [near()])); this.rock?.free(); this.rock = target(gl, [near()]); this.was = null;
   }
   /** the land: its shape first, then the look of each pixel, once. E: the engine */
   ground(E, U, C, tol) {
