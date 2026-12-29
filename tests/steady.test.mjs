@@ -31,3 +31,7 @@ test('with much room to spare the picture gets sharp in one step, not in four', 
   const up = card => { const s = new Sharpness(.6); s.k = .6; let now = 1e5; for (let i = 0; i < 60 && s.k === .6; i++) s.step(16, 25, card, 4, now += 16); return s.k; };
   assert.equal(up(5), 1); assert.equal(up(20), .68, 'and step by step when the card has enough to do');
 });
+test('a step takes some pictures to prepare; the control waits for it before it judges', () => {
+  // the engine holds step() while the pictures of the new size are made and calls fresh() then: a step that helps is kept
+  const s = new Sharpness(.6); let now = 1e5, real = 1, wait = 0; for (let i = 0; i < 900; i++) { now += 16; if (real !== s.k) { if (++wait > 19) { real = s.k; wait = 0; s.fresh(); } continue; } s.step(Math.max(9, 26 * real * real), 16.7, 24 * real * real, 5, now); } assert.ok(real <= .84 && real >= .68, String(real)); assert.ok(s.vain < 0, 'never thought to be in vain');
+});
