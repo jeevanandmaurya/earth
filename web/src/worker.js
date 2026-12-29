@@ -2,7 +2,7 @@
 import { Base, Tile, unpack, gunzip } from './raster.js'; import { Light } from './lamps.js';
 import { Terrain } from './terrain.js'; import { World } from './world.js';
 import { faceDir, DEG, clamp } from './math.js';
-import { Link, under } from './towns.js'; import { Roads } from './roads.js'; import { City, needs } from './city.js'; import { Store } from './store.js'; import { Ground, record, facts } from './ground.js'; import { Land, files } from './land.js'; import { small, hand } from './form.js'; import { Extras } from './extras.js';
+import { Link, under } from './towns.js'; import { Roads } from './roads.js'; import { City, needs } from './city.js'; import { Store } from './store.js'; import { Ground, record, facts } from './ground.js'; import { Land, files } from './land.js'; import { small, hand } from './form.js'; import { Extras } from './extras.js'; import { open as kernels } from './fast/fast.js';
 small(true, false); /* houses as records */ let gpu = null, land, towns, city, roads, terrain, making, make, root, have, store, plain, extras, ground, build = ''; const tiles = new Map(), packs = new Map(), queue = []; let busy = 0;
 async function loadPack(k) { const r = await store.get(`${root}packs/${k}.bin?v=${build}`, 60000); const out = new Map(); for (const e of unpack(new Uint8Array(await r.arrayBuffer()))) out.set(e.tx + '_' + e.ty, e); return out; }
 async function tile(tx, ty) {
@@ -14,16 +14,17 @@ async function tile(tx, ty) {
     return o;
   })(); tiles.set(k, t); if (tiles.size > 24) tiles.delete(tiles.keys().next().value); t.catch(() => tiles.delete(k)); return t;
 }
-// The colours of a map tile take 50 to 100 ms to work out and every worker needs the same ones after a jump. So they are shared: whoever begins one says so, the others take another, and what is ready goes to all.
-let talk = null, me = 0, drawing = false, heard = null; const wants = new Map(), begun = new Map(), spare = new Map();
+// The colours of a map tile take 50 to 100 ms to work out and every worker needs the same ones after a jump. One worker makes them for all (landworker.js). Only if it is not there (alone) they are made here, and shared: whoever begins one says so, the others take another, and what is ready goes to all.
+let talk = null, me = 0, drawing = false, heard = null, alone = false; const wants = new Map(), begun = new Map(), spare = new Map();
 function share(i, name) {
   me = i || 0; if (!globalThis.BroadcastChannel) return; talk = new BroadcastChannel('earth-land-' + name);
-  talk.onmessage = ({ data: [k, c] }) => { if (!c) { begun.set(k, performance.now()); return; } begun.delete(k); const w = wants.get(k); if (w) { wants.delete(k); w.done(c); } else { spare.delete(k); spare.set(k, c); if (spare.size > 8) spare.delete(spare.keys().next().value); } heard?.(); };
+  talk.onmessage = ({ data: d }) => { if (d.want) return; if (d.hello) { if (!alone) for (const [k, w] of wants) ask(k, w); return; } if (d.fail) { const w = wants.get(d.fail); wants.delete(d.fail); w?.fail(Error(d.error)); return; } const [k, c] = d; if (!c) { begun.set(k, performance.now()); return; } begun.delete(k); const w = wants.get(k); if (w) { wants.delete(k); w.done(c); } else { spare.delete(k); spare.set(k, c); if (spare.size > 8) spare.delete(spare.keys().next().value); } heard?.(); };
 }
 function colours(k, tx, ty, cover) {
   const c = spare.get(k); if (c) { spare.delete(k); return c; } let w = wants.get(k); if (w) return w.p;
-  w = { tx, ty, cover }; w.p = new Promise((a, b) => { w.done = a; w.fail = b; }); wants.set(k, w); draw(); return w.p;
+  w = { tx, ty, cover }; w.p = new Promise((a, b) => { w.done = a; w.fail = b; }); wants.set(k, w); if (talk && !alone) { ask(k, w); setTimeout(() => { if (wants.get(k) === w) solo(); }, 20000); } else draw(); return w.p;
 }
+const ask = (k, w) => talk.postMessage({ want: [k, w.tx, w.ty, w.cover] }), solo = () => { alone = true; if (wants.size) draw(); };
 /** The opened land takes 79 MB, in each worker, and is needed for new tiles only: let go when none was wanted for some seconds. To open it again takes this worker half a second.
  *  On a computer with 8 GB the memory ran out, and while Windows moved it to the disk the picture stood still for seconds */
 let idle = 0; const REST = 4000;
@@ -75,7 +76,7 @@ async function pump() { clearTimeout(quiet); while (busy < 8 && queue.length) { 
 onmessage = async e => {
   const d = e.data;
   if (d.gpu >= 0) { gpu = d.gpu ? (await import('./gpukit.js')).give : null; return; } if (d.init) { if (d.towns) towns = new Link(d.towns, 10); root = d.root; store = new Store(); plain = new Store(); roads = new Roads(async n => new Uint8Array(await (await plain.get(`${root}roads/${n}?v=${build}`, 60000)).arrayBuffer())); if (d.extras) { extras = store.extras = new Extras(d.extras.on, d.extras.root); if (d.extras.on.some(e => e.adds?.includes('roads/'))) roads = new Roads(async n => { const u = await extras.get('roads/' + n); if (!u) throw Error('no finer roads'); return u; }, roads); } have = d.tiles; build = d.build; city = new City(async again => new Uint8Array(await (await store.get(`${root}patterns.bin?v=${build}`, 60000, again)).arrayBuffer()), roads, (la, lo) => terrain.towns.style(la, lo), (la, lo, r) => terrain.folk(la, lo, r)); share(d.i, build); if (globalThis.BroadcastChannel) city.plans.join(new BroadcastChannel('earth-plans-' + build + d.version + (d.tree.moved ? JSON.stringify(d.tree.moved).slice(0, 4000) : '')), d.i || 0); plans(d); ground = new Ground();
-    make = async () => { const [base, people, countries, light, world] = await Promise.all([...[d.base, d.people, d.countries, d.light].map(gunzip), d.world.arrayBuffer().then(b => World.open(new Uint8Array(b)))]); terrain = new Terrain(d.tree, new Base(base), d.places, countries); world.room = 12e6; terrain.world = world; terrain.people = people; terrain.light = new Light(light); if (terrain.tree.moved) towns.more = (la, lo) => terrain.moved(la, lo, 'roofs'); Object.assign(terrain.epoch, d.epoch); }; // what was built before only has to be read: that needs none of the maps
+    make = async () => { const [base, people, countries, light, world] = await Promise.all([...[d.base, d.people, d.countries, d.light].map(gunzip), d.world.arrayBuffer().then(b => World.open(new Uint8Array(b)))]); terrain = new Terrain(d.tree, new Base(base), d.places, countries); { const k = await fetch(new URL('./fast/kernels.wasm', import.meta.url)).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null); terrain.fast = k && kernels(k, true); terrain.fast?.forms(terrain.land); } /* noise and landforms in C++, single precision: millimetres apart from JavaScript, which goes on alone where this cannot run */ world.room = 12e6; terrain.world = world; terrain.people = people; terrain.light = new Light(light); if (terrain.tree.moved) towns.more = (la, lo) => terrain.moved(la, lo, 'roofs'); Object.assign(terrain.epoch, d.epoch); }; // what was built before only has to be read: that needs none of the maps
     const take = g => { if (bye) return g.close(); ground = g; postMessage({ keys: g.facts }); g.facts = null; }, a = [d.version && `${d.version}-${d.epochId}`, d.i, d.n], g = await Ground.open(...a); if (g) take(g); else Ground.when(take, ...a); postMessage({ ready: 1 }); if (d.card && !d.i) { await (making ||= make()); postMessage({ chunk: { gpu: 1, tables: (await import('./gpukit.js')).tables(terrain) } }); } return; }
-  if (d.make) { making ||= make(); return; } if (d.bye) { bye = true; talk?.close(); talk = null; city.plans.close(); queue.length = 0; ground.close(); return; } d.t = performance.now() + performance.timeOrigin; queue.push(d); pump();
+  if (d.alone) return solo(); if (d.make) { making ||= make(); return; } if (d.bye) { bye = true; talk?.close(); talk = null; city.plans.close(); queue.length = 0; ground.close(); return; } d.t = performance.now() + performance.timeOrigin; queue.push(d); pump();
 };

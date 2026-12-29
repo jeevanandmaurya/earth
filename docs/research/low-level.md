@@ -39,7 +39,7 @@ Ground pieces a place really needs (on the screen + soon), of the 832 there is a
 | 3 flat arrays in town planning | objects and tiny arrays, about 55 MB in a worker with the roads | worth it for the roads; the town files wait for `cloud/streets-in-app` |
 | 4 reused memory | mostly done: a piece makes 0.9 MB of arrays, nearly half of it the result itself; clearing away takes 4 % of the time | little left |
 | 5 grid instead of testing all | plots against roads: 5 % of the time in all | small; same files as `cloud/streets-in-app` |
-| 6 WebAssembly | **not used by the app**, and out of date: landform.js works on rows since, `bench.mjs` no longer runs. What the kernels could take over is about a quarter of a piece, of which they save half | at most 12 %. Not now |
+| 6 WebAssembly | written in C++ (`pipeline/fast/`), not used by the app until 29 December 2026 | connected since: see SPEED.md, "C++ for the ground". It was never out of date: in double precision whole pieces are the same to the last bit |
 
 ## Ranked plan
 
@@ -59,4 +59,4 @@ Tried and dropped: all pieces of ground in one large flat picture instead of lay
 
 A trap: a `Sheet` is not a list. `map[i]` gives undefined without a word. `local.js` still read the climate so, and the haze over land was gone; `tests/sky.test.mjs` found it. Use `get(i)` or `cell(x, y)`.
 
-Open: the long waits after a jump, there before this work too; giving room back after mountains; the towns' plans as flat arrays once `cloud/streets-in-app` is in; `kernels.wasm` (103 KB), which the app does not use.
+Open: the long waits after a jump, there before this work too; giving room back after mountains; the towns' plans as flat arrays once `cloud/streets-in-app` is in.

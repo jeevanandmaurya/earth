@@ -1,7 +1,7 @@
 // The WebAssembly kernels against the JavaScript they stand in for: the same to the last digits in double precision, millimetres in single.
 // landform.js works on rows and adds up in another order than the kernels, so the two differ in the 16th digit or so (NEAR); a wrong constant shows up a million times larger.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { open } from '../web/src/fast/fast.js'; import { noise, value } from '../web/src/noise.js'; import { faceDir, rng, A, } from '../web/src/math.js'; import { Base, Tile } from '../web/src/raster.js'; import { Landforms, P as NUM, L0, L1, OCT, LAM, ROW, SS, QS, RU, RM, RS, RB, RW, RO, RQ } from '../web/src/landform.js';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { Terrain } from '../web/src/terrain.js';
+import { open } from '../web/src/fast/fast.js'; import { noise, value } from '../web/src/noise.js'; import { faceDir, dirFace, normal, rng, A, } from '../web/src/math.js'; import { Base, Tile, unpack } from '../web/src/raster.js'; import { Landforms, P as NUM, L0, L1, OCT, LAM, ROW, SS, QS, RU, RM, RS, RB, RW, RO, RQ } from '../web/src/landform.js';
 const bytes = readFileSync(new URL('../web/src/fast/kernels.wasm', import.meta.url)), tree = JSON.parse(readFileSync(new URL('../build/earth.json', import.meta.url))), GB = 131, NN = GB * GB;
 const land = new Landforms(tree, { rock: null }), D = open(bytes), S = open(bytes, true); for (const f of [D, S]) { f.forms(land); f.nodes(land.size); }
 const same = (a, b, what) => { if (!Object.is(a, b) && !(a === 0 && b === 0)) assert.fail(`${what}: ${a} is not ${b}`); };
@@ -74,4 +74,11 @@ test('single precision: millimetres, but for the few points where a step or a fo
 test('neighbours meet: a point gives the same height whichever piece asks, and whichever lane it is in', () => {
   for (const f of [D, S]) for (const [l, shift] of [[12, 128], [12, 4], [7, 2], [6, 1]]) { const all = [3, 8, 14], run = how => { const g = make(f, 9, l, all, how); f.octaves(g.ns * g.ns, 0, g.split, g.cell, g.step * g.cell); f.grid(g.cell, g.split, g.step, g.ns, all); return f.out('h').slice(); }, one = run({}), two = run({ shift });
     for (let j = 0; j < GB; j++) for (let k = shift; k < GB; k++) same(two[j * GB + k - shift], one[j * GB + k], `level ${l} moved ${shift}: ${j} ${k}`); }
+});
+test('whole pieces of ground, as the app builds them: double precision to the last bit, single to millimetres', () => {
+  const A_ = new URL('../web/assets/', import.meta.url), z = p => new Uint8Array(gunzipSync(readFileSync(new URL(p, A_)))), base = new Base(z('base.bin')), T = new Terrain(tree, base, [], z('countries.bin')), kept = {}; T.people = z('people.bin');
+  const tile = (tx, ty) => { const k = tx + '_' + ty; if (k in kept) return kept[k]; let e; try { e = unpack(new Uint8Array(readFileSync(new URL(`packs/${tx / 3 | 0}_${ty / 3 | 0}.bin`, A_)))).find(e => e.tx === tx && e.ty === ty); } catch { /* sea */ } return kept[k] = e ? new Tile(tx, ty, e.wave, new Uint8Array(gunzipSync(e.rest)), base, e.fine) : null; };
+  const make = f => { T.fast = f; return places.map(([la, lo, l]) => { const q = dirFace(normal(la, lo)), S = 1 << l; return T.chunk(q[0], l, (q[1] + 1) / 2 * S | 0, (q[2] + 1) / 2 * S | 0, tile); }); }, places = [[46.12, 7.62, 12], [25.4, 9.6, 10], [-3.1, -60.1, 13], [51.5, 1.4, 11]];
+  const [a, b, c] = [null, open(bytes), open(bytes, true)].map(f => { f?.forms(T.land); return make(f); }); let most = 0, texels = 0, all = 0; a.forEach((p, i) => { assert.deepEqual(b[i], p, 'piece ' + places[i]); for (let k = 0; k < p.pos.length; k++) most = Math.max(most, Math.abs(p.pos[k] - c[i].pos[k])); for (let k = 0; k < p.t1.length; k++, all++) if (Math.abs(p.t1[k] - c[i].t1[k]) > 1) texels++; });
+  console.log(`single precision: a corner of the ground moves ${(most * 1000).toFixed(1)} mm at most, ${texels} of ${all} colours by more than 1 of 255`); assert.ok(most < .05 && texels < all * 1e-4);
 });

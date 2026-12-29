@@ -1,7 +1,7 @@
 # WebAssembly SIMD for noise, landforms and heights
 
 Branch `speed-wasm`, measured 2026-12-25 on a cloud machine (Xeon 2.3 GHz, **4 cores**, Node 22, Chromium), against `speed` at `cb2abf7`.
-The kernels are in `web/src/fast/`. **Nothing in the app uses them yet**: `terrain.js` belongs to another part. The hook is ready as [speed-wasm.patch](speed-wasm.patch).
+The kernels are in `web/src/fast/`. **The app uses the landform kernel since 29 December 2026** (`worker.js`, single precision; SPEED.md, "C++ for the ground"). `bench.mjs`, named below, is gone: `FAST=0|1|2 node tools/perf-cpu.mjs` compares.
 
 ## Result
 

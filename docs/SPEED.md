@@ -172,3 +172,29 @@ What it costs:
 **Not mended: long waits after a jump.** Before and after, the first city holds the picture up for 1 to 4 s in most runs. All waits over .15 s in Paris and Tokyo together: 3.2 s a run before (7 runs), 2.9 s after (9 runs). After, one of 1.2 to 2 s fell on Tokyo in 3 of 9 runs, before in none of 7; the cause is not known. Neither the full room for ground nor the full room for tree pictures was shown to be it.
 
 Pictures of Tokyo, the Alps and the Amazon, clouds off, clock stopped: .18, .76 to .96 and .05 % of the points differ by more than 24 of 255. Two runs of the old program differ by up to .36, 1.28 and .04 %.
+
+## C++ for the ground, one worker for the land (29 December 2026)
+
+What a jump into a city waits for is the processor: 28 to 35 s of work for Tokyo, shared by three workers. The time is spread over hundreds of small functions; noise and landforms are the largest part that is plain arithmetic.
+
+- **Noise and landforms in C++** (`pipeline/fast/`, `web/src/fast/kernels.wasm`), loaded by every ground worker, single precision, four points at a time. JavaScript goes on alone where the kernels cannot run, and for single points. `tests/fast.test.mjs` builds whole pieces both ways: the same to the last bit in double precision; in single a corner moves by 1.7 mm at most. **A formula changed in `landform.js` or `noise.js` must be changed in the C++ too**, and built with `pipeline/fast/build.sh` (clang 18 with lld).
+- **One worker opens the land colours for all** (`landworker.js`). It takes .9 s and 79 MB, and all three did it, again after every jump. If it is missing the ground workers do it as before.
+
+One piece, `N=2 FAST=0|1|2 node tools/perf-cpu.mjs`:
+
+| ms | all places | Tokyo |
+|---|---|---|
+| JavaScript | 42.2 | 100.2 |
+| C++, double | 38.3 | 95.6 |
+| C++, single (used) | 35.4 | 93.4 |
+
+Complete after a jump, seconds, High, 1920 x 1080, with the usual limit on pictures a second, in turns:
+
+| | before (2 runs) | after (3 runs) |
+|---|---|---|
+| Tokyo | 17.3, 15.0 | 16.1, 12.4, 13.7 |
+| New York | 23.3, 22.6 | 21.5, 20.6, 16.4 |
+
+Without that limit (`--disable-frame-rate-limit`) there is hardly a difference: the pictures then take the processor that the workers need. Measure loading with the limit.
+
+Six workers instead of three gave nothing for Tokyo (17 s; each piece took 178 instead of 115 ms). This laptop has one memory module, and threads that read memory at random together get 1.7 times the speed of one. Cities are mostly town planning and lists of houses: that is where the next gain is, by doing less work and touching less memory, not by another language.
