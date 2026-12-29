@@ -9,8 +9,8 @@ const END = Infinity, PICK = { boxes: [[[.3, 0], [END, 1]], [[END, 2]], [[2.4, 2
 /** a group of records: list k (number l), class c, and up to which size it is drawn with which shape */
 const group = (k, l, c, till) => ({ k, l, c, till, pick: s => { for (const [e, q] of till) if (s < e) return q; return NO; } });
 const ALL = NAMES.flatMap((k, l) => CLASSES[k].map((_, c) => group(k, l, c, PICK[k][c]))), SOLID = ALL.filter(g => g.k !== 'grounds' && g.k !== 'crowns'), LEAF = [group('crowns', 4, 0, [[.25, 7], [.6, 8], [END, 9]])];
-/** what stands near enough to hide a lot, in its plainest shape: laid down first */
-const FIRST = [[0, 0, 1], [0, 1, 2], [1, 0, 3], [1, 1, 3], [2, 0, 4]].map(([l, c, mesh]) => group(NAMES[l], l, c, [[END, mesh]]));
+/** what hides a lot, in its plainest shape: laid down first. Never anything that ALL leaves out at the same size, or there would be a hole in the picture */
+const FIRST = [[0, 0, 1], [0, 1, 2], [1, 0, 3], [1, 1, 3], [2, 0, 4]].map(([l, c, mesh]) => group(NAMES[l], l, c, [[PICK[NAMES[l]][c].at(-1)[0], mesh]]));
 export const WHAT = { all: ALL, cast: SOLID, crown: LEAF, first: FIRST };
 /** the sizes at which anything changes its shape. Between two of them all is drawn alike, so what a tile costs and which shapes it takes are looked up, not worked out */
 const TILL = [...new Set(Object.values(WHAT).flatMap(w => w.flatMap(g => g.till.map(t => t[0]))))].filter(e => e < END).sort((a, b) => a - b), STEPS = TILL.length + 1, level = s => { let i = 0; while (i < TILL.length && s >= TILL[i]) i++; return i; };
