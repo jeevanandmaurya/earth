@@ -11,10 +11,12 @@ export const spare = { room: Infinity, used: 0, keep: 0 /* ms that the ground le
 /** How sharp the picture may be drawn. Goes by how regularly pictures come, not by the time the graphics card needs for one: a card with little to do slows itself down, and then takes long for little.
  *  Coarser as soon as they come late because of the card, but only if that helps: else it was something else, and the step is taken back. Sharper again after a while in time; after a try that failed it waits twice as long for the next */
 export class Sharpness {
-  constructor(least) { this.steps = [1, .92, .84, .76, .68, .6, .55, .5].filter(k => k >= least); this.k = 1; this.n = this.gap = 0; this.till = this.rose = this.vain = -1e9; this.wait = 1500; this.rest = 8000; this.from = null; /* sharpness and gap before the last step down */ }
+  constructor(least) { this.steps = [1, .92, .84, .76, .68, .6, .55, .5].filter(k => k >= least); this.k = 1; this.n = this.gap = 0; this.till = this.rose = this.vain = -1e9; this.wait = 1500; this.rest = 8000; this.from = null; /* sharpness and gap before the last step down */ this.calm = -1e9; }
+  /** the eye has jumped to another place: the pictures now come late because everything is new, not because they are too sharp. And each step makes some fifteen new pictures to draw into, which is a stall of its own */
+  jumped(now) { this.calm = now + 1500; this.n = this.gap = 0; this.from = null; }
   /** gap: ms since the last picture. goal: ms there should be at most. card: ms the graphics card took for one of the last, cpu: ms the processor took */
   step(gap, goal, card, cpu, now) {
-    if (gap > 250) return this.k; const { steps, k } = this, at = steps.indexOf(k); this.n++; this.gap += (Math.min(gap, goal * 1.7) /* a single long one says nothing */ - this.gap) * Math.max(.06, 1 / this.n); if (this.n < 12) return k; const over = this.gap / goal;
+    if (gap > 250 || now < this.calm) return this.k; const { steps, k } = this, at = steps.indexOf(k); this.n++; this.gap += (Math.min(gap, goal * 1.7) /* a single long one says nothing */ - this.gap) * Math.max(.06, 1 / this.n); if (this.n < 12) return k; const over = this.gap / goal;
     if (this.from && this.n > 24) { const [was, g] = this.from; this.from = null; if (this.gap > g * .92 && over > 1.12) { this.vain = now + this.rest; this.rest = Math.min(6e4, this.rest * 2); return this.set(was); } this.rest = 8000; }
     if (over > 1.12 && card > cpu * 1.1 && now > this.vain && at < steps.length - 1) { this.from ||= [k, this.gap]; this.wait = now - this.rose < 5000 ? Math.min(6e4, this.wait * 2) : 1500; this.till = now + this.wait; return this.set(steps[Math.min(steps.length - 1, at + (over > 1.5 ? 2 : 1))]); }
     if (over < .97 && at > 0 && now > this.till && this.n > 30) { this.rose = now; return this.set(steps[at - 1]); } return k;

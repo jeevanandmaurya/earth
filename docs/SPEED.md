@@ -169,7 +169,7 @@ What it costs:
 - In high mountains the room for ground grows once, from 448 to 832 pieces: about four waits of .2 s. It does not shrink again, so after mountains the textures take as much as before.
 - With 8 GB or less a city left behind is no longer kept whole on the card; going back reads it from the device again. Browsers that report more than 8 GB get the full room at once, and so save less.
 
-**Not mended: long waits after a jump.** Before and after, the first city holds the picture up for 1 to 4 s in most runs. All waits over .15 s in Paris and Tokyo together: 3.2 s a run before (7 runs), 2.9 s after (9 runs). After, one of 1.2 to 2 s fell on Tokyo in 3 of 9 runs, before in none of 7; the cause is not known. Neither the full room for ground nor the full room for tree pictures was shown to be it.
+**Long waits after a jump, as they were.** Before and after, the first city holds the picture up for 1 to 4 s in most runs. All waits over .15 s in Paris and Tokyo together: 3.2 s a run before (7 runs), 2.9 s after (9 runs). After, one of 1.2 to 2 s fell on Tokyo in 3 of 9 runs, before in none of 7; mended since, see "The first jump to the ground".
 
 Pictures of Tokyo, the Alps and the Amazon, clouds off, clock stopped: .18, .76 to .96 and .05 % of the points differ by more than 24 of 255. Two runs of the old program differ by up to .36, 1.28 and .04 %.
 
@@ -220,3 +220,23 @@ After a jump into a city planning the town was about a quarter of what the worke
 Work of the three workers for one jump to Tokyo, seconds: fields 5.4 to 3.0, streets 4.2 to 2.7, landmarks 1.4 to .5, roads over roads 1.1 to .5, looking up main roads 1.0 to nearly none.
 
 Ground complete after a jump, old and new in turns: New York 16.5 to 14.6 s (4 runs each), Tokyo 12.9 to 12.2 s (5 old and 3 new runs with the same pieces). When nothing is missing the workers already build what the next step of the zoom will need; the faster version comes to that earlier, and "complete" counts those pieces too. In three more runs for Tokyo it built 38 to 93 of them and took 12.2 to 14.2 s.
+
+## The first jump to the ground (29 December 2026)
+
+From space into a city the picture stood still for .3 to 2.4 s. The page did nothing meanwhile; the graphics driver did.
+
+- **Programs used for the first time.** A driver finishes a program at its first use. Six had theirs in the first jump, among them the two largest (fields and soil, 61,000 characters). Now each is used once behind the loading screen: the small ones in `warm.js`, fields and soil in `lay.js`, one a picture. Nobody reads what they draw there.
+- **In the state they are used in.** With other blending, depth or kind of triangles the driver begins anew, so `warm.js` now draws every program in its real state.
+- **The loading screen waits** until those are used and 15 pictures have come evenly (`settled()`), 4 s at most.
+- **Sharpness is held for 1.5 s after a jump** (`Sharpness.jumped`). It used to go down three or four steps at once there, and each step makes some 15 new pictures to draw into.
+
+Space to Paris, 1920x1080, old and new in turns, 9 s after the jump:
+
+| | longest wait, mean (worst) | all waits over .15 s, mean | start until ready, mean |
+|---|---|---|---|
+| driver has never seen the programs, old (3 runs) | 561 (598) ms | 1986 ms | 13.1 s |
+| same, new (3) | 196 (295) ms | 224 ms | 15.1 s |
+| everyday, old (5) | 582 (1938) ms | 891 ms | 12.4 s |
+| everyday, new (6) | 255 (373) ms | 431 ms | 14.1 s |
+
+The start takes 1.5 to 2 s longer for it. (The everyday runs of the new version were partly made with a limit of 8 s for the loading screen instead of 4.) The worst old run, 1938 ms, came while the computer had 0 MB of memory free; that is not mended here and can still happen with 8 GB and other programs open. **A new program, or an old one with a new state, belongs into the list in `warm.js`.**

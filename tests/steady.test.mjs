@@ -23,3 +23,7 @@ test('the light of the sky comes back bit by bit, true to half a percent', async
   for (const v of V) { const m = Math.floor(Math.min(1, Math.max(0, (Math.log2(Math.max(Math.abs(v), 1e-6)) + 20) / 32)) * 4095 + .5); for (let b = 0; b < 12; b++) B.push(m >> b & 1); B.push(v < 0 ? 1 : 0); } // as BIT_FS does it
   const N = unbits(B); V.forEach((v, i) => assert.ok(Math.abs(N[(i / 3 | 0) * 4 + i % 3] - v) <= Math.abs(v) * .005 + 2e-6, v + ' ' + N[(i / 3 | 0) * 4 + i % 3])); assert.equal(N[3], 1);
 });
+test('right after a jump the picture keeps its sharpness, and only then is it judged', () => {
+  const s = new Sharpness(.5); let now = 1000; s.jumped(now); for (let i = 0; i < 40; i++) s.step(33, 16.7, 25, 5, now += 33); assert.equal(s.k, 1, 'held while everything is new');
+  for (let i = 0; i < 40; i++) s.step(33, 16.7, 25, 5, now += 33); assert.ok(s.k < 1, 'and coarser if it stays slow');
+});
