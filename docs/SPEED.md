@@ -198,3 +198,25 @@ Complete after a jump, seconds, High, 1920 x 1080, with the usual limit on pictu
 Without that limit (`--disable-frame-rate-limit`) there is hardly a difference: the pictures then take the processor that the workers need. Measure loading with the limit.
 
 Six workers instead of three gave nothing for Tokyo (17 s; each piece took 178 instead of 115 ms). This laptop has one memory module, and threads that read memory at random together get 1.7 times the speed of one. Cities are mostly town planning and lists of houses: that is where the next gain is, by doing less work and touching less memory, not by another language.
+
+## Planning towns with less work (29 December 2026)
+
+After a jump into a city planning the town was about a quarter of what the workers did. Nothing about the towns changed: both fingerprints (`tools/perf-cpu.mjs`, `tools/perf-towns.mjs`) are the same as before.
+
+- **A field of houses** (600 m, `plots()` in `townplan.js`) took 32 ms in the app. The numbers of a house now lie side by side and in the order of the squares they stand in, so a look at the neighbours is one step in memory; before they were in a dozen lists. What becomes of a house is worked out when somebody asks, not for whole rings around the field.
+- **A hamlet** only wants to know whether two streets of the pattern pass through it. It grows its own few hundred metres for that, not whole squares of 1.2 km that another worker was growing too.
+- **Churches, schools and halls** of a settlement are placed once a worker; before, every piece placed them again (832 times for 177 places).
+- **Main roads** near a square are looked up in squares of 3 km; before, all 30,000 of the city were compared each time.
+- **Roads over roads** (`rules/levels.js`): junctions have numbers for names, and roads that pass no bridge are passed over at once.
+
+| ms a field, `tools/perf-towns.mjs` | before | now |
+|---|---|---|
+| Tokyo | 17.2 | 8.8 |
+| Paris | 22.3 | 12.3 |
+| New York | 17.0 | 8.0 |
+| Lagos | 7.9 | 6.2 |
+| Delhi | 14.2 | 9.4 |
+
+Work of the three workers for one jump to Tokyo, seconds: fields 5.4 to 3.0, streets 4.2 to 2.7, landmarks 1.4 to .5, roads over roads 1.1 to .5, looking up main roads 1.0 to nearly none.
+
+Ground complete after a jump, old and new in turns: New York 16.5 to 14.6 s (4 runs each), Tokyo 12.9 to 12.2 s (5 old and 3 new runs with the same pieces). When nothing is missing the workers already build what the next step of the zoom will need; the faster version comes to that earlier, and "complete" counts those pieces too. In three more runs for Tokyo it built 38 to 93 of them and took 12.2 to 14.2 s.

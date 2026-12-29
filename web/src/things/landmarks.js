@@ -48,7 +48,7 @@ function streets(city, s) {
 const SITES = new WeakMap();
 /** puts each building of a settlement beside a street near its middle: adds {e, n (metres from its point), yaw, box}. shut: () => outlines of ground with another use, metres from its point */
 export function sites(city, s, list, shut) {
-  let by = city && SITES.get(city); if (city && !by) SITES.set(city, by = new Map()); if (by?.size > 6000) by.clear(); const key = s.lat * 1e7 + s.lon; let o = by?.get(key); if (o) return o;
+  const all = city?.c /* the town itself, not the view of one piece: pieces beside and below each other ask for the same ones */; let by = all && SITES.get(all); if (all && !by) SITES.set(all, by = new Map()); if (by?.size > 6000) by.clear(); const key = s.lat * 1e7 + s.lon; let o = by?.get(key); if (o) return o;
   const segs = city ? streets(city, s) : [], roads = segs.map(([a, b, c, d, hw]) => { const l = Math.hypot(c - a, d - b) || 1, u = -(d - b) / l * hw, v = (c - a) / l * hw; return { R: [[a + u, b + v], [c + u, d + v], [c - u, d - v], [a - u, b - v]], e: (a + c) / 2, n: (b + d) / 2, r: l / 2 + hw }; }), taken = shut ? shut() : [];
   const clear = (R, e, n, r) => !meets(taken, R) && !roads.some(q => Math.abs(q.e - e) < q.r + r && Math.abs(q.n - n) < q.r + r && meets([q.R], R));
   o = list.map((b, i) => {
