@@ -1,6 +1,6 @@
 // Quadtree of terrain chunks: decides what to load, keeps it in a fixed GPU pool, draws all of it in one instanced call.
 import { faceDir, dirFace, place, sub, len, dot, clamp, A, toGeo, hash } from './math.js';
-import { texture, buffer, widen, wipe } from './gl.js';
+import { texture, buffer, widening, wipe } from './gl.js';
 import { SCATTER } from './terrain.js';
 import { anchor } from './farm.js'; import { spare } from './budget.js';
 import { facts } from './ground.js';
@@ -16,7 +16,7 @@ export const MOST = 4096, DEEP = 2; // parts drawn at once; chunks a worker is g
 /** numbers a drawn piece takes */
 export const SIZE = 41;
 /** pieces there is room for at first, and after each time that a place needs more (then all that the quality allows). Cities need 330 to 390, the Alps 780; room for 100 pieces is 48 MB on the graphics card */
-const ROOMS = [448];
+const ROOMS = [448], EASE = 48, COPY = 8e6; /* bytes a picture */
 const SOFT = 500, STAGES = [[10, 6]] /* sharp, and the blurred level that stands in for it */, SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 /** how far a point of a piece is bent, 0..1: 1 at a blurred cell, 0 half a cell away from it. The same sum stands in shaders/terrain.js. Two pieces side by side get the same number on their common edge */
 export function soft({ w, c, x, y }, gx, gy) { const a = x + gx * c, b = y + gy * c, L = d => Math.max(0, 1 - 2 * d), D = Math.hypot; return Math.max(w[0], w[1] * L(a), w[2] * L(1 - a), w[3] * L(b), w[4] * L(1 - b), w[5] * L(D(a, b)), w[6] * L(D(1 - a, b)), w[7] * L(D(a, 1 - b)), w[8] * L(D(1 - a, 1 - b))); }
@@ -49,13 +49,22 @@ export class Planet {
   /** a piece of the flat map, or the facts of a point (atlas.js) */
   atlas(q) { return new Promise((ok, no) => { const w = this.workers.reduce((a, b) => b.load < a.load ? b : a), id = this.nid++; this.jobs.set(id, { ok, no }); w.load++; w.postMessage({ id, atlas: q }); }); }
   query(lat, lon, cell = 1.2, road = false) { return new Promise((ok, no) => { const w = this.workers[0], id = this.nid++; this.jobs.set(id, { ok, no }); w.load++; w.postMessage({ id, query: { lat, lon, cell, road } }); }); }
-  /** room for more pieces, one kind of texture a picture. What is loaded stays */
-  grow() { if (this.more || this.cap === this.layers) return; const to = ROOMS.find(n => n > this.cap && n < this.layers) || this.layers; this.more = { to, left: [this.pos, ...this.t] }; }
-  widen() { const m = this.more; if (m.left.length) return widen(this.gl, m.left.shift(), m.to, [...this.ready].map(n => n.layer).concat(this.half && this.half[0][0].layer >= 0 ? this.half[0][0].layer : [])); const a = []; for (let L = m.to - 1; L >= this.cap; L--) a.push(L); this.free = a.concat(this.free); this.cap = m.to; this.more = null; this.bias = 1; }
+  /** room for more pieces. What is loaded stays. The four textures, 200 MB, are copied one after the other, some pieces a picture: whole ones held up four pictures for 100 to 180 ms each, just when a city came in */
+  grow() { if (this.more || this.cap === this.layers) return; const to = ROOMS.find(n => n > this.cap && n < this.layers) || this.layers; this.more = { to, left: [this.pos, ...this.t], now: null, list: null, fresh: new Set() }; }
+  /** true when nearly all pieces are in use: time to grow, while there still is room for those that come meanwhile */
+  crowded() { if (this.more || this.cap === this.layers || this.free.length > EASE) return false; const F = this.frame - 2, S = this.frame - 7; let n = this.free.length; for (const k of this.ready) if (k.l > 0 && k.used < F && k.soon < S && ++n > EASE) return false; return true; }
+  widen() {
+    const m = this.more; if (!m.now && m.left.length) { m.tex = m.left.shift(); m.now = widening(this.gl, m.tex, m.to); m.fresh.clear(); const h = this.half?.[0][0].layer; m.list = [...this.ready].map(n => n.layer); if (this.half && h >= 0) m.fresh.add(h); return; }
+    if (m.now) {
+      const n = Math.max(6, Math.round(COPY / (m.tex.w * m.tex.w * (m.tex === this.pos ? 16 : 4)))), h = this.half?.[0][0].layer; if (m.list.length < n) for (const L of m.fresh) if (L !== h) { m.list.push(L); m.fresh.delete(L); } // the one that is just being written comes last
+      m.now.copy(m.list.splice(0, n)); if (m.list.length) return; if (m.fresh.size) m.now.copy([...m.fresh]); m.now.done(); m.now = null; return;
+    }
+    const a = []; for (let L = m.to - 1; L >= this.cap; L--) a.push(L); this.free = a.concat(this.free); this.cap = m.to; this.more = null; this.bias = 1;
+  }
   /** brings one piece in, in steps, so that no picture has to wait for all of it: into a free pool layer, evicting the least recently used chunk. It is not shown before the last step */
   *put(n, r) {
     const gl = this.gl; if (!this.free.length) { let o = null; const F = this.frame - 2, S = this.frame - 7, rank = k => k.used + (k.soon >= S ? 1e9 : 0); for (const k of this.ready) if (k.l > 0 && k.used < F && (!o || rank(k) < rank(o))) o = k; if (!o || (o.soon >= S && n.used < F)) { n.state = 0; n.retry = performance.now() + 500; if (this.cap < this.layers) this.grow(); else if (n.used >= F) this.bias = Math.min(3, this.bias * 1.04); return; } this.drop(o); }
-    const L = n.layer = this.free.pop(), T = gl.TEXTURE_2D_ARRAY; if (r.gpu) this.gpu.put(r, L); else { gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.bindTexture(T, this.pos.tex); gl.texSubImage3D(T, 0, 0, 0, L, 65, 65, 1, gl.RGBA, gl.FLOAT, r.pos); for (const i of [0, 2, 1]) { const w = this.t[i].w; gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.bindTexture(T, this.t[i].tex); gl.texSubImage3D(T, 0, 0, 0, L, w, w, 1, gl.RGBA, gl.UNSIGNED_BYTE, r['t' + i]); if (i) yield; } }
+    const L = n.layer = this.free.pop(), T = gl.TEXTURE_2D_ARRAY; this.more?.fresh.add(L); if (r.gpu) this.gpu.put(r, L); else { gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.bindTexture(T, this.pos.tex); gl.texSubImage3D(T, 0, 0, 0, L, 65, 65, 1, gl.RGBA, gl.FLOAT, r.pos); for (const i of [0, 2, 1]) { const w = this.t[i].w; gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.bindTexture(T, this.t[i].tex); gl.texSubImage3D(T, 0, 0, 0, L, w, w, 1, gl.RGBA, gl.UNSIGNED_BYTE, r['t' + i]); if (i) yield; } }
     if (r.lamp) { gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.lamp.tex); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, L, 129, 129, 1, gl.RED, gl.UNSIGNED_BYTE, r.lamp); } this.white[L] = r.lamp ? r.white : n.l < 7 ? -1 : 0; { let s = 0; if (r.lamp) for (let i = 0; i < r.lamp.length; i += 7) s += r.lamp[i] ** 2; this.glow[L] = r.lamp ? s / 65025 / r.lamp.length * 7 : 0; }
     n.build = r.build || null; this.learn(n, facts(r)); n.pos = r.pos; if (r.scatter || r.build || r.street) { n.scatter = r.scatter; n.fit = r.props; n.street = r.street; n.kit = r.kit; if (this.onScatter) yield* this.onScatter(n); }
     n.state = 2; n.wet = r.minD < 0; n.t2 = r.t2; n.bare = r.bare; n.gc = n.l >= 14 ? thumb(r.t1) : null; n.born = performance.now(); n.org = r.center.map(v => mod(v, 1024)); n.orb = r.center.map(v => mod(v, 262144)); if (n.used >= this.frame - 2) { n.used = this.frame; this.stats.fresh++; } n.gen = this.stats.made; n.card = !!r.gpu; this.ready.add(n); if (r.far) this.far?.add(n, r.far);
@@ -66,7 +75,7 @@ export class Planet {
   kids(n) { return n.kids || (n.kids = [0, 1, 2, 3].map(i => new Node(n.f, n.l + 1, n.x * 2 + (i & 1), n.y * 2 + (i >> 1), n)), n.kids); }
   /** cam: {pos, planes, focal (px), height}, returns draw list */
   update(cam, q, ahead) { // ahead: cameras that will be needed soon; their chunks load after this one's and only into room that is free
-    this.frame++; if (this.more) this.widen(); this.gpu?.step(); spare.open(); let t = performance.now(); const now = [], wait = []; for (const p of this.pending) if (p !== this.half?.[0]) (p[0].used >= this.frame - 2 ? now : wait).push(p);
+    this.frame++; if (this.more) this.widen(); else if (!(this.frame & 7) && this.crowded()) this.grow(); this.gpu?.step(); spare.open(); let t = performance.now(); const now = [], wait = []; for (const p of this.pending) if (p !== this.half?.[0]) (p[0].used >= this.frame - 2 ? now : wait).push(p);
     for (let k = 0, n = 0; ;) { if (!this.half) { if (this.more && !this.free.length) { now.splice(0, k); break; } /* there will be room in a moment */ const p = now[k] ? now[k++] : n++ && spare.left() < 2 ? null : wait.shift(); if (!p) { now.splice(0, k); break; } this.half = [p, this.put(...p)]; } if (this.half[1].next().done) this.half = null; if (spare.left() < spare.keep) { now.splice(0, k); break; } } spare.shut(); while (wait.length > 150) wait.shift()[0].state = 0; this.pending = (this.half ? [this.half[0]] : []).concat(now, wait); // what is on screen first, then what may be next
     const list = [], want = [], later = [], F = this.frame; this.views ||= 0; let coming = 0, rank = 0; const scan = (cam, want, show) => { const C = cam.pos, view = ++this.views, base = cam.alt < cam.height ? -450 : 0, reach = h => Math.sqrt(h * (h + 2 * A)), hz = reach(Math.max(cam.alt - base, 2)), detail = q.detail * (this.bias ||= 1), shadow = q.shadow(cam), at = cam.planes.map(p => dot(p, C)); // each view has its own reach
     // 2: may be seen, 1: may throw a shadow into the picture, 0: neither. Beyond the horizon only what is high enough shows; sideways the chunk's own corners count, not a sphere around it

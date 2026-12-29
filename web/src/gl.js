@@ -41,13 +41,19 @@ export function texture(gl, { w, h, layers = 0, depth3 = 0, fmt = 'rgba8', data 
   if (mip && data) { gl.generateMipmap(target); const a = gl.getExtension('EXT_texture_filter_anisotropic'); if (a) gl.texParameterf(target, a.TEXTURE_MAX_ANISOTROPY_EXT, 4); }
   return { target, tex, w, h, layers, name: fmt, filter, fmt: f, type: t };
 }
+/** has the graphics card memory of its own? Built-in ones share the main memory */
+export function ownMemory(gl) { const x = gl.getExtension('WEBGL_debug_renderer_info'), n = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); return /nvidia|geforce|quadro|radeon (rx|pro)|intel.* arc.* [ab]\d/i.test(n); }
 /** wipes the first layer of a new texture of many layers. Otherwise browsers write zeros into all of them before the first other use, which holds them up for up to a fifth of a second (measured: 160 -> 65 ms for 220 MB). Every layer has to be filled before it is read */
 export function wipe(gl, t) { const back = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING), fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fb); gl.framebufferTextureLayer(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t.tex, 0, 0); gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, back); gl.deleteFramebuffer(fb); return t; }
 /** a texture of layers gets room for more of them. list: the layers that hold something. The object stays the same, so whoever uses it need not know. Levels made from others (mip) have to be made again */
-export function widen(gl, t, layers, list, o = {}) {
-  const T = t.target, old = t.tex, was = t.layers, fb = gl.createFramebuffer(), n = texture(gl, { w: t.w, h: t.h, layers, fmt: t.name, filter: t.filter, ...o }); wipe(gl, n); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb); gl.bindTexture(T, n.tex);
-  for (const L of list) if (L < was) { gl.framebufferTextureLayer(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, old, 0, L); gl.copyTexSubImage3D(T, 0, 0, 0, L, 0, 0, t.w, t.h); }
-  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.deleteTexture(old); t.tex = n.tex; t.layers = layers;
+export function widen(gl, t, layers, list, o = {}) { const w = widening(gl, t, layers, o); w.copy(list); w.done(); }
+/** the same in portions, for textures that take the card too long at once: makes the larger one; copy(list) as often as wanted, done() puts it in its place. What is written into t meanwhile has to be copied after that */
+export function widening(gl, t, layers, o = {}) {
+  const T = t.target, old = t.tex, was = t.layers, n = texture(gl, { w: t.w, h: t.h, layers, fmt: t.name, filter: t.filter, ...o }); wipe(gl, n);
+  return {
+    copy(list) { const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb); gl.bindTexture(T, n.tex); for (const L of list) if (L < was) { gl.framebufferTextureLayer(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, old, 0, L); gl.copyTexSubImage3D(T, 0, 0, 0, L, 0, 0, t.w, t.h); } gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); gl.deleteFramebuffer(fb); },
+    done() { gl.deleteTexture(old); t.tex = n.tex; t.layers = layers; },
+  };
 }
 /** measures how long the graphics card works on each picture; null where the browser does not tell */
 export function clock(gl) {
