@@ -1,5 +1,5 @@
 // Quadtree of terrain chunks: decides what to load, keeps it in a fixed GPU pool, draws all of it in one instanced call.
-import { faceDir, dirFace, place, sub, len, dot, clamp, A, toGeo, hash } from './math.js';
+import { faceDir, dirFace, place, sub, len, dot, clamp, A, toGeo, hash } from './math.js'; import { TOP } from './lamps.js'; import { tone } from './nightmap.js';
 import { texture, buffer, widening, wipe } from './gl.js';
 import { SCATTER } from './terrain.js';
 import { anchor } from './farm.js'; import { spare } from './budget.js';
@@ -151,7 +151,9 @@ let a = n.up, k = 1; while (a && a.state < 2) { a = a.up; k++; } if (!a) { if (!
   draw(C, pick) { const gl = this.gl, I = this.inst; let k = 0; const now = performance.now(); for (const [n, d, v, w, h] of this.list) { if (k === MOST) break; if (n.seen < this.frame - 1) { let a = n.up; while (a && a.state < 2) a = a.up; if (a?.seen >= this.frame - 2) n.born = now; } n.seen = this.frame; if (!pick(n, d, v, w)) continue; const o = k++ * SIZE, c = sub(n.c, C), ax = n.f < 4 ? n.f & 1 : 2; I[o] = c[0]; I[o + 1] = c[1]; I[o + 2] = c[2]; I[o + 3] = n.layer; I[o + 4] = n.size / 128; I[o + 5] = clamp((now - n.born) / 350, 0, 1); I[o + 6] = ax + (h || 0) * 1e-6; I[o + 7] = n.l >= 4 ? 1 : 0; for (let i = 0; i < 3; i++) { I[o + 8 + i] = n.org[i]; I[o + 11 + i] = n.orb[i]; } for (let i = 0; i < 4; i++) I[o + 14 + i] = (n.anc ||= anchor(n.c))[i]; I[o + 18] = w ? w[0] : 0; I[o + 19] = w ? w[1] : 0; I[o + 20] = w ? w[2] : 1; this.bent(n, I, o + 21); }
     if (!k) return 0; gl.bindVertexArray(this.va); gl.bindBuffer(gl.ARRAY_BUFFER, this.ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, I, 0, k * SIZE); gl.drawElementsInstanced(gl.TRIANGLES, this.count, gl.UNSIGNED_SHORT, 0, k); gl.bindVertexArray(null); return k; }
   /** how much lamps light the surroundings of a place, 0..1: for things that stand there */
-  lampsAt(n) { const b = this.leaf(n); return b ? Math.min(1, this.glow[b[0].layer] * 8) : 0; }
+  /** light of lamps on the ground here, r g b, in units of the sun (.075 / 3.1 of the strength in lamps.js) */
+  lampLight(n) { const b = this.leaf(n); if (!b) return null; const L = b[0].layer, e = this.glow[L] * TOP * .075 / 3.1, k = this.white[L] - 1; return e > 0 ? tone(clamp(k, 0, 1)).map(v => v * e) : null; }
+  lampsAt(n) { const b = this.leaf(n); return b ? Math.min(1, this.glow[b[0].layer] * TOP * 5) : 0; }
   /** the piece that is drawn under a direction, or null when that place is not in the picture */
   shown(n) { if (!this.at) return null; const [f, u, v] = dirFace(n); for (let l = this.maxLevel; l >= 0; l--) { const s = 1 << l, k = this.at.get(spotOf(f, l, clamp((u + 1) / 2 * s | 0, 0, s - 1), clamp((v + 1) / 2 * s | 0, 0, s - 1))); if (k?.pos) return [k, u, v]; } return null; }
   /** deepest loaded chunk under a direction */

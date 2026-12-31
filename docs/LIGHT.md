@@ -30,7 +30,15 @@ Some 10 % of what is left falls between 96 and 38 km everywhere: there the light
 
 Only the camera opens wider the higher it is (`uNightK` in `look.js`), by one smooth curve.
 
-**What stands in a street** is lit by the lamps that stand there. `glow.js` draws the light on the ground round the camera from above, in three squares, each eight times as wide as the one before; headlights and shop fronts are added. `lampLight(P, n)` in `shaders/glow.js` works out from it where the nearest lamp is: how fast the light grows from point to point says how far away its foot is. Walls, trees, grass, cars, people and far things all call it.
+**What stands in a street** is lit by the lamps that stand there, and road, pavement, cars, walls and people all ask the same function: `lampLight(P, n)` in `shaders/glow.js`. (Until 2027-01-01 the road had a formula of its own, nearly twice as strong, and its corners had none: a road like lava beside a black car.) `glow.js` prepares for it, seen from above round the camera:
+
+- the light on the ground in three squares, each eight times as wide as the one before; headlights and shop fronts are added;
+- which lamp is nearest, and where its head hangs. Its light comes from there, falls off with the square of the way, glints on paint, glass and wet ground (`lampShine`);
+- how high everything stands. From that each of the 64 nearest lamps works out its shadows once, for 512 directions and 128 distances: the least (H - h) / r of what stands nearer. A point is lit if it lies above that line. A pixel looks up six numbers. (Searching along the ray for every pixel gave the same shadows but took 35 ms on a street in Detroit; this takes less than 1.)
+
+Things are taken for solid down to the ground: no light passes under a car. Trees throw no shadow from lamps yet. Shadows of lamps are off on the light setting.
+
+The eye takes lamps for white half way (`white` in `probe.js`), so streets under yellow lamps are warm, not orange. Dust on roads in towns is mostly grey.
 
 ## Mirrors
 

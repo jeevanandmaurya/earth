@@ -16,7 +16,7 @@ float dash(float v,float on,float off,float a){if(off<.01)return 1.;float P=on+o
 void main(){float dist=length(vP),fade=uDeck>.5?1.:smoothstep(860.,560.,dist);if(fade<=0.)discard;float px=dist*uPix;vec3 V=-vP/dist;float gr=max(dot(V,uUp),.02);float a=max(fwidth(vUV.x),1e-4)*.7,al=max(fwidth(vUV.y),1e-4)*.7;
  float hw=vA.x/8.,code=vA.w,ty=mod(code,4.),rank=mod(floor(code/4.),8.),one=mod(floor(code/32.),2.),lit=mod(floor(code/64.),2.),town=step(128.,code),u=vUV.x,v=vUV.y,mu=dot(uUp,uSun);vec2 q=vec2(u,v);vec4 n1=texture(uNoise,q/7.+vSeed*.37),n2=texture(uNoise,q.yx/2.1),n3=texture(uNoise,q/vec2(31.,83.)+vSeed*.11),nf=texture(uNoise,mat2(.8,.6,-.6,.8)*q*.61);float near=sat(.03/px);
  vec3 c;float A=1.,gloss=0.;vec3 Px=dFdx(vP),Py=dFdy(vP);vec2 gx=dFdx(q),gy=dFdy(q),dn=vec2(0);float det=gx.x*gy.y-gy.x*gx.y,fp=max(sqrt(length(gx)*length(gy)),1e-4),hg=.5,shd=0.,ro=.5;vec3 Eu=normalize((Px*gy.y-Py*gx.y)*sign(det)),Ev=normalize((Py*gx.x-Px*gy.x)*sign(det)); // directions across and along the road
- vec3 dirt=mix(uDirt,vS*1.12,.8)*(.85+.3*n3.r);dirt=mix(dirt,vec3(dot(dirt,vec3(.3,.55,.15))),.35); /* trodden and littered, never as pure as the soil */vec2 st=vec2(dot(uSun,Eu),dot(uSun,Ev))/max(mu,.22); // the earth of this place, dusted pale
+ vec3 dirt=mix(uDirt,vS*1.12,.8)*(.85+.3*n3.r);dirt=mix(dirt,vec3(dot(dirt,vec3(.3,.55,.15))),.35+.45*town); /* in towns mostly rubbed stone and soot */ /* trodden and littered, never as pure as the soil */vec2 st=vec2(dot(uSun,Eu),dot(uSun,Ev))/max(mu,.22); // the earth of this place, dusted pale
  float apron=step(6.5,rank);if(ty<.5&&rank>5.5&&rank<6.5){ // a railway: ballast, sleepers and rails. vA.y: gauge in cm, vA.z: tracks, + 4 for sleepers of concrete
   float two=step(1.5,mod(vA.z,4.)),x=two>.5?abs(u)-2.:u,g=vA.y*.005+.036;vec3 tn=mix(vec3(.185,.172,.160),vS,.12);c=tn*(.62+.55*n1.r);stones(q,.06,.85,fp,st,tn,c,dn,hg,shd);stones(q+3.1,.026,.6,fp,st,tn,c,dn,hg,shd);c*=mix(vec3(1),vec3(.80,.66,.54),band(abs(x)-g,.30,a)*.75);
   float sl=smoothstep(.13+al,.13-al,abs(mod(v,.62)-.31))*smoothstep(1.30+a,1.30-a,abs(x));sl=mix(sl,.40*smoothstep(1.3+a,1.3-a,abs(x)),smoothstep(.2,.5,al));vec3 wood=vA.z>3.5?vec3(.25,.24,.225):vec3(.075,.058,.045);c=mix(c,wood*(.75+.5*n2.g),sl*(.55+.4*n1.g));dn*=1.-sl;
@@ -25,7 +25,7 @@ void main(){float dist=length(vP),fade=uDeck>.5?1.:smoothstep(860.,560.,dist);if
   float lanes=max(1.,floor(hw*2./3.3+.35)),lw=hw*2./lanes,lx=abs(fract((u+hw)/lw)-.5)*lw+apron*9.;c*=1.-.13*smoothstep(.5,.1,abs(lx-.78))*uRoad.x*1.6;c*=1.-.10*smoothstep(.35,.0,lx)*uRoad.x;
   float pt=step(1.-uRoad.x*.30,hash1(floor(vec2(u/1.7+vSeed,v/5.3))+vSeed));c*=mix(1.,.80,pt*(1.-conc)); // patches
   float cr=smoothstep(.028,.0,abs(n1.g-.5))*smoothstep(.45,.65,n3.b)*uRoad.x;c*=1.-.55*cr*sat(.05/px);if(conc>.5)c*=1.-.45*max(band(mod(v+2.25,4.5)-2.25,.012,al),band(u,.012,a));
-  c=mix(c,dirt*.8,smoothstep(hw-1.4,hw+.1,abs(u)+(n1.b-.5)*1.6+(n2.g-.5)*.5)*sat(uRoad.x*1.3)*(1.-town*.2)); /* dust creeps in from the edges */
+  c=mix(c,dirt*.8,smoothstep(hw-1.4,hw+.1,abs(u)+(n1.b-.5)*1.6+(n2.g-.5)*.5)*sat(uRoad.x*1.3)*(1.-town*.55)); /* dust creeps in from the edges; towns are swept */
   {vec4 ph=texture(uNoise,q/vec2(3.1,4.3)+vSeed*.53);float broke=smoothstep(.55,.85,uRoad.x);c=mix(c,dirt*.55,smoothstep(.66,.70,ph.r*.7+n2.g*.3)*broke*sat(.3/a));c*=1.-.22*smoothstep(.55,.8,n3.g)*uRoad.x;}
   if(px<.12){float ur=mix(.45,1.,town),e=hw-abs(u); // near the eye: the stones in the tar, joints and sealed cracks, covers, gutters and their drains, rubber before the lights
    {vec3 tn=mix(c*1.35,vec3(.30,.29,.27),.35);float k=conc>.5?.10:.42;vec2 d0=dn;stones(q+11.3,.017,k,fp,st,tn,c,dn,hg,shd);stones(q+5.7,.009,k*1.3,fp,st,tn*1.1,c,dn,hg,shd);dn=mix(d0,dn,.35);shd*=.3;}
@@ -61,8 +61,8 @@ void main(){float dist=length(vP),fade=uDeck>.5?1.:smoothstep(860.,560.,dist);if
  vec3 L=sunLight(RE+.05,mu)*cloudShade(uUp,mu);float s=shadow(vP,uUp),nt=smoothstep(.04,-.06,mu);c=mix(c,vec3(.80,.84,.9),uSnowT*(ty<.5?.30*smoothstep(.3,.7,n1.g):.85));float rain=textureLod(uWeather,geoUV(normalize(uCam+vP)),0.).b*uCloudOn*(1.-uSnowT),damp=smoothstep(.02,.25,rain);c*=mix(1.,.55,damp);vec3 N;if(uDeck>.5&&ty>2.5){N=normalize(cross(Px,Py));if(dot(N,V)<0.)N=-N;}else N=normalize(uUp+Eu*dn.x+Ev*dn.y);float nl=max(dot(N,uSun),0.)*step(-.02,mu);
  vec3 res=c*(L*nl*s*3.1*(1.-.85*shd)*facing(nl,max(dot(N,V),.04),dot(V,uSun),ro)+skyE(N,uUp,mu)*3.1);{float F=.02+.98*pow(1.-max(dot(uUp,V),0.),5.);float pud=damp*(.35+.65*smoothstep(.45,.6,n1.r));vec3 sk_=skyR(reflect(-V,N),uUp,mu)*.55;if(damp>.1&&F>.03){vec4 m_=mirror(vP,reflect(-V,normalize(mix(N,uUp,.7*pud))),uUp,.22*(1.-.7*pud));sk_=mix(sk_,m_.rgb,m_.a);}res+=sk_*F*pud*A;}
  vec3 H=normalize(V+uSun);res+=L*s*pow(max(dot(H,uUp),0.),40.)*gloss*.07*(.5+n1.r);
- if(nt>0.&&lit>.5&&uLamp.x>1.){float st=uLamp.x*(rank<1.5?uLamp.z:1.),ph=mod(v,st),d0=min(ph,st-ph);float uo=abs(u)-hw*.55,h2=uLamp.y*uLamp.y,e=0.;for(int k=0;k<2;k++){float d=k==0?d0:st-d0;float r2=d*d+uo*uo*.6+h2;e+=h2*uLamp.y/(r2*sqrt(r2));}res+=c*uLampC*e*.13*nt;}
- if(nt>0.&&uGlowOn>.5){vec2 s_;if(glowAt(vP,s_)>=0)res+=c*SHOP*textureLod(uGlowT,s_,0.).g*.075*nt;}
+ if(nt>0.){if(uDeck<.5){res+=c*lampLight(vP,N)*nt;res+=lampShine(N,V,.03,mix(.62,.14,damp))*nt*(.3+.7*damp);}
+  else if(lit>.5&&uLamp.x>1.){float st=uLamp.x*(rank<1.5?uLamp.z:1.),ph=mod(v,st),d0=min(ph,st-ph);float uo=abs(u)-hw*.55,h2=uLamp.y*uLamp.y,e=0.;for(int k=0;k<2;k++){float d=k==0?d0:st-d0;float r2=d*d+uo*uo*.6+h2;e+=h2*uLamp.y/(r2*sqrt(r2));}res+=c*uLampC*e*.075*nt;}} // on a bridge: the map of light holds the ground below it
  o=vec4(res,A*fade);}`;
 export const PROP_VS = COMMON + `
 layout(location=0)in vec3 aPos;layout(location=1)in vec3 aNor;layout(location=2)in vec4 aCol;layout(location=3)in vec2 aUV;uniform highp usampler2D uPick;uniform highp sampler2D uThings;uniform uvec4 uAt[128];uniform vec4 uOwn;
@@ -104,8 +104,8 @@ void main(){int m=int(vC.a*255./10.+.5);vec4 tx=vec4(1);if(m==9||m==13||m==14)tx
  else if(m==20){c=vec3(.01);gloss=1.;spec=2000.;} // a mirror
  if(dot(n,uUp)>.6&&m!=5&&m!=19)c=mix(c,vec3(.8,.84,.9),uSnowT*.8);
  vec3 L=sunLight(RE+.05,mu)*cloudShade(uUp,mu),R=reflect(-V,n);float s=shadow(vP,n),au=dot(n,uUp),nl=max(dot(n,uSun),0.),F=.05+.95*pow(1.-max(dot(n,V),0.),5.);nl=mix(nl,sat((dot(n,uSun)+.4)/1.4)*.8,thin);if(m==20)F=.92;
- vec3 res=c*(L*s*nl*3.1+skyE(n,uUp,mu)*3.1);vec3 sky=skyR(R,uUp,mu);if(coat>.5){float h=dot(R,uUp),st=smoothstep(.02,.22,h+.10*(texture(uNoise,R.xy*.7+vR).r-.5));sky=mix(vec3(dot(sky,vec3(.3,.6,.1)))*vec3(.34,.33,.31),sky,st);} if(gloss>.3){vec4 m_=mirror(vP,R,n,m==4?.15:.01);sky=mix(sky,m_.rgb,m_.a);}/* what stands around and is not in the picture is darker than the sky: that line along the flanks makes paint look like paint */res=mix(res,res*(1.-F*gloss)+sky*F*gloss,1.)+sky*gloss*.05+L*s*pow(max(dot(R,uSun),0.),spec)*gloss*4.;
- if(nt>0.)res+=c*lampLight(vP,n)*nt;o=vec4(res+glow*nt+(m==5?c*.25:vec3(0)),1.);}
+ vec3 res=c*(L*s*nl*3.1+skyE(n,uUp,mu)*3.1);vec3 sky=skyR(R,uUp,mu);if(coat>.5){float h=dot(R,uUp),st=smoothstep(.02,.22,h+.10*(texture(uNoise,R.xy*.7+vR).r-.5));sky=mix(vec3(dot(sky,vec3(.3,.6,.1)))*vec3(.34,.33,.31),sky,st);}if(gloss>.05&&nt>0.)sky+=nightEnv(vP,R)*nt; if(gloss>.3){vec4 m_=mirror(vP,R,n,m==4?.15:.01);sky=mix(sky,m_.rgb,m_.a);}/* what stands around and is not in the picture is darker than the sky: that line along the flanks makes paint look like paint */res=mix(res,res*(1.-F*gloss)+sky*F*gloss,1.)+sky*gloss*.05+L*s*pow(max(dot(R,uSun),0.),spec)*gloss*4.;
+ if(nt>0.){res+=c*lampLight(vP,n)*nt;if(gloss>.05)res+=lampShine(n,V,coat>.5?.05:.3,coat>.5?.05:.35)*gloss*nt;}o=vec4(res+glow*nt+(m==5?c*.25:vec3(0)),1.);}
 #endif
 `;
 export const WIRE_VS = COMMON + `

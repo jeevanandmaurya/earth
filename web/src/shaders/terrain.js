@@ -374,6 +374,6 @@ void main(){if(!place())discard;ivec2 ip=ivec2(gl_FragCoord.xy);uvec4 c1=texelFe
  // The same light at every distance: near it comes with the piece, on the largest pieces it is the mean of all towns under a point (nightmap.js). Only the camera opens wider the higher it stands (uNightK)
  float nt=smoothstep(.03,-.12,mu)*uPeople,wl=texelFetch(uPiece,ivec2(2,int(vT.z+.5)),0).w;
  if(nt>0.&&wl!=0.){vec3 E;float e;if(wl>.5){e=textureLod(uLampT,vT,0.).r;e*=e*${TOP.toFixed(1)};E=mix(vec3(1.,.55,.20),vec3(1.,.88,.70),wl-1.)*e;}else{E=textureLod(uNight,geoUV(up),max(0.,log2(max(px,vI.x)/9800.))).rgb*${FULL.toFixed(2)};e=E.r;}
-  if(uGlowOn>.5){vec2 s_;if(glowAt(vP,s_)>=0)res+=col*SHOP*textureLod(uGlowT,s_,0.).g*.075*nt*(1.-wet);} // shop fronts and headlights
-  res+=nt*uNightK*(1.-wet)*E*(col*.075+mix(e*.08,.04,smoothstep(5.,40.,px))*smoothstep(1.5,5.,px));}
+  bool by_=false;if(uGlowOn>.5){vec2 s_;int i_=glowAt(vP,s_);if(i_==0){by_=true;res+=col*lampLight(vP,n)*nt*uNightK*(1.-wet);if(damp>.1||wet>.1)res+=lampShine(normalize(mix(n,up,max(damp,wet)*.7)),V,.02,mix(.5,.12,max(damp,wet)))*nt*max(damp,wet);}else if(i_>0)res+=col*SHOP*textureLod(uGlowT,s_,0.).g*.075*nt*(1.-wet);} // near the camera lamps throw shadows; shop fronts and headlights
+  res+=nt*uNightK*(1.-wet)*E*((by_?vec3(0):col*.075)+mix(e*.08,.04,smoothstep(5.,40.,px))*smoothstep(1.5,5.,px));}
  o=vec4(res,1.);}`;

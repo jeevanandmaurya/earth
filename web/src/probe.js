@@ -21,7 +21,7 @@ export class Probe {
   /** how far the camera opens: by a little more than half of what the light has fallen below that of a high sun, so that dusk is still dusk */
   expo(k = .84, least = .78, most = 5.5) { if (!this.now) return 0; const w = this.now, E = w[28] * .3 + w[29] * .59 + w[30] * .11; return clamp(k * (.75 / Math.max(E, 1e-5)) ** .55, least, most); }
   /** a camera, like the eye, takes the light it is in for white, but only about half way: evenings stay warm. From space there is no such light */
-  white(hk) { const w = [28, 29, 30].map(i => Math.max(this.now[i], 1e-5)), m = w[0] * .3 + w[1] * .59 + w[2] * .11, k = .55 * clamp(1.5 - hk / 40, 0, 1), v = w.map(q => clamp((m / q) ** k, .6, 1.7)), l = v[0] * .3 + v[1] * .59 + v[2] * .11; return v.map(q => q / l); }
+  white(hk, lamps = null) { const w = [28, 29, 30].map((i, k) => Math.max(this.now[i], 1e-5) + (lamps ? lamps[k] : 0)), m = w[0] * .3 + w[1] * .59 + w[2] * .11, k = .55 * clamp(1.5 - hk / 40, 0, 1), v = w.map(q => clamp((m / q) ** k, .6, 1.7)), l = v[0] * .3 + v[1] * .59 + v[2] * .11; return v.map(q => q / l); }
   /** Fetches the numbers from the graphics card. To read a buffer or a pixel stops the page until the browser has worked off all that was ordered before: measured up to 5.6 s. Only the answer
    *  "was anything drawn" comes by itself. So each number is asked for bit by bit: a dot is drawn if the bit is set. Some questions in a picture, the answers some pictures later */
   read(now) {
@@ -39,6 +39,6 @@ export class Probe {
         this.asked = this.heard = 0; }
     }
     if (!this.now) return { uSH: new Float32Array(18), uSky0: [1, 1, 1, 0], uWhite: [1, 1, 1] }; let d = 0; for (let i = 0; i < 32; i++) { const q = this.to[i] - this.now[i]; d = Math.max(d, Math.abs(q) / (Math.abs(this.to[i & 3]) + 1e-5)); this.now[i] = d > .5 || e.frame < 5 ? this.to[i] : this.now[i] + q * .15; } if (d > .02 || this.asked >= 0) e.wake(); // glides to the new light
-    const sh = new Float32Array(18); for (let k = 0; k < 6; k++) for (let c = 0; c < 3; c++) sh[k * 3 + c] = this.now[k * 4 + c]; return { uSH: sh, uSky0: [this.now[24], this.now[25], this.now[26], 1], uWhite: this.white(hk) };
+    const sh = new Float32Array(18); for (let k = 0; k < 6; k++) for (let c = 0; c < 3; c++) sh[k * 3 + c] = this.now[k * 4 + c]; return { uSH: sh, uSky0: [this.now[24], this.now[25], this.now[26], 1], uWhite: this.white(hk, U.uPeople > 0 && U.uSun.reduce((a, v, i) => a + v * cam.n[i], 0) < .02 ? e.planet.lampLight(cam.n) : null) };
   }
 }

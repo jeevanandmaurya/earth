@@ -133,6 +133,6 @@ void main(){vec4 S=floor(vS+.5);GX=dFdx(vUV);GY=dFdy(vUV);
     float share=4.*h.x*h.y/(A.z*st);c=mix(c,mix(base*.93,mix(vec3(.045,.05,.055),B.rgb,.18),share),far*.9);w=mix(w,share*.8,far);gloss=gone?w*.15:w;float on2=step(.50,id2);glow=gone?vec3(0):w*mix(on2*(.35+.8*id),.16,far)*lit*mix(vec3(1),vec3(1.,.8,.55),max(cur,bl))*mix(lamp,vec3(mix(1.,.3,sat(.07/a-.35))),max(cur,bl));if(tower)glow=w*towerLight(vec2(floor((bx+.5)*A.z/3.),fy),px,mod(seed,128.))*.5;}}
   if(k!=11&&!shop)c*=1.-.10*lines(vUV.y+st*0.,st,.02,ay)*step(.5,fy);
  }
- vec3 L=sunLight(RE+.05,mu)*cloudShade(uUp,mu),R=reflect(-V,n);float sh=shadow(vP,n),au=dot(n,uUp),nt=smoothstep(.04,-.06,mu),F=.04+.9*pow(1.-slant,5.);vec3 sky=skyR(R,uUp,mu);if(gloss>.2){vec4 m_=mirror(vP,R,n,.01);sky=mix(sky,m_.rgb,m_.a);} /* the street in the windows */
+ vec3 L=sunLight(RE+.05,mu)*cloudShade(uUp,mu),R=reflect(-V,n);float sh=shadow(vP,n),au=dot(n,uUp),nt=smoothstep(.04,-.06,mu),F=.04+.9*pow(1.-slant,5.);vec3 sky=skyR(R,uUp,mu);if(gloss>.05&&nt>0.)sky+=nightEnv(vP,R)*nt;if(gloss>.2){vec4 m_=mirror(vP,R,n,.01);sky=mix(sky,m_.rgb,m_.a);} /* the street in the windows */
  vec3 res=c*(L*sh*max(dot(n,uSun),0.)*3.1+skyE(n,uUp,mu)*3.1);float g=min(gloss,1.);res=mix(res,res*(1.-F*g)+sky*F*g+sky*.045*g,1.);res+=L*sh*pow(max(dot(R,uSun),0.),300.)*g*3.;
- if(nt>0.)res+=c*lampLight(vP,n)*nt;o=vec4(res+glow*nt*.30,1.);}`;
+ if(nt>0.){res+=c*lampLight(vP,n)*nt;if(g>.1)res+=lampShine(n,V,.05,.05)*g*nt;}o=vec4(res+glow*nt*.30,1.);}`;

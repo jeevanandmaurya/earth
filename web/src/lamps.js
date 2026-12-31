@@ -2,7 +2,7 @@
 // How much light people use is a fact of the place (assets/light.bin): a satellite's picture of the night measured once against the map of towns, 1 being Berlin or London.
 import { clamp, hash } from './math.js';
 const W = 512, H = 256;
-export const SIDE = 129, TOP = 1.6, REACH = 45; // points along a piece; the strongest light a byte can say (1: right under a lamp); metres a lamp is felt
+export const SIDE = 129, TOP = 4, REACH = 45; // points along a piece; the strongest light a byte can say (1: right under a lamp); metres a lamp is felt
 /** light of streets spread over all the ground of a town, as the finer pieces have it on average (tests/lamps.test.mjs) */
 export const SPREAD = .16;
 export class Light {
