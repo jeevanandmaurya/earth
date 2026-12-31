@@ -46,6 +46,6 @@ export function openStreets(q) {
 }
 /** houses of a field (what plots() of townplan.js gives) */
 export function packHouses(H) {
-  const n = H.length, K = kinds(), o = list([n * 6, n, n * 4], [n]), { F, I, U } = o; for (let i = 0; i < n; i++) { const h = H[i], f = i * 6, u = i * 4; F[f] = h.x; F[f + 1] = h.y; F[f + 2] = h.a; F[f + 3] = h.w; F[f + 4] = h.d; F[f + 5] = h.sb; I[i] = h.h; U[u] = h.row; U[u + 1] = h.cl; U[u + 2] = h.side + 1; U[u + 3] = K.of(h.t); } return { b: o.b, n: o.n, size: o.size, t: JSON.stringify(K.T) };
+  const n = H.length, K = kinds(), o = list([n * 6, n, n * 4], [n]), { F, I, U } = o; for (let i = 0; i < n; i++) { const h = H[i], f = i * 6, u = i * 4; F[f] = h.x; F[f + 1] = h.y; F[f + 2] = h.a; F[f + 3] = h.w; F[f + 4] = h.d; F[f + 5] = h.sb; I[i] = h.h; U[u] = h.row; U[u + 1] = h.cl; U[u + 2] = h.side + 1 | (h.on ? 4 : 0); U[u + 3] = K.of(h.t); } return { b: o.b, n: o.n, size: o.size, t: JSON.stringify(K.T) };
 }
-export function openHouses(q) { const { F, I, U } = views(q.b, q.size), T = JSON.parse(q.t), o = new Array(q.n[0]); for (let i = 0; i < o.length; i++) { const f = i * 6, u = i * 4; o[i] = { x: F[f], y: F[f + 1], a: F[f + 2], w: F[f + 3], d: F[f + 4], h: I[i], row: U[u], cl: U[u + 1], side: U[u + 2] - 1, sb: F[f + 5], t: T[U[u + 3] - 1] }; } return o; }
+export function openHouses(q) { const { F, I, U } = views(q.b, q.size), T = JSON.parse(q.t), o = new Array(q.n[0]); for (let i = 0; i < o.length; i++) { const f = i * 6, u = i * 4; o[i] = { x: F[f], y: F[f + 1], a: F[f + 2], w: F[f + 3], d: F[f + 4], h: I[i], row: U[u], cl: U[u + 1], side: (U[u + 2] & 3) - 1, on: U[u + 2] > 3, sb: F[f + 5], t: T[U[u + 3] - 1] }; } return o; }

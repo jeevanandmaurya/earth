@@ -239,8 +239,11 @@ export const SOIL_FS = LOOK + `uniform highp usampler2D uField;uniform int uFarm
   cav=sat(K.gul*.6+K.fine*.5)*rk;}
  {vec3 v=fn-n*dot(fn,n);float nx=n[ax];v-=n*(v[ax]/(abs(nx)<.05?.05:nx));dn+=pl(v,ax)/mix(1.,.35,smoothstep(0.,4000.,dist));} // the relief of the fields in the same two numbers as that of the materials
  uvec2 b=uvec2(clamp(dn/8.+.5,0.,1.)*65535.+.5);o=uvec4(pk9(col),b.x|(b.y<<16),pk4(vec4(hgt,G.x/1.1,G.w,rk)),pk4(vec4(pond,fcv,rock,cav)));}`;
+/* the same for the view from space: grain that is always some pixels large, laid on the globe itself (whole numbers of turns round it, so no line shows where east meets west). r: brighter or darker, gb: lean */
+const AFAR = `vec3 afar(vec2 g,float px){float e=max(log2(40030000./(max(px,1.)*110.)),4.),i=floor(e),k=e-i,n=exp2(i),c=max(sin(g.y*3.14159),.06),l=max(log2(float(textureSize(uNoise,0).x)/110.)-k-log2(c)*.5,0.);vec2 a=g*vec2(n,n*.5);vec4 m=mix(textureLod(uNoise,a+i*.37,l),textureLod(uNoise,a*2.+(i+1.)*.37,l+1.),k),w=mix(textureLod(uNoise,a*.25+i*.29,l-2.),textureLod(uNoise,a*.5+(i+1.)*.29,l-1.),k);return vec3((m.r-.5)*1.4+(m.a-.5)*.6+(w.g-.5)*1.1,m.gb-.5)*smoothstep(.06,.25,c);}
+`;
 /* second half: what lies on it. Open ground, sand, salt, towns, stones, water and snow */
-export const TERRAIN_FS = LOOK + `uniform highp usampler2D uCrag;uniform highp usampler2D uSoilP;uniform int uFar;
+export const TERRAIN_FS = LOOK + AFAR + `uniform highp usampler2D uCrag;uniform highp usampler2D uSoilP;uniform int uFar;
 ` + STONE + FILL + HERE + ROCK + WHAT + `
  float rk=0.,pond=0.,fcv=0.,cav=0.;if(uFar==0){uvec4 su=texelFetch(uSoilP,ivec2(gl_FragCoord.xy),0);vec4 s1_=un4(su.z),s2_=un4(su.w);col=un9(su.x);dn=(vec2(su.y&65535u,su.y>>16)/65535.-.5)*8.;hgt=s1_.x;G.x=s1_.y*1.1;G.w=s1_.z;rk=s1_.w;pond=s2_.x;fcv=s2_.y;cav=s2_.w;rock=s2_.z;} /* from space SOIL_FS has nothing to add and is left out */ if(fcv>0.)soil*=mix(.60,.88,dry*.4);vec3 bump=vec3(0);
  // ice and old snow that the map shows: none of the ground patchwork belongs on it
@@ -327,7 +330,8 @@ col=mix(col,vec3(.27,.215,.15)*(.9+.3*n16.x),smoothstep(.46,.60,v1.g+(v0.a-.5)*.
    grain(q,fp,G.y,G.z*o,col,dn);}
   G.x=min(1.1,sqrt(G.x*G.x+.10*smoothstep(.02,.4,fp)));} // bumps too small to see still make the ground rough
  {vec3 fr=fractal(q,fp);float on=(1.-paved)*(1.-riv)*(1.-pond)*smoothstep(90000.,12000.,dist)*(live>.5?.4:1.),veg=max(sat((col.g-col.r)*14.+.25),tree),am=mix(mix(.75,.95,rock),1.15,veg)*(1.-.9*sand*(1.-rock))*mix(1.,.62,fcv);
-  col*=exp(fr.x*am*on);col=mix(col,col*vec3(1.16,1.,.80),(fr.y*1.6)*on*.8);dn+=fr.yz*on*mix(.9,1.7,max(rock,veg))*(1.-.6*fcv);hgt=mix(hgt,sat(hgt+fr.x*.4),on);}
+  col*=exp(fr.x*am*on);col=mix(col,col*vec3(1.16,1.,.80),(fr.y*1.6)*on*.8);dn+=fr.yz*on*mix(.9,1.7,max(rock,veg))*(1.-.6*fcv);hgt=mix(hgt,sat(hgt+fr.x*.4),on);
+  float up2_=smoothstep(12000.,90000.,dist)*(1.-riv)*(1.-pond);if(up2_>.01){vec3 af=afar(geoUV(up),px);float bare_=1.-veg,am2=(mix(.34,.62,bare_)+.35*smoothstep(.02,.10,slope))*(1.-.75*icy)*(1.-.5*sand);col*=exp(af.x*am2*up2_);col=mix(col,col*mix(vec3(.88,1.04,.90),vec3(1.14,.99,.84),bare_),(af.y*1.8)*up2_*(1.-icy));dn+=af.yz*up2_*(.25+3.*smoothstep(.01,.08,slope));}}
  // ---- water in the ground: rain now, and the edge of any river, lake or sea. Wet ground is darker and stronger in colour; hollows stay wet longest
  float rain=textureLod(uWeather,g,0.).b*uCloudOn*smoothstep(-2.,1.,T)*smoothstep(60000.,20000.,dist),damp=max(smoothstep(.02,.25,rain)*.85,fine*smoothstep(1.5,.15,vW)*step(-.5,vW)*.8)*(1.-riv)*(1.-pond);
  if(damp>.01){damp=sat(damp+damp*((.5-hgt)*.7*near+(nz.g-.5)*.5));float lu=max(dot(col,vec3(.21,.72,.07)),.002);col=mix(col,col*pow(col/lu,vec3(.25))*mix(.56,.8,smoothstep(1.,1.4,col.g/max(col.r,.001))),smoothstep(0.,.3,damp));
@@ -350,7 +354,7 @@ col=mix(col,vec3(.27,.215,.15)*(.9+.3*n16.x),smoothstep(.46,.60,v1.g+(v0.a-.5)*.
  float ao=(1.-.3*cav*(1.-sn))*sat(.62+.38*smoothstep(.15,.55,t0.z))*mix(1.,.68+.32*smoothstep(.08,.55,hgt),near),wood=smoothstep(.3,.8,tree)*(1.-paved)*(1.-fcv)*(1.-live)*smoothstep(1500.,300.,dist);
  uvec2 no=uvec2(clamp(octe(n)*.5+.5,0.,1.)*4095.+.5);o=uvec4(pk9(col),no.x|(no.y<<12)|(uint(clamp(G.x/1.1,0.,1.)*255.+.5)<<24),pk4(vec4(ao,hgt,shd,rk)),pk4(vec4(sn,damp,wood,(floor(wet*127.+.5)+(pond>riv?128.:0.))/255.)));}`;
 /* light on it: sun, sky, moon, lamps, and the shine of water */
-export const LIT_FS = COMMON + LIGHT + PLACE + `out vec4 o;uniform highp usampler2D uLook;uniform sampler2DArray uT0;uniform sampler2DArray uT1;uniform sampler2D uNight;uniform sampler2DArray uLampT;uniform sampler2D uNoise;uniform float uPeople;
+export const LIT_FS = COMMON + LIGHT + PLACE + 'uniform sampler2D uNoise;' + AFAR + `out vec4 o;uniform highp usampler2D uLook;uniform sampler2DArray uT0;uniform sampler2DArray uT1;uniform sampler2D uNight;uniform sampler2DArray uLampT;uniform float uPeople;
 vec4 ng(vec2 u,vec2 a,vec2 b){return textureGrad(uNoise,u,a,b);}
 ${GROUND}
 void main(){if(!place())discard;ivec2 ip=ivec2(gl_FragCoord.xy);uvec4 c1=texelFetch(uLook,ip,0);vec4 c0=vec4(un9(c1.x),float(c1.y>>24)/255.*1.1);vec3 col=c0.rgb,n=oct(vec2(c1.y&4095u,(c1.y>>12)&4095u)/4095.*2.-1.),geo=oct(textureLod(uT0,vT,0.).xy*2.-1.),pe=uCam+vP,up=normalize(pe);vec4 k1=un4(c1.z),k2=un4(c1.w);float aos=k1.x,hgt=k1.y,shd=k1.z,rk=k1.w,sn=k2.x,damp=k2.y,wood=k2.z,wet=floor(k2.w*255.+.5);bool still_=wet>127.;wet=(still_?wet-128.:wet)/127.;
@@ -368,5 +372,5 @@ void main(){if(!place())discard;ivec2 ip=ivec2(gl_FragCoord.xy);uvec4 c1=texelFe
  // people at night: the ground shines nowhere by itself. Lamps and houses light its own colour, and from the air the bright spots under the lamps are seen as points; from space the light runs together
  float nt=smoothstep(.03,-.12,mu)*uPeople,wl=texelFetch(uPiece,ivec2(2,int(vT.z+.5)),0).w,up_=smoothstep(11.,14.6,log(max(dist,1.)));
  if(nt>0.){float e=wl>.5?textureLod(uLampT,vT,0.).r:0.;e*=e*${TOP.toFixed(1)}*(1.-wet);if(up_<1.&&e>0.)res+=nt*mix(vec3(1.,.55,.20),vec3(1.,.88,.70),wl-1.)*(col*e*.075+e*e*.22*smoothstep(1.5,5.,px)/(1.+px/40.))*(1.-up_);
-  if(up_>0.){float li=pow(max(textureLod(uNight,geoUV(up),max(0.,log2(max(px,vI.x)/9800.))).r-.02,0.),1.35)*(1.-wet);res+=nt*vec3(1.,.62,.28)*1.5*up_*li*(wl<-.5?1.:mix(min(e/${SPREAD.toFixed(2)},1.),1.,smoothstep(12.2,13.2,log(dist))));}} // the satellite's picture is for space only; nearer than 500 km the map of towns says where in it the light is
+  if(up_>0.){float li=pow(max(textureLod(uNight,geoUV(up),max(0.,log2(max(px,vI.x)/9800.))).r-.02,0.),1.35)*(1.-wet);{vec3 af=afar(geoUV(up),px*.7);li*=mix(1.,clamp(exp2(af.x*3.4+max(af.y,0.)*2.2)*.80,.12,5.),smoothstep(11.,12.5,log(max(dist,1.)))*.9);} /* a town is thousands of points and lines of light, not a glowing cloud */ res+=nt*mix(vec3(1.,.62,.28),vec3(1.,.80,.56),smoothstep(.25,.9,li))*1.5*up_*li*(wl<-.5?1.:mix(min(e/${SPREAD.toFixed(2)},1.),1.,smoothstep(12.2,13.2,log(dist))));}} // the satellite's picture is for space only; nearer than 500 km the map of towns says where in it the light is
  o=vec4(res,1.);}`;
