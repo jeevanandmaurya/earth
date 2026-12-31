@@ -27,7 +27,7 @@ What the app can take today, because the format is the same and only the content
 | `roads/*` (all, with `index.bin`) | closer to the real line than 50 m |
 | `world.bin` | people, height, age for every 1.2 km cell, not only in dense places |
 | `facts.bin` with `rules.json` | soil, rain, greenness |
-| `night.webp`, `globe_N.webp` | larger pictures |
+| `night.webp` | a larger picture |
 
 `earth.bin`, `places.bin` and `index.bin` cannot be replaced. `packs/*` work only if the start of the plant cover in `cover.bin` stays the same. Real small streets, heights every 90 m and airports are new kinds: the way they travel is ready, the code that draws them is not written.
 

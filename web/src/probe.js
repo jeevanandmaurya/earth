@@ -26,7 +26,7 @@ export class Probe {
     const gl = this.gl, B = this.bits; if (this.asked < 0 || !B.ready()) return;
     if (this.asked < ALL) { bindTarget(gl, this.dot); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); B.use({ uNum: this.out.colors[0] }); gl.bindVertexArray(this.none); for (const end = Math.min(ALL, this.asked + 48); this.asked < end; this.asked++) { gl.beginQuery(gl.ANY_SAMPLES_PASSED, this.Q[this.asked] ||= gl.createQuery()); gl.drawArrays(gl.TRIANGLES, this.asked * 3, 3); gl.endQuery(gl.ANY_SAMPLES_PASSED); } gl.bindVertexArray(null); return; }
     for (let n = 0; this.heard < ALL && n < 96; n++) { const q = this.Q[this.heard]; if (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) return; this.said[this.heard++] = gl.getQueryParameter(q, gl.QUERY_RESULT) ? 1 : 0; }
-    if (this.heard < ALL) return; this.asked = -1; this.next = now + 250; const got = unbits(this.said); if (got[0] > 0) { this.to = got; this.now ||= Float32Array.from(got); }
+    if (this.heard < ALL) return; if (!this.first || this.said.some((v, i) => v !== this.first[i])) { this.first = this.said.slice(); this.asked = this.heard = 0; return; } /* now and then a card gives a wrong answer, and one wrong bit made the whole picture pink until the light changed: only what was heard twice is believed */ this.first = null; this.asked = -1; this.next = now + 250; const got = unbits(this.said); if (got[0] > 0) { this.to = got; this.now ||= Float32Array.from(got); }
   }
   /** gives the numbers the shaders ask for (uSH, uSky0). U: what the sky itself is drawn with */
   uniforms(e, U, cam, snow, hk) {

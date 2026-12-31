@@ -9,6 +9,7 @@ The app holds no map of what covers the land. Forests, meadows, fields, deserts,
 | Rules | `web/assets/growth.bin` | Learned from the real Earth: which spot gets what. 110 small decision trees of 7 questions each. |
 | Unrest | `pipeline/grow/src/land.rs` | Fire, storm, clearing, who owned what: three processes in four sizes (2.6 to 30 km), as strong as makes the grown land about as patchy as the real one. |
 | Growing | `web/src/fast/grow.wasm` | Rust, compiled to WebAssembly. Causes, rules, unrest, then every block is brought to its mixture. About half a second for a tile, twice that on battery, in `grower.js`: up to three at once, for `landworker.js`. |
+| From afar | `web/src/globeworker.js`, `pipeline/grow/src/world.rs` | The whole globe and all large pieces of ground (cells of 2.4 km and more), live: the same mixtures, the same colours of the same facts, the same unrest as far as it can be seen. .8 s to open the Earth, half a second for a month of the globe, 10 to 50 ms for a piece. No picture is stored. |
 | Close by | `coverRow` in `web/src/terrain.js` | Inside a cell of 1.85 km woods and fields lean as they do in the whole region (`lean`): fields into the valley floors here, woods along the streams there. The colour of a spot is that of what stands on it. |
 
 ## How good it is
@@ -35,7 +36,13 @@ grow test PACKETS OUT.rules .6 .5 .9 1.3                                        
 grow border PACKETS OUT.rules                                                   # do the edges of tiles show? below 1: no
 ```
 
-`growth.bin` is the four numbers of the unrest as float32, then OUT.rules. `sh pipeline/grow/build.sh` makes the WebAssembly. After either: `python pipeline/colour/globe/globe.py`, then `node tools/build-tree.mjs`.
+`growth.bin` is the four numbers of the unrest as float32, then OUT.rules. `sh pipeline/grow/build.sh` makes the WebAssembly. After either: `node tools/build-tree.mjs`.
+
+## One land at every distance
+
+There used to be four finished pictures of the globe, and between 60 and 6 km of cell size they were blended into the ground: a dive went from one Earth to another. Now every piece carries its own July colour, at any size, and the globe (`uSeaA`, `uSeaB`: this month and the next, `uJuly`) only says by how much today differs from July, and where snow lies. The brightness of the picture (exposure, light meter, film, dimming) follows one curve over the whole height, `aloft` in `web/src/look.js`; before, each changed on a short stretch of its own and the ground became twice as bright within a second.
+
+Measured over Burgundy, the same ground from step to step, each 28 % closer: at most 12 of 255 instead of 19. `tests/globe.test.mjs` holds afar and close by together: colour within 6 %, woods and fields within 3 points, the pattern the same.
 
 ## Not done
 

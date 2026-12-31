@@ -118,12 +118,12 @@ export class Terrain {
     const nv = vary.length, few = icy || L.lakes(cell) ? nv : vary.filter(m => !rare(m)).length, cols = Int32Array.from(vary), R = scratch('across', ns * nv), Q = scratch('state', ns * 7), W4 = Array.from({ length: step }, (_, i) => cr(i / step));
     return { split, O, cs, ns, nv, few, step, G, S, R, Q, cols, W4 };
   }
-  /** Build one quadtree chunk. tileAt(tx, ty) returns a decoded Tile or null; lived: the settlements around it (towns.js), else the coarse town map is used.
+  /** afar: what grows on the grid and its colour, for large pieces (globeworker.js). Build one quadtree chunk. tileAt(tx, ty) returns a decoded Tile or null; lived: the settlements around it (towns.js), else the coarse town map is used.
    *  One pass after the other over the arrays at the top of this file. The passes are functions of their own because the browser compiles small functions better. */
-  chunk(f, l, x, y, tileAt, live = null, lived = null) {
+  chunk(f, l, x, y, tileAt, live = null, lived = null, afar = null) {
     const S = 2 / (1 << l), u0 = -1 + x * S, v0 = -1 + y * S, st = S / 128, cell = A * Math.PI / 2 / (1 << l) / 128, b = this.base, land = this.land, LI = live?.image || null, LH = live?.height || null, LV = live?.vec;
     const pos = new Float32Array(65 * 65 * 4), t0 = new Uint8Array(G1 * G1 * 4), t1 = new Uint8Array(N1 * N1 * 4), t2 = new Uint8Array(G1 * G1 * 4), cd = faceDir(f, u0 + S / 2, v0 + S / 2);
-    this.seen = null; const c = { f, l, u0, v0, S, st, cell, cd, tileAt, list: [null], near: l >= 5 ? land.near(cd, cell * 100, b) : null, quiet: !!(LI || live?.wait), wait: !!live?.wait, LI, LH, map: null, MX: null, MY: null, SL: null, lam0: L0, grid: 0, form: null, fast: !live && this.fast || null, reef: 0, riv: null, way: null, BU: null, minH: 0, maxH: 0, minD: 0 }; // quiet: real pictures are here or on their way: invent no towns, roads or fields
+    this.seen = null; const c = { f, l, u0, v0, S, st, cell, cd, tileAt, afar: live ? null : afar, list: [null], near: l >= 5 ? land.near(cd, cell * 100, b) : null, quiet: !!(LI || live?.wait), wait: !!live?.wait, LI, LH, map: null, MX: null, MY: null, SL: null, lam0: L0, grid: 0, form: null, fast: !live && this.fast || null, reef: 0, riv: null, way: null, BU: null, minH: 0, maxH: 0, minD: 0 }; // quiet: real pictures are here or on their way: invent no towns, roads or fields
     this.lay(c); if (live) this.stream(c, live); const list = c.list, tiles = this.seen = list.slice(1), seen = { keys: () => tiles }, quiet = c.quiet, near = c.near;
     if (cell < L0 / 2) c.form = this.forms(f, u0, v0, st, cell, tileAt, l >= 4, near, LH ? OCT : 0, c.fast); c.reef = land.onReef;
     if (tiles.length && !quiet) { if (cell < 900) c.riv = this.carve(f, u0, v0, st, cell, tiles, 0); if (cell < 45) c.way = this.carve(f, u0, v0, st, cell, tiles, 1); } const way = c.way, map = c.map; c.BU = lived && lived.paint(LA, LO, GB, cell, finder(f, l, x, y)); this.lived = c.lived = lived; const city = c.city = !quiet && cell < 30 && lived?.city || null; if (city && cell < 30) city.paint(LA, LO, GB, cell); const smear = !quiet && lived && cell >= 30 && l >= 9 && this.epoch.people > 0; c.town = city && cell < 30 || smear ? this.quarter(LA[GG >> 1], LO[GG >> 1], c.lived) : null;
@@ -217,7 +217,7 @@ export class Terrain {
   }
   /** the real shares of trees, fields and grass at the points of a row (land.js, grown()); REAL -1 where no map is loaded or no people are wanted */
   growRow(c, j) {
-    const { list } = c, no = c.quiet || this.epoch.people < 1; let any = false; LEAN.fill(0); RISE.fill(0); for (let k = 0, i = j * GB; k < GB; k++, i++) {
+    const { list, afar } = c, no = c.quiet || this.epoch.people < 1; let any = false; if (afar && !no) { for (let k = 0, p = 0, q = j * GB * 6 + 3; k < GB; k++, p += 3, q += 6) for (let m = 0; m < 3; m++) REAL[p + m] = afar[q + m] / 255; LEAN.fill(0); RISE.fill(0); return true; } LEAN.fill(0); RISE.fill(0); for (let k = 0, i = j * GB; k < GB; k++, i++) {
       const t = no ? null : list[WHO[i]], G = t && t.grow; if (!G) { REAL[k * 3] = -1; continue; } const X = clamp(((LO[i] + 180) / 7.5 - t.tx) * T + .5, 0, 450.99), Y = clamp(((90 - LA[i]) / 7.5 - t.ty) * T + .5, 0, 450.99), x = X | 0, y = Y | 0, f = X - x, g = Y - y, a = (y * 452 + x) * 3, b = a + 1356;
       for (let m = 0; m < 3; m++) REAL[k * 3 + m] = ((G[a + m] * (1 - f) + G[a + 3 + m] * f) * (1 - g) + (G[b + m] * (1 - f) + G[b + 3 + m] * f) * g) / 255; any = true;
       if (t.lean && c.cell < 900) { const u = clamp((X + .5) / 8 - .5, 0, 55.99), v = clamp((Y + .5) / 8 - .5, 0, 55.99), p = u | 0, q = v | 0, d = u - p, e = v - q, z = (q * 57 + p) * 2, E = t.lean; for (let m = 0; m < 2; m++) LEAN[k * 2 + m] = (E[z + m] * (1 - d) + E[z + 2 + m] * d) * (1 - e) + (E[z + 114 + m] * (1 - d) + E[z + 116 + m] * d) * e; const h = t.h, r = (y + 1) * 454 + x + 1; RISE[k] = clamp((H[i] - ((h[r] * (1 - f) + h[r + 1] * f) * (1 - g) + (h[r + 454] * (1 - f) + h[r + 455] * f) * g)) / (REL[k] * .5 + 8), -1.5, 1.5); } } /* so far from the height of the map cell: valley floors below it, ridges above */
@@ -274,7 +274,7 @@ export class Terrain {
   }
   /** slopes and colours for the textures: t0, t2 and T1S */
   textures(c, t0, t2) {
-    const { cell, LI, list } = c; let minD = 1e9, minH = 1e9, maxH = -1e9;
+    const { cell, LI, list, afar: F } = c; let minD = 1e9, minH = 1e9, maxH = -1e9;
     let steep = -1, g0 = 0, g1 = 0;
     for (let j = 0, o = 0; j < G1; j++) for (let k = 0, i = (j + 1) * GB + 1; k < G1; k++, o += 4, i++) {
       const h = H[i], hw = H[i - 1], he = H[i + 1], hs = H[i - GB], hn = H[i + GB]; if (h < minH) minH = h; if (h > maxH) maxH = h; if (W[i] < minD) minD = W[i];
@@ -284,7 +284,7 @@ export class Terrain {
       const s = 1 / (Math.abs(nx) + Math.abs(ny) + Math.abs(nz)); let ox = nx * s, oy = ny * s; if (nz < 0) { const tx = (1 - Math.abs(oy)) * (ox < 0 ? -1 : 1); oy = (1 - Math.abs(ox)) * (oy < 0 ? -1 : 1); ox = tx; }
       const lap = (he + hw + hn + hs - 4 * h) / cell, slope = 1 - (nx * n0 + ny * n1 + nz * n2), V = i * 4, crop = VEG[V + 3], cover = VEG[V];
       t0[o] = ox * 127.5 + 127.5 + .5; t0[o + 1] = oy * 127.5 + 127.5 + .5; t0[o + 2] = clamp(128 + lap * 110, 0, 255); if (crop > 0) { if (STEEP[i] !== steep) { steep = STEEP[i]; const g = 1 - Math.cos(steep * RAD); g0 = g * 1.25; g1 = g * .6; } t0[o + 3] = crop * smooth(g0, g1, slope) * 255; }
-      if (!LI) { const t = list[WHO[i]], pm = PMIX[i]; if (t && t.color) { const cx = ((LO[i] + 180) / 7.5 - t.tx) * T + .5, cy = ((90 - LA[i]) / 7.5 - t.ty) * T + .5, X = clamp(cx, 0, 450.99), Y = clamp(cy, 0, 450.99), xi = X | 0, yi = Y | 0, fx = X - xi, fy = Y - yi, q0 = (yi * 452 + xi) * 4, C = t.color; for (let m = 0; m < 3; m++) T1S[o + m] = Math.min(255, ((C[q0 + m] * (1 - fx) + C[q0 + 4 + m] * fx) * (1 - fy) + (C[q0 + 1808 + m] * (1 - fx) + C[q0 + 1812 + m] * fx) * fy) * TINT[p + m]); T1S[o + 3] = Math.max(85 + 85 * pm, 85 + 170 * INK[i]);
+      if (!LI) { const t = list[WHO[i]], pm = PMIX[i]; if (F) { if (this.have?.[clamp((90 - LA[i]) / 7.5 | 0, 0, 23) * 48 + clamp((LO[i] + 180) / 7.5 | 0, 0, 47)] === '0') T1W[o >> 2] = 0; else { for (let m = 0; m < 3; m++) T1S[o + m] = Math.min(255, F[i * 6 + m] * TINT[p + m]); T1S[o + 3] = Math.max(85 + 85 * pm, 85 + 170 * INK[i]); } } else if (t && t.color) { const cx = ((LO[i] + 180) / 7.5 - t.tx) * T + .5, cy = ((90 - LA[i]) / 7.5 - t.ty) * T + .5, X = clamp(cx, 0, 450.99), Y = clamp(cy, 0, 450.99), xi = X | 0, yi = Y | 0, fx = X - xi, fy = Y - yi, q0 = (yi * 452 + xi) * 4, C = t.color; for (let m = 0; m < 3; m++) T1S[o + m] = Math.min(255, ((C[q0 + m] * (1 - fx) + C[q0 + 4 + m] * fx) * (1 - fy) + (C[q0 + 1808 + m] * (1 - fx) + C[q0 + 1812 + m] * fx) * fy) * TINT[p + m]); T1S[o + 3] = Math.max(85 + 85 * pm, 85 + 170 * INK[i]);
           if (t.tint && MEANT[i * 2] >= 0 && pm < .5 && !(INK[i] > .5)) { /* the colour of a map cell is the mean of what grows in it. Here stands a wood, a field or neither: that is the colour */ const w = clamp(VEG[V] - MEANT[i * 2], -1, 1), r = clamp(VEG[V + 3] - MEANT[i * 2 + 1], -1, 1); if (w > .02 || w < -.02 || r > .02 || r < -.02) { const z = (Math.min(15, Y / 28.2 | 0) * 16 + Math.min(15, X / 28.2 | 0)) * 6, D = t.tint; for (let m = 0; m < 3; m++) { const l = LIN8[T1S[o + m]]; T1S[o + m] = gamma(clamp(l + w * D[z + m] + r * D[z + 3 + m], l * .4, l * 2.2)); } } } }
         else T1W[o >> 2] = 0;
         if (PSET[i]) for (let m = 0; m < 3; m++) T1S[o + m] = gamma(PCOL[p + m]); }

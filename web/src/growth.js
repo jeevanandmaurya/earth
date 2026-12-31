@@ -1,6 +1,7 @@
 // The land is grown, not stored: forests, fields, meadows, deserts and towns come out of their causes (fast/grow.wasm, source pipeline/grow). Here the causes of a map tile are put together.
 // Causes only: ground, water, climate, soil, people and since when they live there, and for blocks of 15 km the mixture of what grows there. No picture, no map of cells.
 // The learner reads the same packets (pipeline/grow/packets.mjs), so it learns from exactly what the app sees.
+import { A, DEG, faceRow, tanQ } from './math.js';
 const LEAKS = ['canopy', 'evergreen'], clamp = (v, a, b) => v < a ? a : v > b ? b : v, NODES = new WeakMap(), N = 452;
 /** facts of climate and soil at the nodes round a tile. L: open() of landcolor.js. Plant cover itself is no cause */
 function nodes(L, tx, ty) {
@@ -17,11 +18,15 @@ export function gather(t, base, W) {
   ice.set(grid(79, 6, -9, (a, b) => base.glacier ? base.iceAt(a, b) : 0)); ice.set(grid(79, 6, -9, (a, b) => base.rock ? base.rock.get(base.idx(a, b)) : 0), 6241);
   return [t.h, t.level, t.kg, t.urban, grid(232, 2, -6, (a, b) => W ? Math.log1p(W.get('people', a, b, 1) || 0) : 0), grid(59, 8, -8, (a, b) => W ? W.get('height', a, b, 2) || 0 : 0), grid(59, 8, -8, (a, b) => W ? W.get('decade', a, b, 2) || 0 : 0), warm, ice, lines(t.rivers)];
 }
+/** parts one behind the other, each at a multiple of 16, with a list of where they are */
+function parcel(parts) {
+  let n = 4 + 8 * parts.length; const head = [parts.length], at = parts.map(p => { n = n + 15 & ~15; const a = n; n += p.byteLength; head.push(a, p.byteLength); return a; }), o = new Uint8Array(n + 3 & ~3); o.set(new Uint8Array(Uint32Array.from(head).buffer)); parts.forEach((p, i) => o.set(new Uint8Array(p.buffer, p.byteOffset, p.byteLength), at[i])); return o;
+}
 /** the whole packet. G: from gather(), L: climate and soil, mix: { step, data } the stored mixtures, near: the same of the eight tiles around, row by row (null: sea), start: how their code begins. more: other parts, for the learner */
 export function packet(tx, ty, G, L, mix, near, start, more = []) {
   const around = new Uint8Array(64 + near.reduce((a, t) => a + (t ? t.data.length : 0), 0)), sizes = new DataView(around.buffer); { let o = 64; near.forEach((t, k) => { sizes.setInt32(k * 8, t ? t.step : 0, true); sizes.setInt32(k * 8 + 4, t ? t.data.length : 0, true); if (t) { around.set(t.data, o); o += t.data.length; } }); }
   const q = nodes(L, tx, ty), parts = [Float32Array.of(tx, ty, mix.step, q.r0, q.c0, q.nr, q.nc, q.f, q.s), ...G.slice(0, 7), q.o, ...G.slice(7), mix.data, start, around, ...more];
-  let n = 4 + 8 * parts.length; const head = [parts.length], at = parts.map(p => { n = n + 15 & ~15; const a = n; n += p.byteLength; head.push(a, p.byteLength); return a; }), o = new Uint8Array(n + 3 & ~3); o.set(new Uint8Array(Uint32Array.from(head).buffer)); parts.forEach((p, i) => o.set(new Uint8Array(p.buffer, p.byteOffset, p.byteLength), at[i])); return o;
+  return parcel(parts);
 }
 /** the engine. code: grow.wasm, as bytes or compiled, rules: growth.bin (what was learned, and how strong the unrest is) */
 export class Engine {
@@ -30,3 +35,20 @@ export class Engine {
   /** { s: shares of the 11 classes in 452 x 452 cells, each sums to 16384; lean: how wood and fields lean in blocks of 8 x 8 cells, see lean() in land.rs } */
   grow(b) { const at = this.x.tile(this.put(b)), m = this.x.memory.buffer; return { s: new Uint16Array(m, at, N * N * 11).slice(), lean: new Float32Array(m, this.x.lean(), 57 * 57 * 2).slice() }; }
 }
+/** the facts of the whole Earth, for World in pipeline/grow/src/world.rs. facts, rules, cover: the files */
+export function earth(facts, rules, cover) {
+  const n = new DataView(facts.buffer, facts.byteOffset).getUint32(0, true), text = new TextDecoder(), h = JSON.parse(text.decode(facts.subarray(4, 4 + n))), r = JSON.parse(text.decode(rules)), id = Object.fromEntries(h.layers.map((l, i) => [l.name, i])), extra = h.layers.map((l, i) => i).filter(i => !h.layers[i].name.includes('#')), ns = 11 + extra.length, KEYS = ['ndvi', 'rain', 'snow', 'temp'], F = Float64Array; if (r.names.length !== ns || id.evergreen !== id.canopy + 1) throw Error('growth: rules and facts do not belong together');
+  return parcel([F.of(h.rows, h.cols, h.layers.length, ns, h.mask, h.step, h.lapse, id.evergreen, ...KEYS.flatMap(k => [id[k + '#0'], h.basis[k].modes.length]), id.height), F.from(h.layers.flatMap(l => [l.k, l.lo, l.step, l.at])), F.from(KEYS.flatMap(k => [...h.basis[k].mean, ...h.basis[k].modes.flat()])), F.from([...r.mean, ...r.sd, ...r.B.flat(), ...r.low, ...r.high, ...r.ice, r.snow.power, r.snow.hide_evergreen, r.snow.hide_other, r.snow.most, r.snow.from, ...r.snow.colour]), F.from(extra), facts.subarray(4 + n), cover]);
+}
+/** the whole Earth, see globeworker.js. code: grow.wasm; learned: growth.bin */
+export class Globe {
+  constructor(code, learned, facts, rules, cover) { this.X = new WebAssembly.Instance(new WebAssembly.Module(code), {}).exports; const d = new DataView(learned.buffer, learned.byteOffset); this.put(earth(facts, rules, cover)); this.X.world(this.bytes, ...[0, 4, 8, 12].map(o => d.getFloat32(o, true))); }
+  put(b) { this.bytes = b.byteLength; const at = this.X.room(b.byteLength); new Uint8Array(this.X.memory.buffer, at, b.byteLength).set(new Uint8Array(b.buffer, b.byteOffset, b.byteLength)); }
+  got(at) { return new Uint8Array(this.X.memory.buffer, at, this.X.size()); }
+  /** one picture for each month 0 .. 11, in the order asked for */
+  months(list) { const k = [...new Set(list)].sort((a, b) => a - b), all = this.got(this.X.globe(k.reduce((s, m) => s | 1 << m, 0))), n = all.length / k.length; return list.map(m => all.slice(k.indexOf(m) * n, (k.indexOf(m) + 1) * n)); }
+  /** at: latitude, longitude of points `cell` metres apart; 6 bytes for each */
+  far(at, cell) { this.put(at); return this.got(this.X.far(at.length / 2, cell)).slice(); }
+}
+/** latitude and longitude of the 131 x 131 points of a piece of ground, as Terrain.lay sets them, and how many metres lie between two */
+export function grid(f, l, x, y) { const n = 131, S = 2 / (1 << l), st = S / 128, U = Float64Array.from({ length: n }, (_, k) => tanQ(-1 + x * S + (k - 1) * st)), P = new Float64Array(n * 3), q = new Float64Array(n * n * 2); for (let j = 0, o = 0; j < n; j++) { faceRow(f, U, tanQ(-1 + y * S + (j - 1) * st), n, P, 0); for (let i = 0; i < n; i++) { q[o++] = Math.asin(Math.max(-1, Math.min(1, P[i * 3 + 2]))) * DEG; q[o++] = Math.atan2(P[i * 3 + 1], P[i * 3]) * DEG; } } return [q, A * Math.PI / 2 / (1 << l) / 128]; }

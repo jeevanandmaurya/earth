@@ -22,11 +22,8 @@ async function draw() {
 }
 /** the causes come from who asked; if that one is busy, the next who asks is told to send them too */
 function want(w) { const [k, tx, ty, who] = w; wants.set(k, [tx, ty]); if (done.has(k) || causes.has(k)) return draw(); const n = asked.get(k) || 0; if (n < 3) { asked.set(k, n + 1); talk.postMessage({ send: k, to: who }); } open().catch(e => { wants.delete(k); asked.delete(k); talk.postMessage({ fail: k, error: String(e.message || e) }); }); }
-/** the share of the ground that lies under snow in a month (0 .. 11), as measured: 1800 x 900, 0..255. Forests do not hide it here: the ground below them is white too */
-let early = []; async function snow(m) { try { const L = (await open()).L, S = L.snow(0, 0, L.rows, L.cols, m), o = new Uint8Array(L.rows * L.cols); for (let i = 0; i < o.length; i++) o[i] = Math.max(0, Math.min(1, S[i * 2] / L.rules.snow.most)) * 255 + .5; postMessage({ snow: m, w: L.cols, h: L.rows, data: o }, [o.buffer]); rest(); } catch (e) { postMessage({ snow: m, error: String(e.message || e) }); } }
 onmessage = ({ data: d }) => {
-  if (d.snow !== undefined) { if (at) snow(d.snow); else early.push(d.snow); return; }
   if (d.bye) { talk?.close(); lent?.close(); dismiss(); wants.clear(); return; } at = d; if (d.extras) store.extras = new Extras(d.extras.on, d.extras.root);
   talk = new BroadcastChannel('earth-land-' + d.build); talk.onmessage = ({ data: { want: w } }) => { if (w) want(w); }; lent = new BroadcastChannel('earth-causes-' + d.build); lent.onmessage = ({ data: [k, tx, ty, G] }) => { if (wants.has(k) && !causes.has(k)) { causes.set(k, G); draw(); } };
-  talk.postMessage({ hello: 1 }); /* who asked too early asks again */ open().then(L => { hire(L); rest(); }, () => { /* the first who wants a tile hears it */ }); for (const m of early) snow(m); early = [];
+  talk.postMessage({ hello: 1 }); /* who asked too early asks again */ open().then(L => { hire(L); rest(); }, () => { /* the first who wants a tile hears it */ });
 };

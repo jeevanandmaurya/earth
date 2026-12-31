@@ -6,11 +6,10 @@ export const PAGE = 128, CORNERS = 9, FACES = 9, QUAD = [0, 1, 2, 0, 2, 3]; // Q
 /* corners of a house as the eye sees it: 0 1 foot of the wall towards it, 2 3 its eaves, 4 5 the ridge, 6 7 foot and eaves of the far end of the side wall, 8 the eaves behind.
    The LAST corner of a triangle gives its face and colour: 0 wall, 3 slope, 6 side wall, 7 gable, 5 the slope behind. Crowns use the same nine corners as a rim (0 1 6 7 8 5 3) round 2 and 4 */
 export const FACE = [1, 2, 0, 2, 3, 0, 2, 4, 3, 4, 5, 3, 2, 1, 6, 7, 2, 6, 4, 2, 7, 4, 7, 5, 7, 8, 5];
-export const WHITEN_FS = COMMON + `in vec2 vUV;out vec4 o;uniform sampler2D uSnowM;void main(){o=vec4(0.,0.,0.,1.-textureLod(uSnowM,vUV,0.).r);}`; // the measured snow goes into the pictures of the seasons, see engine.js
 const SEASON = SNOW + `uniform sampler2D uSeaA;uniform sampler2D uSeaB;uniform sampler2D uJuly;uniform float uSeaMix;uniform sampler2D uTemp;uniform vec4 uSnow;uniform float uLapse;uniform float uDT;
-vec3 groundColour(vec2 g,vec3 h,vec3 mean){vec3 sea=mix(textureLod(uSeaA,g,.6).rgb,textureLod(uSeaB,g,.6).rgb,uSeaMix),J=textureLod(uJuly,g,.6).rgb,mac=h*min((sea+.004)/(J+.004),vec3(1))+max(sea-J,vec3(0));
+vec3 groundColour(vec2 g,vec3 h,vec3 mean){vec3 sea=mix(textureLod(uSeaA,g,0.).rgb,textureLod(uSeaB,g,0.).rgb,uSeaMix),J=textureLod(uJuly,g,0.).rgb,mac=h*min((sea+.004)/(J+.004),vec3(1))+max(sea-J,vec3(0));
  float ml=dot(mac,vec3(.3,.6,.1));return mix(mac,mean*mix(1.,clamp(ml/max(dot(mean,vec3(.3,.6,.1)),.02),.8,1.5),.6),.62);}
-float whiteAt(vec2 g,float T){float cold=1.-smoothstep(uSnow.x,uSnow.y,T);return uSnow.z<.5?cold:snowHere(1.-mix(textureLod(uSeaA,g,.6).a,textureLod(uSeaB,g,.6).a,uSeaMix),cold,T,uDT,0.);}
+float whiteAt(vec2 g,float T){float cold=1.-smoothstep(uSnow.x,uSnow.y,T);return uSnow.z<.5?cold:snowHere(1.-mix(textureLod(uSeaA,g,0.).a,textureLod(uSeaB,g,0.).a,uSeaMix),cold,T,uDT,0.);}
 float tempAt(vec2 g,vec3 p){vec3 u=normalize(p);float alt=length(p)-6378137.*(1.-.00335281*u.z*u.z);return textureLod(uTemp,g,0.).r*128.-64.+uDT-uLapse*max(alt,0.)*.001;}`;
 export const FAR_VS = `precision highp usampler2D;` + COMMON + SEASON + TINT + `
 uniform vec4 uCold;uniform float uRise;uniform vec3 uDry;uniform vec3 uBrief;
