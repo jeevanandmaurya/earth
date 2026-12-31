@@ -38,7 +38,7 @@ export function texture(gl, { w, h, layers = 0, depth3 = 0, fmt = 'rgba8', data 
   const L = filter === 'linear'; gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, L ? gl.LINEAR : gl.NEAREST); gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : L ? gl.LINEAR : gl.NEAREST);
   gl.texParameteri(target, gl.TEXTURE_WRAP_S, W[wrap]); gl.texParameteri(target, gl.TEXTURE_WRAP_T, W[wrapT || wrap]); if (depth3) gl.texParameteri(target, gl.TEXTURE_WRAP_R, W[wrap]);
   if (compare) { gl.texParameteri(target, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(target, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL); }
-  if (mip && data) { gl.generateMipmap(target); const a = gl.getExtension('EXT_texture_filter_anisotropic'); if (a) gl.texParameterf(target, a.TEXTURE_MAX_ANISOTROPY_EXT, 4); }
+  if (mip && data) { gl.generateMipmap(target); const a = gl.getExtension('EXT_texture_filter_anisotropic'); if (a) gl.texParameterf(target, a.TEXTURE_MAX_ANISOTROPY_EXT, 8); }
   return { target, tex, w, h, layers, name: fmt, filter, fmt: f, type: t };
 }
 /** has the graphics card memory of its own? Built-in ones share the main memory */

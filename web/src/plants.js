@@ -21,7 +21,8 @@ export class Plants {
   }
   // ---- kinds, grown when first asked for
   kind(id) { const s = this.sp[id]; if (s) return s; if (!this.queue.includes(id)) { this.queue.push(id); this.maker.postMessage(this.order(id)); } return null; }
-  order(id) { return { id, d: this.defs[id], n: this.opt.cell < 128 ? 128 : 256 }; }
+  order(id) { return { id, d: this.defs[id], n: this.leafSize() }; }
+  leafSize() { return this.opt.cell < 128 ? 128 : this.opt.mesh >= 180 ? 512 : 256; }
   /** starts maker.js; a worker that does not come up is tried again, and gets all orders once more */
   begin(left) {
     const w = this.maker = new Worker(new URL('./maker.js', import.meta.url), { type: 'module', name: 'maker' }), S = this.street; let up = false; w.postMessage({ tall: S.tall }); S.post = q => w.postMessage(q); for (const q of S.asked.values()) S.post(q); for (const id of this.queue) w.postMessage(this.order(id));
@@ -30,7 +31,7 @@ export class Plants {
   /** what has come goes onto the graphics card, as much as fits into this picture */
   work() { while (this.came.length) { this.make(this.came.shift()); if (spare.left() < 0) break; } }
   make({ plant: id, H, m, leaf, mips, bark, skin }) {
-    this.queue.splice(this.queue.indexOf(id), 1); const n = this.opt.cell < 128 ? 128 : 256; if (mips) this.leaves[leaf] = this.chain(mips, n); if (skin) this.barks[bark] = texture(this.gl, { w: n, h: n, mip: true, wrap: 'repeat', data: skin });
+    this.queue.splice(this.queue.indexOf(id), 1); const n = this.leafSize(); if (mips) this.leaves[leaf] = this.chain(mips, n); if (skin) this.barks[bark] = texture(this.gl, { w: n, h: n, mip: true, wrap: 'repeat', data: skin });
     const gl = this.gl, d = this.defs[id], va = gl.createVertexArray(); gl.bindVertexArray(va); buffer(gl, m.v);
     [[0, 3, gl.FLOAT, false, 0], [1, 3, gl.BYTE, true, 12], [2, 2, gl.FLOAT, false, 16], [5, 4, gl.SHORT, true, 24], [6, 4, gl.UNSIGNED_BYTE, true, 32]].forEach(([l, n, t, k, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, t, k, STRIDE, o); }); buffer(gl, m.i, gl.ELEMENT_ARRAY_BUFFER); const ib = [0, 1, 2].map(() => gl.createBuffer()); this.attr(ib[0]); gl.bindVertexArray(null);
     const L = d.leaf, tuft = d.form === 'tuft', allo = this.G.allometry, needle = ['needle', 'spruce', 'scale'].includes(L.shape);

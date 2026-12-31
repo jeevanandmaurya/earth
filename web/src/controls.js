@@ -98,7 +98,7 @@ export class Controls {
     if (v) { const { F, i } = v; car = place([C[0] + v.p[0], C[1] + v.p[1], C[2] + v.p[2]], headingOf(F[i + 3]), v.id, F[i + 7], F[i + 4]); F[i + 4] = F[i + 5] = F[i + 6] = 0; st.vanish(v.id, [C[0] + v.p[0], C[1] + v.p[1], C[2] + v.p[2]]); /* it leaves its place */ }
     else if (had) car = had.c; else { const s = st.spot(C); if (!s || s.dist > 600) return null; const like = e.touch.vehicle(s.p, 900); car = place(s.p, (90 - s.heading) * RAD, like ? like.id : samples.find(q => FOUR.test(q)), like ? like.F[like.i + 7] : 0xb8bcc0, like ? like.F[like.i + 4] : 1); }
     car.id = car.id.replace(/^car\|/, 'drive|'); car.f = factsOf(car.id, car.long); /* the same mesh with its lamps lit */ if (!st.cars.includes(car)) st.cars.push(car); if (st.cars.length > 12) { const old = st.cars.shift(); if (old.b) e.gl.deleteBuffer(old.b); }
-    this.pullOut(car); this.rest(); this.hold = null; e.fly = null; this.car = e.car = car; st.calm = true; this.swing = this.nod = this.swung = 0; this.away ||= 0; this.away = Math.max(this.away, 5.5 + car.f.L * .6); this.under = UNDER.road; this.asked = 0; this.inside = false; V.walk = false; V.pitch = 0; e.fov = this.fov; this.face = 90 - car.yaw / RAD; if (this.locked) document.exitPointerLock(); e.touch.when = -1e9; this.on.drive?.(car); return car;
+    this.pullOut(car); this.rest(); this.hold = null; e.fly = null; this.car = e.car = car; st.calm = true; this.swing = this.nod = this.swung = 0; this.away ||= 0; this.away = Math.max(this.away, 5.5 + car.f.L * .6); this.footing = UNDER.road; this.asked = 0; this.inside = false; V.walk = false; V.pitch = 0; e.fov = this.fov; this.face = 90 - car.yaw / RAD; if (this.locked) document.exitPointerLock(); e.touch.when = -1e9; this.on.drive?.(car); return car;
   }
   /** from its place at the kerb into the lane beside it, on the side this country drives on, facing along the street the way it stood */
   pullOut(car) {
@@ -113,9 +113,9 @@ export class Controls {
   steer(dt, K) {
     if (this.robot) return; /* sim.js holds the wheel */
     const e = this.earth, V = this.V, c = this.car, now = performance.now(), land = (lat, lon) => e.landHeight(lat, lon) ?? c.h, v0 = Math.abs(c.speed); e.touch.near(e.carPoint(c), c.lat, c.lon, 22 + c.f.L + v0 * 1.2);
-    if (now - this.asked > 160) { this.asked = now; const s = e.plants.street.spot(e.carPoint(c)); this.under = c.on === 'floor' || s && s.dist < s.hw + 5 ? UNDER.road : UNDER.land; }
+    if (now - this.asked > 160) { this.asked = now; const s = e.plants.street.spot(e.carPoint(c)); this.footing = c.on === 'floor' || s && s.dist < s.hw + 5 ? UNDER.road : UNDER.land; }
     const go = { gas: clamp(K('KeyW') + K('ArrowUp') - K('KeyS') - K('ArrowDown') + this.stick[1], -1, 1), steer: clamp(K('KeyA') + K('ArrowLeft') - K('KeyD') - K('ArrowRight') - this.stick[0], -1, 1), hand: !!K('Space') };
-    c.step(dt, go, { solid: e.solid, land, depth: (a, b) => e.waterDepth(a, b), under: this.under }); if (c.hit > 1) this.on.hit?.(c.hit);
+    c.step(dt, go, { solid: e.solid, land, depth: (a, b) => e.waterDepth(a, b), under: this.footing }); if (c.hit > 1) this.on.hit?.(c.hit);
     const v = c.speed, back = now - this.swung > 1500 && !this.pts.size && Math.abs(v) > 2 ? Math.exp(-dt * 3) : 1; this.swing *= back; this.nod *= back; this.face += wrap(90 - c.yaw / RAD - this.face) * (1 - Math.exp(-dt * (this.inside ? 30 : 4.5)));
     V.lat = c.lat; V.lon = c.lon; V.heading = this.face + this.swing; c.hidden = this.inside;
     if (this.inside) { V.walk = true; V.base = c.h; V.eye = c.f.H * .82; V.pitch = clamp(Math.atan(c.pitch * Math.cos(this.swing * RAD)) / RAD - this.nod, -85, 85); }

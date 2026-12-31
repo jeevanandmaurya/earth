@@ -43,12 +43,14 @@ export const drifts = day => SIZES.flatMap((s, i) => { const v = [day * 160, day
 const F = x => { const s = x.toFixed(6); return s.includes('.') ? s : s + '.'; };
 // density of cloud at a point: shared by the picture of the clouds and by their shadows on the ground
 export const CLOUDFN = `
-uniform sampler2D uWeather;uniform sampler2D uWeather2;uniform sampler3D uN3;uniform vec4 uLayer;uniform vec3 uDr[8];vec4 gW,gV;float gFoot,gA,gB,gCell,gTop,gCol,gK,gG,gBs,gTp,gMb,gMt; // gBs, gTp: foot and ceiling of the clouds just here; gMb, gMt: of the middle layer
+uniform sampler2D uWeather;uniform sampler2D uWeather2;uniform sampler3D uN3;uniform vec4 uLayer;uniform vec3 uDr[8];vec4 gW,gV;vec3 gWp;float gOp,gFoot,gA,gB,gCell,gTop,gCol,gK,gG,gBs,gTp,gMb,gMt; // gBs, gTp: foot and ceiling of the clouds just here; gMb, gMt: of the middle layer
  // gTop: height of the cloud over this point, km; gCol: optical depth of the whole column, about
 ${SIZES.map((z, i) => `vec2 o${i}(vec3 p){return textureLod(uN3,mat3(${[0, 1, 2].map(k => TURN[i].map(r => F(r[k])).join()).join()})*p*${F(1 / z)}+uDr[${i}],max(0.,log2(gFoot*${F(64 / z)}))).rg-vec2(.518,.493);}`).join('\n')}
 vec4 wtex(sampler2D s,vec2 g){vec2 n=vec2(textureSize(s,0)),x=g*n-.5,f=fract(x);return textureLod(s,(floor(x)+f*f*(3.-2.*f)+.5)/n,0.);}
 void wx0(vec3 dir){vec2 g=geoUV(dir);gW=wtex(uWeather,g);gV=wtex(uWeather2,g);}
-void wx(vec3 dir){wx0(dir);if(gW.x<.015)return;vec3 p=dir*RE;gA=o0(p).r;vec2 b1=o1(p);gB=b1.r;gG=b1.g;gCell=gV.y>.05?o7(p).g:0.;}
+// Air shears whatever floats in it: heaps are pulled into streets, hooks and filaments. gWp: how far the larger sizes are carried off here, km; decks under an inversion hardly move against themselves.
+// gOp: how much there is of the cloud. Seen from orbit most clouds are grey and let the land through, few are white
+void wx(vec3 dir){wx0(dir);gWp=vec3(0);gOp=1.;if(gW.x<.015)return;vec3 p=dir*RE;gA=o0(p).r;float s1=o0(p.yzx+211.).r,s2=o0(p.zxy+97.).r,free=1.-.75*gV.y;gWp=vec3(s1,s2,gA-s1)*230.*free;vec2 b1=o1(p+gWp);gB=b1.r;gG=b1.g;gWp+=vec3(gB,-gG,gG-gB)*46.*free;gOp=mix(1.,exp(clamp((gG+s2*.6)*8.,-2.1,.35)),smoothstep(.08,.9,gFoot)*mix(1.,.45,gV.y));gCell=gV.y>.05?o7(p).g:0.;}
 float n3r(vec3 m,float per){return textureLod(uN3,m/per,max(0.,log2(gFoot*64./per))).r;}
 // the value that a share c of all points lies above, in units of the spread (Tukey's lambda)
 float above(float c){c=clamp(c,.002,.998);return 4.91*(pow(1.-c,.14)-pow(c,.14));}
@@ -60,7 +62,7 @@ float lost(float per){return smoothstep(per*.04,per*.4,gFoot);} // how much of a
 // A field of flat fair-weather heaps lies beside one that towers up. Decks under an inversion are the exception: their lid is the same for hundreds of kilometres
 void heights(){float lay=gV.y,b=gV.x*8.,t=max(gW.y*16.-b,.2),big=smoothstep(3.,6.,t);gBs=max(.12,b+clamp(gB*3.2+gA*2.+gCell*.6,-1.,1.2)*mix(.62,.10,lay)*min(b,1.7));gTp=gBs+t*mix(exp(clamp(gG*5.2,-1.2,1.05)),mix(1.,1.+gG*.6,big),max(lay*.85,big));}
 float lowAt(vec3 p,float h,float det,out float x){heights();float base=gBs,top=gTp,th=top-base,lay=gV.y,cov=sharp(pow(gW.x,mix(2.2,1.45,lay))) /* the map's number and the share of the sky that is covered */;x=(h-base)/th;gTop=h;gCol=0.;gK=cov<.003?-.13:-max(base-h,h-top)*.10;if(x<-.02||x>1.04||cov<.003)return 0.;
- float deep=smoothstep(4.,7.5,th),lost3=lost(45.),lost4=lost(11.);float c=o2(p).r,D=0.;{float g=mix(gA*.30+gB*.46+c*.55,gA*.50+gB*.46+abs(gCell)*.36+c*.32,lay)-above(mix(cov,cov*.55,deep*(1.-lay)))*.140,q=max(g+.26,deep>0.?gA*.70+gB*.60+max(c,0.)*.35-above(cov*.80)*.137+.14:-1.);if(q<-.10){gK=q-.14;return 0.;}} /* nothing here whatever the finer sizes say */ float d=lost4<1.?o3(p).r:0.;
+ float deep=smoothstep(4.,7.5,th),lost3=lost(45.),lost4=lost(11.);float c=o2(p+gWp).r,D=0.;{float g=mix(gA*.30+gB*.46+c*.55,gA*.50+gB*.46+abs(gCell)*.36+c*.32,lay)-above(mix(cov,cov*.55,deep*(1.-lay)))*.140,q=max(g+.26,deep>0.?gA*.70+gB*.60+max(c,0.)*.35-above(cov*.80)*.137+.14:-1.);if(q<-.10){gK=q-.14;return 0.;}} /* nothing here whatever the finer sizes say */ float d=lost4<1.?o3(p+gWp*.35).r:0.;
  float sd=mix(.02,.149,sqrt(sat(.18*lost(640.)+.25*lost(170.)+.30*lost3+.16*lost4)));
  // the low layer: heaps where the air is loose, a deck of cells where it is layered. Cells are bright in the middle where the deck is closed, rings where it breaks up
  float tl=mix(th,min(th,2.6),deep),y=(h-base)/tl;
@@ -73,7 +75,7 @@ float lowAt(vec3 p,float h,float det,out float x){heights();float base=gBs,top=g
  if(deep>0.){float s=gA*.55+gB*.60+c*.35+d*.15,f=cov*mix(.13,.55,lay),m=s-above(f)*.134,k=m-.10*max(x,0.)*max(x,0.)/(1.-.5*x*x*x);
   if(k>-.08-sd){gK=max(gK,k);if(det>0.&&gFoot<1.1){float w=smoothstep(-.06,.03,k);k+=o4(p).g*.15*w*(1.-lost(2.9));if(gFoot<.28)k+=o5(p).g*.08*w*(1.-lost(.75));if(gFoot<.05)k+=o6(p).g*.04*w*smoothstep(.05,.012,gFoot);}float t=smoothstep(-sd,sd*1.5,k)*smoothstep(-.01,.03,x)*smoothstep(1.03,.97,x)*deep;if(t>.001){D=max(D,t);gTop=max(gTop,base+th*min(1.,sqrt(max(m,0.)/.13)*.8+.2));gCol=max(gCol,th*thin()*t);}}
   if(x>.55){float fi=o2(p*vec3(1.,1.,1.7)).r*.30+o3(p*vec3(1.,1.,1.6)).r*.18,ms=gA*.70+gB*.52+fi-above(cov*.80)*.137,w=abs(x-.86)/.15;if(det>0.&&gFoot<1.1){fi+=o4(p).g*.10*(1.-lost(2.9));if(gFoot<.28)fi+=o5(p).g*.05*(1.-lost(.75));ms+=fi*.5;}gK=max(gK,ms-.09*w*w);float a=smoothstep(-sd,.30+sd,ms-.09*w*w)*(.75+1.6*max(fi+.1,0.))*smoothstep(1.02,.95,x)*deep*(1.-smoothstep(.0,.6,D));if(a>.001){a*=.07+.55*smoothstep(.06,.34,ms+fi*.6);/* thick over the towers, a veil at its rim */D=max(D,a);gTop=max(gTop,base+th*.95);gCol=max(gCol,a*uLayer.x*th*.25);}}}
- return D;}
+ gCol*=gOp;return D*gOp;}
 // The middle layer, 2 to 8 km up, on its own: rows and flakes of small clouds (altocumulus) where there is little of it, a grey sheet (altostratus) where there is much. Lower toward the poles, higher in the tropics
 float midAt(vec3 p,float h,float det){vec3 q=p*1.013;float n0=o0(q.yzx+17.).r,n1=o1(q.zxy+31.).r,al=abs(p.z)/length(p),mc=sat(gW.a*.62+gW.x*.42-.22+n0*1.5);gMb=clamp(mix(5.0,2.7,al*al)+n1*5.+n0*2.,2.1,7.3);gMt=gMb+.22+.75*mc;if(mc<.03){gK=-.13;return 0.;}
  if(h<gMb-.02||h>gMt+.02){gK=-max(gMb-h,h-gMt)*.10;return 0.;}
@@ -89,7 +91,7 @@ float see(float t){return 1.-uSee.y*(1.-smoothstep(uSee.x*1.5,uSee.x*3.,t));}
 vec3 lightOf(vec3 sl,float od,float tc,float cs){float p0=mix(phaseM(cs,-.22),phaseM(cs,.80),.62),p1=mix(phaseM(cs,-.10),phaseM(cs,.42),.62),r=tc*.13/(1.4+tc*.13);return sl*(10.*(p0*exp(-od)+.45*p1*exp(-od*.45))*.8+r*(1.75*exp(-od*.24)+.40*exp(-od*.045)));}
 uniform sampler2D uNight;
 // the same clouds without their finer sizes: enough for the shadow they throw into the air
-float massAt(vec3 p,float h){heights();float lay=gV.y,cov=sharp(pow(gW.x,mix(2.2,1.45,lay))),th=gTp-gBs,y=(h-gBs)/th;if(cov<.003||y<0.||y>1.)return 0.;float n=mix(gA*.30+gB*.46+o2(p).r*.55,gA*.50+gB*.46+abs(gCell)*.36+o2(p).r*.32,lay)-above(mix(cov,cov*.55,smoothstep(4.,7.5,th)*(1.-lay)))*.140;return smoothstep(-.03,.07,n-.18*y*y);}
+float massAt(vec3 p,float h){heights();float lay=gV.y,cov=sharp(pow(gW.x,mix(2.2,1.45,lay))),th=gTp-gBs,y=(h-gBs)/th;if(cov<.003||y<0.||y>1.)return 0.;float c=o2(p+gWp).r,n=mix(gA*.30+gB*.46+c*.55,gA*.50+gB*.46+abs(gCell)*.36+c*.32,lay)-above(mix(cov,cov*.55,smoothstep(4.,7.5,th)*(1.-lay)))*.140;return smoothstep(-.03,.07,n-.18*y*y);}
 float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 // Trails of airliners, 9 to 12 km up: thin where fresh, broad and frayed where old. Most of them between 25 and 62 degrees north, where most of the flying is done
 float trails(vec3 p,vec3 q,float wet){float la=degrees(asin(clamp(q.z,-1.,1.))),tr=smoothstep(18.,36.,la)*smoothstep(66.,54.,la)+.10;if(tr*wet<.02||gFoot>3.)return 0.;vec2 g=vec2(atan(q.y,q.x)*cos(radians(clamp(la,-70.,70.))),radians(la))*RE;float s=0.;
@@ -135,7 +137,7 @@ in vec2 vUV;layout(location=0)out vec4 o;layout(location=1)out vec4 o2;uniform h
 uniform mat4 uInv;uniform mat4 uPrev;uniform vec3 uMove;uniform float uKeep;uniform vec2 uJit;uniform vec4 uCast; // fewer rays than points: in every picture they go through other places of their cells, and what a point keeps comes from those that passed close by. After a few pictures it is as sharp as if each point had its own
 void main(){ivec2 n=textureSize(uRaw,0)-1;vec2 rp=vUV*vec2(n+1)-uCast.xy;ivec2 p=clamp(ivec2(floor(rp)),ivec2(0),n);rp-=vec2(p)+.5;float w=max(exp(-dot(rp,rp)*4.),.02);vec4 c=un(texelFetch(uRaw,p,0)),m=vec4(0),m2=m;float t;float ta=0.,tw=0.;for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){ivec2 q=clamp(p+ivec2(i,j),ivec2(0),n);uvec4 X=texelFetch(uRaw,q,0);vec4 x=un(X);x.rgb=x.rgb/(1.+x.rgb);m+=x;m2+=x*x;float tt=uintBitsToFloat(X.z);if(tt<6e4){ta+=tt*(1.001-x.a);tw+=1.001-x.a;}}m/=9.;m2=sqrt(max(m2/9.-m*m,0.));t=tw>0.?ta/tw:65000.;
  vec4 v=uInv*vec4(vUV*2.-1.,-1.,1.);vec3 d=normalize(v.xyz);vec4 h=uPrev*vec4(d*(t<6e4?t*1000.:1e8)+uMove,1.);vec2 u=(h.xy/h.w+uJit)*.5+.5;float k=1.,sh=uintBitsToFloat(texelFetch(uRaw,p,0).w);o2.b=sh;c.rgb=c.rgb/(1.+c.rgb);vec4 r=c;
- if(uKeep>.5&&h.w>0.&&all(greaterThan(u,vec2(0)))&&all(lessThan(u,vec2(1)))){vec4 H=texture(uHist,u);H.rgb=H.rgb/(1.+H.rgb);float N=texture(uHistT,u).g;vec4 lo=m-m2*1.5-.012,hi=m+m2*1.5+.012,K=clamp(H,lo,hi);float off=sat(length(K-H)*4.);N=min(N*(1.-off*.7),uKeep)+w;k=w/N;r=mix(K,c,k);o2.g=N;o2.b=mix(textureLod(uHistT,u,0.).b,sh,max(k,.06));}else o2.g=w;
+ if(uKeep>.5&&h.w>0.&&all(greaterThan(u,vec2(0)))&&all(lessThan(u,vec2(1)))){vec4 H=texture(uHist,u);H.rgb=H.rgb/(1.+H.rgb);float N=texture(uHistT,u).g;vec4 lo=m-m2*1.5-.012,hi=m+m2*1.5+.012,K=clamp(H,lo,hi);float off=sat(length(K-H)*4.),go=smoothstep(3.,45.,length((u-vUV)*vec2(textureSize(uHist,0))));/* in a fast turn old pictures only smear: fewer of them, and the rays round a point stand in for them */N=min(N*(1.-off*.7),mix(uKeep,.8,go));w=mix(w,1.,go);c=mix(c,m,go*.75);N+=w;k=w/N;r=mix(K,c,k);o2.g=N;o2.b=mix(textureLod(uHistT,u,0.).b,sh,max(k,.06));}else o2.g=w;
  r.rgb=r.rgb/max(1.-r.rgb,.004);o=max(r,0.);o2.r=t;o2.a=0.;}`;
 // half resolution: how much sky each point sees (x) and the shadow of single clouds on the ground (y)
 export const SHADE_FS = COMMON + CLOUDFN + `
@@ -144,7 +146,7 @@ float zAt(vec2 u){return unlogz(textureLod(uDepth,u,0.).r);} vec3 ray(vec2 u){re
 void main(){float z=zAt(vUV);oB=vec4(0);o=vec4(1.,1.,min(z,6e4),1.);if(z>5e8)return;vec3 rv=ray(vUV),P=rv*z;vec2 px=1./uRes;
  if(uAO>.5&&z<3e4){vec2 e=px*1.5;vec3 xr=ray(vUV+vec2(e.x,0))*zAt(vUV+vec2(e.x,0))-P,xl=P-ray(vUV-vec2(e.x,0))*zAt(vUV-vec2(e.x,0)),yu=ray(vUV+vec2(0,e.y))*zAt(vUV+vec2(0,e.y))-P,yd=P-ray(vUV-vec2(0,e.y))*zAt(vUV-vec2(0,e.y));vec3 dx=dot(xr,xr)<dot(xl,xl)?xr:xl,dy=dot(yu,yu)<dot(yd,yd)?yu:yd,n=normalize(cross(dx,dy));if(dot(n,rv)>0.)n=-n;
   float R=clamp(z*.05,.35,60.),rp=min(R/(z*uPix)*px.y,.12),a0=ign(gl_FragCoord.xy+mod(uFrame,16.)*5.588)*6.2832,oc=0.;for(int i=0;i<8;i++){float l=(float(i)+.5)/8.,a=a0+float(i)*2.39996;vec2 u=vUV+vec2(cos(a)*px.x/px.y,sin(a))*l*rp;vec3 q=ray(u)*zAt(u)-P;float dd=dot(q,q);oc+=max(0.,dot(q,n)/sqrt(dd+1e-6)-.12)*sat(1.5-dd/(R*R)*1.0);}
-  o.x=mix(pow(sat(1.-oc/8.*2.0),1.25),1.,smoothstep(1.2e4,3e4,z));
+  o.x=mix(.22+.78*pow(sat(1.-oc/8.*2.0),1.25),1.,smoothstep(1.2e4,3e4,z));
   // light that comes back from what stands around: a wall in the sun lights the shaded one across the street and the ground before it, in its own colour
   if(z<1500.){float Q=clamp(z*.35,1.5,45.),qp=min(Q/(z*uPix)*px.y,.3);vec3 B=vec3(0);for(int i=0;i<10;i++){float l=(float(i)+.5)/10.,a=a0*1.7+float(i)*2.39996;vec2 u=vUV+vec2(cos(a)*px.x/px.y,sin(a))*l*l*qp;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)continue;float zq=zAt(u);if(zq>5e8)continue;vec3 q=ray(u)*zq-P;float dd=dot(q,q),w=max(0.,dot(q,n)/sqrt(dd+1e-4)-.08)*sat(1.6-dd/(Q*Q));if(w>0.)B+=min(textureLod(uColor,u,0.).rgb,vec3(6./max(uExpo,1e-4)))*w;}oB.rgb=B*.2*smoothstep(1500.,700.,z);}}
  if(uCloudOn>.5&&uCloudK>0.){vec3 p=uCK+P*.001;float r=length(p),mu=dot(p,uSun)/r;if(mu>.02){gFoot=max(z*uPix*.0015,.06);float ft=gFoot,x,od=0.;wx0(p/r);float W=gW.x,bs=gV.x*8.,tp=gW.y*16.;vec3 q=p+uSun*(max(bs-(r-RE),0.)+.3)/max(mu,.05);float rq=length(q);wx0(q/rq);bs=gV.x*8.;tp=gW.y*16.;float th=max(tp-bs,.2);

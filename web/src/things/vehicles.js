@@ -1,7 +1,7 @@
 // Cars, motorbikes, bicycles, rickshaws, lorries, buses, carts. What kinds there are, how many where and how large: data/objects/vehicles.yaml. Here: a few builders
 // that make every kind from the `parts` of its facts, and the rules that set them on and beside the road. See things.js for what a family exports.
 // A recipe is `name|form|numbers|extras|plate words`: paint is the instance colour, so one mesh serves many. x forward, y left, wheels on z = 0.
-import { hash, part as U, percent, clamp, lerp, tally } from '../math.js'; import { pack } from '../house.js'; import { SHAPE, from } from '../thin.js';
+import { hash, part as U, percent, clamp, lerp, tally } from '../math.js'; import { pack } from '../house.js'; import { SHAPE, from } from '../thin.js'; import { shell, roller, lorryKit, busKit, bikeKit } from './carbody.js';
 const W3 = [255, 255, 255], DARK = '#17181a', TYRE = '#141415', HUB = '#a3a6a9', TRIM = '#242527', LAMP = '#e8ecee', RED = '#a01210', CHROME = '#c4c7ca';
 const D = Math.PI / 180;
 
@@ -9,7 +9,7 @@ const D = Math.PI / 180;
 /** a flat four-cornered face whose front looks towards `out`, so that its shading is smooth with its neighbours */
 const face4 = (m, a, b, c, d, out, col, mat) => { const u = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], v = [d[0] - b[0], d[1] - b[1], d[2] - b[2]], s = (u[1] * v[2] - u[2] * v[1]) * out[0] + (u[2] * v[0] - u[0] * v[2]) * out[1] + (u[0] * v[1] - u[1] * v[0]) * out[2]; return s < 0 ? m.quad(d, c, b, a, col, mat) : m.quad(a, b, c, d, col, mat); };
 /** a ring of tyre and a rim, the axle along y; outer: which side shows */
-function wheel(o, x, y, r, w, n = 14, rim = true) { const { m, METAL } = o, s = Math.sign(y) || 1; m.rod([x, y - s * w, r], [x, y, r], r, r, n, TYRE); if (rim) m.rod([x, y - s * .04, r], [x, y + s * .012, r], r * .62, r * .55, 10, HUB, METAL); }
+function wheel(o, x, y, r, w, n = 14, rim = true) { if (o.fine && r > .17) return roller(o, x, y, r, w, r > .4 ? 0 : 5, r > .4 ? 20 : 14); const { m, METAL } = o, s = Math.sign(y) || 1; m.rod([x, y - s * w, r], [x, y, r], r, r, n, TYRE); if (rim) m.rod([x, y - s * .04, r], [x, y + s * .012, r], r * .62, r * .55, 10, HUB, METAL); }
 /** the thin wheel of a bicycle or a motorbike: a tyre that is a ring, with a few spokes */
 function ring(o, x, y, r, t, n, spokes = 4) { const { m, METAL } = o, P = i => { const a = i / n * Math.PI * 2; return [x + Math.cos(a) * (r - t / 2), y, r + Math.sin(a) * (r - t / 2)]; }; for (let i = 0; i < n; i++) m.rod(P(i), P(i + 1), t / 2, t / 2, 4, TYRE, undefined, false); for (let i = 0; i < spokes; i++) m.rod(P(i * n / spokes / 2), P(i * n / spokes / 2 + n / 2), .007, .007, 3, HUB, METAL, false); }
 /** number plates at both ends: [x, height] */
@@ -35,15 +35,15 @@ function four(o, P, ex) {
     if (x > xc) { const t = (x - xc) / (xN - xc || 1); return lerp(zb, nose + .06, Math.pow(t, 1.3)); } if (deck && x < xb) return lerp(zb, deck, Math.min(1, (xb - x) / .25)); return zb; };
   const R = r + Math.min(.08, dia * .09), X = new Set([xN, xN - .08, xN - .3, xc, xEnd, xEnd + .1]); if (deck) { X.add(xb); X.add(xb - .25); } for (const a of [xf, open ? null : xr]) if (a !== null) for (const k of [-1, -.88, -.5, 0, .5, .88, 1]) X.add(a + R * k);
   const xs = [...X].filter(x => x >= xEnd && x <= xN).sort((a, b) => a - b), wide = x => hw * (1 - .1 * Math.pow(clamp((Math.abs(x) - L * .28) / (L * .22), 0, 1), 2)), arch = x => { let z = sill; for (const a of [xf, xr]) if (Math.abs(x - a) < R - .001) z = Math.max(z, r + Math.sqrt(R * R - (x - a) * (x - a))); return z; };
-  loft(o, xs.map(x => [x, Math.min(arch(x) + (x > xN - .09 || x < xT + .09 ? .08 : 0), top(x) - .1), x > xN - .01 ? nose - .02 : x < xT + .01 && !open ? top(x) - .05 : top(x), wide(x)]));
+  const fine = o.fine && !canopy, zr = H - .035, y1 = hw * .95, y2 = y1 - (H - zb) * Math.tan((P.upright ? 8 : 20) * D), xm = (xrf + xre) / 2, side = (x, z, s, e = 0) => [x, s * (lerp(y1, y2, clamp((z - zb) / (zr - zb), 0, 1)) + e), z], strip = (s, x0, z0, x1, z1, w, col = W3, mat = PAINT) => face4(m, side(x0, z0, s, .012), side(x1, z1, s, .012), side(x1 - w, z1, s, .012), side(x0 - w, z0, s, .012), [0, s, .2], col, mat); if (fine) shell(o, { xN, xT, xEnd, xf, xr, R, r, hw, H, zb, sill, nose, deck, open, panel, dia, y1, y2, xrf, xre, xc, xb, roof, tall: dia >= .7 }, ex);
+  else { loft(o, xs.map(x => [x, Math.min(arch(x) + (x > xN - .09 || x < xT + .09 ? .08 : 0), top(x) - .1), x > xN - .01 ? nose - .02 : x < xT + .01 && !open ? top(x) - .05 : top(x), wide(x)]));
   for (const a of [xf, xr]) { m.box(a - R, a + R, -hw + .1, hw - .1, r * .6, r + R * .7, '#0e0e10'); for (const s of [1, -1]) wheel(o, a, s * (hw - .005), r, Math.min(.24, dia * .32), 14); }
   m.box(xr + R, xf - R, -hw * .9, hw * .9, sill - .1, sill + .03, TRIM);
   // ---- greenhouse: glass all round, painted pillars and roof
-  const y1 = hw * .95, y2 = y1 - (H - zb) * Math.tan((P.upright ? 8 : 20) * D), zr = H - .035, Q = [[xc, zb], [xrf, zr], [xre, zr], [xb, zb]] /* side profile: cowl, roof front, roof end, foot of the back glass */, side = (x, z, s, e = 0) => [x, s * (lerp(y1, y2, clamp((z - zb) / (zr - zb), 0, 1)) + e), z];
+  const Q = [[xc, zb], [xrf, zr], [xre, zr], [xb, zb]] /* side profile: cowl, roof front, roof end, foot of the back glass */;
   for (const s of [1, -1]) face4(m, side(Q[0][0], zb, s), side(Q[1][0], zr, s), side(Q[2][0], zr, s), side(Q[3][0], zb, s), [0, s, .2], W3, GLASS);
   face4(m, side(xc, zb, -1), side(xc, zb, 1), side(xrf, zr, 1), side(xrf, zr, -1), [1, 0, 1], W3, GLASS); face4(m, side(xb, zb, -1), side(xb, zb, 1), side(xre, zr, 1), side(xre, zr, -1), [-1, 0, .5], W3, GLASS);
-  const xm = (xrf + xre) / 2; face4(m, side(xrf, zr, -1), side(xrf, zr, 1), [xm, y2, H], [xm, -y2, H], [0, 0, 1], W3, PAINT); face4(m, [xm, -y2, H], [xm, y2, H], side(xre, zr, 1), side(xre, zr, -1), [0, 0, 1], W3, PAINT);
-  const strip = (s, x0, z0, x1, z1, w, col = W3, mat = PAINT) => face4(m, side(x0, z0, s, .012), side(x1, z1, s, .012), side(x1 - w, z1, s, .012), side(x0 - w, z0, s, .012), [0, s, .2], col, mat);
+  face4(m, side(xrf, zr, -1), side(xrf, zr, 1), [xm, y2, H], [xm, -y2, H], [0, 0, 1], W3, PAINT); face4(m, [xm, -y2, H], [xm, y2, H], side(xre, zr, 1), side(xre, zr, -1), [0, 0, 1], W3, PAINT);
   const xB = lerp(xc, xb, open ? .52 : .47) - .1, frontDoor = Math.min(xrf - .05, xB + .1);
   for (const s of [1, -1]) {
     strip(s, xc + .02, zb, xrf + .03, zr, .09); strip(s, xrf + .03, zr - .06, xre, zr - .06, 0); face4(m, side(xrf, zr - .07, s, .013), side(xre, zr - .07, s, .013), side(xre, zr, s, .013), side(xrf, zr, s, .013), [0, s, .2], W3, PAINT); // A pillar and roof rail
@@ -55,16 +55,16 @@ function four(o, P, ex) {
   }
   // ---- nose and tail
   const nw = wide(xN); m.box(xN - .07, xN + .03, -nw * .93, nw * .93, sill - .06, sill + .2, TRIM, PLAIN, true); m.box(xEnd - .03, xEnd + .07, -wide(xEnd) * .93, wide(xEnd) * .93, sill - .06, sill + .2, TRIM, PLAIN, true);
-  m.box(xN - .05, xN + .014, -nw * .42, nw * .42, nose - .24, nose - .07, DARK, PLAIN, true); lamps(o, null, 0, xN, nose - .18, nw * .68, W * .18, .11); lamps(o, xT, open ? sill + .25 : top(xT + .01) - .26, null, 0, hw * (open ? .9 : .76), .22, .12);
+  m.box(xN - .05, xN + .014, -nw * .42, nw * .42, nose - .24, nose - .07, DARK, PLAIN, true); lamps(o, null, 0, xN, nose - .18, nw * .68, W * .18, .11); } if (!fine || open) lamps(o, xT, open ? sill + .25 : top(xT + .01) - .26, null, 0, hw * (open ? .9 : .76), .22, .12);
   if (open) { // the bed
     const x1 = xEnd - .03, zf = sill + .22, zt = zf + (dia > .7 ? .46 : .3), t = .06; m.box(xT, x1, -hw, hw, zf - .1, zf, TRIM); for (const s of [1, -1]) { m.box(xT, x1, s * hw - (s > 0 ? t : 0), s * hw + (s > 0 ? 0 : t), zf - .02, zt, W3, PAINT, true); m.box(xr - R, xr + R, s * (hw + .005) - .02, s * (hw + .005) + .02, r + R - .06, r + R + .04, TRIM, PLAIN, true); } m.box(xT, xT + t, -hw, hw, zf - .02, zt, W3, PAINT, true); m.box(x1 - t, x1, -hw, hw, zf - .02, zt, W3, PAINT, true);
     if (canopy) { for (const s of [1, -1]) { m.box(xT, x1, s * hw - .03, s * hw + .03, zt + .22, zt + .34, W3, PAINT, true); for (const x of [xT + .05, lerp(xT, x1, .5), x1 - .08]) m.rod([x, s * (hw - .05), zt], [x, s * (hw - .08), H - .08], .025, .025, 4, CHROME, METAL, false); m.box(xT + .15, x1 - .2, s * (hw - .42), s * (hw - .12), zf, zf + .42, '#5a2420'); m.rod([xT, s * (hw - .1), H - .35], [x1, s * (hw - .1), H - .35], .022, .022, 4, CHROME, METAL, false); } loft(o, [[xT - .1, H - .12, H - .02, hw * .95], [lerp(xT, x1, .5), H - .12, H + .03, hw * .97], [x1 + .05, H - .12, H - .02, hw * .95]], W3, PAINT); m.box(xT - .45, xT, -hw * .8, hw * .8, sill - .12, sill - .06, TRIM); }
     else if (ex.includes('load')) load(o, xT + .12, x1 - .12, hw - .12, zf, 1);
   }
   plates(o, (open ? xT : xEnd) - .045, sill + (open ? .1 : .34), xN + .045, sill + .08);
-  const taxi = ex.find(e => e.startsWith('taxi')); if (taxi) { const c = taxi.split(':')[1]; if (c === 'wings') for (const s of [1, -1]) { for (const a of [xf, xr]) m.box(a - R - .16, a + R + .16, s * (hw + .006) - .004, s * (hw + .006) + .004, r + R * .55, zb - .02, '#e8801c', METAL, true); } else if (c) { face4(m, side(xrf, H + .006, -1), side(xrf, H + .006, 1), [xm, y2, H + .012], [xm, -y2, H + .012], [0, 0, 1], c, METAL); face4(m, [xm, -y2, H + .012], [xm, y2, H + .012], side(xre, H + .006, 1), side(xre, H + .006, -1), [0, 0, 1], c, METAL); for (const s of [1, -1]) strip(s, xrf + .02, zr - .02, xre, zr - .02, 0); for (const s of [1, -1]) face4(m, side(xrf, zr - .08, s, .018), side(xre, zr - .08, s, .018), side(xre, H, s, .018), side(xrf, H, s, .018), [0, s, .2], c, METAL); } m.box(xm - .1, xm + .1, -.22, .22, H, H + .14, '#f2efe0', o.moving ? LIGHT : PLAIN); m.box(xm - .105, xm + .105, -.18, .18, H + .05, H + .1, DARK); }
-  const stripe = ex.find(e => e.startsWith('stripe')); if (stripe) { const c = stripe.split(':')[1]; for (const s of [1, -1]) m.quad([xr + R, s * (hw + .006), zb - .24], [xf - R, s * (hw + .006), zb - .24], [xf - R, s * (hw + .006), zb - .08], [xr + R, s * (hw + .006), zb - .08], c, METAL); for (const [x0, x1] of [[xT, xr + R], [xf - R, xN - .3]]) for (const s of [1, -1]) m.quad([x0, s * (hw * .985), zb - .24], [x1, s * (hw * .985), zb - .24], [x1, s * (hw * .985), zb - .08], [x0, s * (hw * .985), zb - .08], c, METAL); }
-  const cap = ex.find(e => e.startsWith('top')); if (cap) { const c = cap.split(':')[1]; face4(m, side(xrf, H + .004, -1, -.04), side(xrf, H + .004, 1, -.04), side(xre, H + .004, 1, -.04), side(xre, H + .004, -1, -.04), [0, 0, 1], c, METAL); }
+  const taxi = ex.find(e => e.startsWith('taxi')); if (taxi) { const c = taxi.split(':')[1]; if (c === 'wings') { if (!fine) for (const s of [1, -1]) { for (const a of [xf, xr]) m.box(a - R - .16, a + R + .16, s * (hw + .006) - .004, s * (hw + .006) + .004, r + R * .55, zb - .02, '#e8801c', METAL, true); } } else if (c && !fine) { face4(m, side(xrf, H + .006, -1), side(xrf, H + .006, 1), [xm, y2, H + .012], [xm, -y2, H + .012], [0, 0, 1], c, METAL); face4(m, [xm, -y2, H + .012], [xm, y2, H + .012], side(xre, H + .006, 1), side(xre, H + .006, -1), [0, 0, 1], c, METAL); for (const s of [1, -1]) strip(s, xrf + .02, zr - .02, xre, zr - .02, 0); for (const s of [1, -1]) face4(m, side(xrf, zr - .08, s, .018), side(xre, zr - .08, s, .018), side(xre, H, s, .018), side(xrf, H, s, .018), [0, s, .2], c, METAL); } m.box(xm - .1, xm + .1, -.22, .22, H, H + .14, '#f2efe0', o.moving ? LIGHT : PLAIN); m.box(xm - .105, xm + .105, -.18, .18, H + .05, H + .1, DARK); }
+  const stripe = !fine && ex.find(e => e.startsWith('stripe')); if (stripe) { const c = stripe.split(':')[1]; for (const s of [1, -1]) m.quad([xr + R, s * (hw + .006), zb - .24], [xf - R, s * (hw + .006), zb - .24], [xf - R, s * (hw + .006), zb - .08], [xr + R, s * (hw + .006), zb - .08], c, METAL); for (const [x0, x1] of [[xT, xr + R], [xf - R, xN - .3]]) for (const s of [1, -1]) m.quad([x0, s * (hw * .985), zb - .24], [x1, s * (hw * .985), zb - .24], [x1, s * (hw * .985), zb - .08], [x0, s * (hw * .985), zb - .08], c, METAL); }
+  const cap = !fine && ex.find(e => e.startsWith('top')); if (cap) { const c = cap.split(':')[1]; face4(m, side(xrf, H + .004, -1, -.04), side(xrf, H + .004, 1, -.04), side(xre, H + .004, 1, -.04), side(xre, H + .004, -1, -.04), [0, 0, 1], c, METAL); }
   if (ex.includes('rack')) { for (const s of [1, -1]) { m.rod([xrf - .1, s * y2 * .9, H + .07], [xre + .1, s * y2 * .9, H + .07], .02, .02, 4, DARK, undefined, false); for (const x of [xrf - .2, xre + .2]) m.rod([x, s * y2 * .9, H - .04], [x, s * y2 * .9, H + .07], .015, .015, 3, DARK, undefined, false); } if (ex.includes('load')) load(o, xre + .15, xrf - .2, y2 * .85, H + .08, .7); }
   if (ex.includes('spare')) m.rod([xT - .2, 0, zb - .1], [xT, 0, zb - .1], r * .95, r * .95, 14, TYRE);
 }
@@ -107,7 +107,7 @@ function two(o, P, ex) {
     return;
   }
   const scoot = style === 'scooter' || style === 'electric', heavy = style === 'heavy', under = style === 'underbone', tw = tyre, bw = heavy ? .2 : .13;
-  for (const x of [xr, xf]) { m.rod([x, -tw / 2, r], [x, tw / 2, r], r, r, 14, TYRE); m.rod([x, -tw / 2 - .004, r], [x, tw / 2 + .004, r], r * .62, r * .58, 8, HUB, METAL); }
+  if (o.fine) bikeKit(o, { xr, xf, r, tw, seat, scoot, heavy }); else for (const x of [xr, xf]) { m.rod([x, -tw / 2, r], [x, tw / 2, r], r, r, 14, TYRE); m.rod([x, -tw / 2 - .004, r], [x, tw / 2 + .004, r], r * .62, r * .58, 8, HUB, METAL); }
   for (const s of [1, -1]) { m.rod([xf, s * .07, r], [xf - .24, s * .07, .98], .025, .025, 5, CHROME, METAL, false); m.rod([xr, s * .08, r], [-.12, s * .08, .38], .03, .03, 4, DARK, undefined, false); }
   m.box(xf - r * .55, xf + r * .65, -.07, .07, r * 2 + .015, r * 2 + .06, W3, PAINT);
   if (scoot) { // leg shield, floor, rounded tail
@@ -212,6 +212,7 @@ function truck(o, P, ex) {
     if (india) { m.box(cx1 - .25, cx1 - .02, -hw * .96, hw * .96, cabTop, cabTop + .48, W3, PAINT); for (let i = 0; i < 7; i++) m.box(cx1 - .02, cx1 - .005, -hw * .9 + i * hw * .26, -hw * .9 + i * hw * .26 + .24, cabTop + .1, cabTop + .38, C[i % 6], METAL, true); for (const s of [1, -1]) m.box(cx1 + .02, cx1 + .05, s * hw * .9 - .03, s * hw * .9 + .03, 1.3, 1.75, DARK); }
     else { loft(o, [[cx0 + .3, cabTop, cabTop + .9, hw * .97], [cx1 + .1, cabTop, cabTop + 1.2, hw], [cx1 + .6, cabTop + .55, H, hw * .9]], W3, PAINT, 1, .86); for (let i = 0; i < 9; i++) { const y = -hw * .8 + i * hw * .2; m.quad([cx1 + .2, y - .1, cabTop + .2], [cx1 + .2, y + .1, cabTop + .2], [cx1 + .28, y + .1, cabTop + .62], [cx1 + .28, y - .1, cabTop + .62], C[i % 6], METAL); } for (let i = 0; i < 14; i++) m.box(xN, xN + .025, -hw * .9 + i * hw * .135, -hw * .9 + i * hw * .135 + .025, .3, .55, CHROME, METAL, true); }
   }
+  if (o.fine) lorryKit(o, { cx0, cx1, cabTop, glassZ, hw, xN, xT, b0, b1, floor, H, r, semi, nose, van: body === 'box' || semi });
   lamps(o, xT, .9, null, 0, hw * .8, .3, .1); m.box(xT + .02, xT + .1, -hw * .95, hw * .95, .62, .75, DARK); plates(o, xT - .012, .9, xN + .03, .72);
 }
 
@@ -253,6 +254,7 @@ function bus(o, P, ex) {
   if (stripe) band(xT + .02, front - .05, z0 - .28, z0 - .08, stripe, METAL, .012, hw);
   if (roofC) m.box(xT + .25, front - .4, -hw * .86, hw * .86, top - .01, top + .025, roofC, METAL, true);
   for (const s of [1, -1]) m.box(front - .18, front - .08, s * (hw + .012) - .012, s * (hw + .012) + .012, z0 - .1, z0 + .35, DARK);
+  if (o.fine) busKit(o, { xN, xT, front, hw, low, top, z0, z1, r, school, axles: [front - (school ? -.55 : 1.8), xT + (school ? 2.6 : 2.4)] });
   axle(front - (school ? -.55 : 1.8), r); axle(xT + (school ? 2.6 : 2.4), r, .5);
   lamps(o, xT, low + .5, xN, school ? .98 : low + .35, hw * (school ? .62 : .75), .3, .14); plates(o, xT - .012, low + .25, xN + (school ? .065 : .03), low + .1);
 }

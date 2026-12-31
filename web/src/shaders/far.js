@@ -1,13 +1,16 @@
 // Everything too far away for its own shape: houses, towers, woods, poles, cars. One draw for all of them. Units: metres relative to the camera.
+import { SNOW } from '../snow.js';
 import { COMMON } from './common.js'; import { LIGHT } from './air.js'; import { NIGHT } from './night.js'; import { FOLIAGE, TINT } from './plants.js'; import { FROM, WIDE, HIGH } from '../thin.js';
 /** records on a page, corners and triangles of each */
 export const PAGE = 128, CORNERS = 9, FACES = 9, QUAD = [0, 1, 2, 0, 2, 3]; // QUAD: further away one board turned to the eye does; the fragment shader finds walls, roof or crown on it
 /* corners of a house as the eye sees it: 0 1 foot of the wall towards it, 2 3 its eaves, 4 5 the ridge, 6 7 foot and eaves of the far end of the side wall, 8 the eaves behind.
    The LAST corner of a triangle gives its face and colour: 0 wall, 3 slope, 6 side wall, 7 gable, 5 the slope behind. Crowns use the same nine corners as a rim (0 1 6 7 8 5 3) round 2 and 4 */
 export const FACE = [1, 2, 0, 2, 3, 0, 2, 4, 3, 4, 5, 3, 2, 1, 6, 7, 2, 6, 4, 2, 7, 4, 7, 5, 7, 8, 5];
-const SEASON = `uniform sampler2D uSeaA;uniform sampler2D uSeaB;uniform sampler2D uJuly;uniform float uSeaMix;uniform sampler2D uTemp;uniform vec4 uSnow;uniform float uLapse;uniform float uDT;
+export const WHITEN_FS = COMMON + `in vec2 vUV;out vec4 o;uniform sampler2D uSnowM;void main(){o=vec4(0.,0.,0.,1.-textureLod(uSnowM,vUV,0.).r);}`; // the measured snow goes into the pictures of the seasons, see engine.js
+const SEASON = SNOW + `uniform sampler2D uSeaA;uniform sampler2D uSeaB;uniform sampler2D uJuly;uniform float uSeaMix;uniform sampler2D uTemp;uniform vec4 uSnow;uniform float uLapse;uniform float uDT;
 vec3 groundColour(vec2 g,vec3 h,vec3 mean){vec3 sea=mix(textureLod(uSeaA,g,.6).rgb,textureLod(uSeaB,g,.6).rgb,uSeaMix),J=textureLod(uJuly,g,.6).rgb,mac=h*min((sea+.004)/(J+.004),vec3(1))+max(sea-J,vec3(0));
  float ml=dot(mac,vec3(.3,.6,.1));return mix(mac,mean*mix(1.,clamp(ml/max(dot(mean,vec3(.3,.6,.1)),.02),.8,1.5),.6),.62);}
+float whiteAt(vec2 g,float T){float cold=1.-smoothstep(uSnow.x,uSnow.y,T);return uSnow.z<.5?cold:snowHere(1.-mix(textureLod(uSeaA,g,.6).a,textureLod(uSeaB,g,.6).a,uSeaMix),cold,T,uDT,0.);}
 float tempAt(vec2 g,vec3 p){vec3 u=normalize(p);float alt=length(p)-6378137.*(1.-.00335281*u.z*u.z);return textureLod(uTemp,g,0.).r*128.-64.+uDT-uLapse*max(alt,0.)*.001;}`;
 export const FAR_VS = `precision highp usampler2D;` + COMMON + SEASON + TINT + `
 uniform vec4 uCold;uniform float uRise;uniform vec3 uDry;uniform vec3 uBrief;
@@ -59,12 +62,12 @@ void main(){int v=gl_VertexID%NV,r=gl_VertexID/NV,p=int(iPage.y);gl_Position=vec
   if(s==7u){e=t*.5;cb=ca;}vec3 T=normalize(cross(U,eye)+vec3(1e-5)),V=cross(eye,T);float up=clamp(dot(eye,U),0.,1.),ce=sqrt(1.-up*up),wa=abs(dot(T,Q))*hd,wb=abs(dot(T,L))*hw,wd=max(wa+wb,.1),deep=2.*hw*hd*up/wd,high=e*ce+deep+(t-e)*ce*.5,sg=dot(L*sa,T)<0.?-1.:1.; // as wide as it is seen, as high as walls and roof cover together
   float x=v==0||v==3?-1.:1.,y=v<2?0.:1.;X=foot+T*x*wd+V*(y*high-deep*.5)+eye*min(deep*.5*ce/max(up,.12),hw+hd);vQ=vec2(x,y);vH=vec4(e*ce/high,sg*(3.-2.*wa/wd),wd,e);vB=cb*(.86+.28*fract(seed*5.3));fC=ca*(.86+.28*fract(seed*5.3));
   fN=normalize(mix(s==0u||s==7u?U:normalize(Q*sb*(t-e)+U*max(hd,.1)),U,up*.6));vN=L*sa;vC=Q*sb;n=vN;}
- {float T=tempAt(g,uCam+foot);vS=1.-smoothstep(uSnow.x,uSnow.y,T);}if(vK.x<.5)vL.y=id*97.+seed*13.;if(s==6u){vH=vec4(0.,0.,1.,1.);vB=fC;vQ=vec2(0.,.5);vC=n;}
+ vS=whiteAt(g,tempAt(g,uCam+foot));if(vK.x<.5)vL.y=id*97.+seed*13.;if(s==6u){vH=vec4(0.,0.,1.,1.);vB=fC;vQ=vec2(0.,.5);vC=n;}
 #else
   float sink=min(2.5,.4+S.x*.05);bool far_=v==0||v==3||v==5||v==8;float x=far_?-sa*hw:sa*hw,y=v<4?sb*hd:v<6?rb:-sb*hd,z=(v==0||v==1||v==6)?-sink:(v==4||v==5)?t:e;if(v==4||v==5)x-=sign(x)*in_;if(s==7u){float f=v<2||v==6?1.:v==4||v==5?.35:.8;x*=f;y*=f;z=v<2||v==6?0.:v==4||v==5?t:t*.68;}
   X=foot+L*x+Q*y+U*z;float run=max(hd,.1),rs=t-e;n=v==0?Q*sb:v==6?L*sa:v==3?normalize(Q*sb*rs+U*run):v==5?normalize(-Q*sb*rs+U*run):in_>0.?normalize(L*sa*rs+U*max(in_,.1)):L*sa;if(s==0u&&(v==3||v==5))n=U;
   bool roof=v==3||v==5||(v==7&&in_>0.);fN=n;fC=(roof?ca:cb)*(.86+.28*fract(seed*5.3));ht=roof?1.:smoothstep(-.02,.75,z/max(t,1.));if(s==7u){fN=normalize(X-foot+U*.1);fC=ca;}}
- {float T=tempAt(g,uCam+foot);vS=1.-smoothstep(uSnow.x,uSnow.y,T);}if(vK.x<.5){vC=vec3(ht,0.,0.);vL.y=id*97.+seed*13.;if(s<3u)vQ=vec2(v==0||v==3?S.x:v==6||v==7?S.y:0.,v==2||v==3||v==7?S.z:0.);}
+ vS=whiteAt(g,tempAt(g,uCam+foot));if(vK.x<.5){vC=vec3(ht,0.,0.);vL.y=id*97.+seed*13.;if(s<3u)vQ=vec2(v==0||v==3?S.x:v==6||v==7?S.y:0.,v==2||v==3||v==7?S.z:0.);}
 #endif
  vP=X;vN=n;vK.y=float((R.z>>24)&1u)+(s==0u&&S.z>34.?2.:0.); /* 2: a tower, lit like the near ones */vK.z=a;if(vK.x<.5)vK.w=s<3u&&S.z<=34.&&S.x>54.?.58+.1*seed:seed; /* a whole block shines as many houses do together, none is dark or bright by itself */gl_Position=uVP*vec4(X,1.);if(uLog>.5)gl_Position=logz(gl_Position);}`;
 export const FAR_FS = COMMON + LIGHT + NIGHT + FOLIAGE + `

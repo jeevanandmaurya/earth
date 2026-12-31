@@ -12,7 +12,10 @@ async function draw() {
   catch (e) { for (const k of wants.keys()) talk.postMessage({ fail: k, error: String(e.message || e) }); wants.clear(); } // the files could not be read: whoever wanted a tile asks again
   on = false; rest(); if (wants.size) draw();
 }
+/** the share of the ground that lies under snow in a month (0 .. 11), as measured: 1800 x 900, 0..255. Forests do not hide it here: the ground below them is white too */
+let early = []; async function snow(m) { try { const L = (await open()).L, S = L.snow(0, 0, L.rows, L.cols, m), o = new Uint8Array(L.rows * L.cols); for (let i = 0; i < o.length; i++) o[i] = Math.max(0, Math.min(1, S[i * 2] / L.rules.snow.most)) * 255 + .5; postMessage({ snow: m, w: L.cols, h: L.rows, data: o }, [o.buffer]); rest(); } catch (e) { postMessage({ snow: m, error: String(e.message || e) }); } }
 onmessage = ({ data: d }) => {
+  if (d.snow !== undefined) { if (at) snow(d.snow); else early.push(d.snow); return; }
   if (d.bye) { talk?.close(); wants.clear(); return; } at = d; if (d.extras) store.extras = new Extras(d.extras.on, d.extras.root);
-  talk = new BroadcastChannel('earth-land-' + d.build); talk.onmessage = ({ data: { want } }) => { if (want) { wants.set(want[0], want.slice(1)); draw(); } }; talk.postMessage({ hello: 1 }); /* who asked too early asks again */ open().then(rest, () => { /* the first who wants a tile hears it */ });
+  talk = new BroadcastChannel('earth-land-' + d.build); talk.onmessage = ({ data: { want } }) => { if (want) { wants.set(want[0], want.slice(1)); draw(); } }; talk.postMessage({ hello: 1 }); /* who asked too early asks again */ open().then(rest, () => { /* the first who wants a tile hears it */ }); for (const m of early) snow(m); early = [];
 };

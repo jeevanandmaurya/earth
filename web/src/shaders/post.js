@@ -42,7 +42,7 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),n=ivec2(uRes)-1;vec4 c0=texelFetch(uC
  if(uKeep>.5&&h.w>0.&&all(greaterThan(u,vec2(0)))&&all(lessThan(u,vec2(1)))){vec2 x=u*uRes,f0=floor(x-.5)+.5,f=x-f0,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2,a=(f0-1.)/uRes,b=(f0+w2/w12)/uRes,e=(f0+2.)/uRes; // sharp history: Catmull-Rom without the corners
   vec4 H=texture(uHist,b)*w12.x*w12.y;float W=w12.x*w12.y;H+=texture(uHist,vec2(a.x,b.y))*w0.x*w12.y;W+=w0.x*w12.y;H+=texture(uHist,vec2(e.x,b.y))*w3.x*w12.y;W+=w3.x*w12.y;H+=texture(uHist,vec2(b.x,a.y))*w12.x*w0.y;W+=w12.x*w0.y;H+=texture(uHist,vec2(b.x,e.y))*w12.x*w3.y;W+=w12.x*w3.y;H/=W;
   vec3 y=en(max(H.rgb,0.));float cnt=texture(uHist,u).a,still=smoothstep(1.5,.05,length((u-vUV)*uRes));vec3 lim=m2*mix(1.0,1.6,still)+.002,q=(y-m)/lim;float k=max(abs(q.x),max(abs(q.y),abs(q.z)));if(k>1.){y=m+(y-m)/k;cnt*=mix(.45,.85,still);}
-  N=min(cnt+1.,uKeep);r=mix(y,c,1./N);}
+  N=min(cnt+1.,mix(uKeep,2.,smoothstep(6.,60.,length((u-vUV)*uRes))));r=mix(y,c,1./N);}
  o=vec4(de(r),N);}`;
 export const FINAL_VS = `out vec2 vUV;flat out float vE;uniform sampler2D uBloom;uniform float uMeter;
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);vUV=p;gl_Position=vec4(p*2.-1.,0.,1.);

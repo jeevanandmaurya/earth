@@ -1,4 +1,5 @@
 // Ground. Units: metres relative to the camera; air and clouds in km from Earth's centre.
+import { SNOW } from '../snow.js';
 import { TOP, SPREAD } from '../lamps.js';
 import { COMMON } from './common.js';
 import { LIGHT } from './air.js';
@@ -63,7 +64,7 @@ uvec4 sh_;bool place(){sh_=texelFetch(uShape,ivec2(gl_FragCoord.xy),0);if(sh_.w=
 `;
 const WAS = `uniform highp usampler2D uWas1;uniform mat4 uPrev;uniform vec3 uMove;uniform vec2 uJit;uniform int uTurn;uniform int uTurn2;uniform float uLong;`;
 /* What the ground is made of: colour, facing and the rest that light needs, packed (see the end). Farmland is a program of its own: the time a compiler needs grows faster than the program, and two are prepared side by side */
-const LOOK = COMMON + LIGHT + PLACE + `out uvec4 o;uniform sampler2D uSoil;vec3 vF;vec4 vS;${CHART}
+const LOOK = COMMON + LIGHT + PLACE + SNOW + `out uvec4 o;uniform sampler2D uSoil;vec3 vF;vec4 vS;${CHART}
 uniform sampler2DArray uT0;uniform sampler2DArray uT1;uniform sampler2DArray uT2;uniform sampler2DArray uMatC;uniform sampler2DArray uMatN;
 uniform sampler2D uSeaA;uniform sampler2D uSeaB;uniform sampler2D uJuly;uniform float uSeaMix;uniform sampler2D uNight;uniform sampler2D uTemp;uniform sampler2D uNoise;
 uniform vec3 uAlb[11];uniform vec4 uMatP[11];uniform vec4 uSnow;uniform float uLapse;uniform float uDT;uniform float uPeople;uniform float uTreeFar;uniform vec2 uFall;uniform vec3 uRivS;
@@ -88,7 +89,7 @@ export const KEEP_FS = COMMON + `out uvec4 o;uniform highp usampler2D uWas;unifo
 const HERE = ` vec4 t0=textureLod(uT0,vT,0.),t1=textureLod(uT1,vec3(((vT.xy*129.-.5)*2.+.5)/257.,vT.z),0.),t2=textureLod(uT2,vT,0.);vec3 pe=uCam+vP,up=normalize(pe),n=oct(t0.xy*2.-1.),geo=n;float dist=length(vP);vec3 V=-vP/dist;
  vS=textureLod(uSoil,geoUV(up),0.);vS.rgb*=vS.rgb;vF=chart(pp,vA);vec3 E_=normalize(vec3(-up.y,up.x,1e-9)),N_=cross(up,E_);float ic_=1./max(length(up.xy),.02);vec3 jx=vec3(dot(Px,E_)*ic_,dot(Px,N_),dot(Px,up)),jy=vec3(dot(Py,E_)*ic_,dot(Py,N_),dot(Py,up));
  vec2 g=geoUV(up);float lod=max(0.,log2(max(dist*uPix,vI.x)/9800.));
- vec3 sea=mix(textureLod(uSeaA,g,lod).rgb,textureLod(uSeaB,g,lod).rgb,uSeaMix),mac=sea;float urb0=t2.a;
+ vec4 sea4=mix(textureLod(uSeaA,g,lod),textureLod(uSeaB,g,lod),uSeaMix);vec3 sea=sea4.rgb,mac=sea;float white=1.-sea4.a; /* how much of the land here lies under snow, see snow.js */float urb0=t2.a;
  vec3 geol=vec3(1);float hi=step(.2,t1.a),live=step(1.5,vI.w),paved=smoothstep(.40,.58,t1.a)*(1.-smoothstep(.72,.88,t1.a));if(hi>.5){vec3 J=textureLod(uJuly,g,max(lod,.6)).rgb,h=lin(t1.rgb);if(live<.5&&paved<.01){geol=clamp((h+.01)/(J+.01),.6,1.45);geol=mix(geol,vec3(dot(geol,vec3(.33))),.25);}vec3 S2=h;if(live>.5){vec3 rt=clamp((sea+.01)/(J+.01),.55,1.7);mac=S2*mix(vec3(1),rt,.7*(1.-paved));}else{vec3 Sm=lod<.6?mix(textureLod(uSeaA,g,.6).rgb,textureLod(uSeaB,g,.6).rgb,uSeaMix):sea;mac=paved>.5?sea:mix(sea,h*min((Sm+.004)/(J+.004),vec3(1))+max(Sm-J,vec3(0)),smoothstep(60000.,6000.,vI.x));} /* the land's own colour, moved by what the month changes: darker by its share, brighter by its amount, as snow does. Month and July are read equally soft */}
  mac=live>.5?mac:mac;int ax=int(vI.z);gx=pl(Px,ax);gy=pl(Py,ax);vec2 q=pl(vO,ax),Q=pl(vB,ax);float px=dist*uPix;
  float sinl=up.z,alt=length(pe)-6378137.*(1.-.00335281*sinl*sinl),slope=1.-dot(n,up);
@@ -332,7 +333,7 @@ col=mix(col,vec3(.27,.215,.15)*(.9+.3*n16.x),smoothstep(.46,.60,v1.g+(v0.a-.5)*.
  if(damp>.01){damp=sat(damp+damp*((.5-hgt)*.7*near+(nz.g-.5)*.5));float lu=max(dot(col,vec3(.21,.72,.07)),.002);col=mix(col,col*pow(col/lu,vec3(.25))*mix(.56,.8,smoothstep(1.,1.4,col.g/max(col.r,.001))),smoothstep(0.,.3,damp));
   float pd=smoothstep(.325,.31,ng(q/19.,gx/19.,gy/19.).r+(hgt-.5)*.07*near+(nz.r-.5)*.10)*smoothstep(.03,.01,slope)*smoothstep(.3,.8,rain)*smoothstep(400.,120.,dist)*(1.-rock);pond=max(pond,pd);}
  // season: snow line follows the month's temperature at this height. It fills hollows first; stones and stubble poke through a thin cover
- float sn=smoothstep(uSnow.y,uSnow.x,T+(nb.r-.5)*3.+(nz.r-.5)*1.5+(t0.z-.5)*-5.)*smoothstep(uSnow.w,uSnow.w*.55,slope*1.6+(nz.b-.5)*.25);
+ float sn=smoothstep(uSnow.y,uSnow.x,T+(nb.r-.5)*3.+(nz.r-.5)*1.5+(t0.z-.5)*-5.);if(uSnow.z>.5)sn=snowHere(white,sn,T,uDT,((nz.r-.5)*.34+(nb.r-.5)*.30+(nz.a-.5)*.16-(t0.z-.5)*.55)*(1.-.6*smoothstep(.85,1.,white)));sn*=smoothstep(uSnow.w,uSnow.w*.55,slope*1.6+(nz.b-.5)*.25);
  float bright=dot(mac,vec3(.33));sn=max(sn,smoothstep(.5,.8,bright)*smoothstep(4.,-2.,T));sn*=1.-.45*tree*(1.-near);sn=mix(sn,smoothstep(hgt-.25,hgt+.2,sn*1.25),near*step(.01,sn));
  // on steep ground snow lies in the gullies and on the ledges, with sharp edges, and slides off the faces
  if(crg>0.&&sn>.01){float amt=sn*1.45-smoothstep(.07,.36,slope+(K.patch_-.5)*.2)*1.2+K.gul*.55+K.fine*.45+(K.ledge-.3)*.45+(K.fleck-.5)*.55+(nz.a-.5)*.3*near;float cr_=smoothstep(.43,.57,amt)*smoothstep(0.,.25,sn);sn=mix(sn,cr_,smoothstep(.035,.11,slope)*crg);cav*=1.-sn;}

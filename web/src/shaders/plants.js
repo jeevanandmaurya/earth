@@ -82,7 +82,7 @@ void main(){vec3 g=normalize(vN),up=uUp;bool leaf=vM.x>.5;vec4 t=leaf?texture(uL
 /* the painted outline, except where the leaves are down and only twigs remain */
  if(t.a<.5&&uBare<=0.)discard;
  bool cut=t.a<(uBare>0.?.40:.5);
- stalk=t.r<.31;
+ /* twigs are told from leaves by their darkness, which only the full picture knows: in its smaller copies both are mixed, and whole crowns would turn to dark twigs while one flies away from them */float ld=log2(max(length(dFdx(vUV)),length(dFdy(vUV)))*float(textureSize(uLeaf,0).x)+1e-6);stalk=t.r<.31*(1.-smoothstep(.2,1.4,ld));t.r=mix(t.r,max(t.r,.44),stalk?0.:1.);
 #if defined(DEPTH)&&!defined(PRE)
  if(!stalk&&hash1(floor(vUV*48.)+vM.z*97.+vR.z*31.)<.34)discard; /* real crowns let flecks of sun through */
 #endif
@@ -91,11 +91,11 @@ void main(){vec3 g=normalize(vN),up=uUp;bool leaf=vM.x>.5;vec4 t=leaf?texture(uL
  o=vec4(1);
 #else
  // frame of this triangle: texture slopes and which side we see
- vec3 dx=dFdx(vP),dy=dFdy(vP);vec2 ux=dFdx(vUV),uy=dFdy(vUV);vec3 T=dx*uy.y-dy*ux.y,B=dy*ux.x-dx*uy.x;float inv=1./sqrt(max(max(dot(T,T),dot(B,B)),1e-20));T*=inv;B*=inv;
+ vec3 dx=dFdx(vP),dy=dFdy(vP);vec2 ux=dFdx(vUV),uy=dFdy(vUV);vec3 T=dx*uy.y-dy*ux.y,B=dy*ux.x-dx*uy.x;float inv=1./max(sqrt(max(dot(T,T),dot(B,B))),1e-9);T*=inv;B*=inv;
  vec2 s=t.gb*2.-1.;vec3 n,c;float ao=vM.y;
- if(leaf){vec3 f=normalize(cross(dx,dy));n=normalize(g*.80+(T*s.x+B*s.y)*.75);
+ if(leaf){vec3 f=cross(dx*1e3,dy*1e3);f/=max(length(f),1e-12);n=g*.80+(T*s.x+B*s.y)*.75;n/=max(length(n),1e-4);
   if(stalk){c=mix(uBarkC,vec3(.085,.062,.050),.75);}else{c=uLeafC*(t.r*1.36)*mix(vec3(.84,.90,1.02),vec3(1.12,1.06,.95),ao)*treeTint(vR)*(.82+.36*vM.z);
-   c*=mix(vec3(1),vec3(.74,.78,.72),smoothstep(.05,-.35,dot(f,up)));
+   c*=mix(vec3(1),vec3(.74,.78,.72),1.-smoothstep(-.35,.05,dot(f,up)));
    #ifndef BAKE
    c=autumn(c,vR.z,vM.z);
    #endif
