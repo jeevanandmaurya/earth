@@ -35,3 +35,9 @@ test('a step takes some pictures to prepare; the control waits for it before it 
   // the engine holds step() while the pictures of the new size are made and calls fresh() then: a step that helps is kept
   const s = new Sharpness(.6); let now = 1e5, real = 1, wait = 0; for (let i = 0; i < 900; i++) { now += 16; if (real !== s.k) { if (++wait > 19) { real = s.k; wait = 0; s.fresh(); } continue; } s.step(Math.max(9, 26 * real * real), 16.7, 24 * real * real, 5, now); } assert.ok(real <= .84 && real >= .68, String(real)); assert.ok(s.vain < 0, 'never thought to be in vain');
 });
+test('shadows are worked out at every height, also where the plants are switched off', async () => {
+  const { Earth } = await import('../web/src/engine.js'), n = [0, 0, 1], cam = h => ({ height: h, n, fwd: [1, 0, -1].map(v => v / Math.SQRT2), pos: [0, 0, 6.378e6 + h] });
+  for (const calm of [0, 1]) for (const pl of [false, null, undefined, { stamp: 1, scene: 'a', sways: true, street: { turn: 0, cars: [] } }, { stamp: 1, scene: '', sways: false, street: { turn: 0, cars: [1] } }]) {
+    const e = { shB: 60, q: { shadow: 2048, calm }, frame: 0, planet: { list: [] } }; for (const h of [2e4, 9000, 5000, 900, 50]) for (let k = 0; k < 8; k++) { e.frame++; const { m, draw } = Earth.prototype.shadows.call(e, cam(h), [.6, 0, .8], pl, e.frame); assert.ok(m.flat().every(Number.isFinite) && Array.isArray(draw)); }
+  }
+});
