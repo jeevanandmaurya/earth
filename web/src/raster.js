@@ -169,7 +169,7 @@ export class Tile {
   }
   hx(lon) { return ((lon + 180) / 7.5 - this.tx) * 225 + .5; } hy(lat) { return ((90 - lat) / 7.5 - this.ty) * 225 + .5; }
 }
-/** splits a pack into {tx, ty, wave, fine, rest, cover: the plant cover map beyond its head in cover.bin} */
+/** splits a pack into {tx, ty, wave, fine, rest, cover: empty, in older packs a map of plant cover} */
 export function unpack(b) { if (b[0] === 31 && b[1] === 139) b = new Uint8Array(process.getBuiltinModule('zlib').gunzipSync(b)); /* tests and tools: the app opens a pack before it comes here, see worker.js */
   const d = new DataView(b.buffer, b.byteOffset), out = [], cut = (o, n) => b.subarray(o, o + n);
   for (let i = 0, o = 4; i < d.getUint32(0, true); i++, o += 20) { const u = k => d.getUint32(o + k, true), a = u(4), n = d.getUint32(a, true); let r = a + 4 + n, fine = null; if (b[o + 2] & 1) { const m = d.getUint32(r, true); fine = cut(r + 4, m); r += 4 + m; } out.push({ tx: b[o], ty: b[o + 1], wave: cut(a + 4, n), fine, rest: b.subarray(r, a + u(8)), cover: cut(u(12), u(16)) }); }

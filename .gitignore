@@ -4,3 +4,5 @@ web/assets/tiles/
 __pycache__/
 /test/
 /build/
+/pipeline/grow/target/
+/pipeline/grow/Cargo.lock

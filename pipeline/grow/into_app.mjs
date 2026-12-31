@@ -1,0 +1,9 @@
+// node pipeline/grow/into_app.mjs : takes the map of cells out of the app. web/assets/cover.bin keeps the mixture of blocks of 15 km; the rest of the cover in the map packs goes. Needed once; the real map stays on branch cover-fine, for the learner
+import { readFileSync as R, writeFileSync, readdirSync } from 'node:fs'; import { gunzipSync, gzipSync } from 'node:zlib'; import { decode } from '../../web/src/cover.js'; import { heads, COARSE } from '../../web/src/land.js';
+const A = new URL('../../web/assets/', import.meta.url), b = new Uint8Array(R(new URL('cover.bin', A))), H = heads(b), T = [...H.at.values()].sort((a, b) => a.ty - b.ty || a.tx - b.tx), head = Buffer.alloc(820 + 8 * T.length); head.writeUInt32LE(T.length, 0); Buffer.from(H.start).copy(head, 4);
+T.forEach((t, i) => { const q = {}; decode(t, H.start, COARSE, q); t.cut = Math.min(q.pos, t.data.length); const o = 820 + 8 * i; head[o] = t.tx; head[o + 1] = t.ty; head.writeUInt16LE(t.step, o + 2); head.writeUInt32LE(t.cut, o + 4); });
+const c = Buffer.concat([head, ...T.map(t => t.data.subarray(0, t.cut))]); writeFileSync(new URL('cover.bin', A), c); let was = 0, now = 0;
+for (const f of readdirSync(new URL('packs/', A))) { const p = new URL('packs/' + f, A), z = R(p), raw = z[0] === 31 && z[1] === 139 ? gunzipSync(z) : z, n = raw.readUInt32LE(0), h = Buffer.alloc(4 + 20 * n), body = []; h.writeUInt32LE(n, 0); let o = h.length; was += z.length;
+  for (let i = 0; i < n; i++) { const e = 4 + 20 * i, m = raw.subarray(raw.readUInt32LE(e + 4), raw.readUInt32LE(e + 4) + raw.readUInt32LE(e + 8)); raw.copy(h, e, e, e + 4); h.writeUInt32LE(o, e + 4); h.writeUInt32LE(m.length, e + 8); h.writeUInt32LE(o + m.length, e + 12); o += m.length; body.push(m); }
+  const a = Buffer.concat([h, ...body]), g = gzipSync(a, { level: 9 }), k = g.length < a.length * .985 ? g : a; now += k.length; writeFileSync(p, k); }
+console.log('cover.bin', b.length, '->', c.length, 'packs', was, '->', now);

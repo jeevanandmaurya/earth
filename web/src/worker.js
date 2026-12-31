@@ -2,7 +2,7 @@
 import { Tile, unpack, gunzip } from './raster.js'; import { maps, give } from './farm.js'; import { Light } from './lamps.js';
 import { Terrain } from './terrain.js'; import { World } from './world.js';
 import { faceDir, DEG, clamp } from './math.js';
-import { Link, under } from './towns.js'; import { Roads } from './roads.js'; import { City, needs } from './city.js'; import { Store } from './store.js'; import { Ground, record, facts } from './ground.js'; import { Land, files } from './land.js'; import { small, hand } from './form.js'; import { Extras } from './extras.js'; import { open as kernels } from './fast/fast.js';
+import { Link, under } from './towns.js'; import { Roads } from './roads.js'; import { City, needs } from './city.js'; import { Store } from './store.js'; import { Ground, record, facts } from './ground.js'; import { Land, files } from './land.js'; import { gather } from './growth.js'; import { small, hand } from './form.js'; import { Extras } from './extras.js'; import { open as kernels } from './fast/fast.js';
 small(true, false); /* houses as records */ let gpu = null, land, towns, city, roads, terrain, making, make, opened, root, have, store, plain, extras, ground, build = ''; const tiles = new Map(), packs = new Map(), queue = []; let busy = 0;
 async function loadPack(k) { const r = await store.get(`${root}packs/${k}.bin?v=${build}`, 60000); let b = await r.arrayBuffer(); const z = new Uint8Array(b, 0, 2); if (z[0] === 31 && z[1] === 139) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); /* those that gain by it are packed once more */ const out = new Map(); for (const e of unpack(new Uint8Array(b))) out.set(e.tx + '_' + e.ty, e); return out; }
 async function tile(tx, ty) {
@@ -10,21 +10,23 @@ async function tile(tx, ty) {
   t = (async () => {
     const pk = (tx / 3 | 0) + '_' + (ty / 3 | 0); if (!packs.has(pk)) packs.set(pk, loadPack(pk).catch(e => { packs.delete(pk); throw e; })); if (packs.size > 6) packs.delete(packs.keys().next().value);
     const e = (await packs.get(pk)).get(k), o = new Tile(tx, ty, e.wave, await gunzip(e.rest), terrain.base, e.fine);
-    Object.assign(o, await colours(k, tx, ty, e.cover)); // color, grow
+    Object.assign(o, await colours(k, tx, ty, o)); // what grows there and its colours
     return o;
   })(); tiles.set(k, t); if (tiles.size > 24) tiles.delete(tiles.keys().next().value); t.catch(() => tiles.delete(k)); return t;
 }
-// The colours of a map tile take 50 to 100 ms to work out and every worker needs the same ones after a jump. One worker makes them for all (landworker.js). Only if it is not there (alone) they are made here, and shared: whoever begins one says so, the others take another, and what is ready goes to all.
-let talk = null, me = 0, drawing = false, heard = null, alone = false; const wants = new Map(), begun = new Map(), spare = new Map();
+// To grow the land of a map tile and work out its colours takes up to .7 s, and every worker needs the same ones after a jump. One worker makes them for all (landworker.js). Only if it is not there (alone) they are made here, and shared: whoever begins one says so, the others take another, and what is ready goes to all.
+let talk = null, shared = '', me = 0, drawing = false, heard = null, alone = false; const wants = new Map(), begun = new Map(), spare = new Map();
 function share(i, name) {
-  me = i || 0; if (!globalThis.BroadcastChannel) return; talk = new BroadcastChannel('earth-land-' + name);
-  talk.onmessage = ({ data: d }) => { if (d.want) return; if (d.hello) { if (!alone) for (const [k, w] of wants) ask(k, w); return; } if (d.fail) { const w = wants.get(d.fail); wants.delete(d.fail); w?.fail(Error(d.error)); return; } const [k, c] = d; if (!c) { begun.set(k, performance.now()); return; } begun.delete(k); const w = wants.get(k); if (w) { wants.delete(k); w.done(c); } else { spare.delete(k); spare.set(k, c); if (spare.size > 8) spare.delete(spare.keys().next().value); } heard?.(); };
+  me = i || 0; shared = name; if (!globalThis.BroadcastChannel) return; talk = new BroadcastChannel('earth-land-' + name);
+  talk.onmessage = ({ data: d }) => { if (d.want) return; if (d.send) { if (d.to === who) lend(d.send); return; } if (d.hello) { if (!alone) for (const [k, w] of wants) ask(k, w); return; } if (d.fail) { const w = wants.get(d.fail); wants.delete(d.fail); w?.fail(Error(d.error)); return; } const [k, c] = d; if (!c) { begun.set(k, performance.now()); return; } begun.delete(k); const w = wants.get(k); if (w) { wants.delete(k); w.done(c); } else { spare.delete(k); spare.set(k, c); if (spare.size > 8) spare.delete(spare.keys().next().value); } heard?.(); };
 }
-function colours(k, tx, ty, cover) {
+/** what this worker knows of the tile goes to the one that grows it, and to nobody else */
+const who = Math.random(), causes = w => w.G ||= gather(w.t, terrain.base, terrain.world || null), lend = k => { const w = wants.get(k); if (!w) return; const c = new BroadcastChannel('earth-causes-' + shared); c.postMessage([k, w.tx, w.ty, causes(w)]); c.close(); };
+function colours(k, tx, ty, t) {
   const c = spare.get(k); if (c) { spare.delete(k); return c; } let w = wants.get(k); if (w) return w.p;
-  w = { tx, ty, cover }; w.p = new Promise((a, b) => { w.done = a; w.fail = b; }); wants.set(k, w); if (talk && !alone) { ask(k, w); setTimeout(() => { if (wants.get(k) === w) solo(); }, 20000); } else draw(); return w.p;
+  w = { tx, ty, t }; w.p = new Promise((a, b) => { w.done = a; w.fail = b; }); wants.set(k, w); if (talk && !alone) { ask(k, w); setTimeout(() => { if (wants.get(k) === w) solo(); }, 20000); } else draw(); return w.p;
 }
-const ask = (k, w) => talk.postMessage({ want: [k, w.tx, w.ty, w.cover] }), solo = () => { alone = true; if (wants.size) draw(); };
+const ask = (k, w) => talk.postMessage({ want: [k, w.tx, w.ty, who] }), solo = () => { alone = true; if (wants.size) draw(); };
 /** The opened land takes 79 MB, in each worker, and is needed for new tiles only: let go when none was wanted for some seconds. To open it again takes this worker half a second.
  *  On a computer with 8 GB the memory ran out, and while Windows moved it to the disk the picture stood still for seconds */
 let idle = 0; const REST = 4000;
@@ -35,7 +37,7 @@ async function draw() {
     while (wants.size) {
       await turn(); const now = performance.now(), free = [...wants.keys()].filter(k => !(now - begun.get(k) < 700)); /* one begun long ago may never come */
       if (!free.length) { if (wants.size) await new Promise(r => { heard = r; setTimeout(r, 100); }); heard = null; continue; }
-      const k = free[me % free.length], w = wants.get(k); talk?.postMessage([k]); let c; try { c = L.tile(w.tx, w.ty, w.cover); } catch (e) { wants.delete(k); w.fail(e); continue; } wants.delete(k); w.done(c); talk?.postMessage([k, c]);
+      const k = free[me % free.length], w = wants.get(k); talk?.postMessage([k]); let c; try { c = L.tile(w.tx, w.ty, causes(w)); } catch (e) { wants.delete(k); w.fail(e); continue; } wants.delete(k); w.done(c); talk?.postMessage([k, c]);
     }
   } catch (e) { land = null; for (const w of wants.values()) w.fail(e); wants.clear(); }
   drawing = false; if (wants.size) draw(); else idle = setTimeout(() => { if (!drawing) land = null; }, REST);
