@@ -39,7 +39,9 @@ export class Land {
   /** what grows in every cell: 452 x 452 x [trees, fields, grass], 0..255. Trees: part of the land; fields and grass: part of the land that is not built on */
   grown({ s }) { const o = new Uint8Array(N * N * 3); for (let i = 0, p = 0; i < o.length; i += 3, p += K) { const land = ONE - s[p + WATER], open = land - s[p + BUILT]; if (land < 200) continue; o[i] = Math.min(255, 255 * (s[p + TREE] + s[p + MANGROVE]) / land + .5); if (open < 200) continue; o[i + 1] = Math.min(255, 255 * s[p + CROP] / open + .5); o[i + 2] = Math.min(255, 255 * (s[p + GRASS] + s[p + WET] + .5 * s[p + SHRUB]) / open + .5); } return o; }
   /** for the ground close by: what grows there, and its colour in July, 452 x 452 x rgba */
-  tile(tx, ty, rest) { const S = this.shares(tx, ty, rest); return { grow: this.grown(S), color: this.july(tx, ty, S) }; }
+  tile(tx, ty, rest) { const S = this.shares(tx, ty, rest); return { grow: this.grown(S), color: this.july(tx, ty, S), bare: this.bare(tx, ty) }; }
+  /** the colour of bare ground in a tile, 16 x 16 x rgb, in July: what loose stones, mounds and walls of field stone are made of */
+  bare(tx, ty) { const L = this.L, q = L.step, o = new Uint8Array(768), B = 5 * 3; for (let j = 0, p = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const S = L.seasons(Math.floor((ty * 7.5 + (j + .5) * .46875) / q), Math.floor((tx * 7.5 + (i + .5) * .46875) / q), 1, 1, [6], 1 << 5)[0]; for (let k = 0; k < 3; k++) o[p++] = SRGB[Math.max(0, Math.min(4096, S[B + k] * 4096 + .5 | 0))]; } return o; }
   july(tx, ty, S) { const C = this.colours(tx, ty, S, 6), o = new Uint8ClampedArray(N * N * 4); for (let i = 0, j = 0; i < o.length; i += 4) { for (let k = 0; k < 3; k++) o[i + k] = SRGB[Math.min(4096, C[j++] * 4096 + .5 | 0)]; o[i + 3] = 255; } return o; }
   /** one row of tiles of a picture of the whole world, w x h, in some months: { y: its first line, rows: rgba for each month }. tiles: '1' for every tile with land */
   row(ty, months, w, h, tiles) {

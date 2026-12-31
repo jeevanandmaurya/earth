@@ -17,11 +17,11 @@ windsock: { extends: field_thing, what: Windsock, size_m: [1, 4, 6.5], parts: { 
 approach_light: { extends: field_thing, what: Bar of approach lights before the runway, size_m: [4, 0.4, 1.6], parts: { form: bar } }
 field_radar: { extends: field_thing, what: Turning radar on a lattice tower, size_m: [6, 6, 21], parts: { form: radar } }
 aircraft: { extends: airport_thing, group: true, what: Aircraft, shape: plane, vary: { livery: ['#1f4e9c', '#b3232c', '#0f7a5a', '#e07b1a', '#d9b21f', '#5a2d82', '#2f2f35', '#1d8fc4', '#c2185b'] } }
-short_haul_jet: { extends: aircraft, what: Jet with two engines and one aisle, size_m: [35.8, 37.6, 11.8], parts: { form: narrow }, share: 10 }
-long_haul_jet: { extends: aircraft, what: Large jet with two aisles, size_m: [60.3, 63.7, 17], parts: { form: wide }, share: 3 }
-turboprop: { extends: aircraft, what: Regional aircraft with two propellers and a high wing, size_m: [27, 27.2, 7.7], parts: { form: prop }, share: { default: 1.5, 'NOR ISL IDN PNG PHL NPL CAN NZL': 5 } }
+short_haul_jet: { extends: aircraft, what: Jet with two engines and one aisle, size_m: [35.8, 37.6, 11.8], parts: { form: narrow }, share: 73 }
+long_haul_jet: { extends: aircraft, what: Large jet with two aisles, size_m: [60.3, 63.7, 17], parts: { form: wide }, share: 20 }
+turboprop: { extends: aircraft, what: Regional aircraft with two propellers and a high wing, size_m: [27, 27.2, 7.7], parts: { form: prop }, share: 7 }
 small_aircraft: { extends: aircraft, what: Aircraft with one propeller, size_m: [11, 8.3, 2.7], parts: { form: light }, share: 0 }
 airport_facts:
   group: true
   what: Which towns have an airport and how large it is
-  rules: { least_people: 300000, second_runway: 3500000, distance_km: [6, 5.5, 9], runway_m: [2400, 3400], taxi_m: 190, rough_m: 34 } # distance_km: least, more for each root of a million people, chance on top
+  rules: { least_people: 400000, second_runway: 3500000, distance_km: [6, 5.5, 9], runway_m: [2400, 3400], taxi_m: 190, rough_m: 34 } # distance_km: least, more for each root of a million people, chance on top

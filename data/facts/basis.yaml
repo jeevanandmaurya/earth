@@ -114,27 +114,73 @@ pylon_narrow: { amount: m facts/things.json#kinds_within }
 mast_lattice: { amount: m facts/things.json#kinds_within }
 mast_pole: { amount: m facts/things.json#kinds_within }
 mast_guyed: { amount: m facts/things.json#kinds_within }
-# open country and airports: guesses, or numbers of docs/features that are estimates themselves; none of it is counted from data yet
+# open country and airports. Counted: the open map by country (wild_counts.json), over the ground that suits (wild_ground.json, tools/fit-wild.mjs). Published: wild_published.json says where
 wild_thing:        { amount: e, look: e, variety: e }
 boulder:           { amount: e F boulder_sizes, look: e F boulder_sizes }
 round_boulder:     { amount: e F erratic, look: e F boulder_sizes }
-erratic:           { amount: e F erratic, look: e F erratic }
+erratic:           { amount: m facts/wild_counts.json, look: e F erratic }
 river_stone:       { look: e F river_gravel_bar }
-tor:               { amount: e F tor_and_balancing_rocks, look: e F tor_and_balancing_rocks }
+tor:               { amount: m facts/wild_published.json#tors, look: e F tor_and_balancing_rocks }
 kopje:             { amount: e F inselberg, look: e F inselberg }
 hoodoo:            { amount: e F hoodoo, look: e F hoodoo }
-yardang:           { look: e F yardang }
+yardang:           { look: m facts/wild_published.json#yardang_size_m }
 karst_tower:       { look: e F karst_tower }
-karst_islet:       { look: e F karst_tower }
+karst_islet:       { amount: m facts/wild_published.json#karst_islets, look: e F karst_tower }
 table_berg:        { amount: m F iceberg, look: m F iceberg }
 pinnacle_berg:     { amount: m F iceberg, look: m F iceberg }
 growler:           { look: m F iceberg }
 ice_floe:          { look: m F sea_ice_floes }
-fallen_log:        { amount: e F ground_deadwood, look: e F ground_deadwood }
+fallen_log:        { amount: m facts/wild_published.json#dead_wood_m3_per_ha, look: e F ground_deadwood }
 tree_stump:        { look: e F ground_deadwood }
 cathedral_mound:   { amount: e F termite_mounds, look: e F termite_mounds }
-cone_mound:        { amount: e F termite_mounds, look: e F termite_mounds }
-mushroom_mound:    { amount: e F termite_mounds, look: e F termite_mounds }
-temple_ruin:       { amount: e F ancient_ruin, look: e F ancient_ruin }
-quarry:            { amount: e F mine_and_quarry, look: e F mine_and_quarry }
+cone_mound:        { amount: m facts/wild_published.json#macrotermes_mounds_per_ha, look: m facts/wild_published.json#macrotermes_mounds_per_ha }
+mushroom_mound:    { amount: m facts/wild_published.json#cubitermes_mounds_per_ha, look: m facts/wild_published.json#cubitermes_mounds_per_ha }
+temple_ruin:       { amount: m facts/wild_counts.json, look: e F ancient_ruin }
+quarry:            { amount: m facts/wild_counts.json, look: e F mine_and_quarry }
+cairn:             { amount: m facts/wild_counts.json, variety: "m the colour of bare ground there, from satellites (web/src/land.js)" }
+way_post:          { amount: m facts/wild_counts.json }
+summit_cross:      { amount: m facts/wild_counts.json }
+hut_ruin:          { amount: m facts/wild_counts.json, variety: "m the colour of bare ground there, from satellites (web/src/land.js)" }
+tower_ruin:        { amount: m facts/wild_counts.json, variety: "m the colour of bare ground there, from satellites (web/src/land.js)" }
+lighthouse:        { amount: m facts/wild_counts.json, look: m facts/wild_sizes.json#lighthouse }
+mountain_hut:      { amount: m facts/wild_counts.json, look: m facts/wild_sizes.json#mountain_hut }
+high_seat:         { amount: m facts/wild_counts.json }
+fire_tower:        { amount: m facts/wild_counts.json }
+dutch_mill:        { amount: m facts/wild_counts.json, look: m facts/wild_sizes.json#dutch_mill }
+white_mill:        { amount: m facts/wild_counts.json, look: m facts/wild_sizes.json#white_mill }
+lifeguard_tower:   { amount: m facts/wild_counts.json }
+beach_hut:         { amount: m facts/wild_counts.json }
+picnic_table:      { amount: m facts/wild_counts.json, variety: "m facts/wild_counts.json, tag material" }
+observatory:       { amount: m facts/wild_counts.json }
+dish:              { amount: m facts/wild_counts.json }
+ski_lift:          { amount: m facts/wild_counts.json }
+ferris_wheel:      { amount: m facts/wild_counts.json }
+coaster:           { amount: m facts/wild_counts.json }
+sea_arch:          { amount: m facts/wild_counts.json }
+trig_pillar:       { amount: m facts/wild_published.json#trig_pillars, look: m facts/wild_published.json#trig_pillar_size_m }
+stone_circle:      { amount: m facts/wild_published.json#stone_circles, variety: "m the colour of bare ground there, from satellites (web/src/land.js)" }
+dolmen:            { amount: m facts/wild_published.json#dolmens, variety: "m the colour of bare ground there, from satellites (web/src/land.js)" }
+nuraghe:           { amount: m facts/wild_published.json#nuraghi, look: m facts/wild_sizes.json#nuraghe, variety: "m the colour of bare ground there, from satellites (web/src/land.js)" }
+sea_stack:         { amount: m facts/wild_published.json#sea_stacks }
+oil_platform:      { amount: m facts/wild_published.json#oil_platforms }
+dead_tree:         { amount: m facts/wild_published.json#dead_wood_m3_per_ha }
+ant_hill:          { amount: m facts/wild_published.json#wood_ant_mounds_per_ha, look: m facts/wild_published.json#wood_ant_mound_size_cm, variety: e }
+small_mound:       { amount: m facts/wild_published.json#small_mounds_per_ha, look: m facts/wild_published.json#small_mounds_per_ha }
+balloon:           { amount: m facts/wild_published.json#balloons, look: m facts/wild_published.json#balloons }
+whale:             { amount: m facts/wild_published.json#humpback, look: m facts/wild_published.json#humpback }
+summer_farm:       { amount: m facts/wild_published.json#alpine_pastures }
+ger:               { amount: m facts/wild_published.json#herding_households, look: m facts/building_sizes.json#classes }
+paraglider:        { look: m facts/wild_published.json#paraglider }
+rock:              { variety: "m the colour of bare ground there, from satellites (web/src/land.js)" }
+outcrop:           { variety: "m the colour of bare ground there, from satellites (web/src/land.js)" }
+sea_rock:          { variety: "m the colour of bare ground there, from satellites (web/src/land.js)" }
+mound:             { variety: "m the colour of bare ground there, from satellites (web/src/land.js)" }
+sheepfold:         { variety: "m the colour of bare ground there, from satellites (web/src/land.js)" }
+shore_rock:        { variety: e }
 airport_thing:     { amount: e F port_cranes_airport, look: e F port_cranes_airport, variety: e }
+runway:            { amount: "m one to an airport; airports: taginfo.openstreetmap.org aerodrome=international", look: m facts/wild_published.json#runway_wide_m }
+terminal:          { amount: "m one to an airport, as the runway" }
+control_tower:     { amount: "m one to an airport, as the runway" }
+short_haul_jet:    { amount: m facts/wild_published.json#airliners, look: m facts/wild_published.json#aircraft_size_m }
+long_haul_jet:     { amount: m facts/wild_published.json#airliners }
+turboprop:         { amount: m facts/wild_published.json#airliners, look: m facts/wild_published.json#aircraft_size_m }

@@ -1,0 +1,188 @@
+{
+ "what": "Sizes of real things from their outlines and height tags in the open map, 2026-12-31. Five numbers: 10, 25, 50, 75 and 90 % are smaller. short, long: sides of the smallest box around the outline, m; n: how many; nh: how many say their height",
+ "licence": "ODbL 1.0, (c) OpenStreetMap contributors",
+ "kinds": {
+  "lighthouse": {
+   "outline": {
+    "n": 2971,
+    "short": [
+     3.1,
+     4.2,
+     6.2,
+     9.3,
+     13.4
+    ],
+    "long": [
+     3.3,
+     4.5,
+     6.7,
+     11,
+     17.5
+    ],
+    "nh": 794,
+    "height": [
+     10,
+     14.3,
+     21.5,
+     33.5,
+     46
+    ]
+   },
+   "height_tags": {
+    "n": 1651,
+    "height": [
+     8,
+     12,
+     19.8,
+     32,
+     47
+    ]
+   }
+  },
+  "mountain_hut": {
+   "outline": {
+    "n": 3155,
+    "short": [
+     7,
+     9.2,
+     12.1,
+     15.2,
+     19.4
+    ],
+    "long": [
+     10.3,
+     13.4,
+     17.7,
+     23,
+     30.1
+    ],
+    "nh": 74,
+    "height": [
+     3,
+     4,
+     5,
+     7,
+     10
+    ]
+   },
+   "north": {
+    "n": 823,
+    "short": [
+     3.3,
+     4.3,
+     5.5,
+     7.2,
+     9.9
+    ],
+    "long": [
+     4.5,
+     5.9,
+     7.6,
+     10,
+     14.5
+    ],
+    "nh": 14,
+    "height": [
+     2,
+     3,
+     4,
+     4,
+     6
+    ]
+   }
+  },
+  "dutch_mill": {
+   "outline": {
+    "n": 993,
+    "short": [
+     5.6,
+     7.1,
+     8.4,
+     10,
+     14.1
+    ],
+    "long": [
+     5.7,
+     7.3,
+     8.8,
+     11.1,
+     18.3
+    ],
+    "nh": 12,
+    "height": [
+     14.7,
+     25,
+     30,
+     33.3,
+     37
+    ]
+   },
+   "height_tags": {
+    "n": 57,
+    "height": [
+     5.6,
+     12.7,
+     17,
+     25,
+     30
+    ]
+   }
+  },
+  "white_mill": {
+   "outline": {
+    "n": 1396,
+    "short": [
+     3.9,
+     5.1,
+     6.2,
+     7.2,
+     9.9
+    ],
+    "long": [
+     4.7,
+     5.5,
+     6.4,
+     7.5,
+     10.7
+    ],
+    "nh": 38,
+    "height": [
+     3,
+     6,
+     10,
+     11,
+     11
+    ]
+   },
+   "height_tags": {
+    "n": 45,
+    "height": [
+     3,
+     6,
+     10,
+     11,
+     11
+    ]
+   }
+  },
+  "nuraghe": {
+   "outline": {
+    "n": 662,
+    "short": [
+     2.6,
+     8.4,
+     11.9,
+     16.1,
+     28.8
+    ],
+    "long": [
+     5.3,
+     9.1,
+     12.5,
+     17.7,
+     32.6
+    ]
+   }
+  }
+ }
+}

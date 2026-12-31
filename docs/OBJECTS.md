@@ -107,9 +107,14 @@ The step depends on the view alone, never on the measured speed: the same view i
 
 `wild.yaml` holds what stands far from houses: rocks, tors, sea stacks and arches, icebergs and floes, dead wood, termite mounds, cairns, ruins, lighthouses, huts, mills, beach things, oil platforms,
 quarries, ski lifts, balloons, whales. `web/src/things/wild.js` has **one rule for all of them**: every kind has a lattice of its own over the whole Earth, and at each point it asks whether the ground
-suits (`parts.needs`: height over the water, slope, height over the sea, trees, dryness, sand, crops, town; `shore`, `land`, `top`, `polar`, `boxes`). A new kind is a line in the yaml and a form in `FORMS`.
+suits (`parts.needs`: height over the water, slope, height over the sea, trees, dryness, sand, crops, town, kind of rock, ice age; `shore`, `land`, `top`, `polar`, `boxes`). A new kind is a line in the yaml and a form in `FORMS`.
 
 `airport.yaml` and `web/src/things/airport.js` give each town of more than 300,000 people an airport: the most level open place of forty tried around it, laid out by the distances every airport keeps.
-Where it lies is a rule, not a map: real airports would need a list of places. All numbers of both files are estimates until they are checked against data.
+Where it lies is a rule, not a map: real airports would need a list of places. An airport's layout is still mostly estimated.
+
+**Where the amounts of `wild.yaml` come from.** Things people map are counted by country in the open map (`data/facts/wild_counts.json`), other numbers are published ones with their addresses (`wild_published.json`), sizes come from real outlines (`wild_sizes.json`).
+`tools/wild-ground.mjs` runs the placing rule on random pieces of 78 countries and Dartmoor to learn how much ground suits each kind (`wild_ground.json`); `node tools/fit-wild.mjs write` divides the one by the other and writes `amount.per_km2`.
+A country with very little suitable ground is held back to three times the middle value. Counts are what is mapped, so a country with few mappers gets too few. After a change of `needs`, run both tools again; a test compares the numbers.
+`needs.rock` and `needs.iced` ask the rock map; `tone: { ground: 1 }` gives stones and mounds the satellite colour of the bare ground there. What is still a guess: `node tools/basis.mjs e`.
 
 Rock and ice are surfaces of their own in `PROP_FS` (kinds 18 and 19): beds, varnish and moss, or blue ice under snow.

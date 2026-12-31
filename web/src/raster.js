@@ -124,7 +124,7 @@ export class Tile {
       if ((w & 0xE000) === 0x2000) { w === 0x2001 ? this.readRails(b, o + 4, k) : this.readRivers(b, o + 4, k); o += 4 + dv.getUint32(o, true); continue; }
       const p = new Float32Array(k * 2); for (let i = 0; i < k * 2; i++) p[i] = dv.getUint16(o + i * 2, true) / 21845 - 1; o += k * 4; w & 0xC000 ? this.roads.push({ w: w & 0x3FFF, rail: (w & 0x4000) !== 0, p }) : this.rivers.push({ w, p });
     }
-    this.color = null; this.grow = null; // land.js, tile()
+    this.color = null; this.grow = null; this.bare = null; // land.js, tile()
   }
   /** railways, as steps of 1 / 21845 tile (layout: rails() in pipeline/land.py) */
   readRails(b, o, count) {

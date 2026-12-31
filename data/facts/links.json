@@ -130,9 +130,7 @@
 "parts waste.level_litter":{"kind":"size","e":0.0594,"low":0,"high":3,"by":{"income":-0.756,"two":0.197},
 "skill":0.206,"all":0.436},
 "parts track.double":{"kind":"share","low":0.04,"high":0.7,"by":{"cars":0.268,"two":-0.11},
-"skill":0.144,"all":0.657},
-"amount black_tent.per_km2":{"kind":"share","low":0,"high":0.05,"by":{"slum":0.126,"kwh":0.096},
-"skill":0.174,"all":0.249}},
+"skill":0.144,"all":0.657}},
 "place":{
 "light":{"by":{"kwh":0.236},
 "chance":0.0005},
