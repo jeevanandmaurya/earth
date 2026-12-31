@@ -60,7 +60,10 @@ void main(){int v=gl_VertexID%NV,r=gl_VertexID/NV,p=int(iPage.y);gl_Position=vec
   float cy=cos(yaw),sy=sin(yaw);vec3 L=E*cy+N*sy,Q=N*cy-E*sy;float sa=dot(eye,L)<0.?-1.:1.,sb=dot(eye,Q)<0.?-1.:1.,hw=S.x*.5,hd=S.y*.5,t=S.z,e=t,rb=-sb*hd,in_=0.;if(s==1u||s==2u){float rise=min(hd*.72,t*.45);e=t-rise;rb=0.;if(s==2u)in_=min(hw,hd);}
 #ifdef QUAD
   if(s==7u){e=t*.5;cb=ca;}vec3 T=normalize(cross(U,eye)+vec3(1e-5)),V=cross(eye,T);float up=clamp(dot(eye,U),0.,1.),ce=sqrt(1.-up*up),wa=abs(dot(T,Q))*hd,wb=abs(dot(T,L))*hw,wd=max(wa+wb,.1),deep=2.*hw*hd*up/wd,high=e*ce+deep+(t-e)*ce*.5,sg=dot(L*sa,T)<0.?-1.:1.; // as wide as it is seen, as high as walls and roof cover together
-  float x=v==0||v==3?-1.:1.,y=v<2?0.:1.;X=foot+T*x*wd+V*(y*high-deep*.5)+eye*min(deep*.5*ce/max(up,.12),hw+hd);vQ=vec2(x,y);vH=vec4(e*ce/high,sg*(3.-2.*wa/wd),wd,e);vB=cb*(.86+.28*fract(seed*5.3));fC=ca*(.86+.28*fract(seed*5.3));
+  float x=v==0||v==3?-1.:1.,y=v<2?0.:1.;X=foot+T*x*wd+V*(y*high-deep*.5)+eye*min(deep*.5*ce/max(up,.12),hw+hd);vQ=vec2(x,y);
+  // seen from above it is the roof that shows, and a roof lies as the house stands: then the board is the house's own outline, from the foot of the wall that shows most to the eaves behind. Turned to the eye, the houses of a town would stand in rings round the spot below it
+  bool fq=hw*abs(dot(eye,Q))>=hd*abs(dot(eye,L));vec3 F=fq?Q*sb:L*sa,G=fq?L:Q;G*=dot(G,T)<0.?-1.:1.;float fh=fq?hd:hw,gh=fq?hw:hd,back=2.*fh*max(-dot(F,V),0.),own=smoothstep(.2,.7,2.*min(hw,hd)*up/max(e*ce,.01));
+  X=mix(X,foot+G*x*gh+(v<2?F*fh:U*(e+(t-e)*.4)-F*fh),own);vH=vec4(mix(e*ce/high,e*ce/max(e*ce+back,.1),own),sg*(3.-2.*mix(wa/wd,fq?0.:1.,own)),mix(wd,gh,own),e);vB=cb*(.86+.28*fract(seed*5.3));fC=ca*(.86+.28*fract(seed*5.3));
   fN=normalize(mix(s==0u||s==7u?U:normalize(Q*sb*(t-e)+U*max(hd,.1)),U,up*.6));vN=L*sa;vC=Q*sb;n=vN;}
  vS=whiteAt(g,tempAt(g,uCam+foot));if(vK.x<.5)vL.y=id*97.+seed*13.;if(s==6u){vH=vec4(0.,0.,1.,1.);vB=fC;vQ=vec2(0.,.5);vC=n;}
 #else
