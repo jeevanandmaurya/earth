@@ -66,33 +66,53 @@ export function loose(c, W, H, north) {
   for (let i = 0; i < n.length; i++) { if (n[i] !== 1) continue; const d = [c.x[i], W - c.x[i], c.y[i], H - c.y[i]]; let e = 0; for (let k = 1; k < 4; k++) if (d[k] < d[e]) e = k; if (d[e] > near) continue; const lat = e === 3 ? north : north - SIZE, t = e > 1 && Math.abs(lat) > 60 ? TICKS / 2 : TICKS; out.push([i, e, t, Math.round((e < 2 ? c.y[i] / H : c.x[i] / W) * t)]); }
   return out;
 }
-/** a line beside another, d units to its left; ends that no other divided road continues run back into the junction */
-function beside(p, d, a0, a1) {
-  const n = p.length / 2, q = [], N = []; for (let i = 0; i + 1 < n; i++) { const x = p[i * 2 + 2] - p[i * 2], y = p[i * 2 + 3] - p[i * 2 + 1], l = Math.sqrt(x * x + y * y); N.push(l > 0 ? [-y / l, x / l, l] : N.length ? [N[i - 1][0], N[i - 1][1], 0] : [0, 0, 0]); }
-  for (let i = 0; i < n; i++) { const u = N[Math.max(0, i - 1)], v = N[Math.min(n - 2, i)], c = 1 + u[0] * v[0] + u[1] * v[1], k = d / Math.max(c, .5), end = !i && !a0 || i === n - 1 && !a1; if (!end) { q.push(p[i * 2] + (u[0] + v[0]) * k, p[i * 2 + 1] + (u[1] + v[1]) * k); continue; }
-    const s = i ? u : v, t = Math.min(s[2] / 2, 2 * Math.abs(d)), sg = i ? -1 : 1, x = p[i * 2] - s[1] * -t * sg + s[0] * d, y = p[i * 2 + 1] + s[0] * -t * sg + s[1] * d; if (i) q.push(x, y, p[i * 2], p[i * 2 + 1]); else q.push(p[0], p[1], x, y); }
-  return q;
+/** A line beside another, d units to its left. a0, a1: does a divided road go on at that end? d0, d1: how far apart both are there. Where none goes on, the second carriageway leaves the junction gently, over four times its distance;
+ *  inside of a bend it is the shorter one, and a step that would run backwards is left out */
+export function beside(p, d, a0, a1, d0 = d, d1 = d) {
+  const P = [[p[0], p[1], 0]]; for (let i = 2; i < p.length; i += 2) { const q = P[P.length - 1], l = Math.sqrt((p[i] - q[0]) ** 2 + (p[i + 1] - q[1]) ** 2); if (l > 1e-6) P.push([p[i], p[i + 1], q[2] + l]); } if (P.length < 2) return Array.from(p);
+  const L = P[P.length - 1][2]; if (!a0 && !a1) d = Math.sign(d) * Math.min(Math.abs(d), L / 5); /* a short piece has no room for more */ const e0 = a0 ? d0 : 0, e1 = a1 ? d1 : 0, T0 = Math.min(L / 2, 4 * Math.abs(d - e0)), T1 = Math.min(L / 2, 4 * Math.abs(d - e1)), S = t => t >= 1 ? 1 : t <= 0 ? 0 : t * t * (3 - 2 * t), off = s => d + (T0 ? (e0 - d) * (1 - S(s / T0)) : 0) + (T1 ? (e1 - d) * (1 - S((L - s) / T1)) : 0);
+  const cut = []; for (let k = 1; k < 7; k++) { if (T0) cut.push(T0 * k / 6); if (T1) cut.push(L - T1 * k / 6); } cut.sort((a, b) => a - b); const Q = [P[0]]; for (let i = 1, c = 0; i < P.length; i++) { const u = P[i - 1], v = P[i], l = v[2] - u[2]; for (; c < cut.length && cut[c] < v[2] - 1e-6; c++) { const t = (cut[c] - u[2]) / l; if (cut[c] - Q[Q.length - 1][2] > 1e-6) Q.push([u[0] + (v[0] - u[0]) * t, u[1] + (v[1] - u[1]) * t, cut[c]]); } Q.push(v); }
+  const way = (u, v) => { const x = v[0] - u[0], y = v[1] - u[1], l = Math.sqrt(x * x + y * y) || 1; return [x / l, y / l]; }, first = way(Q[0], Q[1]), last = way(Q[Q.length - 2], Q[Q.length - 1]);
+  for (;;) { const n = Q.length, D = []; for (let i = 0; i + 1 < n; i++) D.push(way(Q[i], Q[i + 1])); const u0 = i => i ? D[i - 1] : first, u1 = i => i < n - 1 ? D[i] : last;
+    const O = Q.map((q, i) => { const u = i ? u0(i) : first, v = i === n - 1 ? last : i ? u1(i) : first, k = off(q[2]) / Math.max(1 + u[0] * v[0] + u[1] * v[1], .5); return [q[0] - (u[1] + v[1]) * k, q[1] + (u[0] + v[0]) * k]; });
+    let w = -1, m = 0; if (n > 2) for (let i = 0; i + 1 < n; i++) { const l = Q[i + 1][2] - Q[i][2], s = (O[i + 1][0] - O[i][0]) * D[i][0] + (O[i + 1][1] - O[i][1]) * D[i][1] - l * .1; if (s < m) { m = s; w = i; } }
+    if (w < 0) return O.flat(); if (w === 0) Q.splice(1, 1); else if (w === n - 2) Q.splice(n - 2, 1); else { const a = Q[w], b = Q[w + 1]; Q.splice(w, 2, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]); } }
 }
 /** the steps of a line as a road builder joins them: corners become arcs that begin 50 m before them. Measured against 1,500 points of the real map this is as near to the road as the steps are (middle 15 m, worst 48 m); curves through the corners are not (worst 300 m). p in units of kx, ky metres */
 export function arcs(p, kx, ky, cut = 50) {
-  const n = p.length, o = [p[0], p[1]]; for (let i = 2; i < n - 2; i += 2) { const x = p[i], y = p[i + 1], ax = (p[i - 2] - x) * kx, ay = (p[i - 1] - y) * ky, bx = (p[i + 2] - x) * kx, by = (p[i + 3] - y) * ky, u = Math.sqrt(ax * ax + ay * ay), v = Math.sqrt(bx * bx + by * by), c = -(ax * bx + ay * by) / (u * v || 1), k = Math.min(u / 2, v / 2, cut); // c: cosine of the turn
-    if (c > .995 || k < 2) { o.push(x, y); continue; } const m = c > .95 ? 2 : c > .7 ? 4 : c > 0 ? 6 : 9, f = k / u, g = k / v, sx = (p[i - 2] - x) * f, sy = (p[i - 1] - y) * f, ex = (p[i + 2] - x) * g, ey = (p[i + 3] - y) * g; for (let j = 0; j <= m; j++) { const t = j / m, q = 1 - t; o.push(x + sx * q * q + ex * t * t, y + sy * q * q + ey * t * t); } }
-  o.push(p[n - 2], p[n - 1]); return o;
+  const n = p.length, o = [p[0], p[1]], put = (x, y) => { const q = o.length, a = (x - o[q - 2]) * kx, b = (y - o[q - 1]) * ky; if (a * a + b * b > .25) o.push(x, y); }; /* where two arcs touch is one point, not two */ for (let i = 2; i < n - 2; i += 2) { const x = p[i], y = p[i + 1], ax = (p[i - 2] - x) * kx, ay = (p[i - 1] - y) * ky, bx = (p[i + 2] - x) * kx, by = (p[i + 3] - y) * ky, u = Math.sqrt(ax * ax + ay * ay), v = Math.sqrt(bx * bx + by * by), c = -(ax * bx + ay * by) / (u * v || 1), k = Math.min(u / 2, v / 2, cut); // c: cosine of the turn
+    if (c > .995 || k < 2) { put(x, y); continue; } const m = c > .95 ? 2 : c > .7 ? 4 : c > 0 ? 6 : 9, f = k / u, g = k / v, sx = (p[i - 2] - x) * f, sy = (p[i - 1] - y) * f, ex = (p[i + 2] - x) * g, ey = (p[i + 3] - y) * g; for (let j = 0; j <= m; j++) { const t = j / m, q = 1 - t; put(x + sx * q * q + ex * t * t, y + sy * q * q + ey * t * t); } }
+  { const q = o.length, a = (p[n - 2] - o[q - 2]) * kx, b = (p[n - 1] - o[q - 1]) * ky; if (q > 2 && a * a + b * b <= .25) o.length = q - 2; } o.push(p[n - 2], p[n - 1]); return o;
+}
+/** Roads go on where the map only cuts them into pieces. At every junction the two lines that continue each other best share one point and one direction there, so that both, and the carriageways beside them, run through it as one bend;
+ *  what else meets there comes to the same point. m: units in a metre. Gives for each line how its ends go on: [other line or null, other or null] */
+export function through(lines, m) {
+  const at = new Map(), on = new Map(), D2 = (x, y) => { const d = Math.sqrt(x * x + y * y) || 1; return [x / d, y / d, d]; };
+  lines.forEach((l, i) => { on.set(l, [null, null]); const p = l.p, n = p.length; if (n < 4) return; for (const e of [0, 1]) { const v = e ? l.b : l.a, x = e ? p[n - 2] : p[0], y = e ? p[n - 1] : p[1], [u, w, d] = D2((e ? p[n - 4] : p[2]) - x, (e ? p[n - 3] : p[3]) - y); let L = at.get(v); if (!L) at.set(v, L = { x, y, ends: [] }); L.ends.push({ l, e, i, u, w, d }); } });
+  for (const { x, y, ends: E } of at.values()) {
+    if (E.length < 2) continue; const pairs = [], two = E.length === 2; for (let a = 0; a < E.length; a++) for (let b = a + 1; b < E.length; b++) { const p = E[a], q = E[b], c = p.u * q.u + p.w * q.w; if (c > (two ? .5 : -.5)) continue; pairs.push([c - (p.l.cl === q.l.cl ? .3 : 0) - (p.l.ref && p.l.ref === q.l.ref ? .3 : 0) - (!p.l.gap === !q.l.gap ? .2 : 0), p, q]); }
+    pairs.sort((a, b) => a[0] - b[0] || a[1].i - b[1].i || a[2].i - b[2].i); let X = x, Y = y, first = true; const used = new Set();
+    for (const [, p, q] of pairs) { if (used.has(p) || used.has(q)) continue; used.add(p).add(q); const k = Math.min(p.d / 2, q.d / 2, (two ? 60 : 30) * m); if (first) { X = x + (p.u + q.u) * k / 4; Y = y + (p.w + q.w) * k / 4; first = false; } const [tx, ty] = D2(p.u - q.u, p.w - q.w); /* the first two of all decide where, each two decide their own direction */ p.c = [X + tx * k / 2, Y + ty * k / 2]; q.c = [X - tx * k / 2, Y - ty * k / 2]; on.get(p.l)[p.e] = q.l; on.get(q.l)[q.e] = p.l; }
+    for (const s of E) { s.X = X; s.Y = Y; }
+  }
+  for (const { ends: E } of at.values()) for (const s of E) { if (s.X === undefined) continue; const p = s.l.p; if (s.e) { p.length -= 2; if (s.c) p.push(...s.c); p.push(s.X, s.Y); } else p.splice(0, 2, s.X, s.Y, ...s.c || []); }
+  return on;
 }
 const vary = (b, o) => { let v = 0, s = 1, c; do { c = b[o.i++]; v += (c & 127) * s; s *= 128; } while (c > 127); return v; };
 /** the finished lines of a cell, in units: [{ i, cl, ref, twin, apart, bridge, tunnel, s, p }]. twin: the other carriageway is on the left (1), right (-1) or there is none (0), apart: metres between their middles. s: units along the whole line */
 export function finish(c, W, H, north, aux) {
-  const E = aux && aux.edge, out = [], at = new Map(), add = (v, l) => { let a = at.get(v); if (!a) at.set(v, a = []); a.push(l); };
+  const E = aux && aux.edge, out = [];
   if (E) loose(c, W, H, north).forEach(([i, e, t, k], q) => { const v = E[q >> 1] >> (q & 1) * 4 & 15; if (!v) return; const f = Math.min(t, Math.max(0, k + v - 8)) / t; c.x[i] = e < 2 ? e * W : f * W; c.y[i] = e < 2 ? f * H : (e - 2) * H; for (const l of c.lines) { const p = l.p; if (l.a === i) { p[0] = c.x[i]; p[1] = c.y[i]; } if (l.b === i) { p[p.length - 2] = c.x[i]; p[p.length - 1] = c.y[i]; } } });
-  c.lines.forEach((l, i) => { const p = [l.p[0], l.p[1]]; for (let k = 2; k < l.p.length; k += 2) if (l.p[k] !== p[p.length - 2] || l.p[k + 1] !== p[p.length - 1]) p.push(l.p[k], l.p[k + 1]); l.p = p; l.i = i; if (l.gap && p.length > 3) { const n = p.length, u = (x, y) => { const d = Math.sqrt(x * x + y * y) || 1; return [x / d, y / d]; }; add(l.a, [l, u(p[2] - p[0], p[3] - p[1])]); add(l.b, [l, u(p[n - 4] - p[n - 2], p[n - 3] - p[n - 1])]); } });
-  const goes = (l, v, k) => { const L = at.get(v), me = L.filter(q => q[0] === l)[k] || L.find(q => q[0] === l); return L.some(q => q !== me && q[1][0] * me[1][0] + q[1][1] * me[1][1] < -.7); }, m = H / (SIZE * METRE), o = { i: 0 }, S = aux && aux.span; let g = 0, base = 0, pos = 0, from = 0, till = 0, kind = 0, left = 0; const next = () => { if (!S || o.i >= S.length) { from = Infinity; return; } from = pos + vary(S, o); const v = vary(S, o); kind = v & 1; till = pos = from + (v >> 1); }; next();
+  c.lines.forEach((l, i) => { const p = [l.p[0], l.p[1]]; for (let k = 2; k < l.p.length; k += 2) if (l.p[k] !== p[p.length - 2] || l.p[k + 1] !== p[p.length - 1]) p.push(l.p[k], l.p[k + 1]); l.p = p; l.i = i; l.long = 0; for (let k = 2; k < p.length; k += 2) { const x = p[k] - p[k - 2], y = p[k + 1] - p[k - 1]; l.long += Math.sqrt(x * x + y * y); } /* bridges are counted along the lines as they lie in the file */ });
+  const cont = through(c.lines, H / (SIZE * METRE));
+  const m = H / (SIZE * METRE), o = { i: 0 }, S = aux && aux.span; let g = 0, base = 0, pos = 0, from = 0, till = 0, kind = 0, left = 0; const next = () => { if (!S || o.i >= S.length) { from = Infinity; return; } from = pos + vary(S, o); const v = vary(S, o); kind = v & 1; till = pos = from + (v >> 1); }; next();
   for (const l of c.lines) {
-    if (l.p.length < 4) continue; const D = [0]; for (let i = 2; i < l.p.length; i += 2) { const x = l.p[i] - l.p[i - 2], y = l.p[i + 1] - l.p[i - 1]; D.push(D[D.length - 1] + Math.sqrt(x * x + y * y)); } const len = D[D.length - 1], twin = l.gap ? aux && aux.side ? (aux.side[g >> 3] >> (g++ & 7) & 1 ? 1 : -1) : 1 : 0, cuts = [];
+    if (l.p.length < 4) continue; const len = l.long, twin = l.gap ? aux && aux.side ? (aux.side[g >> 3] >> (g++ & 7) & 1 ? 1 : -1) : 1 : 0, cuts = [];
     while (from * 4 < base + len) { const a = from * 4 - base, b = till * 4 - base; cuts.push([a < 8 ? 0 : a, b > len - 8 ? len : b, kind]); next(); }
     const put = (p, tw, id) => { const say = (p, s, kind) => out.push({ i: id, cl: l.cl, ref: l.ref, twin: tw, apart: tw ? APART[l.gap] : 0, bridge: kind === 0, tunnel: kind === 1, s, p }); if (!cuts.length) return say(p, 0); // pieces share their end points
       const E = [0]; for (let i = 2; i < p.length; i += 2) { const x = p[i] - p[i - 2], y = p[i + 1] - p[i - 1]; E.push(E[E.length - 1] + Math.sqrt(x * x + y * y)); } const L = E[E.length - 1], k = L / len, point = s => { let i = 1; while (i < E.length - 1 && E[i] < s) i++; const t = E[i] > E[i - 1] ? (s - E[i - 1]) / (E[i] - E[i - 1]) : 0; return [p[i * 2 - 2] + (p[i * 2] - p[i * 2 - 2]) * t, p[i * 2 - 1] + (p[i * 2 + 1] - p[i * 2 - 1]) * t]; };
       const piece = (a, b, kind) => { if (b - a < 1e-6) return; const q = point(a); for (let i = 0; i < E.length; i++) if (E[i] > a && E[i] < b) q.push(p[i * 2], p[i * 2 + 1]); q.push(...point(b)); say(q, a, kind); }; let s = 0; for (const [a, b, kind] of cuts) { piece(s, a * k); piece(a * k, b * k, kind); s = b * k; } piece(s, L); };
-    put(l.p, twin, l.i * 2); if (twin) put(beside(l.p, APART[l.gap] * m * twin, goes(l, l.a, 0), goes(l, l.b, 1)), -twin, l.i * 2 + 1); base += len;
+    put(l.p, twin, l.i * 2); const go = cont.get(l), wide = q => q && q.gap ? (APART[l.gap] + APART[q.gap]) / 2 * m * twin : undefined; if (twin) put(beside(l.p, APART[l.gap] * m * twin, !!go[0]?.gap, !!go[1]?.gap, wide(go[0]), wide(go[1])), -twin, l.i * 2 + 1); base += len;
   }
   return out;
 }
