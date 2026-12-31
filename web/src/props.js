@@ -37,10 +37,12 @@ function beast(g, u, k) { const e = (x, y, a, b, r = 0) => { g.beginPath(); g.el
   if (k === 'k') { e(0, 6, 12, 20, .5); l(8, [8, -8], [16, -24]); e(20, -28, 9, 5, .3); l(3, [16, -32], [14, -40]); l(8, [-6, 20], [6, 32], [20, 33]); l(6, [-10, 18], [-26, 28], [-38, 28]); l(4, [10, -4], [20, 4]); return; }
   const big = k === 'e' ? 1.35 : k === 'm' ? 1.15 : 1; e(-2, 0, 24 * big, 11 * big); for (const x of [-20, -13, 10, 17]) l(k === 'e' ? 8 : 4.5, [x, 4], [x + (x < 0 ? -2 : 2), 34]);
   if (k === 'e') { e(30, -8, 13, 12); l(6, [38, -4], [42, 14], [38, 28]); return; } const nk = k === 'c' ? [[20, -2], [30, 2], [35, -20]] : k === 'l' ? [[20, -2], [25, -28]] : k === 'w' || k === 's' ? [[20, -4], [28, -8]] : [[18, -4], [28, -22]], hd = nk[nk.length - 1]; l(k === 'l' ? 8 : 9, ...nk); e(hd[0] + 5, hd[1], 9, 5, .25); if (k === 'c') e(-3, -13, 9, 10); if (k === 's') e(-2, -2, 26, 15); if (k === 'a') { l(2.6, [27, -26], [20, -40], [26, -46]); l(2.6, [29, -26], [33, -40], [28, -46]); } if (k === 'm') { l(6, [26, -26], [14, -38]); l(6, [30, -26], [40, -40]); } if (k === 'w') { l(3, [30, -13], [34, -20]); l(3, [-26, -4], [-32, 14]); } }
-const MADE = { get fine() { return TOL === 0; } /* no simpler version is wanted: near the eye */, Mesh, PLAIN, TINT, PAINT, GLASS, METAL, LIGHT, TAIL, HEDGE, BLOCK, SIGN, SHEET, MESH, BOARD, INK, CUT, ROCK, ICE }; // for marks.js and the families of things/
-const FINE = [0, .03, .1, .3]; // how far off the four meshes of a prop may be, metres
+let BEST = false, finer = false; // is the version for the very near wanted? Has this shape one?
+const MADE = { get fine() { finer = true; return BEST; }, Mesh, PLAIN, TINT, PAINT, GLASS, METAL, LIGHT, TAIL, HEDGE, BLOCK, SIGN, SHEET, MESH, BOARD, INK, CUT, ROCK, ICE }; // for marks.js and the families of things/
+const FINE = [0, .03, .1, .3, -1]; // how far off the four meshes of a prop may be, metres; the fifth is the best there is, for shapes that have one (MADE.fine): bodies of cars, people, animals beside the eye
+const NEARBY = e => !e.better ? 0 : e.lods[4]?.n > 19500 ? .010 : .022; // up to which deviation the fifth is taken
 /** triangles of the four meshes; a guess for those not made yet */
-const tris = e => { const t = [1, .6, .36, .2]; for (let l = 0; l < 4; l++) t[l] = e.lods[l] ? e.lods[l].n / 3 : Math.min(l ? t[l - 1] : 1e9, e.n / 3 * t[l]); return t; };
+const tris = e => { const t = [1, .6, .36, .2, 1]; for (let l = 0; l < 4; l++) t[l] = e.lods[l] ? e.lods[l].n / 3 : Math.min(l ? t[l - 1] : 1e9, e.n / 3 * t[l]); t[4] = e.lods[4] ? e.lods[4].n / 3 : t[0]; return t; };
 const KEEP = 900; // shapes that stay ready on the graphics card. A city needs 150 to 300 at a time
 export const RANGE = { sign: 280, board: 240, tall: 220, chev: 300, entry: 300, street: 160, route: 200, km: 160, postbox: 160 };
 /** equal corners stored once */
@@ -57,7 +59,7 @@ export function blocks(F) {
 export class Shapes {
   constructor(tall = 0) { this.tall = tall; this.renew(); }
   renew() { this.rows = []; this.faces = {}; this.full = false; this.out = []; }
-  make(id, tol) { const m = this.mesh(id, tol), F = new Float32Array(m.v); let r = 0; for (let i = 0; i < F.length; i += 7) r = Math.max(r, Math.hypot(F[i], F[i + 1], F[i + 2])); return { r, n: m.n, ...shared(m), faces: this.out.splice(0), full: this.full }; }
+  make(id, tol) { const m = this.mesh(id, tol), F = new Float32Array(m.v); let r = 0; for (let i = 0; i < F.length; i += 7) r = Math.max(r, Math.hypot(F[i], F[i + 1], F[i + 2])); return { r, n: m.n, better: finer, ...shared(m), faces: this.out.splice(0), full: this.full }; }
   /** paint a face once; returns its rectangle on the sheet. Faces stand in rows, each row as high as its first one */
   face(kind, f) { if (!this.tall) return [0, 0, 1, 1]; const key = kind + '|' + f.join('|'), had = this.faces[key]; if (had) return had; const [w, h] = SIZE[kind] || [kind === 'dir' ? 256 : 128, 128]; let r = this.rows.find(r => r.h === h && r.x + w <= 2048); if (!r) { const y = this.rows.reduce((a, r) => a + r.h, 0); if (y + h > this.tall) { this.full = true; return [0, 0, 0, 0]; } this.rows.push(r = { y, h, x: 0 }); }
     const x = r.x; r.x += w; this.g2 ||= new OffscreenCanvas(384, 256).getContext('2d', { willReadFrequently: true }); SIZE[kind] ? paint(this.g2, w, h, kind, f) : paintSign(this.g2, w, h, [kind, ...f]); this.out.push([x, r.y, w, h, new Uint8Array(this.g2.getImageData(0, 0, w, h).data.buffer)]); const e = .75; return this.faces[key] = [(x + e) / 2048, (r.y + e) / this.tall, (x + w - e) / 2048, (r.y + h - e) / this.tall]; }
@@ -65,7 +67,7 @@ export class Shapes {
     // painted posts: rings from the ground to the board, or a dark foot alone
     const rings = { striped: [K, 5], striped_red: ['#b5281e', 5], striped_yellow: ['#1b1b1d', 5], black_foot: [K, 1], black_quarter: [K, 1] }[post] || [K, 0], ground = post === 'striped_yellow' ? '#e8b81c' : col, leg = x => { m.rod([x, -.045, -.3], [x, -.045, wide ? h + s[1] * 1.7 : h + s[1]], .034, .034, 7, ground, METAL); for (let i = 0; i < rings[1]; i++) m.rod([x, -.045, i * .42], [x, -.045, i * .42 + (rings[1] === 1 ? post === 'black_foot' ? .35 : .6 : .21)], .037, .037, 7, rings[0], PLAIN, false); }; if (wide) { leg(-1); leg(1); } else leg(0);
     m.quad([s[0], 0, z - s[1]], [-s[0], 0, z - s[1]], [-s[0], 0, z + s[1]], [s[0], 0, z + s[1]], back, SIGN, [[r[0], r[3]], [r[2], r[3]], [r[2], r[1]], [r[0], r[1]]]); return m.done(); }
-  mesh(id, tol = 0) { TOL = tol; try { return this.recipe(id); } finally { TOL = 0; } }
+  mesh(id, tol = 0) { TOL = Math.max(0, tol); BEST = tol < 0; finer = false; try { return this.recipe(id); } finally { TOL = 0; BEST = false; } }
   recipe(id) { const [k, ...f] = id.split('|'); if (k === 'sign') return this.sign(f); return SHAPES[k] ? SHAPES[k](MADE, (a, b) => this.face(a, b), ...f) : mesh[k] ? mesh[k](MADE, (a, b) => this.face(a, b), ...f) : (() => { throw Error('no shape ' + k); })(); }
 }
 const ROOM = 16; // metres
@@ -81,7 +83,7 @@ export class Street {
   take(m) {
     const gl = this.gl, id = m.id; this.asked.delete(m.l + id); for (const [x, y, w, h, d] of m.faces) if (m.gen === this.gen) { gl.bindTexture(gl.TEXTURE_2D, this.atlas.tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, d); this.stale = true; }
     const was = this.lib.get(id), late = m.gen !== this.gen && FACED.test(id); if (m.full && !late) this.full = true; if (m.l) { if (was && !was.old && !late && !was.lods[m.l]) was.lods[m.l] = this.load(m); return; }
-    const b = this.bags.get(id), k = id.split('|')[0], e = { id, lods: [this.load(m)], r: m.r, n: m.n, count: b ? b.n / 8 : 0, data: b?.n ? b.a : null, base: b?.base, g: b?.g || null, turn: this.turn || 0, far: (REACH[k] || RANGE[k] || 200) * this.reach, near: NEAR[k] || 0, old: late }; this.lib.set(id, e); if (was) this.free(was); this.seen.key = '';
+    const b = this.bags.get(id), k = id.split('|')[0], e = { id, lods: [this.load(m)], r: m.r, n: m.n, count: b ? b.n / 8 : 0, data: b?.n ? b.a : null, base: b?.base, g: b?.g || null, turn: this.turn || 0, better: m.better, far: (REACH[k] || RANGE[k] || 200) * this.reach, near: NEAR[k] || 0, old: late }; this.lib.set(id, e); if (was) this.free(was); this.seen.key = '';
   }
   free(e) { for (const l of e.lods) if (l) this.pool.drop(l); }
   load(s) { return this.pool.add(s); }
@@ -144,10 +146,10 @@ export class Street {
             if (main && d > 40) { const h = H.before(d); if (h && H.hides(X * E[0] + Y * E[1] + Z * E[2], X * N[0] + Y * N[1] + Z * N[2], r, r, X * up[0] + Y * up[1] + Z * up[2] + r, d, h)) continue; } at[j] = o; tol[j] = main ? Math.max(0, d) * px * .45 / Math.max(1, r / r0) : texel * .5; away[j++] = far; } }
         if (j > e.from) { e.to = j; e.tris = tris(e); E_.push(e); } }
       // more triangles than the budget: everything a step simpler, and small things end a little sooner
-      const step = w => w < FINE[1] ? 0 : w < FINE[2] ? 1 : w < FINE[3] ? 2 : 3; let easy = false; if (main) { let all = 0; for (const e of E_) { const T = e.tris; let n = 0; for (let j = e.from, to = e.to; j < to; j++) n += T[L[j] = step(tol[j])]; all += n; } easy = all <= this.most; const cost = q => { if (q === 1) return all; let n = 0; for (const e of E_) { const T = e.tris; for (let j = e.from; j < e.to; j++) if (away[j] * q <= 1) n += T[step(tol[j] * q)]; } return n; }; const f = fit(this.most, cost); this.rough = f.rough; this.stats.wanted = f.rough === 1 ? f.n : cost(1); } const q = this.rough, c = [0, 0, 0, 0];
-      for (const e of E_) { c.fill(0); for (let i = e.from; i < e.to; i++) { if (easy) { c[L[i]]++; continue; } if (main && away[i] * q > 1) { L[i] = 9; continue; } c[L[i] = step(tol[i] * q)]++; } for (let l = 0; l < 4; l++) { const k = c[l]; if (k) d.push([e, l, n, k]); c[l] = n; n += k; } for (let i = e.from; i < e.to; i++) { if (L[i] === 9) continue; O[c[L[i]]++] = e.base + at[i] / 8; } }
+      const step = (w, near = 0) => w < near ? 4 : w < FINE[1] ? 0 : w < FINE[2] ? 1 : w < FINE[3] ? 2 : 3; let easy = false; if (main) { let all = 0; for (const e of E_) { const T = e.tris, near = e.sharp = NEARBY(e); let n = 0; for (let j = e.from, to = e.to; j < to; j++) n += T[L[j] = step(tol[j], near)]; all += n; } easy = all <= this.most; const cost = q => { if (q === 1) return all; let n = 0; for (const e of E_) { const T = e.tris; for (let j = e.from; j < e.to; j++) if (away[j] * q <= 1) n += T[step(tol[j] * q, e.sharp)]; } return n; }; const f = fit(this.most, cost); this.rough = f.rough; this.stats.wanted = f.rough === 1 ? f.n : cost(1); } const q = this.rough, c = [0, 0, 0, 0, 0];
+      for (const e of E_) { c.fill(0); for (let i = e.from; i < e.to; i++) { if (easy) { c[L[i]]++; continue; } if (main && away[i] * q > 1) { L[i] = 9; continue; } c[L[i] = step(tol[i] * q, main ? e.sharp : 0)]++; } for (let l = 0; l < 5; l++) { const k = c[l]; if (k) d.push([e, l, n, k]); c[l] = n; n += k; } for (let i = e.from; i < e.to; i++) { if (L[i] === 9) continue; O[c[L[i]]++] = e.base + at[i] / 8; } }
       const v = main ? S : this.shade; v.key = key; v.list = d; this.pool.picks(v, O, n); S = v; }
-    const tag = main && this.tag || null, Z = this.pool, V = { ...B, uBase: off, uAtlas: this.atlas, uPick: S.t, uThings: Z.sheets[Z.now], uOwn: [0, 0, 0, 0] }, groups = new Map(); for (const [e, l, at, n] of S.list) { let m = l; if (!e.lods[m]) this.ask(e.id, m); while (!e.lods[m]) m--; const g = e.lods[m], k = tag ? this.classOf(e.id) : 0; (groups.get(k) || groups.set(k, []).get(k)).push([g, at, n, e.near]); t += g.n / 3 * n; }
+    const tag = main && this.tag || null, Z = this.pool, V = { ...B, uBase: off, uAtlas: this.atlas, uPick: S.t, uThings: Z.sheets[Z.now], uOwn: [0, 0, 0, 0] }, groups = new Map(); for (const [e, l, at, n] of S.list) { let m = l; if (!e.lods[m]) this.ask(e.id, m); if (m === 4 && !e.lods[4]) m = 0; while (!e.lods[m]) m--; const g = e.lods[m], k = tag ? this.classOf(e.id) : 0; (groups.get(k) || groups.set(k, []).get(k)).push([g, at, n, e.near]); t += g.n / 3 * n; }
     for (const [k, list] of [...groups].sort((a, b) => a[0] - b[0])) { P.use(V); Z.draw(list, a => more(gl, P, { uAt: a }), i => more(gl, P, { uDraw: i })); this.stats.draws += list.length; tag?.(k); } if (!still) t += this.drawCars(P, V, off); tag?.(6); return t; }
   /** the vehicles that move by themselves alone, into a shadow map */
   driven(B, off) { const Z = this.pool; return this.drawCars(this.cast, { ...B, uBase: off, uAtlas: this.atlas, uThings: Z.sheets[Z.now], uPick: null }, off); }
@@ -156,7 +158,7 @@ export class Street {
   /** vehicles that move by themselves, each with its own axes, so that they turn and lean without steps. off: anchor relative to the camera */
   drawCars(P, B, off) {
     const gl = this.gl; let t = 0; for (const c of this.cars) {
-      if (!c.p || c.hidden) continue; const b = c.p.map((v, i) => v - this.anchor[i] + off[i]); if (Math.hypot(...b) > 600 * this.reach) continue; const e = this.lib.get(c.id); if (e?.old ?? true) this.ask(c.id); if (!e) continue; const g = e.lods[0], V = { uBase: b, uEast: c.ax[0], uNorth: c.ax[1], uUp: c.ax[2], uOwn: [c.long, 1, 1, c.paint] };
+      if (!c.p || c.hidden) continue; const b = c.p.map((v, i) => v - this.anchor[i] + off[i]); if (Math.hypot(...b) > 600 * this.reach) continue; const e = this.lib.get(c.id); if (e?.old ?? true) this.ask(c.id); if (!e) continue; if (e.better && !e.lods[4]) this.ask(c.id, 4); const g = e.lods[4] || e.lods[0], V = { uBase: b, uEast: c.ax[0], uNorth: c.ax[1], uUp: c.ax[2], uOwn: [c.long, 1, 1, c.paint] };
       P.use({ ...B, ...V }); gl.bindVertexArray(this.pool.va); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, g.at * 4); gl.bindVertexArray(null); t += g.n / 3; }
     return t; }
   /** overhead lines, blended onto the composed picture. off: anchor of the last gather relative to the camera */

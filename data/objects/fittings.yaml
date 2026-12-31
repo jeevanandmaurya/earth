@@ -8,6 +8,8 @@ entry_part: { extends: building_part, group: true, what: 'At the door, the shop 
 balcony: { extends: wall_part, what: Balcony with a railing of iron or wood, size_m: [3, 1, 1.1], shape: balc, parts: { on: wall, kit: balcony, part: [balcony, gallery] } }
 air_conditioner: { extends: wall_part, what: Outdoor unit of an air conditioner under a window, size_m: [0.84, 0.38, 0.6], shape: ac, parts: { on: wall, kit: ac, part: [air_conditioners] } }
 cornice: { extends: wall_part, what: Ledge under the roof, size_m: [10, 0.5, 0.42], shape: cornice, parts: { on: eave, part: [cornice] } }
+gutter: { extends: wall_part, what: 'Channel under the eaves where it rains', size_m: [1, 0.13, 0.07], shape: gutter, parts: { on: eave } }
+downpipe: { extends: wall_part, what: 'Pipe that takes the rain from the roof to the ground', size_m: [0.1, 0.1, 1], shape: pipe, parts: { on: corner } }
 cross_sign: { extends: wall_part, what: Lit cross of a hospital or a clinic, size_m: [1.4, 0.2, 1.4], shape: crosssign, parts: { on: wall, part: [cross_sign] }, vary: { paint: { default: ['#2f9a55'], 'USA CAN CHN IND': ['#c22a2a'], 'south_asia southeast_asia africa': ['#c22a2a', '#2f9a55'] } } }
 chimney: { extends: roof_part, what: Chimney stack with two pots, size_m: [0.94, 0.66, 2.1], shape: chimney, parts: { on: ridge, kit: chimney, part: [chimney, stove_pipe] } }
 dormer: { extends: roof_part, what: Window built out of the roof, size_m: [1.5, 2.3, 1.7], shape: dormer, parts: { on: roof, part: [dormer] } }

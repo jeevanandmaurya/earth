@@ -3,12 +3,13 @@
 // A body is the recipe `folk|form|pose|tone` (folkh: where the day has a hot hour at noon), what is worn or carried `wear|what|low`. The instance colour is the upper
 // garment; trousers, skin and hair are chosen in the shader from the place's mean (shaders/street.js, materials CLOTH, SKIN, HAIR), so they cost no recipe.
 // x forward, y left, feet on z = 0. Every body is 1.7 m: the height of a person is the scale of the instance, so one hat fits all.
-import { hash, part as U, clamp, tally } from '../math.js'; import { pack } from '../house.js';
+import { hash, part as U, clamp, tally } from '../math.js'; import { pack } from '../house.js'; import { Flesh } from './flesh.js';
 const PLAIN = 0, TINT = 1, SKIN = 15, CLOTH = 16, HAIR = 17, W3 = '#ffffff', SHOE = '#1c1a19', DARK = '#232530';
 /** sides a round thing of this mesh is given when it is asked to be simpler: 2 all of it, 1 less, 0 the least */
-const detail = m => { const p = new m.constructor(); p.rod([0, 0, 0], [0, 0, 1], .1, .1, 16, W3, PLAIN, false); return p.T.length >= 24 ? 2 : p.T.length >= 10 ? 1 : 0; };
+const detail = m => { if (m.parts) return 2; const p = new m.constructor(); p.rod([0, 0, 0], [0, 0, 1], .1, .1, 16, W3, PLAIN, false); return p.T.length >= 24 ? 2 : p.T.length >= 10 ? 1 : 0; };
 /** a tube through rings [z, x, half depth, half width, y], n corners; closed at both ends when cap */
 function tube(m, R, n, col, mat = PLAIN, cap = false) {
+  if (m.parts) { for (let k = 0; k + 1 < R.length; k++) { const [z, x, a, b, y = 0] = R[k], [Z, X, A, B, Y = 0] = R[k + 1]; m.ring(2, z, [x, y], [a, b], Z, [X, Y], [A, B], col, mat); } return; }
   const P = R.map(([z, x, rx, ry, y = 0]) => Array.from({ length: n }, (_, i) => { const a = (i + .5) / n * Math.PI * 2; return [x + Math.cos(a) * rx, y + Math.sin(a) * ry, z]; }));
   for (let k = 0; k + 1 < P.length; k++) { const up = R[k + 1][0] > R[k][0]; for (let i = 0; i < n; i++) { const a = P[k][i], b = P[k][(i + 1) % n], c = P[k + 1][(i + 1) % n], d = P[k + 1][i]; up ? m.quad(a, b, c, d, col, mat) : m.quad(d, c, b, a, col, mat); } }
   if (cap) { const up = R[R.length - 1][0] > R[0][0]; for (const [k, top] of [[0, !up], [P.length - 1, up]]) for (let i = 1; i + 1 < n; i++) top ? m.tri(P[k][0], P[k][i], P[k][i + 1], col, mat) : m.tri(P[k][0], P[k][i + 1], P[k][i], col, mat); }
@@ -20,7 +21,7 @@ export const WOMEN = new Set(['jeans', 'dress', 'wkameez', 'sari', 'abaya', 'wra
 /** how far the legs reach, the hips drop and the arms swing: by pose */
 const POSE = { stand: { f: [.02, -.02], a: [.02, -.02] }, walk: { f: [.3, -.3], a: [-.16, .2] }, walk2: { f: [-.3, .3], a: [.2, -.16] }, sit: { sit: 1, f: [.42, .4], a: [.24, .24] } };
 function body(MADE, form, pose, tone = '2_1') {
-  const m = new MADE.Mesh(), d = detail(m), n = d === 2 ? 7 : d === 1 ? 5 : 3, ln = d === 2 ? 5 : 3, [mean, spread] = tone.split('_').map(Number);
+  const m0 = new MADE.Mesh(), m = MADE.fine ? new Flesh(m0, { soft: .028, fine: 46 }) : m0, near = !!m.parts, d = detail(m), n = d === 2 ? 7 : d === 1 ? 5 : 3, ln = d === 2 ? 5 : 3, [mean, spread] = tone.split('_').map(Number);
   const skin = [Math.round(mean / 6 * 255), Math.round(spread / 2 * 255), 0], P = POSE[pose] || POSE.stand, W = WOMEN.has(form), child = form === 'child', old = form === 'old', sit = !!P.sit;
   const top = W3, hipZ = sit ? .46 : .9, drop = hipZ - .9, hx = sit ? -.1 : 0, lean = old ? .12 : 0, shZ = 1.42 + drop, sw = W ? .17 : .2, hw = W ? .165 : .15;
   const rod = (a, b, r0, r1, col, mat = PLAIN, k = ln) => m.rod(a, b, r0, r1, k, col, mat, false);
@@ -31,7 +32,8 @@ function body(MADE, form, pose, tone = '2_1') {
     const s = i ? -1 : 1, y = s * (child ? .07 : .09), fx = P.f[i] * (skirt && !sit ? .55 : 1), foot = [hx + fx, y, .08], knee = sit ? [hx + .4, y * 1.3, .48] : [hx + fx * .5 + .04, y, .49 + (fx < 0 ? .02 : 0)];
     if (!skirt || sit) { rod([hx, y, hipZ], knee, form === 'kameez' ? .1 : .082, .056, thigh[0], thigh[1]); }
     rod(knee, foot, form === 'kameez' ? .068 : .055, .038, leg[0], leg[1]);
-    if (d) m.box(foot[0] - .06, foot[0] + (W ? .14 : .17), y - .05, y + .05, .0, .075, SHOE, PLAIN, true);
+    if (near) { const e = foot[0] + (W ? .105 : .13); m.rod([foot[0] - .025, y, .042], [e - .03, y * 1.12, .034], .046, .044, 6, SHOE); m.rod([e - .03, y * 1.12, .03], [e, y * 1.14, .024], .043, .034, 6, SHOE); if (!skirt || sit) { m.rod([knee[0] - .012, knee[1], knee[2] - .07], [knee[0] - .03 + (foot[0] - knee[0]) * .4, y, knee[2] - .2], leg[1] === SKIN ? .046 : .054, .038, 6, ...leg); m.rod([hx - .045, y * .95, hipZ + .02], [hx - .03, y, hipZ - .09], .088, .07, 6, ...thigh); } }
+    else if (d) m.box(foot[0] - .06, foot[0] + (W ? .14 : .17), y - .05, y + .05, .0, .075, SHOE, PLAIN, true);
   }
   // trunk
   const cx = hx + lean, waistW = W ? .13 : .14, trunk = form === 'sari' ? [skin, SKIN] : form === 'wrap' ? [W3, CLOTH] : [top, TINT], chest = form === 'sari' ? [W3, CLOTH] : trunk;
@@ -54,17 +56,22 @@ function body(MADE, form, pose, tone = '2_1') {
   for (const i of [0, 1]) {
     const s = i ? -1 : 1, sh = [cx, s * (sw + .015), shZ - .04], hand = sit ? [hx + P.a[i], s * .12, hipZ + .13] : [cx * .6 + hx * .4 + P.a[i] + lean, s * (sw + .06), .82 + drop + Math.abs(P.a[i]) * .25], el = [(sh[0] + hand[0]) / 2 - .035, s * (sw + .065), (sh[2] + hand[2]) / 2];
     rod(sh, el, form === 'robe' || form === 'abaya' ? .072 : .055, form === 'robe' || form === 'abaya' ? .062 : .042, sleeve[0], sleeve[1]); if (long) rod(el, hand, form === 'robe' ? .06 : .042, .034, sleeve[0], sleeve[1]); else rod(el, hand, .038, .028, skin, SKIN);
-    if (d > 1) rod(hand, [hand[0] + .01, hand[1], hand[2] - .1], .03, .016, skin, SKIN, 3);
+    if (near) { const [x, y, z] = hand; m.into(15); rod([x, y, z + .02], [x, y, z - .01], .027, .024, skin, SKIN); rod([x, y, z - .01], [x + .012, y - s * .004, z - .065], .024, .027, skin, SKIN); rod([x + .014, y - s * .004, z - .07], [x + .022, y - s * .012, z - .145], .021, .012, skin, SKIN); rod([x + .025, y - s * .008, z - .03], [x + .055, y - s * .016, z - .085], .013, .010, skin, SKIN); /* a hand and its thumb */ m.into(); rod([sh[0], sh[1] - s * .035, sh[2] + .012], sh, .055, .058, ...sleeve); }
+    else if (d > 1) rod(hand, [hand[0] + .01, hand[1], hand[2] - .1], .03, .016, skin, SKIN, 3);
   }
   // head and hair
   const k = child ? 1.3 : 1, hz = shZ + (child ? -.02 : .06), hd = cx + lean * .5, r = z => hz + z * k;
+  if (near) m.into(27);
   if (d > 1) rod([cx, 0, shZ + .02], [hd, 0, hz + .06], .05, .045, skin, SKIN);
   tube(m, [[r(.02), hd + .012, .05, .042], [r(.085), hd, .082, .068], [r(.16), hd - .004, .09, .074], [r(.215), hd - .008, .048, .042]], d ? n : 3, skin, SKIN, true);
+  if (near) { const S = (a, b, r0, r1) => rod(a, b, r0 * k, r1 * k, skin, SKIN); S([hd + .058, 0, r(.045)], [hd + .02, 0, r(.05)], .026, .044); /* chin and jaw */ S([hd + .082, 0, r(.128)], [hd + .102, 0, r(.092)], .009, .014); /* nose */ S([hd + .070, 0, r(.068)], [hd + .074, 0, r(.064)], .020, .018); /* mouth */ S([hd + .062, 0, r(.146)], [hd + .066, 0, r(.142)], .036, .034); /* brow */ for (const s of [1, -1]) { S([hd + .052, s * .034, r(.098)], [hd + .05, s * .036, r(.09)], .026, .024); S([hd - .004, s * .074, r(.125)], [hd - .008, s * .077, r(.088)], .014, .010); /* cheeks, ears */ }
+    if (!W && !skirt) m0.box(cx + .096, cx + .104, -.004, .004, 1.12 + drop, 1.40 + drop, '#3a3a3e', PLAIN, true); if (leg[1] === CLOTH || leg[1] === PLAIN) m0.rod([hx, 0, .985 + drop], [hx, 0, 1.012 + drop], waistW * .86, waistW * .86, 14, '#2a211b', PLAIN, false); }
   const hair = old ? '#b7b2aa' : skin, hm = old ? PLAIN : HAIR; // hair: a cap from the brow over to the nape
   if (d) tube(m, [[r(.07), hd - .035, .065, .074], [r(.16), hd - .018, .093, .082], [r(.232), hd - .012, .05, .05]], n, hair, hm, true); else tube(m, [[r(.16), hd - .02, .095, .08], [r(.235), hd - .01, .04, .04]], 3, hair, hm, true);
   if (W && form !== 'abaya') tube(m, [[r(-.09), hd - .085, .03, .07], [r(.12), hd - .06, .05, .082]], d ? 5 : 3, hair, hm, true);
-  if (d > 1) for (const s of [1, -1]) m.box(hd + .083, hd + .088, s * .03 - .012, s * .03 + .012, r(.115), r(.127), '#2a1d16', PLAIN, true);
-  return m.done(50);
+  if (near) for (const s of [1, -1]) { const e = [hd + .083 * k, s * .031 * k, r(.118)]; m0.rod([e[0] - .006, e[1], e[2]], [e[0] + .003, e[1], e[2]], .0125 * k, .010 * k, 7, '#e6e1da'); m0.rod([e[0] + .002, e[1], e[2]], [e[0] + .0052, e[1], e[2]], .0062 * k, .0058 * k, 6, '#1d130d'); m0.box(e[0] - .004, e[0] + .006, e[1] - .017 * k, e[1] + .017 * k, r(.139), r(.1445), old ? '#9a958c' : '#1d1410', PLAIN, true); }
+  else if (d > 1) for (const s of [1, -1]) m.box(hd + .083, hd + .088, s * .03 - .012, s * .03 + .012, r(.115), r(.127), '#2a1d16', PLAIN, true);
+  if (near) { m.close(); m0.box(hd + .0885 * k, hd + .0935 * k, -.021 * k, .021 * k, r(.062), r(.0675), '#7a3a30', PLAIN, true); } return m0.done(near ? 62 : 50);
 }
 
 // ---------------------------------------------------------------- what is worn on the head and carried: built for a body of 1.7 m standing, `low` for one that sits

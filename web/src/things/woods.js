@@ -41,5 +41,7 @@ function plant(flora, id) {
 }
 /** the trees of a table { e: [[kind, weight]] } with running weights */
 function mix(flora, m) { if (!m) return null; if (MIX.has(m)) return MIX.get(m); const o = []; let t = 0; for (const [k, w] of m.e) { const s = plant(flora, k); if (s) o.push([t += w, s]); } for (const e of o) e[0] /= t; const r = o.length ? o : null; MIX.set(m, r); return r; }
+/** the trees people set in the towns of a piece: f(0..1) -> one of them, or null */
+export const townTrees = c => { const { T } = c, { p, c: com } = T.flora.community(c.lat, c.lon, c.biome), m = mix(T.flora, p?.street_?.t ? p.street_ : com.m.canopy); return m && (q => choose(m, q)); };
 const choose = (m, q) => { for (const e of m) if (q < e[0]) return e[1]; return m[m.length - 1][1]; };
 const pick = (m, q) => { let t = 0, k; for (k in m) t += m[k]; q *= t; for (k in m) if ((q -= m[k]) < 0) return k; return k; };

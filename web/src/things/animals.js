@@ -2,12 +2,13 @@
 // its measures (and two odd ones: the kangaroo and the seal), loose animals along streets, herds on open ground, and the same herds as dots from further off.
 // A recipe is `name|form|numbers|coat|second colour|pose`; the instance colour is the coat. name: pet (dogs, cats, monkeys), beast (cattle and goats in streets),
 // fowl (birds), herd (farm and wild animals): each has its own reach. x forward, y left, feet on z = 0.
-import { hash, part as U, percent, clamp } from '../math.js'; import { pack } from '../house.js'; import { SHAPE, from } from '../thin.js'; import { rgb } from '../kit.js';
+import { hash, part as U, percent, clamp } from '../math.js'; import { pack } from '../house.js'; import { SHAPE, from } from '../thin.js'; import { rgb } from '../kit.js'; import { Flesh, noise3, cells3 } from './flesh.js';
 const PLAIN = 0, TINT = 1, W3 = '#ffffff', HOOF = '#211c18', HORN = '#cfc4ac';
 const D = Math.PI / 180;
-const detail = m => { const p = new m.constructor(); p.rod([0, 0, 0], [0, 0, 1], .1, .1, 16, W3, PLAIN, false); return p.T.length >= 24 ? 2 : p.T.length >= 10 ? 1 : 0; };
+const detail = m => { if (m.parts) return 2; const p = new m.constructor(); p.rod([0, 0, 0], [0, 0, 1], .1, .1, 16, W3, PLAIN, false); return p.T.length >= 24 ? 2 : p.T.length >= 10 ? 1 : 0; };
 /** a body lying along x, through rings [x, z, half width, half height]; paint(ring, side) -> [colour, material] of a face */
 function barrel(m, R, n, paint) {
+  if (m.parts) { for (let k = 0; k + 1 < R.length; k++) { const [x, z, w, h] = R[k], [X, Z, W, H] = R[k + 1]; m.ring(0, x, [0, z], [w, h], X, [0, Z], [W, H], ...paint(k, 0, 0)); } return; }
   const P = R.map(([x, z, w, h]) => Array.from({ length: n }, (_, i) => { const a = (i + .5) / n * Math.PI * 2; return [x, Math.cos(a) * w, z + Math.sin(a) * h]; }));
   for (let k = 0; k + 1 < P.length; k++) for (let i = 0; i < n; i++) m.quad(P[k][i], P[k][(i + 1) % n], P[k + 1][(i + 1) % n], P[k + 1][i], ...paint(k, i, (i + 1) / n));
   for (let i = 1; i + 1 < n; i++) { m.tri(P[0][0], P[0][i + 1], P[0][i], ...paint(0, i, (i + 1) / n)); const e = P[P.length - 1]; m.tri(e[0], e[i], e[i + 1], ...paint(P.length - 2, i, (i + 1) / n)); }
@@ -25,6 +26,11 @@ function quad(m, P, coat, second, pose) {
   else if (hump > .15) barrel(m, [[x0 + L * .5, top - .12, W * .25, .1], [x0 + L * .68, top + hump * .45, W * .2, hump * .55], [x0 + L * .86, top - .1, W * .2, .1]], Math.max(4, n - 2), () => A);
   if (shag > 0 && !lie && d) barrel(m, [[x0 + L * .06, zb - dp * .42, W * .5, dp * .2], [x0 + L * .5, zb - dp * .5, W * .56, dp * .24 * shag], [x1 - L * .06, zb - dp * .42, W * .5, dp * .2]], n, () => A); // hair hanging
   if (udder && !lie && d) barrel(m, [[x0 + L * .2, zb - dp * .5, .08, .05], [x0 + L * .3, zb - dp * .54, .15, .12], [x0 + L * .4, zb - dp * .5, .08, .05]], 5, () => ['#d9a09a', PLAIN]);
+  if (m.parts) { // near the eye: shoulder, haunch, chest, belly, jaw; the coat is painted by place, not by face
+    const spot = L * .19, coat_ = (p, col, mat) => { if (mat !== TINT && col !== second) return null; const [x, y, z] = p; if (coat === 'patches') return noise3(x / spot + 3, y / spot + 5, z / spot) + .25 * noise3(x / spot * 3, y / spot * 3, z / spot * 3) > .66 ? B : A; if (coat === 'blotches') { const [a, b] = cells3(x / (L * .13), y / (L * .13), z / (L * .13)); return b - a < .16 ? B : A; }
+      if (coat === 'stripes') { const leg_ = z < zb - dp * .4, u = leg_ ? z / (H * .055) : x / (L * .072) + (z - zb) * .9 / L * (x > 0 ? 3 : -5) + noise3(x * 5, y * 5, z * 5) * .8; return (u - Math.floor(u)) < .5 ? B : A; } if (coat === 'belly') return z < zb - dp * .22 && z > zb - dp * .8 && Math.abs(x) < L * .5 ? B : A; return null; }; m.paint = coat_;
+    if (!lie) for (const s of [1, -1]) { const y = s * W * .26; m.rod([x1 - L * .20, y, zb + dp * .22], [x1 - L * .13, y * 1.05, zb - dp * .28], dp * .21, dp * .15, 6, ...A); m.rod([x0 + L * .17, y, zb + dp * .16], [x0 + L * .15, y * 1.06, zb - dp * .26], dp * .26, dp * .17, 6, ...A); } m.rod([x1 - L * .06, 0, zb + dp * .05], [x1 - L * .12, 0, zb - dp * .28], dp * .22, dp * .17, 6, ...A); m.rod([x0 + L * .02, 0, zb + dp * .22], [x0 + L * .1, 0, zb + dp * .1], dp * .18, dp * .3, 6, ...A);
+  }
   // legs
   for (const [fx, front] of [[x1 - L * .14, 1], [x0 + L * .12, 0]]) for (const s of [1, -1]) {
     const y = s * W * .3, legc = coat === 'stripes' || coat === 'belly' ? B : A;
@@ -36,7 +42,8 @@ function quad(m, P, coat, second, pose) {
   const face = coat === 'face' ? B : coat === 'blotches' || coat === 'patches' ? A : A; m.rod(base, nk, dp * .3, head * .24, n - 1, ...coat === 'stripes' ? B : A, false);
   if (coat === 'stripes' && d > 1) for (let i = 1; i < 5; i++) { const q = i / 5, q1 = q + .09, at = t => [base[0] + (nk[0] - base[0]) * t, 0, base[2] + (nk[2] - base[2]) * t], r = t => dp * .3 + (head * .24 - dp * .3) * t; m.rod(at(q), at(q1), r(q) * 1.04, r(q1) * 1.04, n - 1, ...A, false); }
   const tip = [nk[0] + head * (graze ? .5 : .85), 0, nk[2] - head * (graze ? .75 : .45)];
-  m.rod([nk[0] - head * .12, 0, nk[2] + head * .06], tip, head * .3, head * .14, n - 1, ...face);
+  if (m.parts) { const at = (t, y, up_) => [nk[0] + (tip[0] - nk[0]) * t + up_ * head * (graze ? .3 : .16), y * head, nk[2] + (tip[2] - nk[2]) * t + up_ * head * .3], M = m.m; m.rod(at(.05, 0, -.45), at(.62, 0, -.32), head * .17, head * .10, 6, ...face); /* jaw */ m.rod(at(.92, 0, 0), at(1.02, 0, -.06), head * .145, head * .125, 6, ...face); for (const s of [1, -1]) { const e = at(.24, s * .235, .30); M.rod([e[0], e[1] - s * head * .05, e[2]], [e[0], e[1] + s * head * .012, e[2]], head * .055, head * .035, 7, '#120d0a'); const q = at(1.06, s * .065, .06); M.rod([q[0] - .004, q[1], q[2]], [q[0] + head * .035, q[1], q[2]], head * .032, head * .02, 5, '#241a17'); } m.into(); }
+  if (m.parts) m.into(26); m.rod([nk[0] - head * .12, 0, nk[2] + head * .06], tip, head * .3, head * .14, n - 1, ...face);
   if (coat === 'mane' || coat === 'stripes') if (d) m.quad([base[0] - .08, 0, base[2] + dp * .27], [nk[0] - .06, 0, nk[2] + head * .28], [nk[0] + .02, 0, nk[2] + head * .12], [base[0] + .02, 0, base[2] + dp * .2], ...B);
   if (coat === 'trunk') { // the elephant: a trunk to the ground, tusks, ears like sails
     const t1 = [tip[0] + .12, 0, tip[2] - .7], t2 = [tip[0] + (graze ? -.1 : .2), 0, Math.max(.15, tip[2] - 1.35)]; m.rod(tip, t1, head * .16, .1, ln, ...A, false); m.rod(t1, t2, .1, .05, ln, ...A, false);
@@ -73,11 +80,11 @@ function bird(m, L, H, W, upright, second, pose) {
   if (d) { m.rod([hd[0] + L * .09, 0, hd[2]], [hd[0] + L * .17, 0, hd[2] - .015], W * .07, .003, 3, '#3a3430', PLAIN, false); m.quad([-L * .28, -W * .2, zb + H * .06], [-L * .6, -W * .28, zb - H * .02], [-L * .6, W * .28, zb - H * .02], [-L * .28, W * .2, zb + H * .06], ...A); for (const s of [1, -1]) m.rod([0, s * W * .18, zb - H * .15], [.01, s * W * .2, 0], .008, .006, 3, '#a8604a', PLAIN, false); }
 }
 const build = (MADE, face, form, ...f) => {
-  const m = new MADE.Mesh();
+  const m0 = new MADE.Mesh(), size = form === 'bird' ? +f[0].split(',')[1] : form === 'quad' ? +f[0].split(',')[0] : 1, m = MADE.fine ? Object.assign(new Flesh(m0, { soft: size * (form === 'bird' ? .05 : .055), fine: form === 'bird' ? 34 : 44 }), { least: size * .014 }) : m0;
   if (form === 'bird') { const [nums, second, pose] = f, v = nums.split(',').map(Number); bird(m, v[0], v[1], v[2], v[3], second, pose); }
   else if (form === 'roo') roo(m, f[0]); else if (form === 'seal') seal(m, f[0]);
   else { const [nums, coat, second, pose] = f, v = nums.split(',').map(Number); quad(m, Object.fromEntries(NUMS.map((k, i) => [k, v[i]])), coat, second, pose); }
-  return m.done(50);
+  if (m.parts) m.close(); return m0.done(m.parts ? 62 : 50);
 };
 /** shapes that no kind names itself, and the kind they belong to */
 export const kinds = { pet: 'animal', beast: 'animal', fowl: 'animal', herd: 'animal' };

@@ -33,6 +33,8 @@ export class Flora {
     const got = new Int16Array(65 * 65).fill(-1); return { kinds, of: (gx, gy) => { const i = Math.min(64, Math.max(0, Math.round(gx / 2))), j = Math.min(64, Math.max(0, Math.round(gy / 2))), k = j * 65 + i; return got[k] < 0 ? got[k] = one(i * 2, j * 2) : got[k]; } };
   }
   /** kinds that stand here, commonest first */
+  /** a tree that people set there: q which one, u its age: [kind, height in metres] */
+  planted(lat, lon, biome, q, u) { const { p, c } = this.community(lat, lon, biome), id = pick(p?.street_?.t ? p.street_ : c.m.canopy, q); if (!id) return null; const H = this.plants[id].height_m; return [id, lerp(H[0], H[1], clamp(u * .8, 0, 1)) * .92]; }
   species(lat, lon, biome) { const { p, c } = this.community(lat, lon, biome), w = {}; for (const l of ['canopy', 'emergent', 'lower']) if (c[l].per_ha !== 0) for (const [k, v] of c.m[l].e) w[k] = Math.max(w[k] || 0, v / c.m[l].t * (l === 'canopy' ? 1 : .4)); return { community: c.id, province: p?.id || null, realm: p?.realm || null, species: Object.keys(w).sort((a, b) => w[b] - w[a]) }; }
   /** real metres per metre of cube face around a region, so rows keep their spacing everywhere */
   stretch(f, rx, ry, R) { const k = f * 1e6 + rx * 1000 + ry, C = this.s_ ||= new Map(); let v = C.get(k); if (!v) { const e = 1e-4, a = clamp((rx + .5) * R / FACE_M * 2 - 1, -1, 1), b = clamp((ry + .5) * R / FACE_M * 2 - 1, -1, 1), o = faceDir(f, a, b), d = q => Math.hypot(q[0] - o[0], q[1] - o[1], q[2] - o[2]) / e / (Math.PI / 4); v = (d(faceDir(f, a + e, b)) + d(faceDir(f, a, b + e))) / 2; C.set(k, v); } return v; }

@@ -1,7 +1,7 @@
 // What is fixed to buildings (chimneys, balconies, air conditioners, tanks, dishes ...) and what lines every road (poles, lamps, marker posts, rails, fences, gates). How a kind is made, how large it is and
 // where it belongs is data/objects/fittings.yaml, with the walls and roofs that buildings can have; how common a thing is in a country is data/anthroposphere/countries.yaml, how common on a type of building
 // is `parts` in building_types.yaml. house.js and street.js set them. Colours of walls and roofs: dress() below.
-import { hash } from '../math.js'; import { wires } from '../street.js'; import { rgb } from '../kit.js';
+import { hash } from '../math.js'; import { wires } from '../street.js'; import { rgb } from '../kit.js'; import { FINE, gutter, pipe } from './finefit.js';
 let Mesh, PLAIN, TINT, GLASS, METAL, HEDGE, BLOCK, SHEET, MESH, BOARD, LIGHT, INK, PAINT, TAIL; const W3 = [255, 255, 255], INKY = '#1c1c1e';
 /** the builder of meshes and its surfaces come from props.js at the first use */
 const use = f => (M, face, ...a) => { ({ Mesh, PLAIN, TINT, GLASS, METAL, HEDGE, BLOCK, SHEET, MESH, BOARD, LIGHT, INK, PAINT, TAIL } = M); return f(...a); };
@@ -65,6 +65,6 @@ const FIT = {
   loadingdock: () => { const m = new Mesh(); m.box(-3, 3, 0, 2.6, -.6, 1.15, '#a5a199'); for (const x of [-2.4, 0, 2.4]) m.box(x - .15, x + .15, 2.6, 2.75, .5, 1.05, '#1f2123'); m.box(-3, 3, 2.55, 2.61, 1.02, 1.15, '#d8b83a'); m.box(-3.1, 3.1, 0, 3, 4.2, 4.35, '#8b9296'); return m.done(20); },
   mast: () => { const m = new Mesh(); m.rod([0, 0, 0], [0, 0, 7], .07, .02, 6, '#b8b8b4', METAL); for (const z of [3.5, 5, 6.2]) m.rod([-.6, 0, z], [.6, 0, z], .015, .015, 4, '#b8b8b4', METAL); return m.done(); },
   gate: () => { const m = new Mesh(); m.box(-.5, .5, -.03, .03, .05, .95, W3, TINT); for (let i = 0; i <= 8; i++) m.box(-.5 + i / 8 * .98, -.48 + i / 8 * .98, -.05, .05, .02, 1, W3, TINT); m.box(-.5, .5, -.05, .05, .5, .54, W3, TINT); return m.done(20); },
-  rail: guard };
-export const shapes = Object.fromEntries(Object.entries({ pole, lamp, bollard, fence, ...FIT }).map(([k, f]) => [k, use(f)]));
-export const reach = { skylight: 420, helipad: 900, clockturret: 1100, crosssign: 420, flagpole: 420, loadingdock: 380, pole: 950, lamp: 700, bollard: 260, fence: 330, balc: 260, ac: 150, awning: 240, blade: 220, porch: 240, step: 120, cornice: 480, dormer: 520, hood: 140, post: 200, chimney: 420, tank: 380, heater: 260, solar: 300, dish: 180, stair: 420, plant: 340, rebar: 200, mast: 600, gate: 200, rail: 420 };
+  rail: guard, gutter: () => gutter({ Mesh, METAL }), pipe: () => pipe({ Mesh, METAL }) };
+export const shapes = Object.fromEntries(Object.entries({ pole, lamp, bollard, fence, ...FIT }).map(([k, f]) => [k, FINE[k] ? (M, face, ...a) => M.fine && a[0] !== 'wood' ? FINE[k](M, ...a) : use(f)(M, face, ...a) : use(f)]));
+export const reach = { gutter: 150, pipe: 170, skylight: 420, helipad: 900, clockturret: 1100, crosssign: 420, flagpole: 420, loadingdock: 380, pole: 950, lamp: 700, bollard: 260, fence: 330, balc: 260, ac: 150, awning: 240, blade: 220, porch: 240, step: 120, cornice: 480, dormer: 520, hood: 140, post: 200, chimney: 420, tank: 380, heater: 260, solar: 300, dish: 180, stair: 420, plant: 340, rebar: 200, mast: 600, gate: 200, rail: 420 };
