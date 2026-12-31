@@ -29,7 +29,7 @@ void main(){ivec2 ip=ivec2(gl_FragCoord.xy);vec4 v=uInv*vec4(vUV*2.-1.,-1.,1.);v
   if(uAur>0.)c+=aurora(d,hitG?g.x:tg,1.)*(length(uCK)<RE+60.?cl.a:1.);}
  float cg=max(dot(d,uSun),0.);if(sky&&!hitG)c+=T*cl.a*(pow(cg,2600.)*2.+pow(cg,320.)*.10);
  float dk=cl.a<.55&&tc<tg?tc:tg;if(uDim<1.&&(!sky||hitG)){float day=smoothstep(-.08,.25,dot(normalize(uCK+d*max(g.x,0.)),uSun));c*=mix(1.,uDim,day);}
- if(uFarK>0.){float day=smoothstep(-.02,.22,dot(normalize(uCK+d*max(dot(-uCK,d),0.)*(hitG?0.:1.)+(hitG?d*g.x:vec3(0))),uSun));c*=pow(clamp(dot(c,vec3(.27,.56,.17))*uExpo/.80,.35,4.),.42*uFarK*day);} /* a camera in space takes the sunlit side on a steeper film than the eye below, which has a whole sky of light in the shadows */
+ if(uFarK>0.){float day=smoothstep(-.02,.22,dot(normalize(uCK+d*max(dot(-uCK,d),0.)*(hitG?0.:1.)+(hitG?d*g.x:vec3(0))),uSun));c*=pow(clamp(dot(c,vec3(.27,.56,.17))*uExpo/.62,.35,1.12),.42*uFarK*day);} /* a camera in space takes the sunlit side on a steeper film than the eye below, which has a whole sky of light in the shadows */
  o=vec4(max(c*uExpo*uWhite,0.),min(dk,6e4));}`;
 // Temporal anti-aliasing. The camera moves in doubles; only its movement since the last frame reaches this shader.
 export const TAA_FS = COMMON + `

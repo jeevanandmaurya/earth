@@ -22,3 +22,7 @@ test('seas: gyre blue, plume brown, Southern Ocean rough', () => { assert.ok(at(
 test('seasons flip with the hemisphere', () => { const w = { season: 'summer' }; assert.ok(inSeason(w, 7.5) > .99 && inSeason(w, 1.5, true) > .99 && inSeason(w, 1.5) < .05); });
 test('whitecaps grow with the sea', () => { const k = tree.spheres.hydrosphere.seas.waves.whitecap; assert.ok(whitecaps(1.2, k) < .005 && whitecaps(5, k) > .02); });
 test('every cell is finite and clouds have a thickness', () => { const F = L.fill(2.5); for (let i = 0; i < LW * LH; i++) { for (const k in F) assert.ok(Number.isFinite(F[k][i]), k); assert.ok(F.top[i] > F.base[i], `cell ${i}: ${F.base[i]} ${F.top[i]}`); } });
+test('the colours of clear air: blue scatters most, ozone takes orange light and not green', () => { const { rayleigh: r, ozone: o } = tree.spheres.atmosphere.air, [R, G, B] = r.scatter;
+  assert.ok(B > 2 * G && G > 1.5 * R); assert.ok(o.absorb[0] > o.absorb[1] && o.absorb[1] > o.absorb[2], 'more loss in green than in red turns every horizon violet'); });
+test('clouds drift without jumps, and their numbers stay small enough for the graphics card', async () => { const { drifts, SIZES } = await import('../web/src/shaders/weather.js');
+  for (const day of [0, 9687.25, 20000.5]) { const a = drifts(day), b = drifts(day + 1 / 86400); assert.equal(a.length, SIZES.length * 3); a.forEach((x, i) => { assert.ok(x >= 0 && x < 1); const d = Math.abs(b[i] - x); assert.ok(Math.min(d, 1 - d) < .02, `size ${SIZES[i / 3 | 0]} km moves ${d} in a second`); }); } });

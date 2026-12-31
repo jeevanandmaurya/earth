@@ -68,3 +68,12 @@ general knowledge, unsourced here; which nights are lively is a hash of the date
 - Temporal anti-aliasing: jitter, reprojection by the camera's own movement in doubles, variance clipping, history length per pixel
   (background: [Yang et al. 2020](https://research.nvidia.com/labs/rtr/publication/yang2020survey)). Clouds have a history of their own.
 - Tone: own curve in the family of AgX and filmic: log exposure, soft toe and shoulder, colours pale as they burn out.
+
+## Clouds and air as drawn since 2026-12-31
+
+- **One cloud for all heights.** The same volume is walked through from orbit and from the ground (`cloudAt` in `shaders/weather.js`): noise of eight sizes from 640 km to 170 m, each turned its own way so that repeats do not line up. Sizes finer than a pixel are left out and their share goes into softer edges. Before, clouds above 110 km were a painted sheet with invented slopes.
+- **Kinds.** Loose air makes heaps; layered air makes a deck of cells (closed when the cover is high, rings when it breaks up); where the layer is deeper than 4 to 7.5 km a few towers rise through it and spread an ice shield at the top. What a place has comes from the monthly cloud facts, as before.
+- **Air colours.** Loss per km is now the loss at each wavelength weighted with the sun's spectrum and the eye (sRGB), worked out from the Rayleigh law and a coarse table of the ozone (Chappuis) band: Rayleigh .00627 .01201 .02858; ozone 4.9 : 3.1 : 0. The old numbers were those of single wavelengths (680, 550, 440 nm); they put ozone's loss into the green and turned horizons violet. The ozone table is from memory, to a few per cent: estimated.
+- **Estimated, not measured:** mean loss of a cloud seen from afar (.15 of a solid heap), weights of the noise sizes, share of towers (.13 of the cover), film contrast and exposure from space.
+- **Compared by eye with** astronaut photographs: "Long, Tall Shadows" (ISS060-E-71360), "Crepuscular Rays and Cumulonimbus Clouds", "Anvil on the Horizon" (NASA Earth Observatory).
+- **Still weak:** the inside of thick, closed decks is nearly one white seen from above; storm anvils are rare and small; no lightning.

@@ -52,7 +52,7 @@ float n3r(vec3 m,float per){return textureLod(uN3,m/per,max(0.,log2(gFoot*64./pe
 // the value that a share c of all points lies above, in units of the spread (Tukey's lambda)
 float above(float c){c=clamp(c,.002,.998);return 4.91*(pow(1.-c,.14)-pow(c,.14));}
 float sharp(float c){return mix(c,c*c*(3.-2.*c),.8);} // weather comes in fronts and clear air, not in an even mix
-float thin(){return uLayer.x*mix(1.,.15,smoothstep(.05,.6,gFoot));} // loss per km. A cloud seen from afar is full of holes finer than a pixel: half of all cloud is thinner than 8 optical depths
+float thin(){return uLayer.x*mix(1.,.15,smoothstep(.05,.6,gFoot));} // loss per km. A cloud seen from afar is full of holes finer than a pixel: its mean loss is far below that of a solid heap (.15: estimated)
 float lost(float per){return smoothstep(per*.04,per*.4,gFoot);} // how much of a size is finer than a pixel
 // h: km above sea level. What is thick enough reaches higher, so heaps get a flat base and a domed top
 float cloudAt(vec3 p,float h,float det,out float x){float base=gV.x*8.,top=max(gW.y*16.,base+.2),th=top-base,lay=gV.y,cov=sharp(pow(gW.x,mix(2.2,1.45,lay))) /* the map's number and the share of the sky that is covered */;x=(h-base)/th;gTop=h;gCol=0.;gK=cov<.003?-.13:-max(base-h,h-top)*.10;if(x<-.02||x>1.04||cov<.003)return 0.;
@@ -72,12 +72,12 @@ float cloudAt(vec3 p,float h,float det,out float x){float base=gV.x*8.,top=max(g
  return D;}`;
 export const CLOUD_FS = COMMON + AIR + CLOUDFN + `
 in vec2 vUV;out uvec4 oo;uniform sampler2D uDepth;uniform vec4 uCast;uniform mat4 uInv;uniform vec3 uCK;uniform float uSteps;uniform float uFrame;uniform vec3 uViewZ;uniform vec2 uSlab;uniform vec3 uMoonC;uniform float uRainOn;uniform vec2 uSee; // map views: nothing may hide what the camera looks at. Distance to it (km), strength
-float see(float t){return 1.-uSee.y*(1.-smoothstep(uSee.x*.9,uSee.x*2.2,t));}
+float see(float t){return 1.-uSee.y*(1.-smoothstep(uSee.x*1.5,uSee.x*3.,t));}
 // Light inside a cloud. od: optical depth toward the sun, tc: of the whole column. Once scattered light keeps its direction (the silver lining); what has bounced often comes from everywhere,
 // and there is the more of it the thicker the cloud: a column of depth 26 sends back .7 of the sun, one of 2 a sixth (two-stream, g .85)
-vec3 lightOf(vec3 sl,float od,float tc,float cs){float p0=mix(phaseM(cs,-.22),phaseM(cs,.80),.62),p1=mix(phaseM(cs,-.10),phaseM(cs,.42),.62),r=tc*.13/(1.4+tc*.13);return sl*(10.*(p0*exp(-od)+.45*p1*exp(-od*.45))*.8+r*(2.3*exp(-od*.24)+.62*exp(-od*.045)));}
+vec3 lightOf(vec3 sl,float od,float tc,float cs){float p0=mix(phaseM(cs,-.22),phaseM(cs,.80),.62),p1=mix(phaseM(cs,-.10),phaseM(cs,.42),.62),r=tc*.13/(1.4+tc*.13);return sl*(10.*(p0*exp(-od)+.45*p1*exp(-od*.45))*.8+r*(1.75*exp(-od*.24)+.40*exp(-od*.045)));}
 vec4 ice(vec3 d,float r0,float cs,float tg,out float tt){vec2 c=ray2(uCK,d,RE+uLayer.y);bool over=r0>RE+uLayer.y;tt=over?c.x:c.y;if(!(tt>0.&&tt<1e8&&tt<tg))return vec4(0,0,0,1);vec3 p=uCK+d*tt,q=normalize(p);vec4 w=wtex(uWeather,geoUV(q));if(w.a<.01)return vec4(0,0,0,1);
- gFoot=tt*uPix*1.4/max(.3,abs(dot(d,q)));p+=vec3(o0(p.zxy).r,o0(p.yzx+90.).r,o0(p.xzy+30.).r*.5)*150.; /* fibres drawn out along the high westerlies. They bend by less than their own length, or they curl up like stirred paint */
+ gFoot=tt*uPix*1.4/max(.3,abs(dot(d,q)));p+=vec3(o0(p.zxy).r,o0(p.yzx+90.).r,o0(p.xzy+30.).r*.35)*70.; /* fibres drawn out along the high westerlies. They bend by less than their own length, or they curl up like stirred paint */
  vec3 e=p*vec3(1.,1.,2.7);float f=o0(e).r*.62+o1(e).r*.55+o2(e*vec3(1.,1.,1.2)).r*.26+o3(e*vec3(1.,1.,1.4)).r*.10,s=.03+.13*sqrt(sat(.3*lost(640.)+.3*lost(170.)+.3*lost(45.)+.1*lost(11.)));
  float k=smoothstep(-s,.34+s,f-above(w.a*.75)*.13)*.30/max(.22,abs(dot(d,q))+.08);k=sat(1.-exp(-k*1.3))*see(tt);float mu=dot(q,uSun);vec3 L=sunLight(RE+uLayer.y,mu)*(10.*(.35*phaseM(cs,.72)+.65*phaseM(cs,.1))*.55+.55)+skyAmbient(mu)*1.4+uMoonC*max(dot(q,uMoon),0.)*smoothstep(.02,-.12,mu);return vec4(L*k,1.-k);}
 void main(){vec2 U=vUV+uCast.xy/uCast.zw;vec4 v=uInv*vec4(U*2.-1.,-1.,1.);vec3 d=normalize(v.xyz);float z=unlogz(textureLod(uDepth,U,0.).r),tg=z>5e8?1e9:z*.001/max(.05,dot(d,uViewZ));
@@ -94,7 +94,7 @@ void main(){vec2 U=vUV+uCast.xy/uCast.zw;vec4 v=uInv*vec4(U*2.-1.,-1.,1.);vec3 d
      // toward the sun: near steps show the billows, far ones the shadow of the next tower
      bool same=ft>1.5;for(int j=0;j<nl;j++){float u=j==0?.035:j==1?.16:.62,len=j==0?.08:j==1?.22:.70;float s=L*u;s=j<2?min(s,j==0?.12:.5):s;len=j==0?min(L*.08,.25):j==1?min(L*.22,1.):L*len;vec3 w=p+uSun*s;float rw=length(w);gFoot=max(ft,s*.12);if(s>5.&&!same){wx(w/rw);moved=true;}od+=cloudAt(w,rw-RE,j<2?1.:0.,y)*len;}gFoot=ft;od*=thin();
      vec3 sl=sunLight(r,mu),am=skyAmbient(mu);
-     vec3 S=lightOf(sl,od,col,cs)+am*(.55+1.75*exp(-upw*.10))*mix(.55,1.,sat(col*.08))+sl*max(mu,0.)*.10*(1.-sat(x))/* sunlit ground below */+uMoonC*max(dot(q,uMoon),0.)*smoothstep(.02,-.12,mu)*.9*exp(-upw*.05);
+     float dp=1.-exp(-upw*.12),tr=1.4/(1.4+col*.13);/* what comes through: white, for sun and sky are mixed in it, and brighter where the cloud is thin */float dell=mix(.42,1.,sat((h-gV.x*8.)/clamp(top-gV.x*8.,.3,2.6)));/* the hollows between the heads see less of sun and sky */vec3 S=lightOf(sl,od,col,cs)*mix(1.,dell,.9)+sl*(2.4*max(mu,0.)*tr*dp)+(am*1.75*dell*exp(-upw*.10)+mix(am,vec3(dot(am,vec3(.3,.55,.15))),dp)*.55)*mix(.55,1.,sat(col*.08))+sl*max(mu,0.)*.10*(1.-sat(x))/* sunlit ground below */+uMoonC*max(dot(q,uMoon),0.)*smoothstep(.02,-.12,mu)*.9*exp(-upw*.05);
      C+=T*st*S;ts+=T*st*t;tc+=T*st;T*=1.-st;if(T<.012){T=0.;break;}}}}
   if(uRainOn>.5&&uSee.y<.5&&T>.02&&r0<RE+uSlab.x+2.){float e=min(min(a.y>0.?a.y:1e9,tg),70.);float od=0.,tm=0.;for(int i=0;i<4;i++){float t=e*(float(i)+rn)/4.;vec3 p=uCK+d*t;wx0(normalize(p));gFoot=.5;float h=length(p)-RE;if(h<gV.x*8.+.1&&h>-.5){float s=o3(p*vec3(1.,1.,.3)).r+.518;od+=gW.z*smoothstep(.35,.75,s)*uLayer.z*e/4.;tm+=t*.25;}}
    float k=1.-exp(-od);vec3 up=normalize(uCK);float mu=dot(up,uSun);vec3 rc=skyAmbient(mu)*1.7+sunLight(RE+1.,mu)*max(mu,0.)*.20;C=C*(1.-k)+rc*k;ts=ts*(1.-k)+tm*k;tc=tc*(1.-k)+k;T*=1.-k;}}
