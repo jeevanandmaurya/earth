@@ -1,6 +1,6 @@
 // Buildings: walls with windows, doors and shop fronts drawn from the style table of data/anthroposphere/facades.yaml, and roofs.
 // Units: metres relative to the camera; air and clouds in km from Earth's centre.
-import { COMMON } from './common.js'; import { LIGHT } from './air.js'; import { NIGHT } from './night.js'; import { FORM_GLSL } from '../form.js';
+import { COMMON } from './common.js'; import { LIGHT } from './air.js'; import { LAMPS } from './glow.js'; import { MIRROR } from './mirror.js'; import { NIGHT } from './night.js'; import { FORM_GLSL } from '../form.js';
 /** what one draw takes from the records of form.js. texels: of 16 bytes a record; id of a corner in the index buffer: record of the run x 64 + corner */
 export const KIND = { box: 0, sheet: 1, face: 2, yard: 3, strip: 4, crown: 5 }, PAGE = 480, BANKW = 1920, PIECES = 512;
 /** Every record lies in a large texture and an instance is a run of up to 63 of them: so one call draws the walls of a whole town.
@@ -47,7 +47,7 @@ void main(){int r=gl_VertexID>>6,v=gl_VertexID&63;gl_Position=vec4(9.,9.,9.,1.);
  gl_Position=uVP*vec4(vP,1.);if(uLog>.5)gl_Position=logz(gl_Position);}`;
 /** what throws shadows, and what is laid down for the eye before anything is painted: solid parts need no picture at all, crowns only their ragged edge */
 export const CAST_FS = `void main(){}`, CROWN_FS = `in vec3 vP;in vec3 vN;in vec2 vUV;in vec4 vS;uniform sampler2D uNoise;void main(){if(vS.x<8.5&&dot(texture(uNoise,vUV*.83+floor(vS.y+.5)*.113).rg,vec2(.6,.4))<.42+.24*(1.-abs(dot(normalize(vN),normalize(vP)))))discard;}`;
-export const BLD_FS = COMMON + LIGHT + NIGHT + `
+export const BLD_FS = COMMON + LIGHT + LAMPS + MIRROR + NIGHT + `
 in vec3 vP;in vec3 vN;in vec4 vC;in vec2 vUV;in vec4 vS;out vec4 o;uniform vec3 uUp;uniform float uSnowT;uniform sampler2D uNoise;uniform vec4 uFac[96];uniform vec3 uDoor[16];
 #ifdef LEAF
 #define TOP true
@@ -133,6 +133,6 @@ void main(){vec4 S=floor(vS+.5);GX=dFdx(vUV);GY=dFdy(vUV);
     float share=4.*h.x*h.y/(A.z*st);c=mix(c,mix(base*.93,mix(vec3(.045,.05,.055),B.rgb,.18),share),far*.9);w=mix(w,share*.8,far);gloss=gone?w*.15:w;float on2=step(.50,id2);glow=gone?vec3(0):w*mix(on2*(.35+.8*id),.16,far)*lit*mix(vec3(1),vec3(1.,.8,.55),max(cur,bl))*mix(lamp,vec3(mix(1.,.3,sat(.07/a-.35))),max(cur,bl));if(tower)glow=w*towerLight(vec2(floor((bx+.5)*A.z/3.),fy),px,mod(seed,128.))*.5;}}
   if(k!=11&&!shop)c*=1.-.10*lines(vUV.y+st*0.,st,.02,ay)*step(.5,fy);
  }
- vec3 L=sunLight(RE+.05,mu)*cloudShade(uUp,mu),R=reflect(-V,n);float sh=shadow(vP,n),au=dot(n,uUp),nt=smoothstep(.04,-.06,mu),F=.04+.9*pow(1.-slant,5.);vec3 sky=skyR(R,uUp,mu);
+ vec3 L=sunLight(RE+.05,mu)*cloudShade(uUp,mu),R=reflect(-V,n);float sh=shadow(vP,n),au=dot(n,uUp),nt=smoothstep(.04,-.06,mu),F=.04+.9*pow(1.-slant,5.);vec3 sky=skyR(R,uUp,mu);if(gloss>.2){vec4 m_=mirror(vP,R,n,.01);sky=mix(sky,m_.rgb,m_.a);} /* the street in the windows */
  vec3 res=c*(L*sh*max(dot(n,uSun),0.)*3.1+skyE(n,uUp,mu)*3.1);float g=min(gloss,1.);res=mix(res,res*(1.-F*g)+sky*F*g+sky*.045*g,1.);res+=L*sh*pow(max(dot(R,uSun),0.),300.)*g*3.;
- res+=vC.a<.5?c*vec3(1.,.72,.42)*nt*.016*exp(-max(vUV.y,0.)/5.):vec3(0);o=vec4(res+glow*nt*.30,1.);}`;
+ if(nt>0.)res+=c*lampLight(vP,n)*nt;o=vec4(res+glow*nt*.30,1.);}`;

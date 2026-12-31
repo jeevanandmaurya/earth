@@ -1,12 +1,12 @@
 // Streets: road surfaces with markings drawn analytically (sharp at any distance), instanced props, and wires.
 // Units: metres relative to the camera; air and clouds in km from Earth's centre.
 import { COMMON } from './common.js';
-import { LIGHT } from './air.js';
+import { LIGHT } from './air.js'; import { LAMPS } from './glow.js'; import { MIRROR } from './mirror.js';
 import { GROUND } from './ground.js';
 export const ROAD_VS = COMMON + `
 layout(location=0)in vec3 aPos;layout(location=1)in vec2 aUV;layout(location=2)in vec4 aA;layout(location=3)in vec4 aB;uniform mat4 uVP;uniform vec3 uBase;uniform vec3 uUp;uniform sampler2D uSoil;out vec3 vS;out vec3 vP;out vec2 vUV;out vec2 vJ;flat out vec4 vA;flat out float vSeed;flat out vec2 vX;
 void main(){vP=uBase+aPos+uUp*.015;vS=textureLod(uSoil,geoUV(normalize(uCam+vP)),0.).rgb;vS*=vS;vUV=aUV;vA=aA;vJ=aA.yz/8.;vSeed=aB.x;vX=aB.yz;gl_Position=overz(uVP*vec4(vP,1.));}`; // pulled a little towards the eye: the surface lies on terrain of the same shape
-export const ROAD_FS = COMMON + LIGHT + GROUND + `
+export const ROAD_FS = COMMON + LIGHT + LAMPS + MIRROR + GROUND + `
 in vec3 vP;in vec3 vS;in vec2 vUV;in vec2 vJ;flat in vec4 vA;flat in float vSeed;flat in vec2 vX;out vec4 o;uniform vec3 uUp;uniform float uSnowT;uniform sampler2D uNoise;
 uniform vec3 uTone;uniform vec3 uDirt;uniform vec3 uPave;uniform vec3 uKerb[2];uniform vec4 uRoad;uniform vec4 uLine;uniform vec4 uLine2;uniform vec3 uCentre;uniform vec3 uEdge;uniform vec4 uLamp;uniform vec3 uLampC;uniform vec4 uKind;uniform float uDeck;uniform vec4 uStay; /* solid line: colour, narrowest half width with a centre line */ // road: wear, concrete, shoulder m, shoulder kind; line: dash, gap, solid share, width; line2: edge dash, gap, minor share, worn; lamp: spacing, height, on; kind: pavement surface, left, double, centre on (0) edge on (.5)
 /** the paint of a cycle way: k 0 none */
@@ -59,9 +59,10 @@ void main(){float dist=length(vP),fade=uDeck>.5?1.:smoothstep(860.,560.,dist);if
   c*=1.-.25*smoothstep(.62,.8,n1.b)*uRoad.x*2.;float kb=smoothstep(.17+a,.17-a,x),alt=step(.5,fract(v*.5));vec3 kc=mix(uKerb[0],uKerb[1],mix(alt,.5,smoothstep(.3,1.2,al)))*(.8+.3*n1.g);kc=mix(kc,uPave*.75,.3+.45*smoothstep(.35,.65,n3.r*.5+n1.b*.5)); /* paint fades and wears off */c=mix(c,kc,kb);c*=1.-.55*smoothstep(.05+a,.0,x)*sat(.1/a);float cz=step(.8,vJ.y)*step(vJ.y,3.8);c*=1.-.1*cz*step(x,.5);
  }else{float x=abs(u)-hw,sh=uRoad.z;int k=int(uRoad.w+.5);c=(k==0?mix(dirt,vec3(.30,.29,.27),.6):dirt)*(.76+.48*n1.r)*(1.+(n2.r-.5)*.35*near);ro=.5;{float g=k==0?.8:.25;vec3 tn=mix(vec3(.26),vS,.5);stones(q,.075,g*.6,fp,st,tn,c,dn,hg,shd);stones(q+3.1,.026,g*1.4,fp,st,tn,c,dn,hg,shd);grain(q,fp,.003,.42,c,dn);}A=smoothstep(sh,sh*.25,x+(n1.b-.5)*sh*1.1)*(k==2?.45*smoothstep(.45,.6,n2.b):.92);if(uDeck>.5){c=vec3(.33,.32,.30)*(.85+.25*n1.r);dn=vec2(0);shd=0.;}}
  vec3 L=sunLight(RE+.05,mu)*cloudShade(uUp,mu);float s=shadow(vP,uUp),nt=smoothstep(.04,-.06,mu);c=mix(c,vec3(.80,.84,.9),uSnowT*(ty<.5?.30*smoothstep(.3,.7,n1.g):.85));float rain=textureLod(uWeather,geoUV(normalize(uCam+vP)),0.).b*uCloudOn*(1.-uSnowT),damp=smoothstep(.02,.25,rain);c*=mix(1.,.55,damp);vec3 N;if(uDeck>.5&&ty>2.5){N=normalize(cross(Px,Py));if(dot(N,V)<0.)N=-N;}else N=normalize(uUp+Eu*dn.x+Ev*dn.y);float nl=max(dot(N,uSun),0.)*step(-.02,mu);
- vec3 res=c*(L*nl*s*3.1*(1.-.85*shd)*facing(nl,max(dot(N,V),.04),dot(V,uSun),ro)+skyE(N,uUp,mu)*3.1);{float F=.02+.98*pow(1.-max(dot(uUp,V),0.),5.);res+=skyR(reflect(-V,N),uUp,mu)*.55*F*damp*(.35+.65*smoothstep(.45,.6,n1.r))*A;}
+ vec3 res=c*(L*nl*s*3.1*(1.-.85*shd)*facing(nl,max(dot(N,V),.04),dot(V,uSun),ro)+skyE(N,uUp,mu)*3.1);{float F=.02+.98*pow(1.-max(dot(uUp,V),0.),5.);float pud=damp*(.35+.65*smoothstep(.45,.6,n1.r));vec3 sk_=skyR(reflect(-V,N),uUp,mu)*.55;if(damp>.1&&F>.03){vec4 m_=mirror(vP,reflect(-V,normalize(mix(N,uUp,.7*pud))),uUp,.22*(1.-.7*pud));sk_=mix(sk_,m_.rgb,m_.a);}res+=sk_*F*pud*A;}
  vec3 H=normalize(V+uSun);res+=L*s*pow(max(dot(H,uUp),0.),40.)*gloss*.07*(.5+n1.r);
  if(nt>0.&&lit>.5&&uLamp.x>1.){float st=uLamp.x*(rank<1.5?uLamp.z:1.),ph=mod(v,st),d0=min(ph,st-ph);float uo=abs(u)-hw*.55,h2=uLamp.y*uLamp.y,e=0.;for(int k=0;k<2;k++){float d=k==0?d0:st-d0;float r2=d*d+uo*uo*.6+h2;e+=h2*uLamp.y/(r2*sqrt(r2));}res+=c*uLampC*e*.13*nt;}
+ if(nt>0.&&uGlowOn>.5){vec2 s_;if(glowAt(vP,s_)>=0)res+=c*SHOP*textureLod(uGlowT,s_,0.).g*.075*nt;}
  o=vec4(res,A*fade);}`;
 export const PROP_VS = COMMON + `
 layout(location=0)in vec3 aPos;layout(location=1)in vec3 aNor;layout(location=2)in vec4 aCol;layout(location=3)in vec2 aUV;uniform highp usampler2D uPick;uniform highp sampler2D uThings;uniform uvec4 uAt[128];uniform vec4 uOwn;
@@ -73,8 +74,8 @@ uniform int uDraw;
 #endif
 uniform mat4 uVP;uniform float uLog;uniform vec3 uUp;uniform vec3 uEast;uniform vec3 uNorth;uniform vec3 uBase;out vec3 vP;out vec3 vN;out vec4 vC;out vec2 vUV;out vec3 vL;flat out vec3 vT;flat out float vR;
 void main(){vec4 iP=vec4(0),iS=uOwn;/* position, yaw; scale, packed colour */float near=0.;if(uOwn.x==0.){uint w=uAt[DRAW>>2][DRAW&3];int g=int(w&0xffffffu)+gl_InstanceID,k=int(texelFetch(uPick,ivec2(g&2047,g>>11),0).r)*2;ivec2 q=ivec2(k&2047,k>>11);iP=texelFetch(uThings,q,0);iS=texelFetch(uThings,q+ivec2(1,0),0);near=float(w>>24)*.05;}float yaw=iP.w;vec2 tip=vec2(0);if(yaw>500.){float w=yaw-1000.,k=floor((w+.5)/512.),kb=floor((k+.5)/481.);yaw=(w-512.*k)*.012271846;tip=vec2((k-481.*kb-240.)*.002,(kb-30.)*.012);} /* a vehicle on a slope: lean() of things/vehicles.js */float c=cos(yaw),s=sin(yaw);vec3 q=aPos*iS.xyz,m=aNor/iS.xyz;q.z+=dot(q.xy,tip);vec3 p=vec3(q.x*c-q.y*s,q.x*s+q.y*c,q.z),n=vec3(m.x*c-m.y*s,m.x*s+m.y*c,m.z);vP=uBase+iP.xyz+uEast*p.x+uNorth*p.y+uUp*p.z;vN=normalize(uEast*n.x+uNorth*n.y+uUp*n.z);vC=aCol;vUV=aUV;vL=q;float k=iS.w;vT=lin(vec3(floor(k/65536.),mod(floor(k/256.),256.),mod(k,256.))/255.);vR=hash1(iP.xy*.37+yaw);gl_Position=uVP*vec4(vP,1.);if(uLog>.5)gl_Position=logz(gl_Position);if(length(uBase+iP.xyz)<near)gl_Position=vec4(9.,9.,9.,1.);}`; // nobody stands inside a car
-export const PROP_FS = COMMON + LIGHT + `
-in vec3 vP;in vec3 vN;in vec4 vC;in vec2 vUV;in vec3 vL;flat in vec3 vT;flat in float vR;out vec4 o;uniform float uDepthOnly;uniform float uLampsHere;uniform vec3 uUp;uniform float uSnowT;uniform sampler2D uNoise;uniform sampler2D uAtlas;
+export const PROP_FS = COMMON + LIGHT + LAMPS + MIRROR + `
+in vec3 vP;in vec3 vN;in vec4 vC;in vec2 vUV;in vec3 vL;flat in vec3 vT;flat in float vR;out vec4 o;uniform float uDepthOnly;uniform vec3 uUp;uniform float uSnowT;uniform sampler2D uNoise;uniform sampler2D uAtlas;
 void main(){int m=int(vC.a*255./10.+.5);vec4 tx=vec4(1);if(m==9||m==13||m==14)tx=texture(uAtlas,vUV);if(m==9&&tx.a<.5)discard;
 #ifdef DEPTH
  o=vec4(1);}
@@ -100,10 +101,11 @@ void main(){int m=int(vC.a*255./10.+.5);vec4 tx=vec4(1);if(m==9||m==13||m==14)tx
  else if(m==14)c=mix(c*(.88+.24*nz.r),lin(tx.rgb),tx.a); // letters on what the mesh is made of
  else if(m==18){vec4 a=texture(uNoise,(vL.xz+vL.yy*.7)/23.+vR),b=texture(uNoise,(vL.yz+vL.xx*.6)/5.3+vR*3.),d=texture(uNoise,(vL.xy+vL.zz*.5)/1.3);float bed=texture(uNoise,vec2(vL.z/11.+a.r*.3,vR)).r;c*=vT*(.45+.6*a.r+.4*b.g)*(.78+.44*d.r)*(.72+.5*bed);c=mix(c,c*vec3(.56,.52,.47),smoothstep(.55,.7,b.b)*.6);c=mix(c,vec3(.085,.10,.045),smoothstep(.45,.9,dot(n,uUp))*smoothstep(.50,.66,a.g)*.55*(1.-smoothstep(1.35,1.9,vT.r/max(vT.b,.01))));n=normalize(n+(b.rgb-.5)*.9+(d.rgb-.5)*.7);} // rock: beds, varnish, moss on what is level unless the rock is a red one of dry lands
  else if(m==19){vec4 a=texture(uNoise,(vL.xz+vL.yy*.6)/41.+vR),b=texture(uNoise,(vL.xy+vL.zz)/6.);float top=smoothstep(.40,.8,dot(n,uUp)),bn=texture(uNoise,vec2(vL.z/17.+a.r*.12,vR)).r;c*=mix(mix(vec3(.66,.80,.87),vec3(.22,.52,.68),smoothstep(.48,.70,bn+(a.g-.5)*.5)*.8+.2*smoothstep(3.,0.,vL.z)),vec3(.84,.88,.92),top);n=normalize(n+(b.rgb-.5)*.55*(1.-top)+(a.rgb-.5)*.3);gloss=.35*(1.-top);spec=80.;} // ice: blue where dense and old, snow on top
+ else if(m==20){c=vec3(.01);gloss=1.;spec=2000.;} // a mirror
  if(dot(n,uUp)>.6&&m!=5&&m!=19)c=mix(c,vec3(.8,.84,.9),uSnowT*.8);
- vec3 L=sunLight(RE+.05,mu)*cloudShade(uUp,mu),R=reflect(-V,n);float s=shadow(vP,n),au=dot(n,uUp),nl=max(dot(n,uSun),0.),F=.05+.95*pow(1.-max(dot(n,V),0.),5.);nl=mix(nl,sat((dot(n,uSun)+.4)/1.4)*.8,thin);
- vec3 res=c*(L*s*nl*3.1+skyE(n,uUp,mu)*3.1);vec3 sky=skyR(R,uUp,mu);if(coat>.5){float h=dot(R,uUp),st=smoothstep(.02,.22,h+.10*(texture(uNoise,R.xy*.7+vR).r-.5));sky=mix(vec3(dot(sky,vec3(.3,.6,.1)))*vec3(.34,.33,.31),sky,st);} /* what stands around is darker than the sky: that line along the flanks makes paint look like paint */res=mix(res,res*(1.-F*gloss)+sky*F*gloss,1.)+sky*gloss*.05+L*s*pow(max(dot(R,uSun),0.),spec)*gloss*4.;
- res+=c*vec3(1.,.72,.42)*nt*.03*uLampsHere;o=vec4(res+glow*nt+(m==5?c*.25:vec3(0)),1.);}
+ vec3 L=sunLight(RE+.05,mu)*cloudShade(uUp,mu),R=reflect(-V,n);float s=shadow(vP,n),au=dot(n,uUp),nl=max(dot(n,uSun),0.),F=.05+.95*pow(1.-max(dot(n,V),0.),5.);nl=mix(nl,sat((dot(n,uSun)+.4)/1.4)*.8,thin);if(m==20)F=.92;
+ vec3 res=c*(L*s*nl*3.1+skyE(n,uUp,mu)*3.1);vec3 sky=skyR(R,uUp,mu);if(coat>.5){float h=dot(R,uUp),st=smoothstep(.02,.22,h+.10*(texture(uNoise,R.xy*.7+vR).r-.5));sky=mix(vec3(dot(sky,vec3(.3,.6,.1)))*vec3(.34,.33,.31),sky,st);} if(gloss>.3){vec4 m_=mirror(vP,R,n,m==4?.15:.01);sky=mix(sky,m_.rgb,m_.a);}/* what stands around and is not in the picture is darker than the sky: that line along the flanks makes paint look like paint */res=mix(res,res*(1.-F*gloss)+sky*F*gloss,1.)+sky*gloss*.05+L*s*pow(max(dot(R,uSun),0.),spec)*gloss*4.;
+ if(nt>0.)res+=c*lampLight(vP,n)*nt;o=vec4(res+glow*nt+(m==5?c*.25:vec3(0)),1.);}
 #endif
 `;
 export const WIRE_VS = COMMON + `

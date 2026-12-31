@@ -90,7 +90,7 @@ rows of houses on 12, only what is taller than about 40 m on 11 and 100 m on 10.
 
 `c.mainRoads()` gives the real main roads around a piece; they are searched once, on every map tile the piece touches, and shared. Do not search the map yourself: that made cities load 5 seconds longer.
 
-**Night.** Nothing shines by itself. Light on the ground comes only from lamps and windows (`web/src/lamps.js`); how many of them burn in a place is `web/assets/light.bin`, made from the night picture and the built-up ground by `pipeline/light` (`built.mjs`, `rho.py`, `store.py`, run there in this order).
+**Night.** Nothing shines by itself. Light on the ground comes only from lamps and windows (`web/src/lamps.js`); how many of them burn in a place is `web/assets/light.bin`, measured once from a satellite's picture of the night, which is not in the app (docs/LIGHT.md), and the built-up ground by `pipeline/light` (`built.mjs`, `rho.py`, `store.py`, run there in this order).
 
 Everything must follow from place and seed alone: no clock, no `Math.random`, or neighbouring pieces will not fit and saved ground will be wrong.
 

@@ -1,6 +1,6 @@
 // Everything too far away for its own shape: houses, towers, woods, poles, cars. One draw for all of them. Units: metres relative to the camera.
 import { SNOW } from '../snow.js';
-import { COMMON } from './common.js'; import { LIGHT } from './air.js'; import { NIGHT } from './night.js'; import { FOLIAGE, TINT } from './plants.js'; import { FROM, WIDE, HIGH } from '../thin.js';
+import { COMMON } from './common.js'; import { LIGHT } from './air.js'; import { LAMPS } from './glow.js'; import { NIGHT } from './night.js'; import { FOLIAGE, TINT } from './plants.js'; import { FROM, WIDE, HIGH } from '../thin.js';
 /** records on a page, corners and triangles of each */
 export const PAGE = 128, CORNERS = 9, FACES = 9, QUAD = [0, 1, 2, 0, 2, 3]; // QUAD: further away one board turned to the eye does; the fragment shader finds walls, roof or crown on it
 /* corners of a house as the eye sees it: 0 1 foot of the wall towards it, 2 3 its eaves, 4 5 the ridge, 6 7 foot and eaves of the far end of the side wall, 8 the eaves behind.
@@ -72,7 +72,7 @@ void main(){int v=gl_VertexID%NV,r=gl_VertexID/NV,p=int(iPage.y);gl_Position=vec
  vS=whiteAt(g,tempAt(g,uCam+foot));if(vK.x<.5){vC=vec3(ht,0.,0.);vL.y=id*97.+seed*13.;if(s<3u)vQ=vec2(v==0||v==3?S.x:v==6||v==7?S.y:0.,v==2||v==3||v==7?S.z:0.);}
 #endif
  vP=X;vN=n;vK.y=float((R.z>>24)&1u)+(s==0u&&S.z>34.?2.:0.); /* 2: a tower, lit like the near ones */vK.z=a;if(vK.x<.5)vK.w=s<3u&&S.z<=34.&&S.x>54.?.58+.1*seed:seed; /* a whole block shines as many houses do together, none is dark or bright by itself */gl_Position=uVP*vec4(X,1.);if(uLog>.5)gl_Position=logz(gl_Position);}`;
-export const FAR_FS = COMMON + LIGHT + NIGHT + FOLIAGE + `
+export const FAR_FS = COMMON + LIGHT + LAMPS + NIGHT + FOLIAGE + `
 in vec3 vP;in vec3 vN;flat in vec3 fN;flat in vec3 fC;in vec3 vC;in vec2 vQ;flat in vec2 vL;flat in vec4 vK;flat in float vS;out vec4 o;uniform vec3 uUp;uniform float uLampOn;
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash1(i),hash1(i+vec2(1,0)),f.x),mix(hash1(i+vec2(0,1)),hash1(i+1.),f.x),f.y);}
 #ifdef QUAD
@@ -102,6 +102,6 @@ void main(){if(vK.z<.99&&ign(gl_FragCoord.xy+mod(uFrame,16.)*5.588)>vK.z)discard
  else if(nt>0.&&au<.5&&vL.x>-.5){ // windows, a room each: near ones one by one, far ones as the light of the whole house
   vec2 q=at/vec2(3.3,3.05),f=fract(q);float px=length(vP)*uPix,far=smoothstep(.7,2.2,px),r=hash1(floor(q)+vL.y),w=step(r,uLampOn)*step(abs(f.x-.5),.19)*step(abs(f.y-.55),.22)*(.5+r/max(uLampOn,.05)),all=uLampOn*.05*(.2+3.2*vK.w*vK.w*vK.w); /* a few houses are bright */
   res+=mix(vec3(1.,.66,.34),vec3(.92,.88,.82),step(.7,fract(vL.y*.37+floor(q.y)*.31)))*mix(w,all,far)*nt*.30;}
- o=vec4(res+c*vec3(.006,.0075,.01)*uMoonLit*nt,1.);
+ if(nt>0.)res+=c*lampLight(vP,n)*nt;o=vec4(res+c*vec3(.006,.0075,.01)*uMoonLit*nt,1.);
 #endif
 }`;

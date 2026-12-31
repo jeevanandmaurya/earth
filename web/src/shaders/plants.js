@@ -1,13 +1,15 @@
 // Plants: near meshes, the pictures that replace them far away, and grass. Units: metres relative to the camera.
 import { COMMON } from './common.js';
-import { LIGHT } from './air.js';
+import { LIGHT } from './air.js'; import { LAMPS } from './glow.js';
 // ---- one light for every plant, near or far, so that the change from mesh to picture does not show
 export const FOLIAGE = `
+#define WOODK 1.13 /* leaves shade each other: how much brighter one leaf is than its wood. Measured with the light meter (docs/LIGHT.md) */
+uniform vec4 uWood; /* measured colour of the woods here today, and whether it is known */
 uniform vec3 uThrough;uniform float uGloss;uniform float uThroughK;
 /* light under a canopy, scattered leaf to leaf and coming through them (the eye opens to it): greenish, from all sides */
 vec3 deep(vec3 c,vec3 L,vec3 A,float mu){return c*(L*max(mu,0.)*vec3(.24,.29,.15)+A*vec3(.48,.56,.42));}
 vec3 lightPlant(vec3 c,float leaf,vec3 n,float ao,float sh,vec3 V,vec3 up,float gloss){
- c=mix(c,mix(vec3(dot(c,vec3(.25,.65,.10))),c,.86)*.74,leaf); // a crown is many leaves at all angles, with dust and shine: duller than one leaf
+ if(uWood.a>.5)c=mix(c,uWood.rgb*pow(max(c,vec3(.002))/vec3(.055,.085,.028),vec3(.35))*WOODK,leaf);else c=mix(c,mix(vec3(dot(c,vec3(.25,.65,.10))),c,.86)*.74,leaf); /* kinds differ around what the whole wood was measured to be */ // a crown is many leaves at all angles, with dust and shine: duller than one leaf
  float mu=dot(up,uSun);
 #ifdef LIT
  vec3 L=vL,A=vA; /* the same for a whole picture: worked out at its corners */
@@ -58,7 +60,7 @@ const LEAF_SHADE = `float leafShade(vec3 P,vec3 n){if(uShOn<.5)return 1.;float r
 #endif
  return i==2?mix(s,1.,smoothstep(.36,.45,ed)):s;}}return 1.;}
 `;
-export const PLANT_FS = COMMON + LIGHT + FOLIAGE + TINT + LEAF_SHADE + `
+export const PLANT_FS = COMMON + LIGHT + LAMPS + FOLIAGE + TINT + LEAF_SHADE + `
 in vec3 vP;in vec3 vN;in vec2 vUV;in vec4 vM;flat in vec4 vR;in float vH;layout(location=0)out vec4 o;
 #ifdef BAKE
 layout(location=1)out vec4 o1;uniform mat4 uTurnM;
@@ -112,7 +114,7 @@ void main(){vec3 g=normalize(vN),up=uUp;bool leaf=vM.x>.5;vec4 t=leaf?texture(uL
 #else
  vec3 V=normalize(-vP);float sn=uSnowT*smoothstep(.15,.65,dot(n,up))*(leaf?(stalk?.22:.55+.35*ao):.6)*smoothstep(.2,.5,ao);c=mix(c,vec3(.80,.84,.90),sn);
  float lf=leaf&&!stalk?1.-sn:0.;
- float lit=leafShade(vP+(leaf?uSun*.25:vec3(0)),g),fleck=leaf?step(.90,fract(vM.z*57.3+vR.z*11.)):smoothstep(.66,.74,vnoise2(vUV*vec2(3.1,1.7)+vR.z*29.))*step(.25,vnoise2(vUV*vec2(.7,.35)+vR.y*7.));lit=max(lit,fleck*.55); /* flecks of sun that found a way down */o=vec4(lightPlant(c,lf,n,ao,lit,V,up,uGloss),1.);
+ float lit=leafShade(vP+(leaf?uSun*.25:vec3(0)),g),fleck=leaf?step(.90,fract(vM.z*57.3+vR.z*11.)):smoothstep(.66,.74,vnoise2(vUV*vec2(3.1,1.7)+vR.z*29.))*step(.25,vnoise2(vUV*vec2(.7,.35)+vR.y*7.));lit=max(lit,fleck*.55); /* flecks of sun that found a way down */{float nt=smoothstep(.04,-.06,dot(up,uSun));o=vec4(lightPlant(c,lf,n,ao,lit,V,up,uGloss)+(nt>0.?c*lampLight(vP,n-up*.35*lf)*nt*(.4+.6*ao):vec3(0)),1.);}
 #endif
 #endif
 }`;
@@ -130,7 +132,7 @@ void main(){float H=iP.w;vec3 b=uBase+iP.xyz,ctr=b+uUp*H*.5;float dist=length(ct
  float w=girth(H,iR.z),S=uExt*H*out_*(1.+.18*sat(dist/uFar));if(vK<=0.||out_<=0.)S=0.;
  vec2 q=vec2(aQ.x,aQ.y*2.-1.)*min(vec2(1.),vec2(uWide,.5*cos(be)+uWide*sin(be))/uExt*1.03); /* only the part of the picture the tree fills */
  vec3 r=b+uUp*H*.5*out_+rt*q.x*S*w+vUt*q.y*S;vQ=q*.5+.5;vP=r;vR=iR;gl_Position=uVP*vec4(r,1.);if(uLog>.5)gl_Position=logz(gl_Position);}`;
-export const IMP_FS = '#define FAR\n#define LIT\nflat in vec3 vL;flat in vec3 vA;\n' + COMMON + LIGHT + FOLIAGE + TINT + LEAF_SHADE + `
+export const IMP_FS = '#define FAR\n#define LIT\nflat in vec3 vL;flat in vec3 vA;\n' + COMMON + LIGHT + LAMPS + FOLIAGE + TINT + LEAF_SHADE + `
 in vec2 vQ;in vec3 vP;flat in vec4 vR;flat in vec2 vS;flat in vec3 vRt;flat in vec3 vUt;flat in vec3 vTo;flat in float vK;out vec4 o;
 uniform sampler2DArray uAtlas;uniform sampler2DArray uFacing;uniform float uLayer;uniform vec3 uUp;uniform float uDepthOnly;uniform float uSnowT;uniform vec3 uLeafC;uniform vec3 uTurnC;uniform float uTurn;uniform float uFresh;uniform float uCell;uniform float uSpan;
 void main(){vec3 u=vec3((vS+clamp(vQ,.006,.994))/vec2(6.,3.),uLayer);vec4 t=texture(uAtlas,u);
@@ -144,7 +146,7 @@ void main(){vec3 u=vec3((vS+clamp(vQ,.006,.994))/vec2(6.,3.),uLayer);vec4 t=text
  c*=mix(vec3(.84+.32*vR.y),treeTint(vR),lf);
  c=mix(c,turned(c,uLeafC,uTurnC,uTurn,vR.z,fract(vR.y*3.7+floor(vQ.x*5.)*.31+floor(vQ.y*7.)*.17))*mix(vec3(1),vec3(1.35,1.18,.9),uFresh),lf);
  float sn=uSnowT*smoothstep(.1,.6,dot(n,uUp))*(.35+.5*ao);c=mix(c,vec3(.80,.84,.90),sn);
- o=vec4(lightPlant(c,lf*(1.-sn),n,ao,leafShade(vP+n*uSpan*.35+uSun*uSpan*.35,uUp)*mix(.35,1.,lf) /* the trunk stands in the shade of its crown and its neighbours */,normalize(-vP),uUp,uGloss),1.);}
+ o=vec4(lightPlant(c,lf*(1.-sn),n,ao,leafShade(vP+n*uSpan*.35+uSun*uSpan*.35,uUp)*mix(.35,1.,lf) /* the trunk stands in the shade of its crown and its neighbours */,normalize(-vP),uUp,uGloss),1.);float nt=smoothstep(.04,-.06,dot(uUp,uSun));if(nt>0.)o.rgb+=c*lampLight(vP,n-uUp*.35*lf)*nt*(.4+.6*ao);}
 #endif
 `;
 // ---- grass: every blade starts in the colour of the ground it stands on, worked out just as the ground shader does
@@ -165,8 +167,9 @@ void main(){vec3 b=uBase+iP.xyz;float H=iP.w,dist=length(b),far=dist/uReach,keep
  vec3 leaf=mix(uLeafC,uDryC,sat(dry*1.1+(aMisc.z-.5)*.5));float tip=aPos.z;leaf*=mix(.75,1.25,aMisc.z)*mix(1.,clamp(dot(gc,vec3(.3,.6,.1))/max(dot(leaf,vec3(.3,.6,.1)),.01),.45,1.9),.75);
  vC=mix(gc*mix(.74,1.,blend),mix(leaf*1.12,gc*1.15,.30+.70*blend),smoothstep(.0,.55,tip+blend));if(aUV.x>1.5){int i=int(fract(iR.x*3.1)*2.99);vC=mix(gc,uFlowers[i],uFlowerK*(1.-blend*.6));if(uFlowerK<.03)p*=0.;}
  vC=mix(vC,vec3(.80,.84,.90),uSnowT*.85);vA=mix(mix(.72,1.15,smoothstep(0.,.6,tip)),1.,blend);vT=(1.-blend)*tip;gl_Position=uVP*vec4(vP,1.);if(uLog>.5)gl_Position=logz(gl_Position);}`;
-export const GRASS_FS = COMMON + LIGHT + `
+export const GRASS_FS = COMMON + LIGHT + LAMPS + `
 in vec3 vP;in vec3 vN;in vec3 vC;in float vA;in float vT;out vec4 o;uniform vec3 uUp;uniform vec3 uThrough;uniform float uThroughK;
 void main(){vec3 n=normalize(vN);float mu=dot(uUp,uSun),nl=max(dot(n,uSun),0.),sh=shadow(vP,uUp);vec3 V=normalize(-vP),L=sunLight(RE+.05,mu)*cloudShade(uUp,mu);
  float fwd=pow(sat(dot(-V,uSun)),4.);vec3 lit=L*mix(max(mu,0.),nl,.5)*sh*3.1+skyE(n,uUp,mu)*3.1*vA+(1.-sh)*3.1*(L*max(mu,0.)*vec3(.30,.38,.20)+skyAmbient(mu)*.8);
+ float nt=smoothstep(.04,-.06,mu);if(nt>0.)lit+=lampLight(vP,uUp)*nt;
  o=vec4(vC*lit*mix(vA,1.,.35)+vC*uThrough*uThroughK*L*3.1*sh*vT*(.10+.55*fwd)+vC*vec3(.006,.0075,.01)*uMoonLit*smoothstep(.02,-.1,mu),1.);}`;

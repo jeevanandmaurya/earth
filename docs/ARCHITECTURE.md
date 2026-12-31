@@ -18,6 +18,7 @@ open geodata --pipeline/--> base.bin, packs/*.bin -+--> worker.js x2-4 --chunks-
 - **budget.js**: what every class of things may cost, by quality.
 - **shaders.js**: logarithmic depth (centimetres to space in one pass), three nested shadow maps, Rayleigh, Mie and ozone scattering, half-resolution volumetric clouds.
 - **growth.js, fast/grow.wasm**: grows what covers the land from its causes, in Rust (source and learner in `pipeline/grow/`). See GROWTH.md.
+- **glow.js, mirror.js, nightmap.js** with `shaders/glow.js`, `shaders/mirror.js`: lamps on whatever stands near them, reflections, the lights of all towns from space. See LIGHT.md.
 - **land.js, landcolor.js, cover.js**: the colour of land from facts: plant cover x colour of each surface (from soil, rock, climate, greenness), then snow. One tile at 1/60 degree for the chunk workers. The globe and all large pieces are worked out live from the same facts by **globeworker.js** (Rust: `pipeline/grow/src/world.rs`). No picture is stored, neither of a satellite nor a finished one.
 - **plants.js**: grows meshes, bakes 8-sided pictures for distance, instanced drawing.
 - **maker.js**: a worker that grows the plants and street shapes, so that the page itself never waits for one.

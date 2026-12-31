@@ -2,7 +2,7 @@ import numpy as np
 from PIL import Image
 W,H=512,256
 b=np.fromfile('built.f32','<f4').reshape(H,W,2).astype('f8'); T=b[...,0]+b[...,1]
-im=np.asarray(Image.open('../../web/assets/night.webp').convert('RGB')).astype('f8')[...,0]/255
+im=np.asarray(Image.open('night.webp').convert('RGB')).astype('f8')[...,0]/255
 li=np.maximum(im-.02,0)**1.35
 area=np.cos(np.radians(90-(np.arange(H)+.5)*180/H))[:,None]
 N=li.reshape(H,8,W,8).mean((1,3))*area           # light of the cell, weighted by its area like T

@@ -47,6 +47,8 @@ export class Globe {
   got(at) { return new Uint8Array(this.X.memory.buffer, at, this.X.size()); }
   /** one picture for each month 0 .. 11, in the order asked for */
   months(list) { const k = [...new Set(list)].sort((a, b) => a - b), all = this.got(this.X.globe(k.reduce((s, m) => s | 1 << m, 0))), n = all.length / k.length; return list.map(m => all.slice(k.indexOf(m) * n, (k.indexOf(m) + 1) * n)); }
+  /** colours of the eleven surfaces at a place, linear r, g, b each; month 0 .. 12, 0: the middle of January */
+  surfaces(la, lo, month) { return new Float32Array(this.got(this.X.surfaces(la, lo, month)).slice().buffer); }
   /** at: latitude, longitude of points `cell` metres apart; 6 bytes for each */
   far(at, cell) { this.put(at); return this.got(this.X.far(at.length / 2, cell)).slice(); }
 }

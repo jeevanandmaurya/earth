@@ -20,6 +20,8 @@ fn earth() -> &'static World<'static> { unsafe { (*std::ptr::addr_of!(WORLD)).as
 #[no_mangle] pub extern "C" fn globe(months: u32) -> *const u8 { let o = unsafe { &mut *std::ptr::addr_of_mut!(BYTES) }; let m: Vec<usize> = (0..12).filter(|k| months >> k & 1 == 1).collect(); earth().globe(&m, o); o.as_ptr() }
 /// the points lie in room(): n x latitude, longitude as f64. Gives n x 6 bytes
 #[no_mangle] pub extern "C" fn far(n: usize, cell: f64) -> *const u8 { let o = unsafe { &mut *std::ptr::addr_of_mut!(BYTES) }; o.clear(); o.resize(n * 6, 0); let at = unsafe { std::slice::from_raw_parts(given(n * 16).as_ptr() as *const f64, n * 2) }; earth().far(at, cell, o); o.as_ptr() }
+/// 33 floats, see World::surfaces
+#[no_mangle] pub extern "C" fn surfaces(la: f64, lo: f64, m: f64) -> *const f32 { let o = unsafe { &mut *std::ptr::addr_of_mut!(BYTES) }; o.clear(); for v in earth().surfaces(la, lo, m) { o.extend(v.to_le_bytes()); } o.as_ptr() as *const f32 }
 /// how many bytes the last answer holds
 #[no_mangle] pub extern "C" fn size() -> usize { unsafe { (*std::ptr::addr_of!(BYTES)).len() } }
 fn main() {}

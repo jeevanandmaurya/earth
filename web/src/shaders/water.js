@@ -1,7 +1,7 @@
 // Sea and inland water. Units: metres relative to the camera; air and clouds in km from Earth's centre.
 import { COMMON } from './common.js';
-import { LIGHT } from './air.js';
-export const WATER_FS = COMMON + LIGHT + `
+import { LIGHT } from './air.js'; import { MIRROR } from './mirror.js';
+export const WATER_FS = COMMON + LIGHT + MIRROR + `
 in vec3 vP;in vec3 vO;in vec3 vB;in vec3 vT;in float vW;in float vK;flat in vec4 vI;out vec4 o;
 uniform sampler2DArray uT1;uniform sampler2D uWave;uniform sampler2D uTemp;uniform sampler2D uNoise;uniform sampler2D uSky;uniform sampler2D uLocS;uniform vec3 uKd[7];uniform vec3 uGlow[7];uniform vec3 uLakeA;uniform vec3 uLakeS;uniform vec3 uRivA;uniform vec3 uRivS;uniform vec3 uCoral;uniform vec3 uBed;uniform vec2 uBedT;uniform vec3 uCap;uniform vec4 uIce;uniform vec3 uIceC;uniform float uDT;uniform vec3 uCU;uniform vec3 uCS;uniform vec3 uCR;uniform float uAltK;uniform vec3 uMoonC;
 vec2 pl(vec3 p,int a){return a==0?p.yz:a==1?p.xz:p.xy;}
@@ -27,6 +27,7 @@ void main(){float dep=-vW;if(dep<=0.)discard;vec3 face=cross(dFdx(vP),dFdy(vP));
  vec3 R=reflect(-V,n);R=normalize(R+up*max(0.,.06+cm-dot(R,up)));vec3 sky;
  if(uAltK<60.){float el=dot(R,uCU),az=atan(dot(R,uCR),dot(R,uCS));sky=textureLod(uSky,vec2(abs(az)/PI,sqrt(sat(el))),0.).rgb;}else sky=skyAmbient(mu)*1.6;
  sky=mix(sky,skyAmbient(mu)*2.1*(w.r*.5+.75),smoothstep(.2,.95,w.r)*.7*uCloudOn);
+ if(F>.028&&uMirOn>.5){vec4 m_=mirror(vP,R,up,min(cm*4.,.25));sky=mix(sky,m_.rgb,m_.a);} /* the far bank, houses, trees, bridges, lamps: whatever stands there */
  vec3 H=normalize(V+uSun);float nh=max(dot(n,H),0.),a2=rough,D=a2/(PI*pow(nh*nh*(a2-1.)+1.,2.));vec3 spec=L*D*.25*F*7.*step(0.,mu+.02)/max(.3,nv+max(dot(n,uSun),0.));spec=min(spec,vec3(30.));
  // what is in the water: optical type of this sea, greener and murkier towards the shore
  float ty=loc.r*6.,near=smoothstep(45.,2.,dep);ty=max(ty,min(4.8,ty+near*smoothstep(1.2,4.5,ty)*1.4));int k0=int(min(ty,5.));float kf=ty-float(k0);vec3 kd=mix(uKd[k0],uKd[k0+1],kf),glow=mix(uGlow[k0],uGlow[k0+1],kf);
