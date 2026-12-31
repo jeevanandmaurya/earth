@@ -114,3 +114,27 @@ pylon_narrow: { amount: m facts/things.json#kinds_within }
 mast_lattice: { amount: m facts/things.json#kinds_within }
 mast_pole: { amount: m facts/things.json#kinds_within }
 mast_guyed: { amount: m facts/things.json#kinds_within }
+# open country and airports: guesses, or numbers of docs/features that are estimates themselves; none of it is counted from data yet
+wild_thing:        { amount: e, look: e, variety: e }
+boulder:           { amount: e F boulder_sizes, look: e F boulder_sizes }
+round_boulder:     { amount: e F erratic, look: e F boulder_sizes }
+erratic:           { amount: e F erratic, look: e F erratic }
+river_stone:       { look: e F river_gravel_bar }
+tor:               { amount: e F tor_and_balancing_rocks, look: e F tor_and_balancing_rocks }
+kopje:             { amount: e F inselberg, look: e F inselberg }
+hoodoo:            { amount: e F hoodoo, look: e F hoodoo }
+yardang:           { look: e F yardang }
+karst_tower:       { look: e F karst_tower }
+karst_islet:       { look: e F karst_tower }
+table_berg:        { amount: m F iceberg, look: m F iceberg }
+pinnacle_berg:     { amount: m F iceberg, look: m F iceberg }
+growler:           { look: m F iceberg }
+ice_floe:          { look: m F sea_ice_floes }
+fallen_log:        { amount: e F ground_deadwood, look: e F ground_deadwood }
+tree_stump:        { look: e F ground_deadwood }
+cathedral_mound:   { amount: e F termite_mounds, look: e F termite_mounds }
+cone_mound:        { amount: e F termite_mounds, look: e F termite_mounds }
+mushroom_mound:    { amount: e F termite_mounds, look: e F termite_mounds }
+temple_ruin:       { amount: e F ancient_ruin, look: e F ancient_ruin }
+quarry:            { amount: e F mine_and_quarry, look: e F mine_and_quarry }
+airport_thing:     { amount: e F port_cranes_airport, look: e F port_cranes_airport, variety: e }

@@ -4,7 +4,7 @@ import { Terrain } from './terrain.js'; import { World } from './world.js';
 import { faceDir, DEG, clamp } from './math.js';
 import { Link, under } from './towns.js'; import { Roads } from './roads.js'; import { City, needs } from './city.js'; import { Store } from './store.js'; import { Ground, record, facts } from './ground.js'; import { Land, files } from './land.js'; import { small, hand } from './form.js'; import { Extras } from './extras.js'; import { open as kernels } from './fast/fast.js';
 small(true, false); /* houses as records */ let gpu = null, land, towns, city, roads, terrain, making, make, opened, root, have, store, plain, extras, ground, build = ''; const tiles = new Map(), packs = new Map(), queue = []; let busy = 0;
-async function loadPack(k) { const r = await store.get(`${root}packs/${k}.bin?v=${build}`, 60000); const out = new Map(); for (const e of unpack(new Uint8Array(await r.arrayBuffer()))) out.set(e.tx + '_' + e.ty, e); return out; }
+async function loadPack(k) { const r = await store.get(`${root}packs/${k}.bin?v=${build}`, 60000); let b = await r.arrayBuffer(); const z = new Uint8Array(b, 0, 2); if (z[0] === 31 && z[1] === 139) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); /* those that gain by it are packed once more */ const out = new Map(); for (const e of unpack(new Uint8Array(b))) out.set(e.tx + '_' + e.ty, e); return out; }
 async function tile(tx, ty) {
   if (have[ty * 48 + tx] !== '1') return null; const k = tx + '_' + ty; let t = tiles.get(k); if (t) { tiles.delete(k); tiles.set(k, t); return t; }
   t = (async () => {

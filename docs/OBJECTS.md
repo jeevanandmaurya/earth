@@ -102,3 +102,14 @@ The step depends on the view alone, never on the measured speed: the same view i
 ## Tests
 
 `npm run data`, `node --test tests/objects.test.mjs tests/far.test.mjs`, then all. `node town_patterns/test.mjs` must keep its check sum: streets and plots may not move.
+
+## Open country and airports
+
+`wild.yaml` holds what stands far from houses: rocks, tors, sea stacks and arches, icebergs and floes, dead wood, termite mounds, cairns, ruins, lighthouses, huts, mills, beach things, oil platforms,
+quarries, ski lifts, balloons, whales. `web/src/things/wild.js` has **one rule for all of them**: every kind has a lattice of its own over the whole Earth, and at each point it asks whether the ground
+suits (`parts.needs`: height over the water, slope, height over the sea, trees, dryness, sand, crops, town; `shore`, `land`, `top`, `polar`, `boxes`). A new kind is a line in the yaml and a form in `FORMS`.
+
+`airport.yaml` and `web/src/things/airport.js` give each town of more than 300,000 people an airport: the most level open place of forty tried around it, laid out by the distances every airport keeps.
+Where it lies is a rule, not a map: real airports would need a list of places. All numbers of both files are estimates until they are checked against data.
+
+Rock and ice are surfaces of their own in `PROP_FS` (kinds 18 and 19): beds, varnish and moss, or blue ice under snow.

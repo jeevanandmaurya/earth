@@ -1,7 +1,7 @@
 // Street furniture, vehicles and building fittings: small meshes built from text recipes, drawn instanced around the camera.
 import { hash, sub, dot, clamp } from './math.js'; import { program, texture, buffer } from './gl.js'; import { fit, spare } from './budget.js'; import { more } from './cells.js'; import { Pool } from './pool.js'; import { PROP_VS, PROP_FS } from './shaders/street.js'; import { rgb, facadeTable } from './kit.js'; import { SIZE, paint, mesh } from './marks.js'; import { SHAPES, REACH, HOURS, WHEN } from './things.js'; import { near as NEAR } from './things/vehicles.js'; import { MOVING } from './drive.js';
 // surface kinds, see PROP_FS
-const PLAIN = 0, TINT = 1, PAINT = 2, GLASS = 3, METAL = 4, LIGHT = 5, TAIL = 6, HEDGE = 7, BLOCK = 8, SIGN = 9, SHEET = 10, MESH = 11, BOARD = 12, INK = 13, CUT = 14;
+const PLAIN = 0, TINT = 1, PAINT = 2, GLASS = 3, METAL = 4, LIGHT = 5, TAIL = 6, HEDGE = 7, BLOCK = 8, SIGN = 9, SHEET = 10, MESH = 11, BOARD = 12, INK = 13, CUT = 14, ROCK = 18, ICE = 19;
 const hex = h => typeof h === 'string' ? [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) : h, W3 = [255, 255, 255];
 const FACED = /^(sign|board|tall|chev|entry|street|route|km|car|drive|truck|bus)\|/; // recipes that hold a place on the sheet of faces
 let TOL = 0; // metres that a mesh may be off, for the simpler ones drawn far away
@@ -37,7 +37,7 @@ function beast(g, u, k) { const e = (x, y, a, b, r = 0) => { g.beginPath(); g.el
   if (k === 'k') { e(0, 6, 12, 20, .5); l(8, [8, -8], [16, -24]); e(20, -28, 9, 5, .3); l(3, [16, -32], [14, -40]); l(8, [-6, 20], [6, 32], [20, 33]); l(6, [-10, 18], [-26, 28], [-38, 28]); l(4, [10, -4], [20, 4]); return; }
   const big = k === 'e' ? 1.35 : k === 'm' ? 1.15 : 1; e(-2, 0, 24 * big, 11 * big); for (const x of [-20, -13, 10, 17]) l(k === 'e' ? 8 : 4.5, [x, 4], [x + (x < 0 ? -2 : 2), 34]);
   if (k === 'e') { e(30, -8, 13, 12); l(6, [38, -4], [42, 14], [38, 28]); return; } const nk = k === 'c' ? [[20, -2], [30, 2], [35, -20]] : k === 'l' ? [[20, -2], [25, -28]] : k === 'w' || k === 's' ? [[20, -4], [28, -8]] : [[18, -4], [28, -22]], hd = nk[nk.length - 1]; l(k === 'l' ? 8 : 9, ...nk); e(hd[0] + 5, hd[1], 9, 5, .25); if (k === 'c') e(-3, -13, 9, 10); if (k === 's') e(-2, -2, 26, 15); if (k === 'a') { l(2.6, [27, -26], [20, -40], [26, -46]); l(2.6, [29, -26], [33, -40], [28, -46]); } if (k === 'm') { l(6, [26, -26], [14, -38]); l(6, [30, -26], [40, -40]); } if (k === 'w') { l(3, [30, -13], [34, -20]); l(3, [-26, -4], [-32, 14]); } }
-const MADE = { Mesh, PLAIN, TINT, PAINT, GLASS, METAL, LIGHT, TAIL, HEDGE, BLOCK, SIGN, SHEET, MESH, BOARD, INK, CUT }; // for marks.js and the families of things/
+const MADE = { Mesh, PLAIN, TINT, PAINT, GLASS, METAL, LIGHT, TAIL, HEDGE, BLOCK, SIGN, SHEET, MESH, BOARD, INK, CUT, ROCK, ICE }; // for marks.js and the families of things/
 const FINE = [0, .03, .1, .3]; // how far off the four meshes of a prop may be, metres
 /** triangles of the four meshes; a guess for those not made yet */
 const tris = e => { const t = [1, .6, .36, .2]; for (let l = 0; l < 4; l++) t[l] = e.lods[l] ? e.lods[l].n / 3 : Math.min(l ? t[l - 1] : 1e9, e.n / 3 * t[l]); return t; };

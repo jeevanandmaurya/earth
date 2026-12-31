@@ -1,0 +1,27 @@
+# Airports. web/src/things/airport.js finds the most level open ground near each large town and lays the field out by the rules every airport follows. Runway lengths, widths and distances
+# between runway and taxiway follow the ICAO aerodrome code (Annex 14, code 4E); which town has one, and where, is a rule and no map: estimated.
+airport_thing: { extends: built, group: true, what: Things of an airport, sure: estimated, far: { as: box, until_m: 14000 }, priority: 8 }
+tarmac: { extends: airport_thing, group: true, what: Paved ground of an airport, shape: tarmac }
+runway: { extends: tarmac, what: Fifty metres of runway with its painted marks, size_m: [45, 50, 0.3], parts: { form: mid } }
+taxiway: { extends: tarmac, what: Fifty metres of taxiway with a yellow line, size_m: [23, 50, 0.3], parts: { form: taxi } }
+apron: { extends: tarmac, what: Concrete ground where aircraft stand, size_m: [50, 50, 0.3], parts: { form: apron } }
+car_park: { extends: tarmac, what: Car park of the terminal, size_m: [50, 50, 0.3], parts: { form: parking } }
+airport_building: { extends: airport_thing, group: true, what: Buildings of an airport, shape: airhouse }
+terminal: { extends: airport_building, what: Terminal of glass under a wide roof, size_m: [58, 100, 17], parts: { form: terminal } }
+pier: { extends: airport_building, what: Pier with gates and boarding bridges, size_m: [24, 50, 9], parts: { form: pier } }
+control_tower: { extends: airport_building, what: Control tower, size_m: [11, 11, 48], parts: { form: tower } }
+hangar: { extends: airport_building, what: Hangar with a curved roof, size_m: [70, 62, 21], parts: { form: hangar } }
+cargo_shed: { extends: airport_building, what: Freight shed, size_m: [44, 90, 11], parts: { form: cargo } }
+field_thing: { extends: airport_thing, group: true, what: Small things of the field, shape: airfit, far: { as: none } }
+windsock: { extends: field_thing, what: Windsock, size_m: [1, 4, 6.5], parts: { form: sock } }
+approach_light: { extends: field_thing, what: Bar of approach lights before the runway, size_m: [4, 0.4, 1.6], parts: { form: bar } }
+field_radar: { extends: field_thing, what: Turning radar on a lattice tower, size_m: [6, 6, 21], parts: { form: radar } }
+aircraft: { extends: airport_thing, group: true, what: Aircraft, shape: plane, vary: { livery: ['#1f4e9c', '#b3232c', '#0f7a5a', '#e07b1a', '#d9b21f', '#5a2d82', '#2f2f35', '#1d8fc4', '#c2185b'] } }
+short_haul_jet: { extends: aircraft, what: Jet with two engines and one aisle, size_m: [35.8, 37.6, 11.8], parts: { form: narrow }, share: 10 }
+long_haul_jet: { extends: aircraft, what: Large jet with two aisles, size_m: [60.3, 63.7, 17], parts: { form: wide }, share: 3 }
+turboprop: { extends: aircraft, what: Regional aircraft with two propellers and a high wing, size_m: [27, 27.2, 7.7], parts: { form: prop }, share: { default: 1.5, 'NOR ISL IDN PNG PHL NPL CAN NZL': 5 } }
+small_aircraft: { extends: aircraft, what: Aircraft with one propeller, size_m: [11, 8.3, 2.7], parts: { form: light }, share: 0 }
+airport_facts:
+  group: true
+  what: Which towns have an airport and how large it is
+  rules: { least_people: 300000, second_runway: 3500000, distance_km: [6, 5.5, 9], runway_m: [2400, 3400], taxi_m: 190, rough_m: 34 } # distance_km: least, more for each root of a million people, chance on top
