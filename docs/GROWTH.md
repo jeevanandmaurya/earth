@@ -8,7 +8,7 @@ The app holds no map of what covers the land. Forests, meadows, fields, deserts,
 | Mixture | `web/assets/cover.bin` | For every block of 15 km the share of each kind of land, as measured. A statistic, not a picture: it says how much, never where. |
 | Rules | `web/assets/growth.bin` | Learned from the real Earth: which spot gets what. 110 small decision trees of 7 questions each. |
 | Unrest | `pipeline/grow/src/land.rs` | Fire, storm, clearing, who owned what: three processes in four sizes (2.6 to 30 km), as strong as makes the grown land about as patchy as the real one. |
-| Growing | `web/src/fast/grow.wasm` | Rust, compiled to WebAssembly. Causes, rules, unrest, then every block is brought to its mixture. About half a second for a tile, twice that on battery, in `landworker.js`. |
+| Growing | `web/src/fast/grow.wasm` | Rust, compiled to WebAssembly. Causes, rules, unrest, then every block is brought to its mixture. About half a second for a tile, twice that on battery, in `grower.js`: up to three at once, for `landworker.js`. |
 | Close by | `coverRow` in `web/src/terrain.js` | Inside a cell of 1.85 km woods and fields lean as they do in the whole region (`lean`): fields into the valley floors here, woods along the streams there. The colour of a spot is that of what stands on it. |
 
 ## How good it is

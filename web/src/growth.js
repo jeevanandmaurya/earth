@@ -23,9 +23,9 @@ export function packet(tx, ty, G, L, mix, near, start, more = []) {
   const q = nodes(L, tx, ty), parts = [Float32Array.of(tx, ty, mix.step, q.r0, q.c0, q.nr, q.nc, q.f, q.s), ...G.slice(0, 7), q.o, ...G.slice(7), mix.data, start, around, ...more];
   let n = 4 + 8 * parts.length; const head = [parts.length], at = parts.map(p => { n = n + 15 & ~15; const a = n; n += p.byteLength; head.push(a, p.byteLength); return a; }), o = new Uint8Array(n + 3 & ~3); o.set(new Uint8Array(Uint32Array.from(head).buffer)); parts.forEach((p, i) => o.set(new Uint8Array(p.buffer, p.byteOffset, p.byteLength), at[i])); return o;
 }
-/** the engine. code: grow.wasm, rules: growth.bin (what was learned, and how strong the unrest is) */
+/** the engine. code: grow.wasm, as bytes or compiled, rules: growth.bin (what was learned, and how strong the unrest is) */
 export class Engine {
-  constructor(code, rules) { this.x = new WebAssembly.Instance(new WebAssembly.Module(code), {}).exports; this.x.learn(this.put(rules)); }
+  constructor(code, rules) { this.x = new WebAssembly.Instance(code instanceof WebAssembly.Module ? code : new WebAssembly.Module(code), {}).exports; this.x.learn(this.put(rules)); }
   put(b) { const p = this.x.room(b.length); new Uint8Array(this.x.memory.buffer, p, b.length).set(b); return b.length; }
   /** { s: shares of the 11 classes in 452 x 452 cells, each sums to 16384; lean: how wood and fields lean in blocks of 8 x 8 cells, see lean() in land.rs } */
   grow(b) { const at = this.x.tile(this.put(b)), m = this.x.memory.buffer; return { s: new Uint16Array(m, at, N * N * 11).slice(), lean: new Float32Array(m, this.x.lean(), 57 * 57 * 2).slice() }; }

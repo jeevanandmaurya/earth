@@ -21,7 +21,7 @@ open geodata --pipeline/--> base.bin, packs/*.bin -+--> worker.js x2-4 --chunks-
 - **land.js, landcolor.js, cover.js**: the colour of land from facts: plant cover x colour of each surface (from soil, rock, climate, greenness), then snow. One tile at 1/60 degree for the chunk workers, and rows of the whole globe, from which `pipeline/colour/globe` makes the four small season pictures seen from space (`globe_N.webp`, 0.7 MB). No satellite picture is stored.
 - **plants.js**: grows meshes, bakes 8-sided pictures for distance, instanced drawing.
 - **maker.js**: a worker that grows the plants and street shapes, so that the page itself never waits for one.
-- **landworker.js**: grows the land and works out its colours, for all ground workers; there are two where the computer has room.
+- **landworker.js, grower.js**: grows the land (three tiles at once where the computer has room) and works out its colours, for all ground workers.
 - **fast/**: noise and landforms in C++ for the ground workers (`fast.js`, `kernels.wasm`; source in `pipeline/fast/`). Follows landform.js and noise.js line by line.
 - **pool.js**: all street shapes in one pair of buffers, all their places in one table; a street is drawn with few calls.
 - **warm.js**: draws once, unseen, with every shader before the loading screen goes away.
