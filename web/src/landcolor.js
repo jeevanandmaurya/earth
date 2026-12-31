@@ -88,7 +88,7 @@ export function open(facts, rules) {
     for (let m = 0; m < 12; m++) { const r = Math.max(value(year.rain[m]), 0), q = r * r, t = value(year.temp[m]) - cool; s += q; if (q < lo) lo = q; if (q > hi) hi = q; ts += t; if (t < tl) tl = t; if (t > th) th = t; }
     const Y = Math.log1p(s), T = ts / 12, G = th - tl; F[0] = Y; F[1] = T; F[2] = T * T; F[3] = G; F[4] = Math.abs(90 - ((node / C | 0) + .5) * head.step); F[5] = Y * Y; F[6] = Y * T; F[7] = (hi - lo) / (s / 12 + 5); F[8] = Math.sqrt(Math.max(th - 10, 0)); F[9] = G * Y; F[10] = Math.max(T - 18, 0); for (let i = 0; i < extra.length; i++) F[11 + i] = V[extra[i]]; return cool;
   }
-  const months = m => ({ ndvi: at_('ndvi', m), rain: at_('rain', m), temp: at_('temp', m), snow: at_('snow', m) });
+  const months = m => ({ month: m, ndvi: at_('ndvi', m), rain: at_('rain', m), temp: at_('temp', m), snow: at_('snow', m) });
   function monthly(w, cool) { const g = Math.min(1, Math.max(-.2, value(w.ndvi))), z = (g - .4) / .25; F[nS] = z; F[nS + 1] = z * z; F[nS + 2] = (Math.max(value(w.rain), 0) - 8) / 5; F[nS + 3] = (value(w.temp) - cool - 15) / 12; F[nS + 4] = Math.min(1, Math.max(0, value(w.snow))); }
   const L = { step: head.step, rows: R, cols: C, names, layers, mask, src, F, raw(node, month) { const c = static_(src[node]); monthly(months(month), c); return F; } };
   if (!rules) return L;
@@ -101,19 +101,26 @@ export function open(facts, rules) {
     const cool = static_(node); monthly(w, cool); for (let p = 0; p < nS; p++) { const v = F[p]; G[p] = v < cl[p] ? cl[p] : v > ch[p] ? ch[p] : v; } for (let p = nS; p < nP; p++) G[p] = F[p];
     for (let j = 0, q = 0; j < n3; j++) { if (j === 18) { out[o + 18] = ice[0]; out[o + 19] = ice[1]; out[o + 20] = ice[2]; j = 20; q += 3 * nP; continue; } let s = base[j]; for (let p = 0; p < nP; p++) s += W[q++] * G[p]; out[o + j] = Math.exp(s < lo[j] ? lo[j] : s > hi[j] ? hi[j] : s); }
   }
+  // what each region's own trees, shrubs, grass, fields and bare ground differ by from the rules (pipeline/colour/regions.py): 1.25 degrees, four seasons
+  const g = head.regions, T = g ? g.at.map(a => { const q = new Uint16Array(g.rows * g.cols); code(new Decoder(b, at + a), q, new Uint8Array(q.length).fill(1), g.rows, g.cols); return q; }) : null, OWN = [0, 1, 2, 3, 5], cell = new Float64Array(8);
+  function place(node) { const y = ((node / C | 0) + .5) / R * g.rows - .5, x = (node % C + .5) / C * g.cols - .5; let y0 = Math.floor(y), x0 = Math.floor(x); const v = y - y0, u = x - x0, y1 = Math.min(y0 + 1, g.rows - 1); y0 = Math.max(y0, 0); const x1 = (x0 + 1) % g.cols; x0 = (x0 + g.cols) % g.cols; cell[0] = y0 * g.cols + x0; cell[1] = y0 * g.cols + x1; cell[2] = y1 * g.cols + x0; cell[3] = y1 * g.cols + x1; cell[4] = (1 - u) * (1 - v) * g.step; cell[5] = u * (1 - v) * g.step; cell[6] = (1 - u) * v * g.step; cell[7] = u * v * g.step; }
+  /** after place(node): the colours of a month as they are in this region. has: as in paints */
+  function own(out, o, month, has) {
+    const t = (month % 12 + 12) % 12 / 3, a = Math.floor(t) % 4, z = (a + 1) % 4, f = t - Math.floor(t); for (let k = 0; k < 5; k++) { const s = OWN[k]; if (!(has >> s & 1)) continue; for (let c = 0; c < 3; c++) { const A = T[a * 15 + k * 3 + c], Z_ = T[z * 15 + k * 3 + c]; let e = 0; for (let i = 0; i < 4; i++) { const p = cell[i]; e += (A[p] * (1 - f) + Z_[p] * f - g.zero) * cell[4 + i]; } out[o + s * 3 + c] *= Math.exp(e); } }
+  }
   const Z = new Float64Array(n3);
   /** the same for several months at once: what does not change with the month is worked out once. has: bit k set when surface k is wanted */
   function paints(node, ws, outs, o, has) {
-    const cool = static_(node); for (let p = 0; p < nS; p++) { const v = F[p]; G[p] = v < cl[p] ? cl[p] : v > ch[p] ? ch[p] : v; }
+    if (T) place(node); const cool = static_(node); for (let p = 0; p < nS; p++) { const v = F[p]; G[p] = v < cl[p] ? cl[p] : v > ch[p] ? ch[p] : v; }
     for (let k = 0; k < 11; k++) { if (!(has >> k & 1) || k === 6) continue; for (let j = k * 3; j < k * 3 + 3; j++) { let s = base[j]; for (let p = 0, q = j * nP; p < nS; p++) s += W[q++] * G[p]; Z[j] = s; } }
-    for (let m = 0; m < ws.length; m++) { const out = outs[m]; monthly(ws[m], cool); for (let k = 0; k < 11; k++) { if (!(has >> k & 1)) continue; if (k === 6) { out[o + 18] = ice[0]; out[o + 19] = ice[1]; out[o + 20] = ice[2]; continue; } for (let j = k * 3; j < k * 3 + 3; j++) { let s = Z[j]; for (let p = nS, q = j * nP + nS; p < nP; p++) s += W[q++] * F[p]; out[o + j] = Math.exp(s < lo[j] ? lo[j] : s > hi[j] ? hi[j] : s); } } }
+    for (let m = 0; m < ws.length; m++) { const out = outs[m]; monthly(ws[m], cool); for (let k = 0; k < 11; k++) { if (!(has >> k & 1)) continue; if (k === 6) { out[o + 18] = ice[0]; out[o + 19] = ice[1]; out[o + 20] = ice[2]; continue; } for (let j = k * 3; j < k * 3 + 3; j++) { let s = Z[j]; for (let p = nS, q = j * nP + nS; p < nP; p++) s += W[q++] * F[p]; out[o + j] = Math.exp(s < lo[j] ? lo[j] : s > hi[j] ? hi[j] : s); } } if (T) own(out, o, ws[m].month, has); }
   }
   L.seasons = (r0, c0, rows, cols, months_, has = 2047) => { const ws = months_.map(months), outs = months_.map(() => new Float32Array(rows * cols * 33)), seen = new Map(); for (let r = 0, o = 0; r < rows; r++) { const y = Math.min(R - 1, Math.max(0, r0 + r)) * C; for (let c = 0; c < cols; c++, o += 33) { const s = src[y + ((c0 + c) % C + C) % C], h = seen.get(s); if (h === undefined) { paints(s, ws, outs, o, has); seen.set(s, o); } else for (const a of outs) a.copyWithin(o, h, h + 33); } } return outs; };
   /** calls f(land node, place in out) once per different node, then copies to the places that share it */
   function block(r0, c0, rows, cols, width, out, f) {
     const seen = new Map(); for (let r = 0, o = 0; r < rows; r++) { const y = Math.min(R - 1, Math.max(0, r0 + r)) * C; for (let c = 0; c < cols; c++, o += width) { const i = y + ((c0 + c) % C + C) % C, s = src[i]; if (s === i && rows <= R && cols <= C && r0 + r >= 0 && r0 + r < R) { f(s, o); continue; } const h = seen.get(s); if (h === undefined) { f(s, o); seen.set(s, o); } else out.copyWithin(o, h, h + width); } } return out;
   }
-  L.surfaces = (r0, c0, rows, cols, month, out = new Float32Array(rows * cols * 33)) => { const w = months(month); return block(r0, c0, rows, cols, 33, out, (s, o) => paint(s, w, out, o)); };
+  L.surfaces = (r0, c0, rows, cols, month, out = new Float32Array(rows * cols * 33)) => { const w = months(month); return block(r0, c0, rows, cols, 33, out, (s, o) => { paint(s, w, out, o); if (T) { place(s); own(out, o, month, 2047); } }); };
   L.snow = (r0, c0, rows, cols, month, out = new Float32Array(rows * cols * 2)) => { const w = at_('snow', month); block(r0, c0, rows, cols, 2, out, (s, o) => { let v = w.mean; for (let i = 0; i < w.n; i++) { const l = w.first + i; v += w.w[i] * (Q[l][s] * S[l] + O[l]); } v = Math.min(1, Math.max(0, (v - sr.from) / (1 - sr.from))); const l = extra[iE - MADE.length], e = Math.min(1, Q[l][s] * S[l] + O[l]); out[o] = sr.most * Math.pow(v, sr.power); out[o + 1] = sr.hide_evergreen * e + sr.hide_other * (1 - e); }); const a = Math.round(150 / head.step); for (let r = 0; r < rows; r++) if (r0 + r >= a) for (let c = 0; c < cols; c++) { out[(r * cols + c) * 2] = sr.most; out[(r * cols + c) * 2 + 1] = 0; } return out; };
   L.rules = rules; return L;
 }

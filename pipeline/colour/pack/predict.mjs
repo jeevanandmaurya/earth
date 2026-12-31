@@ -1,0 +1,2 @@
+import { readFileSync, openSync, writeSync } from 'node:fs'; import { open } from './join/web/src/landcolor.js'; const f = n => new Uint8Array(readFileSync('./join/web/assets/' + n)); const L = open(f('facts.bin'), f('rules.json')), K = [0, 1, 2, 3, 5];
+const fd = openSync('ref/pred.f32', 'w'); for (let y = 0; y < 900; y += 10) { const S = L.seasons(y, 0, 10, 1800, [0, 3, 6, 9]); const o = new Float32Array(4 * 10 * 1800 * 33); S.forEach((s, m) => o.set(s, m * 10 * 1800 * 33)); writeSync(fd, Buffer.from(o.buffer)); }

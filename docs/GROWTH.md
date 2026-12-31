@@ -44,7 +44,20 @@ There used to be four finished pictures of the globe, and between 60 and 6 km of
 
 Measured over Burgundy, the same ground from step to step, each 28 % closer: at most 12 of 255 instead of 19. `tests/globe.test.mjs` holds afar and close by together: colour within 6 %, woods and fields within 3 points, the pattern the same.
 
+## Seen from space
+
+Until 2027-01-01 the Earth looked soft below some 4,000 km. The grid was fine enough; what lay on it was not. Four causes:
+
+- **Forest and field had nearly the same colour.** The rules of colour were learned from blocks in which everything is mixed. `facts.bin` now holds how much each region's own trees, shrubs, grass, fields and bare ground differ from the rules: 1.25 degrees, four seasons, 246 kB, learned from measured colours at 11 km (MODIS) and 40,000 spots of one pure kind (Sentinel-2). `pipeline/colour/regions.py` learns, `pack/regions.mjs` packs; `landcolor.js` and `world.rs` read the same table. On cells it has never seen (every fourth block of 1 degree), July: error of brightness 0.0114 -> 0.0070, differences between neighbours 0.0159 -> 0.0175 (real 0.0195), pattern 0.71 -> 0.81. The measured colours are for screens, the rules are satellite bands: `INV` turns one into the other.
+- **Rivers ended at cells of 900 m**, and where they were narrower than a cell they were taken for roads. They now go up to cells of 5 km, each with its share of the colour of a cell (`thread` in `terrain.js`).
+- **One small picture of noise was repeated every 4 and 23 km** and showed as a weave. `nq` in `shaders/terrain.js` never repeats. Its strength is measured: land of one kind differs by 6 % between places 11 km apart, 8 % over 40 km.
+- **Haze** of an ordinary summer's day counted as the thick air of the horizon (`post.js`).
+
+**In motion.** The history has the size of the screen, whatever size the pictures are drawn at when the graphics card is busy, and each picture adds its shifted dots to it (`TAA_FS`). What is fine enough to be seen is judged by the pixels of the screen (`cam.focal`, `uFine`). Over India from 2,000 km, drawn at 60 %: difference to the full picture 3.3 -> 1.5 standing, 3.3 -> 1.9 moving.
+
 ## Not done
 
+- Deserts are soft from high up: the facts of rock and sand are 22 km wide, and nothing says yet how rock follows the relief there.
+- Fields are one colour from 100 to 400 km up; each stands out only closer by.
 - `?gpu=1` (ground on the graphics card) still takes the climate alone for woods and fields.
 - Unrest is not tied to real events; the date of a clearing or a fire is not a stored fact.

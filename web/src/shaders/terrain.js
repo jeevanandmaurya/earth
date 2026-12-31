@@ -59,7 +59,7 @@ vec2 pl(vec3 p,int a){return a==0?p.yz:a==1?p.xz:p.xy;}
 vec3 un(vec2 d,int a,vec3 n){vec3 t=a==0?vec3(0,d):a==1?vec3(d.x,0,d.y):vec3(d,0);return t-n*dot(t,n);}
 uvec4 sh_;bool place(){sh_=texelFetch(uShape,ivec2(gl_FragCoord.xy),0);if(sh_.w==0u)return false;int L_=int(sh_.w>>16)-1;vec4 iC=texelFetch(uPiece,ivec2(0,L_),0),iO=texelFetch(uPiece,ivec2(2,L_),0),iB=texelFetch(uPiece,ivec2(3,L_),0);vI=texelFetch(uPiece,ivec2(1,L_),0);vA=texelFetch(uPiece,ivec2(4,L_),0);
  float zv=uintBitsToFloat(sh_.x);vec3 ry=(uInv*vec4(vUV*2.-1.,-1.,1.)).xyz,tri=oct(unpackSnorm2x16(sh_.z));vP=ry*zv;vT=vec3(unpackUnorm2x16(sh_.y),float(L_));vW=unpackHalf2x16(sh_.w).x;pp=vP-iC.xyz;vO=iO.xyz+pp;vB=iB.xyz+pp;
- vec3 r1=ry+uInv[0].xyz*2./uRes.x,r2=ry+uInv[1].xyz*2./uRes.y;float nr=dot(tri,ry);nr=abs(nr)<1e-5?1e-5:nr;float k1=nr/dot(tri,r1),k2=nr/dot(tri,r2);k1=k1>0.?clamp(k1,.2,5.):5.;k2=k2>0.?clamp(k2,.2,5.):5.;Px=(r1*k1-ry)*zv;Py=(r2*k2-ry)*zv; // the neighbour pixels' places on the plane of this triangle
+ vec3 r1=ry+uInv[0].xyz*2./uRes.x,r2=ry+uInv[1].xyz*2./uRes.y;float nr=dot(tri,ry);nr=abs(nr)<1e-5?1e-5:nr;float k1=nr/dot(tri,r1),k2=nr/dot(tri,r2);k1=k1>0.?clamp(k1,.2,5.):5.;k2=k2>0.?clamp(k2,.2,5.):5.;Px=(r1*k1-ry)*zv*uFine;Py=(r2*k2-ry)*zv*uFine; // the neighbour pixels' places on the plane of this triangle
  return true;}
 `;
 const WAS = `uniform highp usampler2D uWas1;uniform mat4 uPrev;uniform vec3 uMove;uniform vec2 uJit;uniform int uTurn;uniform int uTurn2;uniform float uLong;`;
@@ -70,6 +70,8 @@ uniform sampler2D uSeaA;uniform sampler2D uSeaB;uniform sampler2D uJuly;uniform 
 uniform vec3 uAlb[11];uniform vec4 uMatP[11];uniform vec4 uSnow;uniform float uLapse;uniform float uDT;uniform float uPeople;uniform float uTreeFar;uniform vec2 uFall;uniform vec3 uRivS;
 ` + FARM + GROUND + `
 vec4 ng(vec2 u,vec2 a,vec2 b){return textureGrad(uNoise,u,a,b);}
+/* the same without repeats: a slow noise picks one of eight places of the picture and goes over from one to the next, so that from high up no pattern comes back every few kilometres */
+vec4 nq(vec2 u,vec2 a,vec2 b){float k=textureLod(uNoise,u/7.3+.13,5.).r*24.,i=floor(k),f=k-i;return mix(textureGrad(uNoise,u+sin(vec2(3.1,7.7)*i),a,b),textureGrad(uNoise,u+sin(vec2(3.1,7.7)*(i+1.)),a,b),smoothstep(.25,.75,f));}
 // ---- ground materials. Two shifted copies of each tile are cross-faded by slow noise, so no repeat is ever seen; a 16 m copy adds the middle scale.
 vec2 gOa,gOb;float gB;
 void shuffle(float n){float k=n*9.,i=floor(k);gOa=fract(sin(vec2(3.1,7.7)*i)*43.7);gOb=fract(sin(vec2(3.1,7.7)*(i+1.))*43.7);gB=smoothstep(.3,.7,k-i);}
@@ -78,7 +80,7 @@ vec4 st(sampler2DArray s,vec2 u,float L,vec2 dx,vec2 dy){return mix(textureGrad(
 /* the unevenness of the land, from kilometres down to a hand: five sheets of noise that lie still on the ground. Each shows once a pixel is small enough for it and stays; none slides along with the zoom. x: brighter or darker, y: warmer or cooler, zw: lean; the mean of exp(x k) is taken care of by the last number, the variance seen */
 struct Uneven{float x,y;vec2 d;float v;};
 Uneven uneven(vec2 q,vec4 nc,vec4 nb,vec4 nz,float px){Uneven u=Uneven(0.,0.,vec2(0),0.);vec2 a=mat2(.8,.6,-.6,.8)*q,ax_=mat2(.8,.6,-.6,.8)*gx,ay_=mat2(.8,.6,-.6,.8)*gy;vec4 T[5];float S[5];T[0]=nc;S[0]=23000.;T[1]=nb;S[1]=4096.;T[2]=nz;S[2]=512.;T[3]=T[4]=vec4(.5);S[3]=37.;S[4]=2.7;if(px<9.)T[3]=ng(a/37.,ax_/37.,ay_/37.);if(px<.7)T[4]=ng(a.yx/2.7+.3,ax_.yx/2.7,ay_.yx/2.7);
- for(int i=0;i<5;i++){float r=smoothstep(S[i]*.25,S[i]*.03,px);vec4 t=(T[i]-.5)*r;u.x+=t.r*.62+t.a*.55;u.y+=t.g;u.d+=t.gb*.6;u.v+=r*.0099;}return u;}
+ for(int i=0;i<5;i++){float r=smoothstep(S[i]*.25,S[i]*.03,px);vec4 t=(T[i]-.5)*r;float a_=i<2?.55:1.;u.x+=(t.r*.62+t.a*.55)*a_;u.y+=t.g*a_;u.d+=t.gb*.6*a_;u.v+=r*.0099*a_*a_;}return u;}
 struct Mat{vec3 c;vec2 d;float h,w;vec4 p;}; // p: roughness (radians), grain size (m), contrast between grains, share of loose stones
 void mat(int l,vec2 q,vec3 tone,float w,float fade,inout Mat m,vec2 dx,vec2 dy){if(w<.07)return;float L=float(l);vec2 u=q*.5;dx*=.5;dy*=.5;vec3 A=lin(textureLod(uMatC,vec3(.5,.5,L),12.).rgb); /* its true mean, so that a material changes the pattern of the ground and never its brightness */
  vec4 a=fade>.01?st(uMatC,u,L,dx,dy):vec4(0,0,0,.5);float bl=max(4.6,log2(max(length(dx),length(dy))*64.+1e-6));vec4 b=textureLod(uMatC,vec3(q.yx/16.+.37,L),bl);vec3 k=mix(vec3(1),lin(a.rgb)/A,fade)*mix(vec3(1),lin(b.rgb)/A,.5);
@@ -93,12 +95,12 @@ const HERE = ` vec4 t0=textureLod(uT0,vT,0.),t1=textureLod(uT1,vec3(((vT.xy*129.
  vS=textureLod(uSoil,geoUV(up),0.);vS.rgb*=vS.rgb;vF=chart(pp,vA);vec3 E_=normalize(vec3(-up.y,up.x,1e-9)),N_=cross(up,E_);float ic_=1./max(length(up.xy),.02);vec3 jx=vec3(dot(Px,E_)*ic_,dot(Px,N_),dot(Px,up)),jy=vec3(dot(Py,E_)*ic_,dot(Py,N_),dot(Py,up));
  vec2 g=geoUV(up);float lod=max(0.,log2(max(dist*uPix,vI.x)/22200.));
  vec4 sea4=mix(textureLod(uSeaA,g,lod),textureLod(uSeaB,g,lod),uSeaMix);vec3 sea=sea4.rgb,mac=sea;float white=1.-sea4.a; /* how much of the land here lies under snow, see snow.js */float urb0=t2.a;
- vec3 geol=vec3(1);float hi=step(.2,t1.a),live=step(1.5,vI.w),paved=smoothstep(.40,.58,t1.a)*(1.-smoothstep(.72,.88,t1.a));if(hi>.5){vec3 J=textureLod(uJuly,g,lod).rgb,h=lin(t1.rgb);if(live<.5&&paved<.01){geol=clamp((h+.01)/(J+.01),.6,1.45);geol=mix(geol,vec3(dot(geol,vec3(.33))),.25);}vec3 S2=h;if(live>.5){vec3 rt=clamp((sea+.01)/(J+.01),.55,1.7);mac=S2*mix(vec3(1),rt,.7*(1.-paved));}else mac=paved>.5?sea:h*min((sea+.004)/(J+.004),vec3(1))+max(sea-J,vec3(0)); /* the land's own colour at every distance, moved by what the month changes: darker by its share, brighter by its amount, as snow does */}
+ vec3 geol=vec3(1);float hi=step(.2,t1.a),live=step(1.5,vI.w),paved=smoothstep(.40,.58,t1.a)*(1.-smoothstep(.72,.88,t1.a))*(1.-smoothstep(30.,90.,dist*uPix)) /* from high up what lies between land and water is a bank, not a road */;if(hi>.5){vec3 J=textureLod(uJuly,g,lod).rgb,h=lin(t1.rgb);if(live<.5&&paved<.01){geol=clamp((h+.01)/(J+.01),.6,1.45);geol=mix(geol,vec3(dot(geol,vec3(.33))),.25);}vec3 S2=h;if(live>.5){vec3 rt=clamp((sea+.01)/(J+.01),.55,1.7);mac=S2*mix(vec3(1),rt,.7*(1.-paved));}else mac=paved>.5?sea:h*min((sea+.004)/(J+.004),vec3(1))+max(sea-J,vec3(0)); /* the land's own colour at every distance, moved by what the month changes: darker by its share, brighter by its amount, as snow does */}
  mac=live>.5?mac:mac;int ax=int(vI.z);gx=pl(Px,ax);gy=pl(Py,ax);vec2 q=pl(vO,ax),Q=pl(vB,ax);float px=dist*uPix;
  float sinl=up.z,alt=length(pe)-6378137.*(1.-.00335281*sinl*sinl),slope=1.-dot(n,up);
  vec4 tm=textureLod(uTemp,g,0.);float T=tm.r*128.-64.+uDT-uLapse*max(alt,0.)*.001;
  float Tw=g.y<.87?tm.b*128.-64.+uDT-uLapse*max(alt,0.)*.001:20.; // warmest month: below about 5 C nothing green grows on a slope
- vec4 nz=ng(q/512.,gx/512.,gy/512.),nb=ng(Q/4096.,gx/4096.,gy/4096.),nc=ng(Q/23000.,gx/23000.,gy/23000.);
+ vec4 nz=ng(q/512.,gx/512.,gy/512.),nb=nq(Q/4096.,gx/4096.,gy/4096.),nc=nq(Q/23000.,gx/23000.,gy/23000.);
  float bare=smoothstep(6.5,3.,Tw+(nb.r-.5)*3.)*(1.-step(1.5,vI.w));
  float fine=smoothstep(2600.,500.,dist);float fp=max(sqrt(length(gx)*length(gy)),1e-4),near=smoothstep(.15,.03,fp); // fp: ground covered by one pixel; it alone decides what is too small to see
  vec3 soil=vS.rgb*exp((nb.a-.5)*.5+(nz.b-.5)*.22);soil=max(mix(vec3(dot(soil,vec3(.21,.72,.07))),soil,1.+(nc.r-.5)*.5+(nb.r-.5)*.3),vec3(.004));vec4 G=vec4(.5,.003,.3,.02);`, WHAT = ` // what is on the ground here
@@ -225,7 +227,7 @@ export const SOIL_FS = LOOK + `uniform highp usampler2D uField;uniform int uFarm
   if(live<.5)col*=1.-.12*rock*(1.-fine);
   col*=1.-(1.-smoothstep(.2,.5,t0.z))*.25; // hollows hold moisture
  }
- if(live<.5&&px<1600.){float md=smoothstep(1600.,500.,px)*smoothstep(2500.,9000.,dist+3000.);vec4 nd=ng(Q.yx/11000.+.2,gx.yx/11000.,gy.yx/11000.);float pa=smoothstep(.35,.65,nb.r*.5+nd.g*.5);float veg=sat((mac.g-mac.r)*12.+.5)*(1.-sand)*(1.-crop);col*=mix(1.,mix(.86+.28*nd.r,mix(1.306,.673,pa),.35+.5*veg),md);col=mix(col,col*mix(vec3(1.12,.98,.966),vec3(.88,1.02,1.034),nb.g),md*.8*(1.-.7*crop));}
+ if(live<.5&&px<1600.){float md=smoothstep(1600.,500.,px)*smoothstep(2500.,9000.,dist+3000.);vec4 nd=nq(Q.yx/11000.+.2,gx.yx/11000.,gy.yx/11000.);float pa=smoothstep(.35,.65,nb.r*.5+nd.g*.5);float veg=sat((mac.g-mac.r)*12.+.5)*(1.-sand)*(1.-crop);col*=mix(1.,mix(.86+.28*nd.r,mix(1.306,.673,pa),(.35+.5*veg)*.4),md) /* measured: land of one kind differs by 6 % between places 11 km apart, 8 % over 40 km */;col=mix(col,col*mix(vec3(1.12,.98,.966),vec3(.88,1.02,1.034),nb.g),md*.35*(1.-.7*crop));}
  // ---- farmland: worked out by a program of its own (FARM_FS)
  float pond=0.,fcv=0.;vec3 fn=vec3(0);
  uvec4 fu=uFarm>0?texelFetch(uField,ivec2(gl_FragCoord.xy),0):uvec4(0);if(fu.w>>31!=0u){float on0=smoothstep(.12,.3,crop)*(1.-rock);fcv=float(fu.y&255u)/255.;pond=float((fu.y>>8)&255u)/255.;fn=(vec3(fu.z&2047u,(fu.z>>11)&2047u,(fu.z>>22)|(((fu.w>>22)&1u)<<10))/2047.-.5)*6.;if(near>.01){hgt=float((fu.y>>16)&255u)/255.;dn=vec2(0);}dn+=(vec2(fu.w&2047u,(fu.w>>11)&2047u)/2047.-.5)*8.;
@@ -250,7 +252,7 @@ export const TERRAIN_FS = LOOK + `uniform highp usampler2D uCrag;uniform highp u
  float icy=smoothstep(.30,.50,dot(mac,vec3(.333)))*smoothstep(9.,2.,T)*(1.-smoothstep(.05,.2,slope));
  // ---- the patchwork of open ground: from the air no hillside is one colour
  vec3 ex=col,col0=col;/* ex: what the patches are on the average */if(live<.5&&px<700.){float open=(1.-rk)*(1.-smoothstep(.25,.7,tree))*(1.-paved)*(1.-fcv)*(1.-smoothstep(.15,.5,sand))*(1.-smoothstep(.05,.3,urb))*(1.-smoothstep(.12,.5,crop))*(1.-icy); /* tilled land has its fields, not this */
-  if(open>.02){vec2 P=Q;vec4 w0=ng(P/2048.+.17,gx/2048.,gy/2048.);vec2 Pw=P+(w0.rg-.5)*500.+(w0.ba-.5)*220.;vec2 Pf=vec2(.8*P.x-.6*P.y,.6*P.x+.8*P.y);vec4 mf=ng(Pf/29311.+.37,vec2(.8*gx.x-.6*gx.y,.6*gx.x+.8*gx.y)/29311.,vec2(.8*gy.x-.6*gy.y,.6*gy.x+.8*gy.y)/29311.),m1=ng(Pw/4096.,gx/4096.,gy/4096.);m1=mix(m1,ng(Pf.yx/9733.+.61,vec2(.6*gx.x+.8*gx.y,.8*gx.x-.6*gx.y)/9733.,vec2(.6*gy.x+.8*gy.y,.8*gy.x-.6*gy.y)/9733.),.55)+(mf-.5)*.35; /* turned and at sizes that share no measure, or the same patch comes back every 4 km */ vec4 m2=ng(Pw.yx/512.+.43,gx.yx/512.,gy.yx/512.),m3=ng(Pw/128.+.71,gx/128.,gy/128.);
+  if(open>.02){vec2 P=Q;vec4 w0=ng(P/2048.+.17,gx/2048.,gy/2048.);vec2 Pw=P+(w0.rg-.5)*500.+(w0.ba-.5)*220.;vec2 Pf=vec2(.8*P.x-.6*P.y,.6*P.x+.8*P.y);vec4 mf=ng(Pf/29311.+.37,vec2(.8*gx.x-.6*gx.y,.6*gx.x+.8*gx.y)/29311.,vec2(.8*gy.x-.6*gy.y,.6*gy.x+.8*gy.y)/29311.),m1=nq(Pw/4096.,gx/4096.,gy/4096.);m1=mix(m1,ng(Pf.yx/9733.+.61,vec2(.6*gx.x+.8*gx.y,.8*gx.x-.6*gx.y)/9733.,vec2(.6*gy.x+.8*gy.y,.8*gy.x-.6*gy.y)/9733.),.55)+(mf-.5)*.35; /* turned and at sizes that share no measure, or the same patch comes back every 4 km */ vec4 m2=ng(Pw.yx/512.+.43,gx.yx/512.,gy.yx/512.),m3=ng(Pw/128.+.71,gx/128.,gy/128.);
    float e1=smoothstep(.52,.56,m1.g+(m2.r-.5)*.45),e2=smoothstep(.54,.59,m1.b+(m2.g-.5)*.55+(m3.r-.5)*.2),e3=smoothstep(.57,.61,m2.b+(m3.g-.5)*.45),r1=smoothstep(700.,170.,px);e1=mix(.342,e1,r1);e2=mix(.279,e2,r1);e3=mix(.238,e3,smoothstep(90.,20.,px));float s1=smoothstep(60.,8.,px),s2=smoothstep(12.,2.,px);
    float cool=smoothstep(19.,13.,Tw)*(1.-smoothstep(.35,.7,dry));
    if(cool>.02){float lu=max(dot(col,vec3(.21,.72,.07)),.004),k=cool*open;
@@ -299,10 +301,10 @@ export const TERRAIN_FS = LOOK + `uniform highp usampler2D uCrag;uniform highp u
  if(crg>0.){vec3 gr=K.g-geo*dot(K.g,geo);float l=length(gr);bump-=gr*min(1.,1.6/max(l,1e-4))*crg*mix(.4,1.,rk)*(1.-paved);}
  bump+=fineB;bump*=1.-icy;cav*=1.-icy;rk*=1.-icy;
  // towns
- if(urb>.02&&px<700.){float ml_=dot(mac,vec3(.3,.6,.1)),ur=ng(Q/2300.,gx/2300.,gy/2300.).a;vec3 tc=mix(col,vec3(.17,.16,.148),.30+.35*ur)*(.72+.3*nz.a+.35*ur);tc*=ml_/max(dot(mix(mac,vec3(.17,.16,.148),.475),vec3(.3,.6,.1))*1.045,.01);float tw=smoothstep(.15,.7,urb)*.8*smoothstep(700.,250.,px);
+ if(urb>.02&&px<700.){float ml_=dot(mac,vec3(.3,.6,.1)),ur=nq(Q/2300.,gx/2300.,gy/2300.).a;vec3 tc=mix(col,vec3(.17,.16,.148),.30+.35*ur)*(.72+.3*nz.a+.35*ur);tc*=ml_/max(dot(mix(mac,vec3(.17,.16,.148),.475),vec3(.3,.6,.1))*1.045,.01);float tw=smoothstep(.15,.7,urb)*.8*smoothstep(700.,250.,px);
   /* quarters of some hundred metres, each with streets of its own direction; blocks between the streets, and in the blocks roofs, yards and trees. What is smaller than a pixel melts into its mean */
   float vis=smoothstep(75.,18.,px)*(1.-paved)*smoothstep(.10,.32,urb);if(vis>.01){vec2 P=Q,D=P/780.,di=floor(D),df=D-di;float b1=9.,b2=9.;ivec2 id=ivec2(0);for(int b_=-1;b_<=1;b_++)for(int a_=-1;a_<=1;a_++){ivec2 c_=ivec2(di)+ivec2(a_,b_);vec2 r_=vec2(a_,b_)+rnd(c_,61)*.8+.1-df;float d=dot(r_,r_);if(d<b1){b2=b1;b1=d;id=c_;}else if(d<b2)b2=d;}
-   vec2 h1=rnd(id,62),h2=rnd(id,63),h3=rnd(id,64);float an=(floor(h1.x*3.)*.26+(ng(Q/9000.,gx/9000.,gy/9000.).r-.5)*5.),ca=cos(an),sa=sin(an);vec2 B=vec2(ca*P.x+sa*P.y,-sa*P.x+ca*P.y),bs=vec2(mix(58.,130.,h1.y),mix(48.,95.,h2.x));B+=(vec2(nz.r,nz.g)-.5)*mix(34.,3.,step(.45,h2.y));
+   vec2 h1=rnd(id,62),h2=rnd(id,63),h3=rnd(id,64);float an=(floor(h1.x*3.)*.26+(nq(Q/9000.,gx/9000.,gy/9000.).r-.5)*5.),ca=cos(an),sa=sin(an);vec2 B=vec2(ca*P.x+sa*P.y,-sa*P.x+ca*P.y),bs=vec2(mix(58.,130.,h1.y),mix(48.,95.,h2.x));B+=(vec2(nz.r,nz.g)-.5)*mix(34.,3.,step(.45,h2.y));
    vec2 bi=floor(B/bs),bf=B-bi*bs,be=min(bf,bs-bf);float ed=min(be.x,be.y),big=(sqrt(b2)-sqrt(b1))*780.*.5,sw=mix(4.,8.,h3.x),st=max(1.-smoothstep(sw-px,sw+px,ed),1.-smoothstep(9.-px,9.+px,big));
    ivec2 bk=ivec2(bi)+id*977;vec2 k1=rnd(bk,65),k2=rnd(bk,66);float park=step(.93,k1.x),dens=smoothstep(.25,.85,urb+(h3.y-.5)*.3);
    vec2 hs_=vec2(mix(11.,26.,dens*k2.x),mix(10.,17.,k2.y)),hi_=floor(bf/hs_),hf=bf-hi_*hs_;ivec2 hk=bk*31+ivec2(hi_);vec2 w1=rnd(hk,67),w2=rnd(hk,68);float gap=mix(2.6,.4,dens),he=min(min(hf.x,hs_.x-hf.x),min(hf.y,hs_.y-hf.y)),row=min(be.x,be.y),inner=smoothstep(26.,34.,row)*(1.-dens*.6),
@@ -345,7 +347,7 @@ col=mix(col,vec3(.27,.215,.15)*(.9+.3*n16.x),smoothstep(.46,.60,v1.g+(v0.a-.5)*.
  if(sn>.01){vec2 wq=vec2(dot(q,vec2(.8,.6)),dot(q,vec2(-.6,.8)));vec4 s1=textureGrad(uMatC,vec3(q/40.,7.),gx/40.,gy/40.),s2=textureGrad(uMatN,vec3(q/8.,7.),gx/8.,gy/8.),s3=textureGrad(uMatN,vec3(wq/vec2(3.,11.),7.),vec2(dot(gx,vec2(.8,.6)),dot(gx,vec2(-.6,.8)))/vec2(3.,11.),vec2(dot(gy,vec2(.8,.6)),dot(gy,vec2(-.6,.8)))/vec2(3.,11.));vec3 sc=uAlb[7]*(.88+.12*s1.a);sc=mix(sc,sc*vec3(.90,.95,1.03),1.-s1.a);col=mix(col,sc,sn);dn=mix(dn,(s2.rg-.5)*.7+(s3.rg-.5)*.9*smoothstep(1.,.15,px),sn*.85);hgt=mix(hgt,.6,sn);G.x=mix(G.x,uMatP[7].x,sn);shd*=1.-sn;damp*=1.-sn;}
   /* glaciers: crevasses open across the way the ice moves where it bends over a step, dirt gathers in long bands along it, blue ice shows where the wind sweeps it. On still snow the wind cuts long low ridges */
  if(sn>.3&&live<.5&&dist<60000.&&T<2.){vec3 dh=geo-up*dot(geo,up);float sl=length(dh),glac_=smoothstep(.45,.7,bright)*smoothstep(4.,-3.,Tw-6.)*sn*(1.-rk);
-  if(glac_>.02){vec2 d2=pl(sl>.004?dh/sl:N_,ax);d2/=max(length(d2),1e-3);vec2 a2=vec2(dot(Q,d2),dot(Q,vec2(-d2.y,d2.x)));vec4 z0=ng(Q/1700.+.4,gx/1700.,gy/1700.);float steep_=smoothstep(.05,.13,sl)*(1.-smoothstep(.45,.7,sl))*smoothstep(.42,.62,z0.r);
+  if(glac_>.02){vec2 d2=pl(sl>.004?dh/sl:N_,ax);d2/=max(length(d2),1e-3);vec2 a2=vec2(dot(Q,d2),dot(Q,vec2(-d2.y,d2.x)));vec4 z0=nq(Q/1700.+.4,gx/1700.,gy/1700.);float steep_=smoothstep(.05,.13,sl)*(1.-smoothstep(.45,.7,sl))*smoothstep(.42,.62,z0.r);
    for(int q_=0;q_<2;q_++){float c=q_==0?46.:15.,v_=smoothstep(c/3.,c/12.,px)*steep_*glac_;if(v_<.01)continue;vec3 n_=lump(vec2(a2.x/c*4.+z0.g*9.,a2.y/c*.55+z0.b*5.),4.,61+q_);float cr=smoothstep(.13,.02,abs(n_.x))*smoothstep(.1,.5,ng(Q.yx/(c*13.)+.2,gx.yx/(c*13.),gy.yx/(c*13.)).g*1.4-.2);col=mix(col,vec3(.10,.27,.40),cr*v_*.85);bump+=dh/max(sl,.01)*sign(n_.x)*cr*v_*.8;}
    float band_=smoothstep(.56,.66,ng(vec2(a2.x/4200.,a2.y/210.)+z0.rg*.2,vec2(dot(gx,d2)/4200.,dot(gx,vec2(-d2.y,d2.x))/210.),vec2(dot(gy,d2)/4200.,dot(gy,vec2(-d2.y,d2.x))/210.)).r)*smoothstep(1.,6.,Tw)*smoothstep(.01,.05,sl);col=mix(col,vec3(.30,.27,.24),band_*glac_*.6);
    float blue=smoothstep(.58,.70,z0.a+(nb.g-.5)*.4)*glac_*smoothstep(.0,.06,sl+.02);col=mix(col,vec3(.42,.62,.74),blue*.45);}
@@ -357,6 +359,8 @@ col=mix(col,vec3(.27,.215,.15)*(.9+.3*n16.x),smoothstep(.46,.60,v1.g+(v0.a-.5)*.
 /* light on it: sun, sky, moon, lamps, and the shine of water */
 export const LIT_FS = COMMON + LIGHT + LAMPS + MIRROR + PLACE + 'uniform sampler2D uNoise;' + `out vec4 o;uniform highp usampler2D uLook;uniform sampler2DArray uT0;uniform sampler2DArray uT1;uniform sampler2D uNight;uniform sampler2DArray uLampT;uniform float uPeople;uniform float uNightK;
 vec4 ng(vec2 u,vec2 a,vec2 b){return textureGrad(uNoise,u,a,b);}
+/* the same without repeats: a slow noise picks one of eight places of the picture and goes over from one to the next, so that from high up no pattern comes back every few kilometres */
+vec4 nq(vec2 u,vec2 a,vec2 b){float k=textureLod(uNoise,u/7.3+.13,5.).r*24.,i=floor(k),f=k-i;return mix(textureGrad(uNoise,u+sin(vec2(3.1,7.7)*i),a,b),textureGrad(uNoise,u+sin(vec2(3.1,7.7)*(i+1.)),a,b),smoothstep(.25,.75,f));}
 ${GROUND}
 void main(){if(!place())discard;ivec2 ip=ivec2(gl_FragCoord.xy);uvec4 c1=texelFetch(uLook,ip,0);vec4 c0=vec4(un9(c1.x),float(c1.y>>24)/255.*1.1);vec3 col=c0.rgb,n=oct(vec2(c1.y&4095u,(c1.y>>12)&4095u)/4095.*2.-1.),geo=oct(textureLod(uT0,vT,0.).xy*2.-1.),pe=uCam+vP,up=normalize(pe);vec4 k1=un4(c1.z),k2=un4(c1.w);float aos=k1.x,hgt=k1.y,shd=k1.z,rk=k1.w,sn=k2.x,damp=k2.y,wood=k2.z,wet=floor(k2.w*255.+.5);bool still_=wet>127.;wet=(still_?wet-128.:wet)/127.;
  float dist=length(vP),px=dist*uPix,sinl=up.z,alt=length(pe)-6378137.*(1.-.00335281*sinl*sinl);vec3 V=-vP/dist;int ax=int(vI.z);gx=pl(Px,ax);gy=pl(Py,ax);vec2 q=pl(vO,ax),Q=pl(vB,ax);float fp=max(sqrt(length(gx)*length(gy)),1e-4),near=smoothstep(.15,.03,fp);
