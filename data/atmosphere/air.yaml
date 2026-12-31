@@ -1,4 +1,6 @@
 # Clear air. Scattering per kilometre at sea level, for (r, g, b) = (680, 550, 440) nm. Haze is separate: haze.yaml.
-rayleigh: { scatter: [0.005802, 0.013558, 0.033100], scale_height_km: 8.0 }
-ozone:    { absorb: [0.000650, 0.001881, 0.000085], centre_km: 25, half_width_km: 15 }
+# Loss per km for the red, green and blue of a screen: the loss at each wavelength, weighted by the spectrum of the sun and by how the eye sees it (sRGB).
+# Not the loss at one wavelength each (680, 550, 440 nm): that puts ozone, which takes orange light, into the green, and every horizon turns violet.
+rayleigh: { scatter: [0.00627, 0.01201, 0.02858], scale_height_km: 8.0 }
+ozone:    { absorb: [0.00275, 0.00173, 0.0], centre_km: 25, half_width_km: 15 }
 top_km: 100
