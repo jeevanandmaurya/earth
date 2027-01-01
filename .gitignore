@@ -6,3 +6,4 @@ __pycache__/
 /build/
 /pipeline/grow/target/
 /pipeline/grow/Cargo.lock
+/pipeline/erode/target/
