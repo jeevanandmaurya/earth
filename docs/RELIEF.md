@@ -26,7 +26,7 @@ No real heights finer than 30 m were at hand, so this stage is fitted to a trend
 
 ## Colours of the layers
 
-Each landform with beds (`data/geosphere/landforms/10_rock.yaml`) lists them with thickness, steepness and colour. The column stands on the lowest ground around (`foot()` in `landform.js`), because rivers have cut down to the oldest bed. On carved ground the beds give only their colours; the steps are in the heights.
+Each landform with beds (`data/geosphere/landforms/10_rock.yaml`) lists them with thickness, steepness and colour. The column stands on the lowest ground around (`foot()` in `landform.js`), because rivers have cut down to the oldest bed. On carved ground the beds give only their colours; the steps are in the heights. The colours are told against the mean of the column, and a class of rock gives only its brightness: its hue is already in the colour of the soil that came from it. Checked against the space station photo [ISS074-E-208838](https://eol.jsc.nasa.gov/SearchPhotos/) of the Grand Canyon: red to green of lit ground 1.38 in the photo, 1.87 before, 1.52 now.
 
 Each piece of ground asks only for what it can show: cells up to 3.3 m go down to 1.8 m, up to 6.5 m to 3.6 m, up to 13 m to 7.2 m, up to 26 m to 29 m, up to 52 m to 58 m, up to 210 m to 115 m, and coarser ones use the stored heights. The ground workers share the blocks: who begins one tells the others.
 
@@ -38,7 +38,12 @@ Fitted on one square of the Grand Canyon (22 km, Copernicus DEM GLO-30, used onl
 |---|---|---|---|---|---|
 | Real, fitted square | 2.4 | 5.3 | 12.5 | 25.8 | 45.7 |
 | Noise, before | 9.1 | 10.6 | 16.9 | 26.7 | 44.5 |
-@APP@
+| Carved alone, unseen square next to it | 2.0 | 4.2 | 9.8 | 19.7 | 36.9 |
+| Real, that square | 2.0 | 4.3 | 9.9 | 20.3 | 37.9 |
+| The finished app, middle of the fitted square | 2.2 | 5.2 | 14.0 | 32.3 | 56.7 |
+| Real, the same middle | 2.5 | 5.6 | 13.2 | 27.9 | 49.4 |
+
+On a second unseen square the sizes were 4 to 23 % off. The rows "carved alone" are from before the known heights were held more firmly (`hold`), which changes them little.
 
 Not good yet:
 
@@ -48,3 +53,5 @@ Not good yet:
 - Dunes, volcanoes and coasts still follow the older rules in `landform.js`.
 
 The tools for fitting are in `pipeline/erode/fit`: `truth.py` cuts the squares, `fit.py` searches the numbers, `score.py` compares, `seam.py` checks where blocks meet, `near.py` and `nfit.py` do the same for the near stage.
+
+Sources: Copernicus DEM GLO-30 (ESA, Airbus; for measuring only). Photo: Earth Science and Remote Sensing Unit, NASA Johnson Space Center.

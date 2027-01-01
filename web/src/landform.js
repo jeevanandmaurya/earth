@@ -122,7 +122,7 @@ export const under = (h, cap) => h > cap ? cap + (h - cap) / 6 : h;
 
 export class Landforms {
   constructor(tree, base) {
-    const g = tree.spheres.geosphere, LF = g.landforms; this.base = base; this.ice = tree.spheres.cryosphere.ice; this.rocks = Object.entries(g.rocks).map(([id, r], i) => ({ id, i, ...r }));
+    const g = tree.spheres.geosphere, LF = g.landforms; this.base = base; this.ice = tree.spheres.cryosphere.ice; /* only how bright a rock is: its hue is in the colour of the soil that came from it, and would count twice */ this.rocks = Object.entries(g.rocks).map(([id, r], i) => { const l = .2126 * r.tint[0] + .7152 * r.tint[1] + .0722 * r.tint[2]; return { id, i, ...r, tint: [l, l, l] }; });
     const rid = Object.fromEntries(this.rocks.map(r => [r.id, r.i])); this.reef = LF.reef; this.sea = LF.sea_floor; this.volc = ['stratovolcano', 'shield_volcano', 'caldera', 'cinder_cone'].map(k => LF[k]);
     const kind = { stratovolcano: 0, shield_volcano: 1, caldera: 2, cinder_cone: 3 };
     this.known = Object.values(g.named_rocks || {}).map(r => ({ ...r, n: normal(r.at[0], r.at[1]), lat: r.at[0], lon: r.at[1], east: 111320 * Math.cos(r.at[0] * RAD), reach: Math.max(...r.rings[0].slice(1)) + APRON }));
