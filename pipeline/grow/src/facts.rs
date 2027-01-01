@@ -28,7 +28,7 @@ fn mixtures(p: &Packet) -> Mix { let (s, w) = decode_blocks(p); let (start, b) =
     for y in 0..NX { for x in 0..NX { let (k, k2) = (y * NX + x, (y / 4) * N4 + x / 4); r.v2[k2] += r.vx[k] / 16.; for c in 0..C { r.m2[k2 * C + c] += r.vx[k] * r.mx[k * C + c] / 16.; } } } for k in 0..N4 * N4 { if r.v2[k] > 0. { for c in 0..C { r.m2[k * C + c] /= r.v2[k]; } } } r }
 impl<'a> Facts<'a> {
     pub fn new(p: &Packet<'a>) -> Self {
-        let g = p.f32(0); let ty = g[1] as i32; let la0 = 90. - ty as f32 * 7.5; let south = la0 <= 0.; let cl = ((la0 - 3.75).to_radians()).cos().max(0.05); let ky = 1.853f32; let kx = ky * cl;
+        let g = p.f32(0); let ty = g[1] as i32; let la0 = 90. - ty as f32 * 7.5; let south = la0 <= 0.; let cl = cosine(la0 - 3.75).max(0.05); let ky = 1.853f32; let kx = ky * cl;
         let hh = p.f32(1); let level = p.i16(2); let kg = p.bytes(3); let ur = p.bytes(4); let mut e = vec![0f32; NN]; for y in 0..N { for x in 0..N { e[y * N + x] = hh[(y + 1) * 454 + x + 1].max(-50.); } }
         // how much of a cell is land: the ground against the water level, sixteen spots in each
         let mut land = vec![1f32; NN]; let (mut lake, mut sea) = (vec![false; NN], vec![false; NN]); let mut over = vec![500f32; NN]; let raw = |x: usize, y: usize| hh[y * 454 + x];
@@ -37,7 +37,7 @@ impl<'a> Facts<'a> {
         let (mut riv, mut big) = (vec![false; NN], vec![false; NN]); mark(p.f32(11), 0., &mut riv); mark(p.f32(11), 90., &mut big);
         let (m1, m4, m16) = (blur(&e, 1), blur(&e, 4), blur(&e, 16)); let dev: Vec<f32> = e.iter().zip(&m4).map(|(a, b)| (a - b) * (a - b)).collect(); let sq = blur(&dev, 4); let (v2_, v8) = (lowest(&e, 2), lowest(&e, 8));
         let people = grid(p.f32(5), 232, 2., -6.); let warm = p.f32(9); let mut col: Vec<Vec<f32>> = Vec::with_capacity(NL); let (mut slope, mut north, mut east) = (vec![0f32; NN], vec![0f32; NN], vec![0f32; NN]);
-        for y in 0..N { for x in 0..N { let i = y * N + x; let gx = (raw(x + 2, y + 1) - raw(x, y + 1)) / (2000. * kx); let gy = (raw(x + 1, y) - raw(x + 1, y + 2)) / (2000. * ky); slope[i] = gx.hypot(gy); north[i] = if south { gy } else { -gy }; east[i] = -gx; } }
+        for y in 0..N { for x in 0..N { let i = y * N + x; let gx = (raw(x + 2, y + 1) - raw(x, y + 1)) / (2000. * kx); let gy = (raw(x + 1, y) - raw(x + 1, y + 2)) / (2000. * ky); slope[i] = (gx * gx + gy * gy).sqrt(); north[i] = if south { gy } else { -gy }; east[i] = -gx; } }
         let by = |b: &[f32]| -> Vec<f32> { e.iter().zip(b).map(|(a, b)| a - b).collect() }; let half = |a: &[u8]| -> Vec<f32> { let mut o = vec![0f32; NN]; for y in 0..N { for x in 0..N { o[y * N + x] = a[((y + 1) >> 1) * 227 + ((x + 1) >> 1)] as f32; } } o };
         let cool = |a: &[f32]| -> Vec<f32> { grid(a, 17, 30., -15.).iter().zip(&e).map(|(t, h)| t - 0.0062 * h.max(0.)).collect() }; let folk: Vec<bool> = people.iter().map(|&v| v > 5.7).collect(); let near = |a: Vec<f32>| a;
         col.push(e.clone()); col.push(slope); col.push(north); col.push(east); col.push(by(&m1)); col.push(by(&m4)); col.push(by(&m16)); col.push(sq.iter().map(|v| v.max(0.).sqrt()).collect()); col.push(by(&v2_)); col.push(by(&v8));
@@ -60,3 +60,5 @@ fn smooth(m: &[f32], v: &[f32], n: usize, b: usize, off: usize, i: usize, o: &mu
     if t > 0. { for z in o.iter_mut() { *z /= t; } } else { // no block with land near by: whatever is nearest
         let (x0, y0) = ((i % N + off) / b, (i / N + off) / b); let mut best = (usize::MAX, 0); for k in 0..n * n { if v[k] > 0. { let d = (k % n).abs_diff(x0).pow(2) + (k / n).abs_diff(y0).pow(2); if d < best.0 { best = (d, k); } } } if best.0 < usize::MAX { o.copy_from_slice(&m[best.1 * C..best.1 * C + C]); } else { o[2] = 1.; } } }
 pub fn decode_blocks(p: &Packet) -> (Vec<u16>, usize) { cover::decode(p.f32(0)[2] as i32, p.bytes(12), p.bytes(13), L) }
+/// of degrees, -90 .. 90: the same to the last bit on every computer, which the library's is not (see Net::known)
+fn cosine(d: f32) -> f32 { let x = d as f64 * 0.017453292519943295; let q = x * x; let mut t = 1f64; let mut s = 1f64; let mut k = 0f64; while k < 20. { t = -t * q / ((k + 1.) * (k + 2.)); s += t; k += 2.; } s as f32 }

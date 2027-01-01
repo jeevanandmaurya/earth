@@ -1,5 +1,5 @@
 // What grows on the land comes out of its causes (growth.js), and its colour out of what is there: plant cover, soil, rock, climate and greenness (landcolor.js), then snow. No picture is stored.
-import { decode, N, ONE } from './cover.js'; import { open } from './landcolor.js'; import { Engine, packet } from './growth.js';
+import { decode, N, ONE } from './cover.js'; import { open } from './landcolor.js'; import { Engine, packet, learned as open_ } from './growth.js';
 const K = 11, TREE = 0, SHRUB = 1, GRASS = 2, CROP = 3, BUILT = 4, ICE = 6, WATER = 7, WET = 8, SRGB = new Uint8Array(4097).map((_, i) => { const v = i / 4096; return Math.round(255 * (v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055)); });
 export const COARSE = 3, MANGROVE = 9, SEA = [22, 38, 62], ICY = [235, 237, 240];
 /** head: start of every tile, enough for blocks of 8 x 8 cells (15 km). u32 count, 816 bytes of start values, count x { u8 tx, u8 ty, u16 step, u32 bytes }, then the bytes */
@@ -11,13 +11,15 @@ function spread(C, W, n) {
   if (!holes) return; for (let j = 0; j < m * m; j++) if (w[j]) { for (let k = 0; k < 3; k++) c[j * 3 + k] /= w[j]; w[j] = Math.min(1, w[j]); } spread(c, w, m);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x, v = W[i]; if (v >= .999) continue; const j = (y >> 1) * m + (x >> 1); for (let k = 0; k < 3; k++) C[i * 3 + k] = C[i * 3 + k] * v + c[j * 3 + k] * (1 - v); }
 }
+/** the month a row of tiles is painted in: each half of the Earth in its own summer, when woods, fields and dry land differ most. What the day changes is laid over it (uJuly in the shaders is the same picture, rough) */
+export const summer = ty => ty < 12 ? 6 : 0;
 export class Land {
   /** code, learned: the engine that grows the land and its rules, see growth.js. Without them there are only the mixtures of blocks */
-  constructor(facts, rules, head, code = null, learned = null) { this.L = open(facts, rules); const h = heads(head); this.at = h.at; this.start = h.start; this.code = code; this.learned = learned; }
+  constructor(facts, rules, head, code = null, learned = null) { this.L = open(facts, rules); const h = heads(head); this.at = h.at; this.start = h.start; this.code = code; const q = learned && open_(learned); this.learned = q && q.net; this.stored = q ? q.at : new Map(); }
   /** made when it is first needed: where others grow the land (landworker.js), never */
   get engine() { if (this.made === undefined) { this.made = null; if (this.code) try { this.made = new Engine(this.code, this.learned); } catch (e) { console.warn('the land cannot be grown here, its patches will be missing:', e.message); } } return this.made; }
   /** what the engine needs to grow a tile, or null where the map has none */
-  needs(tx, ty, G) { const h = this.at.get(tx + '_' + ty); return h && G ? packet(tx, ty, G, this.L, h, this.around(tx, ty), this.start) : null; }
+  needs(tx, ty, G) { const h = this.at.get(tx + '_' + ty); return h && G ? packet(tx, ty, G, this.L, h, this.around(tx, ty), this.start, [this.stored.get(tx + '_' + ty) || new Uint8Array(0)]) : null; }
   /** shares of the classes in a tile, grown from its causes G (gather() in growth.js): { s, n, d, lean }. Where the engine cannot run, the mixtures, drawn smoothly */
   live(tx, ty, G) {
     const h = this.at.get(tx + '_' + ty); if (!h) return { ...this.shares(tx, ty, 1), lean: null }; if (G && this.engine) return { ...this.engine.grow(this.needs(tx, ty, G)), n: N, d: 1 };
@@ -26,7 +28,7 @@ export class Land {
   /** the stored mixtures of the eight tiles around, row by row */
   around(tx, ty) { const o = []; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (i || j) o.push(this.at.get((tx + i + 48) % 48 + '_' + (ty + j)) || null); return o; }
   /** by how much a wood, and a field, differs in colour from the open land around it: 16 x 16 points of the tile x 2 x linear r, g, b, in July */
-  tints(tx, ty, { s }) { const L = this.L, q = L.step, o = new Float32Array(16 * 16 * 6), OPEN = [SHRUB, GRASS, 5, WET, 10], has = 1 | 1 << CROP | OPEN.reduce((a, k) => a | 1 << k, 0); for (let j = 0, p = 0; j < 16; j++) for (let i = 0; i < 16; i++, p += 6) { const S = L.seasons(Math.floor((ty * 7.5 + (j + .5) * .46875) / q), Math.floor((tx * 7.5 + (i + .5) * .46875) / q), 1, 1, [6], has)[0], w = OPEN.map(() => 30); for (let y = 0; y < 28; y += 3) for (let x = 0; x < 28; x += 3) { const c = ((1 + j * 28 + y) * N + 1 + i * 28 + x) * K; OPEN.forEach((k, a) => { w[a] += s[c + k]; }); } const all = w.reduce((a, b) => a + b); for (let c = 0; c < 3; c++) { let open_ = 0; OPEN.forEach((k, a) => { open_ += w[a] / all * S[k * 3 + c]; }); o[p + c] = S[TREE * 3 + c] - open_; o[p + 3 + c] = S[CROP * 3 + c] - open_; } } return o; }
+  tints(tx, ty, { s }) { const L = this.L, q = L.step, o = new Float32Array(16 * 16 * 6), OPEN = [SHRUB, GRASS, 5, WET, 10], has = 1 | 1 << CROP | OPEN.reduce((a, k) => a | 1 << k, 0); for (let j = 0, p = 0; j < 16; j++) for (let i = 0; i < 16; i++, p += 6) { const S = L.seasons(Math.floor((ty * 7.5 + (j + .5) * .46875) / q), Math.floor((tx * 7.5 + (i + .5) * .46875) / q), 1, 1, [summer(ty)], has)[0], w = OPEN.map(() => 30); for (let y = 0; y < 28; y += 3) for (let x = 0; x < 28; x += 3) { const c = ((1 + j * 28 + y) * N + 1 + i * 28 + x) * K; OPEN.forEach((k, a) => { w[a] += s[c + k]; }); } const all = w.reduce((a, b) => a + b); for (let c = 0; c < 3; c++) { let open_ = 0; OPEN.forEach((k, a) => { open_ += w[a] / all * S[k * 3 + c]; }); o[p + c] = S[TREE * 3 + c] - open_; o[p + 3 + c] = S[CROP * 3 + c] - open_; } } return o; }
   /** the stored mixtures of a tile; rest: the bytes that follow the head, for a map that has them (none: coarse). Tiles the map does not have are ice in the far south, sea elsewhere */
   shares(tx, ty, rest, level = rest ? 0 : COARSE) {
     const h = this.at.get(tx + '_' + ty), info = { wide: level ? (N >> level) + 1 : N }; if (!h) { const n = info.wide, s = new Uint16Array(n * n * K); for (let i = ty > 19 ? ICE : WATER; i < s.length; i += K) s[i] = ONE; return { s, n, d: 1 << level }; }
@@ -55,8 +57,8 @@ export class Land {
   /** for the ground close by: what grows there, which way it leans, its colour in July, 452 x 452 x rgba, and what sets woods and fields off */
   tile(tx, ty, G, S = null) { S = S ? { ...S, n: N, d: 1 } : this.live(tx, ty, G); /* S: grown already, by another worker */ return { grow: this.grown(S), lean: S.lean, color: this.july(tx, ty, S), tint: this.tints(tx, ty, S), bare: this.bare(tx, ty) }; }
   /** the colour of bare ground in a tile, 16 x 16 x rgb, in July: what loose stones, mounds and walls of field stone are made of */
-  bare(tx, ty) { const L = this.L, q = L.step, o = new Uint8Array(768), B = 5 * 3; for (let j = 0, p = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const S = L.seasons(Math.floor((ty * 7.5 + (j + .5) * .46875) / q), Math.floor((tx * 7.5 + (i + .5) * .46875) / q), 1, 1, [6], 1 << 5)[0]; for (let k = 0; k < 3; k++) o[p++] = SRGB[Math.max(0, Math.min(4096, S[B + k] * 4096 + .5 | 0))]; } return o; }
-  july(tx, ty, S) { const C = this.colours(tx, ty, S, 6), o = new Uint8ClampedArray(N * N * 4); for (let i = 0, j = 0; i < o.length; i += 4) { for (let k = 0; k < 3; k++) o[i + k] = SRGB[Math.min(4096, C[j++] * 4096 + .5 | 0)]; o[i + 3] = 255; } return o; }
+  bare(tx, ty) { const L = this.L, q = L.step, o = new Uint8Array(768), B = 5 * 3; for (let j = 0, p = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const S = L.seasons(Math.floor((ty * 7.5 + (j + .5) * .46875) / q), Math.floor((tx * 7.5 + (i + .5) * .46875) / q), 1, 1, [summer(ty)], 1 << 5)[0]; for (let k = 0; k < 3; k++) o[p++] = SRGB[Math.max(0, Math.min(4096, S[B + k] * 4096 + .5 | 0))]; } return o; }
+  july(tx, ty, S) { const C = this.colours(tx, ty, S, summer(ty)), o = new Uint8ClampedArray(N * N * 4); for (let i = 0, j = 0; i < o.length; i += 4) { for (let k = 0; k < 3; k++) o[i + k] = SRGB[Math.min(4096, C[j++] * 4096 + .5 | 0)]; o[i + 3] = 255; } return o; }
   /** one row of tiles of the whole world, from the mixtures, w x h, in some months: { y: its first line, rows: rgba for each month }. tiles: '1' for every tile with land */
   row(ty, months, w, h, tiles) {
     const y0 = Math.ceil(ty / 24 * h - .5), y1 = Math.ceil((ty + 1) / 24 * h - .5), rows = months.map(() => { const a = new Uint8Array(w * (y1 - y0) * 4), z = ty > 19 ? ICY : SEA; for (let i = 0; i < a.length; i += 4) { a[i] = z[0]; a[i + 1] = z[1]; a[i + 2] = z[2]; a[i + 3] = 255; } return a; });

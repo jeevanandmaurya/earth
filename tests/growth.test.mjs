@@ -9,3 +9,8 @@ test('the same causes grow the same land; without the engine there is still land
 });
 test('steep ground is not ploughed, valley floors are', async () => { // the Alps: fields and meadows below, bare rock and ice above
   const G = await grown(), S = G.live(25, 5), h = G.causes(25, 5)[0]; let low = [0, 0], high = [0, 0]; for (let y = 1; y < 451; y++) for (let x = 1; x < 451; x++) { const p = (y * 452 + x) * 11, e = h[(y + 1) * 454 + x + 1], q = e < 700 ? low : e > 2200 ? high : null; if (q) { q[0]++; q[1] += S.s[p + 3] / 16384; } } assert.ok(low[1] / low[0] > .15 && high[1] / high[0] < .01, `${(low[1] / low[0]).toFixed(3)} ${(high[1] / high[0]).toFixed(3)}`); });
+/** What the causes cannot tell is stored, and can only be read with exactly the causes it was written with. Once the learner had been given other heights than the app, and every tile was quietly wrong */
+test('the stored facts fit the causes the app gathers', async () => {
+  const G = await grown(), L = G.land, E = L.engine; for (const [x, y] of [[25, 5], [14, 17], [34, 8], [16, 12], [30, 9], [38, 7]]) { E.grow(L.needs(x, y, G.causes(x, y))); assert.equal(E.x.astray(), 0, `tile ${x} ${y}`); }
+  const c = G.causes(25, 5); c[0] = c[0].map(h => h + 30); const said = console.warn; console.warn = () => {}; const b = E.grow(L.needs(25, 5, c)); console.warn = said; assert.equal(E.x.astray(), 1, 'other heights are noticed'); for (let i = 0; i < b.s.length; i += 1111) { let t = 0; for (let k = 0; k < 11; k++) t += b.s[i + k]; assert.equal(t, 16384); }
+});

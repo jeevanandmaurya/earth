@@ -1,5 +1,5 @@
 // Decodes and samples the real-world base maps (byte layout: docs/DATA.md).
-import { clamp, normal, A, enu } from './math.js';
+import { fine as finer, PER } from './relief.js'; import { clamp, normal, A, enu } from './math.js';
 import { decode, quant } from './wavelet.js'; import { open } from './basefile.js'; import { Sheet } from './sheet.js';
 export const BW = 3600, BH = 1800, T = 450, TB = 454, TH = 227, DRY = -32000;
 export const gunzip = async b => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
@@ -62,6 +62,8 @@ export function cubic(a, w, h, x, y, wrap) { // Catmull-Rom: passes through the 
   const row = k => { const r = clamp(y0 + k, 0, h - 1) * w; return a[r + i0] * w0 + a[r + i1] * w1 + a[r + i2] * w2 + a[r + i3] * w3; };
   return row(-1) * s * (-.5 + s * (1 - .5 * s)) + row(0) * (1 + s * s * (1.5 * s - 2.5)) + row(1) * s * (.5 + s * (2 - 1.5 * s)) + row(2) * s * s * (.5 * s - .5);
 }
+/** block(bx, by, steps): the finer ground that is there (relief.js), or null. null: there is none at all */
+export const deep = { block: null };
 // The 4 x 4 samples around the map cells looked at last: neighbouring points mostly share theirs. Slots 0..63 for tiles, 64..127 for the base map; CK: column, row, whose
 const CK = new Int32Array(128 * 3).fill(0x7fffffff), CV = new Float64Array(128 * 16);
 /** Catmull-Rom through 16 samples at CV[o]: the same as cubic() */
@@ -96,6 +98,11 @@ function crisp(a) {
     const w = clamp((Math.abs(r - l) + Math.abs(d - u) + Math.abs(lap) - 170) / 260, 0, 1), v = h - CRISP * w * lap; o[i] = Math.round(lap > 0 ? Math.max(v, Math.min(h, l, r, u, d)) : v); }
   return o;
 }
+/** Some rivers are in the data twice: as measured on pictures, and as a rough line from a model of the flow, kilometres beside it, with one estimated width all along. The rough one goes where a measured one of about its size runs along most of it. U: units of p in metres */
+export function once(list, U) {
+  const rough = r => { for (let i = 1; i < r.W.length; i++) if (r.W[i] !== r.W[0]) return false; return r.w >= 60; }, real = list.filter(r => r.W && !rough(r) && r.w >= 40); if (!real.length) return list;
+  return list.filter(r => { if (!r.W || !rough(r)) return true; let near = 0, long = 0; const n = r.p.length / 2; for (let i = 2; i < r.p.length; i += 2) long += Math.hypot(r.p[i] - r.p[i - 2], r.p[i + 1] - r.p[i - 1]) * U; if (long < 12000) return true; /* a short one may be the last stretch of a tributary */ for (let i = 0; i < n; i++) { const x = r.p[i * 2], y = r.p[i * 2 + 1]; if (real.some(q => { if (q.w < r.w * .4) return false; for (let k = 0; k < q.p.length; k += 2) { const a = (q.p[k] - x) * U, b = (q.p[k + 1] - y) * U; if (a * a + b * b < 9e6) return true; } return false; })) near++; } return near < n * .8; });
+}
 /** The measured line of a river has a point every hundred metres and more, so a fall is spread out over as much. Where the water drops steeply it does so at one place: the drop is
  *  drawn together to a step in the middle, a third as long as it is high (steeper water could not be told from the walls that close cracks in the ground) */
 export function falls(p, W, Z, ty) {
@@ -106,7 +113,7 @@ export function falls(p, W, Z, ty) {
 export class Tile {
   /** wave: elevation bitstream, b: the unzipped rest, fine: the fine level or null */
   constructor(tx, ty, wave, b, base, fine = null) {
-    this.tx = tx; this.ty = ty; const n = TB * TB, m = TH * TH; let o = 0; this.fine = fine?.length ? fine : null; this.id = serial++ * 16; this.far = false; /* far: use the one-minute level only */ this.look = null; /* (tx, ty) => the tile next door, or null */ this.summits = []; this.saw = null; this.key = 0; /* a new number whenever the neighbours may have changed */
+    this.tx = tx; this.ty = ty; const n = TB * TB, m = TH * TH; let o = 0; this.fine = fine?.length ? fine : null; this.id = serial++ * 16; this.far = false; this.steps = 0; /* how many times twice as fine as the known heights, see relief.js. far: use the one-minute level only */ this.look = null; /* (tx, ty) => the tile next door, or null */ this.summits = []; this.saw = null; this.key = 0; /* a new number whenever the neighbours may have changed */
     if (this.fine) { const d = new DataView(fine.buffer, fine.byteOffset), k = d.getUint16(2, true); this.at = []; let p = 4; for (let i = 0; i < k; i++, p += 8) { const x = d.getInt16(p, true) / 8, y = d.getInt16(p + 2, true) / 8, lat = 90 - (ty + y / TF) * 7.5, lon = (tx + x / TF) * 7.5 - 180; this.summits.push({ lat, lon, n: normal(lat, lon), h: d.getInt16(p + 4, true), crater: d.getUint16(p + 6, true) }); } let q = p + 64; for (let i = 0; i < 16; i++, p += 4) { const u = d.getUint32(p, true), len = u & 0xFFFFFF; this.at.push(len ? [q, len, (u >>> 24) * 4] : null); q += len; } }
     const r = decode(wave, TB, this.fine ? quant(fine[0] * 4) : undefined); this.h = new Float32Array(n);
     for (let y = 0, i = 0; y < TB; y++) { // rebuild the bilinear prediction, then add the residual
@@ -139,16 +146,25 @@ export class Tile {
       const k = u16(o, count, r), p = new Float32Array(k * 2), Z = new Float32Array(k), W = new Uint16Array(k); let x = i32(o + 2 * count, count, r), y = i32(o + 6 * count, count, r), a = 0, c = 0, m = 0;
       for (let i = 0; i < k; i++, s++) { p[i * 2] = (x += step(0, s)) * U; p[i * 2 + 1] = (y += step(1, s)) * U; W[i] = a += step(2, s); m = Math.max(m, a); Z[i] = (c += step(3, s)) / 4; } this.rivers.push({ w: m, ...falls(p, W, Z, this.ty), ...extent(p, this.tx, this.ty) });
     }
+    this.courses = this.rivers; /* the land was learned with all of them (gather() in growth.js) */ this.rivers = once(this.rivers, 7.5 * 111195);
   }
   /** map height. The samples around a cell are kept (CK), so look has to be a new function whenever other tiles have been loaded; the worker makes one for every piece */
   height(lat, lon) {
-    if (this.look !== this.saw || !this.key) { this.saw = this.look; this.key = ++serial * 2; } const u = (lon + 180) / 7.5 - this.tx, v = (90 - lat) / 7.5 - this.ty, fine = !!this.fine && !this.far, x = fine ? u * TF - .5 : u * T + 1.5, y = fine ? v * TF - .5 : v * T + 1.5, i = Math.floor(x), j = Math.floor(y);
+    if (this.steps && this.fine && !this.far && deep.block) return this.sharp(lat, lon); if (this.look !== this.saw || !this.key) { this.saw = this.look; this.key = ++serial * 2; } const u = (lon + 180) / 7.5 - this.tx, v = (90 - lat) / 7.5 - this.ty, fine = !!this.fine && !this.far, x = fine ? u * TF - .5 : u * T + 1.5, y = fine ? v * TF - .5 : v * T + 1.5, i = Math.floor(x), j = Math.floor(y);
     const s = i & 7 | (j & 7) << 3, id = this.key + (fine ? 1 : 0); if (CK[s * 3] !== i || CK[s * 3 + 1] !== j || CK[s * 3 + 2] !== id) { this.cell(s, i, j, fine); CK[s * 3] = i; CK[s * 3 + 1] = j; CK[s * 3 + 2] = id; }
     const h = surface(s * 16, x - i, y - j); return fine ? h / 2 : h;
   }
   heights(LA, LO, i0, i1, out) {
-    if (i0 >= i1) return; this.height(LA[i0], LO[i0]); const fine = !!this.fine && !this.far, tx = this.tx, ty = this.ty, per = fine ? TF : T, off = fine ? -.5 : 1.5, id = this.key + (fine ? 1 : 0), half = fine ? .5 : 1; // height() has renewed the key
+    if (i0 >= i1) return; if (this.steps && this.fine && !this.far && deep.block) { for (let i = i0; i < i1; i++) out[i] = this.sharp(LA[i], LO[i]); return; } this.height(LA[i0], LO[i0]); const fine = !!this.fine && !this.far, tx = this.tx, ty = this.ty, per = fine ? TF : T, off = fine ? -.5 : 1.5, id = this.key + (fine ? 1 : 0), half = fine ? .5 : 1; // height() has renewed the key
     for (let i = i0; i < i1; i++) { const x = ((LO[i] + 180) / 7.5 - tx) * per + off, y = ((90 - LA[i]) / 7.5 - ty) * per + off, a = Math.floor(x), b = Math.floor(y), s = a & 7 | (b & 7) << 3; if (CK[s * 3] !== a || CK[s * 3 + 1] !== b || CK[s * 3 + 2] !== id) { this.cell(s, a, b, fine); CK[s * 3] = a; CK[s * 3 + 1] = b; CK[s * 3 + 2] = id; } out[i] = surface(s * 16, x - a, y - b) * half; }
+  }
+  /** the height as the map has it, whatever piece is being built: for plans that must come out the same everywhere */
+  known(lat, lon) { const s = this.steps; this.steps = 0; const h = this.height(lat, lon); this.steps = s; return h; }
+  /** the same with the ground that water has shaped; where that is not there, the known heights */
+  sharp(lat, lon) {
+    if (this.look !== this.saw || !this.key) { this.saw = this.look; this.key = ++serial * 2; } const S = this.steps, per = PER << S, x = (lon + 180) * per - .5, y = (90 - lat) * per - .5, i = Math.floor(x), j = Math.floor(y), s = i & 7 | (j & 7) << 3, id = -(this.key * 8 + S);
+    if (CK[s * 3] !== i || CK[s * 3 + 1] !== j || CK[s * 3 + 2] !== id) { let gone = false; for (let b = 0; b < 4 && !gone; b++) for (let c = 0; c < 4; c++) { const h = finer(i - 1 + c, j - 1 + b, S, deep.block); if (h !== h) { gone = true; break; } CV[s * 16 + b * 4 + c] = h; } if (gone) { CK[s * 3 + 2] = 0x7fffffff; this.steps = S > 4 ? 4 : 0; const h = this.height(lat, lon); this.steps = S; return h; } CK[s * 3] = i; CK[s * 3 + 1] = j; CK[s * 3 + 2] = id; }
+    return surface(s * 16, x - i, y - j);
   }
   /** the samples around a cell, from one block; near its edge they come one by one from whoever owns them, so blocks and tiles meet without a step */
   cell(s, i, j, fine) {

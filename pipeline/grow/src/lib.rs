@@ -1,6 +1,6 @@
 //! Grows what covers the land from what causes it. One source: `wasm.rs` makes web/src/fast/grow.wasm for the app, `main.rs` the program that learns the rules and examines them.
 //! A tile is 452 x 452 cells of 1/60 degree, the outer ring belongs to its neighbours. What goes in is one packet, written by web/src/growth.js for both, so app and learner see the same.
-pub mod cover; pub mod facts; pub mod rules; pub mod land; pub mod world;
+pub mod cover; pub mod facts; pub mod land; pub mod net; pub mod world;
 pub const N: usize = 452; pub const NN: usize = N * N; pub const ONE: i32 = 16384;
 /// classes of the cover map; water (7) is not grown: coasts, lakes and rivers are real
 pub const K: usize = 11; pub const WATER: usize = 7; pub const C: usize = 10; pub const FROM: [usize; C] = [0, 1, 2, 3, 4, 5, 6, 8, 9, 10];

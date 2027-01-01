@@ -2,6 +2,7 @@
 // They ask over the channel 'earth-land-<build>': { want: [name, tx, ty, who] }. Who asks first is told { send: name, to: who } and sends the causes of the tile (growth.js) over 'earth-causes-<build>', where only this worker listens.
 // The answer goes to all: [name, land] or { fail: name, error }. If this worker is not there, worker.js does the work. A computer with room and hands to spare grows several tiles at once: grower.js, workers that hold the engine and nothing else.
 import { Land, files } from './land.js'; import { Store } from './store.js'; import { Extras } from './extras.js';
+const ROOM = (globalThis.navigator?.deviceMemory ?? 4) > 4 ? 32 : 4; /* grown tiles kept, 1.5 MB each: from high up every worker needs the same ones, and to grow one takes a second */
 const REST = (globalThis.navigator?.deviceMemory ?? 4) > 4 ? 60000 : 4000; /* idle for so long: let the land go. Small devices need the room at once */
 const store = new Store(), wants = new Map(), done = new Map(), line = new MessageChannel(), turns = []; line.port1.onmessage = () => turns.shift()(); const turn = () => new Promise(r => { turns.push(r); line.port2.postMessage(0); });
 let land = null, talk = null, lent = null, at = null, on = false, idle = 0; const causes = new Map(), asked = new Map(), growing = new Set(), HANDS = (globalThis.navigator?.deviceMemory ?? 4) >= 8 && navigator.hardwareConcurrency >= 8 && globalThis.Worker ? 3 : 0; let crew = null;
@@ -12,7 +13,7 @@ const dismiss = () => { for (const w of crew || []) w.terminate(); crew = null; 
 function grow(L, tx, ty, G) { const w = hire(L)?.filter(w => !w.dead).sort((a, b) => a.jobs.size - b.jobs.size)[0], p = w && L.needs(tx, ty, G); if (!p) return null; const k = tx + '_' + ty; return new Promise(ok => { w.jobs.set(k, ok); w.postMessage([k, p], [p.buffer]); }); }
 const open = () => land ||= files(store, at.root, at.build).then(f => new Land(...f)).catch(e => { land = null; throw e; });
 const rest = () => { clearTimeout(idle); idle = setTimeout(() => { if (!on && !growing.size) { land = null; done.clear(); dismiss(); } }, REST); };
-const say = (k, c) => { done.delete(k); done.set(k, c); if (done.size > 4) done.delete(done.keys().next().value); wants.delete(k); asked.delete(k); causes.delete(k); talk.postMessage([k, c]); }, sorry = (k, e) => { wants.delete(k); asked.delete(k); causes.delete(k); talk.postMessage({ fail: k, error: String(e.message || e) }); };
+const say = (k, c) => { done.delete(k); done.set(k, c); if (done.size > ROOM) done.delete(done.keys().next().value); wants.delete(k); asked.delete(k); causes.delete(k); talk.postMessage([k, c]); }, sorry = (k, e) => { wants.delete(k); asked.delete(k); causes.delete(k); talk.postMessage({ fail: k, error: String(e.message || e) }); };
 async function draw() {
   if (on) return; on = true;
   try { const L = await open(); for (;;) { const ready = [...wants].find(([k]) => done.has(k) || causes.has(k) && !growing.has(k)); if (!ready) break; const [k, [tx, ty]] = ready; if (done.has(k)) { say(k, done.get(k)); continue; } const G = causes.get(k);

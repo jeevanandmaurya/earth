@@ -1,0 +1,16 @@
+[package]
+name = "erode"
+version = "1.0.0"
+edition = "2021"
+[profile.release]
+opt-level = 3
+panic = "abort"
+[lib]
+name = "erode"
+path = "src/lib.rs"
+[[bin]]
+name = "erode"
+path = "src/main.rs"
+[[bin]]
+name = "erosion"
+path = "src/wasm.rs"
