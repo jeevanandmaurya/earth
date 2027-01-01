@@ -49,7 +49,7 @@ Still too rough at 5 and 10 m in the Canyon, and too smooth at 20 and 40 m on ge
 
 Each landform with beds (`data/geosphere/landforms/10_rock.yaml`) lists them with thickness, steepness and colour. The column stands on the lowest ground around (`foot()` in `landform.js`), because rivers have cut down to the oldest bed. On carved ground the beds give only their colours; the steps are in the heights. The colours are told against the mean of the column, and a class of rock gives only its brightness: its hue is already in the colour of the soil that came from it. Checked against the space station photo [ISS074-E-208838](https://eol.jsc.nasa.gov/SearchPhotos/) of the Grand Canyon: red to green of lit ground 1.38 in the photo, 1.87 before, 1.52 now.
 
-Each piece of ground asks only for what it can show: cells up to 3.3 m go down to 1.8 m, up to 6.5 m to 3.6 m, up to 13 m to 7.2 m, up to 26 m to 29 m, up to 52 m to 58 m, up to 210 m to 115 m, and coarser ones use the stored heights. The ground workers share the blocks: who begins one tells the others.
+Each piece of ground asks only for what it can show: cells up to 3.3 m go down to 1.8 m, up to 6.5 m to 3.6 m, up to 13 m to 7.2 m, up to 26 m to 29 m, up to 52 m to 58 m, up to 210 m to 115 m, and coarser ones use the stored heights. The ground workers share the blocks. On computers with six cores or more up to four small workers do nothing but carve (`web/src/carve.js`): a ground worker puts together what has to be known, every block belongs to one carver, and the result goes to all. If they do not answer, the ground workers carve themselves.
 
 ## How good is it?
 

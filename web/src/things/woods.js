@@ -28,11 +28,13 @@ export function far(c) {
         if (P.gap && P.edge && f.ed < band / 2 && f.ed < f.bd + 1e-6) { const V = f.ex <= f.ey, side = V ? (f.fx < f.w / 2 ? -f.ex : f.ex) : (f.fy < f.l / 2 ? -f.ey : f.ey), t = (R(1) - .5) * step; tree(pick(S.edge.trees, R(4)), 'hedge', A / (band * P.gap), V ? side : t, V ? t : side); continue; }
         if (tr && !f.off) { const id = pick(tr.species, R(4)); tree(id, tr.wild ? 'woodlot' : plant(flora, id)?.palm ? 'palm_grove' : 'orchard', A / (tr.gap_m * tr.row_m), (R(1) - .5) * step * .5, (R(2) - .5) * step * .5, tr.wild ? 0 : tr.crown_m); continue; }
         if (S.field_trees.per_ha) { tree(pick(S.field_trees.species, R(4)), 'field_tree', S.field_trees.per_ha * A / 1e4, (R(1) - .5) * step, (R(2) - .5) * step); continue; } } }
-    const gx = (i + R(1)) / N * 128, gy = (j + R(2)) / N * 128, k = c.at(gx, gy), tree = grid.VEG[k * 4]; if (tree < .02 || grid.W[k] < .5) continue; const { cover, forest, wild, street, own } = kinds[all.of ? all.of(gx, gy) : 0], town = grid.URBF[k] > .16, m = town ? street : wild; if (!m) continue;
+    const gx = (i + R(1)) / N * 128, gy = (j + R(2)) / N * 128, k = c.at(gx, gy), tree = grid.VEG[k * 4]; if (tree < .02 || grid.W[k] < .5 || steep(c, gx, gy) > U(h, 9)) continue; const { cover, forest, wild, street, own } = kinds[all.of ? all.of(gx, gy) : 0], town = grid.URBF[k] > .16, m = town ? street : wild; if (!m) continue;
     const s = choose(m, R(4)), t = K(town ? 'street_trees' : s.palm ? 'palm_stand' : tree > .45 ? (s.shape === SHAPE.cone ? 'conifer_wood' : 'closed_wood') : forest ? 'open_wood' : 'savanna'), v = t.vary.tall;
     const H = lerp(s.h[0], s.h[1], lerp(v[0], v[1], Math.pow(R(5), flora.skew))) * (town ? .92 : forest ? .955 * lerp(.62, 1, smooth(.05, .45, tree)) : cover < .06 ? .55 : 1); stand(t, s, tree * A / own, s.across(H), H, c.spot(gx, gy), h);
   }
 }
+/** share of the trees that find no hold: none up to 37 degrees, nearly all at 50, as in the ground's own canopy (shaders/terrain.js) */
+const steep = (c, gx, gy) => { const H = c.grid.H, x = Math.min(127, Math.max(1, Math.round(gx))), y = Math.min(127, Math.max(1, Math.round(gy))), d = c.size / 64, a = (H[c.at(x + 1, y)] - H[c.at(x - 1, y)]) / d, b = (H[c.at(x, y + 1)] - H[c.at(x, y - 1)]) / d; return .9 * smooth(.20, .36, 1 - 1 / Math.sqrt(1 + a * a + b * b)); };
 const PLANT = new Map(), MIX = new Map();
 /** a kind of tree as seen from afar, or null for what is no tree */
 function plant(flora, id) {

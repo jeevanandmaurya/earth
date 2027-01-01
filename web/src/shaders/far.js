@@ -14,7 +14,7 @@ float tempAt(vec2 g,vec3 p){vec3 u=normalize(p);float alt=length(p)-6378137.*(1.
 export const FAR_VS = `precision highp usampler2D;` + COMMON + SEASON + TINT + `
 uniform vec4 uCold;uniform float uRise;uniform vec3 uDry;uniform vec3 uBrief;
 layout(location=0)in uvec4 iPage; // page, piece, records on it, -
-uniform highp usampler2D uRec;uniform highp sampler2D uPiece;uniform mat4 uVP;uniform float uLog;uniform float uTreeFar;uniform float uReach;uniform float uLeast;uniform float uOnly;uniform vec3 uEye; // uEye: direction things are looked at from; 0 0 0: the camera. uLeast: lower things are left out
+uniform highp usampler2D uRec;uniform highp sampler2D uPiece;uniform mat4 uVP;uniform float uLog;uniform float uTreeFar;uniform float uWoodEnd;uniform float uReach;uniform float uLeast;uniform float uOnly;uniform vec3 uEye; // uEye: direction things are looked at from; 0 0 0: the camera. uLeast: lower things are left out
 out vec3 vP;out vec3 vN;flat out vec3 fN;flat out vec3 fC;out vec3 vC;out vec2 vQ;flat out vec2 vL;flat out vec4 vK;flat out float vS; // vK: crown, smooth, share of a pixel, number of its own; vS: snow; vL: leaves (bare share, number of the thing); vQ: metres across a crown
 const float FROM[8]=float[8](${FROM.map(v => v.toFixed(1)).join()},0.);
 vec3 c565(uint v){return pow(vec3(float((v>>11)&31u)/31.,float((v>>5)&63u)/63.,float(v&31u)/31.),vec3(2.2));}
@@ -32,7 +32,8 @@ void main(){int v=gl_VertexID%NV,r=gl_VertexID/NV,p=int(iPage.y);gl_Position=vec
  vec3 S=vec3(sq(R.z&255u)*${WIDE}.,sq((R.z>>8)&255u)*${WIDE}.,sq((R.z>>16)&255u)*${HIGH}.),ca=c565(R.w&65535u),cb=c565(R.w>>16);float dist=length(foot),px=dist*uPix,go=D.w; // a pixel in metres; how much of it stands already
  float id=fract(float(r)*.7548777+seed*3.17);if(O.w<0.?id<-O.w:id>O.w)return; // one after the other comes or goes
  if(from==7u){float u=mix(.42,1.,fract(float(r)*.5698403+seed*5.3));go*=smoothstep(u-.05,u+.03,dist/(uTreeFar*clamp(.18+S.z*1.2/22.,.25,1.15)));} /* pictures of trees thin out over this stretch: as many crowns take over */
- else if(from>0u&&from<7u)go*=smoothstep(.86,1.,dist/(FROM[from]*uReach));if(go<=0.||S.z<uLeast)return;S.xy*=O.z;S.z*=go;if(S.z<2.2)vL.x=-1.; /* too low for a room: a beast or a car has no lit window at night */
+ if(s>2u&&s<6u&&uWoodEnd>0.){float u=mix(.86,1.10,fract(id*7.13+seed));go*=1.-smoothstep(u-.10,u,dist/uWoodEnd);} /* crowns go one by one before the last pieces that have any end: the ground has the canopy from there on */
+ if(from>0u&&from<7u)go*=smoothstep(.86,1.,dist/(FROM[from]*uReach));if(go<=0.||S.z<uLeast)return;S.xy*=O.z;S.z*=go;if(S.z<2.2)vL.x=-1.; /* too low for a room: a beast or a car has no lit window at night */
  vec3 eye=dot(uEye,uEye)>.5?uEye:-foot/dist,X,n=U;float a=1.,ht=0.;vec2 g=geoUV(normalize(uCam+foot));
  if(s==6u){vec3 T=normalize(cross(U,eye)+vec3(1e-5));float w=max(S.x,px*1.05);a=min(1.,S.x/w);float x=(v==0||v==3)?-.5:.5,y=v<2?0.:1.;X=foot+T*x*w+U*y*S.z;n=normalize(eye+U*.2);fN=n;fC=mix(cb,ca,y);ht=1.;vL.x=-1.;}
  else if(s>2u&&s<6u){ // crowns: the outline of an egg, whatever side it is seen from
@@ -48,6 +49,7 @@ void main(){int v=gl_VertexID%NV,r=gl_VertexID/NV,p=int(iPage.y);gl_Position=vec
   uint year=R.y>>24;vec3 leaf;if(year==0u)leaf=groundColour(g,cb,ca)*(.82+.40*fract(seed*7.7));else{ // the same leaves, tints and calendar as plants.js
    float T=tempAt(g,uCam+foot);vec3 st=year==2u?(uRise>.5?vec3(0.,.8-.8*smoothstep(uCold.x,uCold.y,T),1.-smoothstep(uCold.z,uCold.w,T)):vec3(1.-smoothstep(uCold.x,uCold.y,T),0.,1.-smoothstep(uCold.z,uCold.w,T))):year==3u?uDry:year==4u?uBrief:vec3(0);
    leaf=ca*mix(vec3(1),treeTint(vec4(0.,id,seed,0.)),.8);if(year>1u)leaf=turned(leaf,ca,cb,st.x,fract(seed*3.7+id),.5)*mix(vec3(1),vec3(1.35,1.18,.9),st.y);leaf=mix(leaf,vec3(.105,.088,.072),st.z*.8);vL.x=st.z;}
+  if(uWoodEnd>0.)leaf*=mix(vec3(1),vec3(1.06,1.15,.80),smoothstep(.35,.9,dist/uWoodEnd)); /* many crowns with their shadows come out darker and bluer than the wood they stand for: measured from above over rain forest and taiga. Where the ground takes over both are alike */
   fC=leaf;vC=leaf*(.94+.12*l);
 #ifdef QUAD
   vQ=k*1.04;

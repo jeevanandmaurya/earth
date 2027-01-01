@@ -1,5 +1,5 @@
 // Decodes and samples the real-world base maps (byte layout: docs/DATA.md).
-import { fine as finer, PER } from './relief.js'; import { clamp, normal, A, enu } from './math.js';
+import { patch, PER } from './relief.js'; import { clamp, normal, A, enu } from './math.js';
 import { decode, quant } from './wavelet.js'; import { open } from './basefile.js'; import { Sheet } from './sheet.js';
 export const BW = 3600, BH = 1800, T = 450, TB = 454, TH = 227, DRY = -32000;
 export const gunzip = async b => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
@@ -163,7 +163,7 @@ export class Tile {
   /** the same with the ground that water has shaped; where that is not there, the known heights */
   sharp(lat, lon) {
     if (this.look !== this.saw || !this.key) { this.saw = this.look; this.key = ++serial * 2; } const S = this.steps, per = PER << S, x = (lon + 180) * per - .5, y = (90 - lat) * per - .5, i = Math.floor(x), j = Math.floor(y), s = i & 7 | (j & 7) << 3, id = -(this.key * 8 + S);
-    if (CK[s * 3] !== i || CK[s * 3 + 1] !== j || CK[s * 3 + 2] !== id) { let gone = false; for (let b = 0; b < 4 && !gone; b++) for (let c = 0; c < 4; c++) { const h = finer(i - 1 + c, j - 1 + b, S, deep.block); if (h !== h) { gone = true; break; } CV[s * 16 + b * 4 + c] = h; } if (gone) { CK[s * 3 + 2] = 0x7fffffff; this.steps = S > 4 ? 4 : 0; const h = this.height(lat, lon); this.steps = S; return h; } CK[s * 3] = i; CK[s * 3 + 1] = j; CK[s * 3 + 2] = id; }
+    if (CK[s * 3] !== i || CK[s * 3 + 1] !== j || CK[s * 3 + 2] !== id) { if (!patch(i - 1, j - 1, S, deep.block, CV, s * 16)) { CK[s * 3 + 2] = 0x7fffffff; this.steps = S > 4 ? 4 : 0; const h = this.height(lat, lon); this.steps = S; return h; } CK[s * 3] = i; CK[s * 3 + 1] = j; CK[s * 3 + 2] = id; }
     return surface(s * 16, x - i, y - j);
   }
   /** the samples around a cell, from one block; near its edge they come one by one from whoever owns them, so blocks and tiles meet without a step */
