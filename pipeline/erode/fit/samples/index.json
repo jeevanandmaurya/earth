@@ -1,0 +1,20 @@
+[
+{"name": "alps_steep", "la": 46.424079, "lo": 7.798103, "lo_m": 715.0379173612517, "hi_m": 3880.46, "slope_deg": 31.46, "water": 0.0023, "source": "Copernicus_DSM_COG_10_N46_00_E007_00_DEM.tif"},
+{"name": "alps_middle", "la": 46.424079, "lo": 7.2371, "lo_m": 867.0718463598545, "hi_m": 3242.03, "slope_deg": 24.34, "water": 0.0009, "source": "Copernicus_DSM_COG_10_N46_00_E007_00_DEM.tif"},
+{"name": "alps_flat", "la": 46.855753, "lo": 7.199114, "lo_m": 428.5, "hi_m": 1296.66, "slope_deg": 7.59, "water": 0.0463, "source": "Copernicus_DSM_COG_10_N46_00_E007_00_DEM.tif"},
+{"name": "smokies_steep", "la": 35.585957, "lo": -83.390139, "lo_m": 593.3955748605841, "hi_m": 2028.32, "slope_deg": 23.5, "water": 0.0, "source": "Copernicus_DSM_COG_10_N35_00_W084_00_DEM.tif"},
+{"name": "smokies_middle", "la": 35.523004, "lo": -83.744175, "lo_m": 387.0, "hi_m": 1681.97, "slope_deg": 19.11, "water": 0.0362, "source": "Copernicus_DSM_COG_10_N35_00_W084_00_DEM.tif"},
+{"name": "smokies_flat", "la": 35.855753, "lo": -83.832063, "lo_m": 242.70191732451383, "hi_m": 870.3, "slope_deg": 8.69, "water": 0.0111, "source": "Copernicus_DSM_COG_10_N35_00_W084_00_DEM.tif"},
+{"name": "java_steep", "la": -7.737799, "lo": 112.53663, "lo_m": 198.90456771373903, "hi_m": 3330.04, "slope_deg": 21.09, "water": 0.0, "source": "Copernicus_DSM_COG_10_S08_00_E112_00_DEM.tif"},
+{"name": "java_middle", "la": -7.270152, "lo": 112.300375, "lo_m": 10.697213026962604, "hi_m": 192.59, "slope_deg": 3.36, "water": 0.0147, "source": "Copernicus_DSM_COG_10_S08_00_E112_00_DEM.tif"},
+{"name": "java_flat", "la": -7.450016, "lo": 112.672343, "lo_m": -1.975548351422461, "hi_m": 74.76, "slope_deg": 1.18, "water": 0.046, "source": "Copernicus_DSM_COG_10_S08_00_E112_00_DEM.tif"},
+{"name": "ethiopia_steep", "la": 12.253208, "lo": 38.691474, "lo_m": 1408.6040863575672, "hi_m": 2603.13, "slope_deg": 23.7, "water": 0.0, "source": "Copernicus_DSM_COG_10_N12_00_E038_00_DEM.tif"},
+{"name": "ethiopia_middle", "la": 12.352133, "lo": 38.44315, "lo_m": 1263.1343337020248, "hi_m": 2314.7, "slope_deg": 20.45, "water": 0.0, "source": "Copernicus_DSM_COG_10_N12_00_E038_00_DEM.tif"},
+{"name": "ethiopia_flat", "la": 12.505018, "lo": 38.139401, "lo_m": 1494.6735551013965, "hi_m": 2352.38, "slope_deg": 11.88, "water": 0.0, "source": "Copernicus_DSM_COG_10_N12_00_E038_00_DEM.tif"},
+{"name": "iceland_steep", "la": 64.639916, "lo": -19.32427, "lo_m": 473.80280823180897, "hi_m": 1469.93, "slope_deg": 7.61, "water": 0.0, "source": "Copernicus_DSM_COG_10_N64_00_W020_00_DEM.tif"},
+{"name": "iceland_middle", "la": 64.181262, "lo": -19.623117, "lo_m": 119.5, "hi_m": 724.66, "slope_deg": 4.65, "water": 0.0337, "source": "Copernicus_DSM_COG_10_N64_00_W020_00_DEM.tif"},
+{"name": "iceland_flat", "la": 64.855753, "lo": -19.425376, "lo_m": 546.1914329197767, "hi_m": 998.91, "slope_deg": 2.36, "water": 0.0, "source": "Copernicus_DSM_COG_10_N64_00_W020_00_DEM.tif"},
+{"name": "canyon_a", "la": 36.15, "lo": -112.1, "lo_m": 713.0, "hi_m": 2645.92, "slope_deg": 28.61, "water": 0.0006, "source": "Copernicus_DSM_COG_10_N36_00_W113_00_DEM.tif, Copernicus_DSM_COG_10_N36_00_W112_00_DEM.tif"},
+{"name": "canyon_b", "la": 36.28238, "lo": -111.946303, "lo_m": 796.1937984321899, "hi_m": 2803.5, "slope_deg": 21.78, "water": 0.0017, "source": "Copernicus_DSM_COG_10_N36_00_W113_00_DEM.tif, Copernicus_DSM_COG_10_N36_00_W112_00_DEM.tif"},
+{"name": "canyon_c", "la": 36.108631, "lo": -112.294682, "lo_m": 660.0856430411179, "hi_m": 2360.68, "slope_deg": 18.28, "water": 0.0005, "source": "Copernicus_DSM_COG_10_N36_00_W113_00_DEM.tif, Copernicus_DSM_COG_10_N36_00_W112_00_DEM.tif"}
+]
